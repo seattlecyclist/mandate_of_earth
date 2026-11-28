@@ -8,6 +8,7 @@
 //! engine only ever receives inputs in seat order, so arrival time never
 //! changes an outcome.
 
+pub mod actor;
 pub mod bridge;
 pub mod digest;
 pub mod house;

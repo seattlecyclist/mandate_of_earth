@@ -1,0 +1,145 @@
+//! Whole live matches on a paused clock: house fill, player windows,
+//! deadlines, hostile answers, fairness and the signed log.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use mandate_agents::persona::Persona;
+use mandate_engine::{testmap, Map, Tuning};
+use mandate_match_server::actor::{spawn, Pace, Setup};
+use mandate_match_server::house::ScriptedHouse;
+use mandate_match_server::live::Handle;
+use mandate_match_server::log::{verify_replay, Record, Signer};
+use mandate_match_server::rooms::{Charter, Occupant, Started};
+use mandate_types::{Event, MatchId, MomentKind, PlayerId, SeatId};
+
+fn map() -> Arc<Map> {
+    Arc::new(Map::load(&testmap::grid(8, 6, 1)).unwrap())
+}
+
+fn setup(players: usize) -> Setup {
+    let mut seats: Vec<Occupant> = (0..players)
+        .map(|i| {
+            let c = Charter {
+                civ: format!("Civ {i}"),
+                charter: "Grow fast.".into(),
+                pledges: vec!["keep_every_pact".into()],
+                risk: 3,
+            };
+            Occupant::Player(PlayerId::new(format!("p{i}")), Some(c))
+        })
+        .collect();
+    let house = [
+        Persona::Opportunist,
+        Persona::Connector,
+        Persona::Steward,
+        Persona::Scholar,
+    ];
+    seats.extend(house[..4 - players].iter().map(|p| Occupant::House(*p)));
+    Setup {
+        started: Started {
+            id: MatchId::new("us-1800"),
+            country: "us".into(),
+            starts_at: 1_800,
+            seed: 42,
+            seats,
+        },
+        map: map(),
+        tuning: Arc::new(Tuning::default()),
+        house: Arc::new(ScriptedHouse),
+        signer: Arc::new(Signer::from_seed([1; 32])),
+        pace: Pace::LIVE,
+    }
+}
+
+async fn ended(h: &Handle) -> Record {
+    for _ in 0..10_000 {
+        if h.replay().is_ok() {
+            let log = serde_json::from_str(&h.replay().unwrap()).unwrap();
+            let key = Signer::from_seed([1; 32]).verifying_key();
+            return verify_replay(&log, &key, map(), Arc::new(Tuning::default()))
+                .unwrap()
+                .0;
+        }
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
+    panic!("match never ended");
+}
+
+/// Answer every moment for `seat` with `answer` after `delay`.
+fn agent(h: Handle, seat: &str, answer: &'static str, delay: Duration) {
+    let seat = SeatId::new(seat);
+    tokio::spawn(async move {
+        while h.replay().is_err() {
+            if let Some(v) = h.moment(&seat) {
+                tokio::time::sleep(delay).await;
+                let text = if v.moment.kind == MomentKind::Respond {
+                    r#"{"answers":[]}"#
+                } else {
+                    answer
+                };
+                let _ = h.answer(&seat, &v.moment, text);
+            }
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+    });
+}
+
+#[tokio::test(start_paused = true)]
+async fn house_only_match_runs_to_a_signed_replayable_end() {
+    let h = spawn(setup(0)).unwrap();
+    let r = ended(&h).await;
+    assert!(
+        r.moments.len() >= 16,
+        "four scheduled moments for four seats"
+    );
+    assert!(r
+        .moments
+        .iter()
+        .all(|m| m.source == "scripted" && m.cost_micros == 0));
+    let ev = h.events_since(0);
+    assert!(matches!(ev[0], Event::MatchStarting(_, 1_800)));
+    assert!(matches!(ev.last(), Some(Event::MatchEnded(_))));
+    assert!(
+        !ev.iter().any(|e| matches!(e, Event::MomentOpened(_))),
+        "house seats open no windows"
+    );
+    assert!(h.state().season.0 > 0);
+}
+
+#[tokio::test(start_paused = true)]
+async fn silent_player_falls_back_and_never_stalls_the_match() {
+    let h = spawn(setup(1)).unwrap();
+    assert_eq!(h.seat_of(&PlayerId::new("p0")), Some(SeatId::new("red")));
+    let started = tokio::time::Instant::now();
+    let r = ended(&h).await;
+    let red: Vec<_> = r.moments.iter().filter(|m| m.seat.0 == "red").collect();
+    assert!(!red.is_empty() && red.iter().all(|m| m.source == "deadline"));
+    // 40 seasons at 4 s plus about 30 s per window, never more.
+    assert!(started.elapsed() < Duration::from_secs(40 * 4 + 8 * 60 + 60));
+}
+
+#[tokio::test(start_paused = true)]
+async fn answers_count_the_same_however_fast_they_arrive() {
+    const POLICY: &str = r#"{"policy":{"weights":{"military":0.6,"invest":0.4},"reserve":0.1},
+        "statement":"Red stands firm."}"#;
+    let mut finals = Vec::new();
+    for delay in [Duration::ZERO, Duration::from_secs(25)] {
+        let h = spawn(setup(2)).unwrap();
+        agent(h.clone(), "red", POLICY, delay);
+        agent(h.clone(), "blue", "<<garbage>> {\"policy\": 7}", delay);
+        let r = ended(&h).await;
+        assert!(r
+            .moments
+            .iter()
+            .any(|m| m.seat.0 == "red" && m.source == "player"));
+        assert!(h.events_since(0).iter().any(
+            |e| matches!(e, Event::Statement(_, s, t) if s.0 == "red" && t == "Red stands firm.")
+        ));
+        finals.push(r.engine.hashes.last().copied());
+    }
+    assert_eq!(
+        finals[0], finals[1],
+        "arrival time never changes the outcome"
+    );
+}
