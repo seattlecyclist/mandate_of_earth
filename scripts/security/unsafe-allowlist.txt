@@ -1,3 +1,7 @@
-# Crates allowed to use unsafe Rust, one repo-relative directory per line.
-# Adding a line needs a security review (CODEOWNERS). The spec allows at most one.
-crates/engine-wasm
+# Files allowed to relax the unsafe_code lint, one repo-relative path per line.
+# Adding a line needs a security review by workstream N (CODEOWNERS). Real unsafe
+# blocks stay refused even in these files; see scripts/security/unsafe-gate.sh.
+#
+# Reviewed 2026-11-28 (workstream N): three #[no_mangle] wasm exports, no unsafe
+# blocks, no pointer reads in Rust (JS writes the input buffer, reads the output).
+crates/engine-wasm/src/ffi.rs
