@@ -1,5 +1,5 @@
 # Demo: seo-launch-copy
-# branch claude/seo-launch-copy @ 89e5243
+# branch claude/seo-launch-copy @ 87006e3
 
 $ python3 web/seo/gen.py
 generated 44 pages
