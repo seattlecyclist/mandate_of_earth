@@ -16,11 +16,14 @@ use serde::Deserialize;
 use serde_json::json;
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
+use std::net::IpAddr;
 use std::sync::{Arc, Mutex};
 
 const CHALLENGE_TTL: u64 = 300;
 const MAX_PER_PLAYER: usize = 10;
 const CAP: usize = 100_000;
+/// Live challenges one client prefix (IPv4 address or IPv6 /64) may hold.
+const MAX_CHALLENGES_PER_PREFIX: usize = 20;
 
 struct Cred {
     player: PlayerId,
@@ -31,8 +34,19 @@ struct Cred {
 #[derive(Default)]
 struct Inner {
     creds: HashMap<Vec<u8>, Cred>,
-    // challenge -> (expiry, player when registering)
-    challenges: HashMap<String, (u64, Option<PlayerId>)>,
+    // challenge -> (expiry, player when registering, client prefix)
+    challenges: HashMap<String, (u64, Option<PlayerId>, IpAddr)>,
+    per_prefix: HashMap<IpAddr, usize>,
+}
+
+impl Inner {
+    fn keep_challenges(&mut self, keep: impl Fn(u64) -> bool) {
+        self.challenges.retain(|_, (exp, _, _)| keep(*exp));
+        self.per_prefix.clear();
+        for (_, _, ip) in self.challenges.values() {
+            *self.per_prefix.entry(*ip).or_insert(0) += 1;
+        }
+    }
 }
 
 /// Credential and challenge store (in memory; Postgres later).
@@ -43,22 +57,41 @@ impl Passkeys {
     fn lock(&self) -> std::sync::MutexGuard<'_, Inner> {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
-    fn new_challenge(&self, player: Option<PlayerId>, now: u64) -> Option<String> {
+    /// `None` when this client prefix already holds its share. A full table evicts the oldest tenth instead of refusing everyone.
+    fn new_challenge(&self, ip: IpAddr, player: Option<PlayerId>, now: u64) -> Option<String> {
         let mut g = self.lock();
         if g.challenges.len() >= CAP {
-            g.challenges.retain(|_, (exp, _)| *exp > now);
+            g.keep_challenges(|exp| exp > now);
             if g.challenges.len() >= CAP {
+                // Still full of live challenges: drop exactly the oldest tenth (ties broken arbitrarily).
+                let mut by_age: Vec<(u64, String)> =
+                    g.challenges.iter().map(|(k, v)| (v.0, k.clone())).collect();
+                by_age.sort_unstable();
+                for (_, k) in by_age.into_iter().take(CAP / 10) {
+                    g.challenges.remove(&k);
+                }
+                g.keep_challenges(|_| true);
+            }
+        }
+        if g.per_prefix.get(&ip).copied().unwrap_or(0) >= MAX_CHALLENGES_PER_PREFIX {
+            g.keep_challenges(|exp| exp > now);
+            if g.per_prefix.get(&ip).copied().unwrap_or(0) >= MAX_CHALLENGES_PER_PREFIX {
                 return None;
             }
         }
         let c = crate::store::random_secret();
         g.challenges
-            .insert(c.clone(), (now + CHALLENGE_TTL, player));
+            .insert(c.clone(), (now + CHALLENGE_TTL, player, ip));
+        *g.per_prefix.entry(ip).or_insert(0) += 1;
         Some(c)
     }
     /// Single use: the challenge is gone whether or not it was still valid.
     fn take_challenge(&self, c: &str, now: u64) -> Option<Option<PlayerId>> {
-        let (exp, p) = self.lock().challenges.remove(c)?;
+        let mut g = self.lock();
+        let (exp, p, ip) = g.challenges.remove(c)?;
+        if let Some(n) = g.per_prefix.get_mut(&ip) {
+            *n = n.saturating_sub(1);
+        }
         (exp > now).then_some(p)
     }
 }
@@ -137,8 +170,12 @@ pub async fn register_begin(
     limited(&st, format!("pk-begin-ip:{ip}"), 30, 900)?;
     let challenge = st
         .passkeys
-        .new_challenge(Some(player.clone()), st.now())
-        .ok_or(crate::BUSY)?;
+        .new_challenge(ip, Some(player.clone()), st.now())
+        .ok_or(ApiError(
+            StatusCode::TOO_MANY_REQUESTS,
+            "rate_limited",
+            Some(60),
+        ))?;
     Ok(Json(json!({
         "challenge": challenge,
         "rp": { "id": st.cfg.rp_id, "name": "Mandate of Earth" },
@@ -211,8 +248,12 @@ pub async fn login_begin(
     limited(&st, format!("pk-begin-ip:{ip}"), 30, 900)?;
     let challenge = st
         .passkeys
-        .new_challenge(None, st.now())
-        .ok_or(crate::BUSY)?;
+        .new_challenge(ip, None, st.now())
+        .ok_or(ApiError(
+            StatusCode::TOO_MANY_REQUESTS,
+            "rate_limited",
+            Some(60),
+        ))?;
     Ok(Json(
         json!({ "challenge": challenge, "rpId": st.cfg.rp_id, "userVerification": "required" }),
     ))
