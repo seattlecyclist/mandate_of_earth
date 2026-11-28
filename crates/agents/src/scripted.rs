@@ -1,0 +1,407 @@
+//! Scripted personas: the house personas playing hand-written moment rules
+//! with no model call (spec §11).
+//!
+//! Used when the fund is spent or a seat reaches its moment cap, for ghost
+//! practice, and in tests. Every decision is a pure function of the moment
+//! context and digest: no randomness, no clock. The output is ordinary
+//! model-shaped JSON, so it goes through the same validator as a model's
+//! reply and can never do anything a model couldn't.
+
+use mandate_types::{SeatId, TerritoryId};
+
+use crate::moment::*;
+use crate::persona::Persona;
+use crate::prompt::{Digest, RegionLine, Standing};
+
+/// Season from which the Opportunist turns on its target.
+const STRIKE_SEASON: u32 = 20;
+
+struct View<'a> {
+    ctx: &'a MomentContext,
+    d: &'a Digest,
+}
+
+impl<'a> View<'a> {
+    fn standing(&self, seat: &SeatId) -> Option<&'a Standing> {
+        self.d.standings.iter().find(|s| &s.seat == seat)
+    }
+
+    fn my_rank(&self) -> u8 {
+        self.standing(&self.ctx.me).map_or(4, |s| s.rank)
+    }
+
+    /// Rivals still in the match, strongest (rank 1) first, ties by seat id.
+    fn rivals_by_rank(&self) -> Vec<&'a SeatId> {
+        let mut v: Vec<&SeatId> = self.ctx.rivals.iter().collect();
+        v.sort_by_key(|s| (self.standing(s).map_or(u8::MAX, |x| x.rank), (*s).clone()));
+        v
+    }
+
+    fn broken(&self, seat: &SeatId) -> u32 {
+        self.standing(seat).map_or(0, |s| s.broken)
+    }
+
+    /// Rivals with the fewest broken pacts first, then by rank.
+    fn rivals_by_record(&self) -> Vec<&'a SeatId> {
+        let mut v = self.rivals_by_rank();
+        v.sort_by_key(|s| self.broken(s));
+        v
+    }
+
+    /// My regions, most important first.
+    fn mine(&self) -> Vec<&'a TerritoryId> {
+        let mut v: Vec<&TerritoryId> = self
+            .d
+            .mine
+            .iter()
+            .map(|r| &r.id)
+            .filter(|id| self.ctx.holds(id))
+            .collect();
+        for (id, h) in &self.ctx.regions {
+            if h.as_ref() == Some(&self.ctx.me) && !v.contains(&id) {
+                v.push(id);
+            }
+        }
+        v
+    }
+
+    fn capital(&self) -> Option<&'a TerritoryId> {
+        self.d
+            .mine
+            .iter()
+            .find(|r| r.capital && self.ctx.holds(&r.id))
+            .map(|r| &r.id)
+            .or_else(|| self.mine().first().copied())
+    }
+
+    /// Border regions held by `seat`, highest output first.
+    fn border_of(&self, seat: &SeatId) -> Vec<&'a RegionLine> {
+        let mut v: Vec<&RegionLine> = self
+            .d
+            .border
+            .iter()
+            .filter(|r| self.ctx.holder(&r.id) == Some(seat))
+            .collect();
+        v.sort_by(|a, b| b.output.cmp(&a.output).then(a.id.cmp(&b.id)));
+        v
+    }
+
+    fn pick(&self, set: &std::collections::BTreeSet<String>, prefer: &[&str]) -> Vec<String> {
+        let mut v: Vec<String> = prefer
+            .iter()
+            .filter(|p| set.contains(**p))
+            .map(|p| (*p).to_string())
+            .collect();
+        if v.is_empty() {
+            v.extend(set.iter().next().cloned());
+        }
+        v
+    }
+
+    fn project(&self, prefer: &str) -> Option<String> {
+        if self.ctx.project_types.contains(prefer) {
+            Some(prefer.into())
+        } else {
+            self.ctx.project_types.iter().next().cloned()
+        }
+    }
+}
+
+fn weights(invest: f64, link: f64, fortify: f64, found: f64, care: f64, military: f64) -> Weights {
+    Weights {
+        invest,
+        link,
+        fortify,
+        found,
+        care,
+        military,
+    }
+}
+
+fn offer(to: &SeatId, terms: OfferTerms) -> OfferOut {
+    OfferOut {
+        to: to.clone(),
+        terms,
+    }
+}
+
+/// The scripted propose reply for `persona`.
+pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutput {
+    let v = View { ctx, d };
+    let capital = v.capital().cloned();
+    let mine = v.mine();
+    let rivals = v.rivals_by_rank();
+    let strongest = rivals.first().copied();
+    let weakest = rivals.last().copied();
+    let enemy = ctx.at_war_with.iter().next();
+    let all_hazards: Vec<String> = ctx.hazards.iter().take(MAX_HAZARDS).cloned().collect();
+
+    let mut policy = Policy {
+        weights: weights(0.3, 0.2, 0.15, 0.1, 0.15, 0.1),
+        sector_focus: vec![],
+        targets: mine.iter().take(2).map(|r| (*r).clone()).collect(),
+        fortify_hazards: vec![],
+        reserve: 0.1,
+        fund_bid: v.project("link").map(|p| FundBid {
+            style: BidStyle::Merit,
+            project: Some(p),
+        }),
+        war: WarPlan::default(),
+    };
+    let mut offers = vec![];
+    let statement;
+    let reason;
+
+    match persona {
+        Persona::Industrialist => {
+            policy.weights = weights(0.45, 0.25, 0.1, 0.15, 0.05, 0.0);
+            policy.sector_focus = v.pick(&ctx.sectors, &["make", "energy"]);
+            let partner = rivals
+                .iter()
+                .filter(|r| !ctx.at_war_with.contains(**r) && v.broken(r) < 2)
+                .find_map(|r| v.border_of(r).first().map(|b| (*r, *b)));
+            match (mine.first(), partner) {
+                (Some(a), Some((to, b))) => {
+                    offers.push(offer(
+                        to,
+                        OfferTerms::CorridorPact {
+                            a: (*a).clone(),
+                            b: b.id.clone(),
+                            split: 0.6,
+                        },
+                    ));
+                    statement = format!(
+                        "We'll pay 60% to link {} with {}. Steel moves faster than talk.",
+                        d.mine
+                            .iter()
+                            .find(|r| &r.id == *a)
+                            .map_or(a.0.as_str(), |r| r.name.as_str()),
+                        b.name
+                    );
+                }
+                _ => {
+                    statement =
+                        "Factories first. Our door is open to any partner who builds.".into()
+                }
+            }
+            reason =
+                "Prosperity: grow the strongest sector and buy access with costly, kept pacts."
+                    .into();
+        }
+        Persona::Steward => {
+            policy.weights = weights(0.2, 0.1, 0.3, 0.0, 0.35, 0.05);
+            policy.fortify_hazards = all_hazards;
+            policy.reserve = 0.2;
+            policy.fund_bid = v.project("levee").map(|p| FundBid {
+                style: BidStyle::Need,
+                project: Some(p),
+            });
+            if let Some(w) = weakest {
+                offers.push(offer(
+                    w,
+                    OfferTerms::AidTransfer {
+                        share: 0.05,
+                        when: AidWhen::AfterShock,
+                    },
+                ));
+            }
+            if let Some(s) =
+                strongest.filter(|s| Some(*s) != weakest && !ctx.at_war_with.contains(*s))
+            {
+                offers.push(offer(s, OfferTerms::BorderTruce { seasons: 5 }));
+            }
+            statement =
+                "Whoever the next storm hits, we will help rebuild. Our borders are calm.".into();
+            reason = "Concord: goodwill and pacts with everyone before the season 30 vote.".into();
+        }
+        Persona::Connector => {
+            policy.weights = weights(0.25, 0.35, 0.1, 0.1, 0.2, 0.0);
+            let project = v.project("link");
+            if let Some(p) = project {
+                for r in v
+                    .rivals_by_record()
+                    .into_iter()
+                    .filter(|r| !ctx.at_war_with.contains(*r))
+                    .take(2)
+                {
+                    offers.push(offer(
+                        r,
+                        OfferTerms::FundCoalition {
+                            project: p.clone(),
+                            seasons: 4,
+                        },
+                    ));
+                }
+            }
+            statement = if v.my_rank() == 4 {
+                "Last place teaches you who your friends are. Deals are open, for now.".into()
+            } else {
+                "Everyone's invited: shared links, shared grants, shared crowds.".into()
+            };
+            reason = "Renown: shared access brings visitors and residents.".into();
+        }
+        Persona::Opportunist => {
+            let target = rivals
+                .iter()
+                .rev()
+                .find_map(|r| v.border_of(r).first().map(|b| (*r, *b)));
+            match target {
+                Some((t, region)) if d.season >= STRIKE_SEASON || ctx.at_war_with.contains(t) => {
+                    policy.weights = weights(0.2, 0.1, 0.1, 0.05, 0.05, 0.5);
+                    policy.reserve = 0.05;
+                    if !ctx.at_war_with.contains(t) {
+                        policy.war.declare_war_on.push(t.clone());
+                    }
+                    if let Some(c) = &capital {
+                        policy.war.raise.push(c.clone());
+                        policy.war.hold.push(c.clone());
+                        policy.war.push.push(Push {
+                            from: c.clone(),
+                            to: region.id.clone(),
+                        });
+                    }
+                    policy.targets = vec![region.id.clone()];
+                    offers.push(offer(
+                        t,
+                        OfferTerms::Tribute {
+                            share: 0.05,
+                            seasons: 4,
+                            direction: TributeDirection::Demand,
+                        },
+                    ));
+                    if let Some(s) = strongest.filter(|s| *s != t && !ctx.at_war_with.contains(*s))
+                    {
+                        offers.push(offer(s, OfferTerms::BorderTruce { seasons: 3 }));
+                    }
+                    statement = format!(
+                        "{} was never going to hold {}. Pay, and the marching stops.",
+                        t.0, region.name
+                    );
+                    reason = "Dominion: strike the weakest neighbour now that it trusts us.".into();
+                }
+                Some((t, _)) => {
+                    policy.weights = weights(0.35, 0.15, 0.1, 0.1, 0.05, 0.25);
+                    if let Some(c) = &capital {
+                        policy.war.raise.push(c.clone());
+                    }
+                    offers.push(offer(t, OfferTerms::BorderTruce { seasons: 4 }));
+                    statement = format!("{}, let's keep our border quiet. Friends, for now.", t.0);
+                    reason = "Dominion: lull the target with a truce while forces build.".into();
+                }
+                None => {
+                    policy.weights = weights(0.35, 0.15, 0.1, 0.1, 0.05, 0.25);
+                    statement = "Patience. Every map changes hands eventually.".into();
+                    reason = "No border target yet; build forces.".into();
+                }
+            }
+        }
+        Persona::Scholar => {
+            policy.weights = weights(0.4, 0.15, 0.15, 0.1, 0.2, 0.0);
+            policy.sector_focus = v.pick(&ctx.sectors, &["know"]);
+            policy.fund_bid = v.project("hub").map(|p| FundBid {
+                style: BidStyle::Merit,
+                project: Some(p),
+            });
+            if let (Some(p), Some(r)) = (
+                v.project("hub"),
+                v.rivals_by_record()
+                    .into_iter()
+                    .find(|r| !ctx.at_war_with.contains(*r)),
+            ) {
+                offers.push(offer(
+                    r,
+                    OfferTerms::FundCoalition {
+                        project: p,
+                        seasons: 5,
+                    },
+                ));
+            }
+            if let Some(s) = strongest.filter(|s| !ctx.at_war_with.contains(*s)) {
+                if offers.iter().all(|o| &o.to != s) {
+                    offers.push(offer(s, OfferTerms::BorderTruce { seasons: 6 }));
+                }
+            }
+            statement =
+                "Research is the only frontier worth crossing. We'd rather not be distracted."
+                    .into();
+            reason = "Ascendancy: knowledge investment and quiet borders.".into();
+        }
+    }
+
+    // Defensive war plan for everyone but the Opportunist, who has its own.
+    if let (Some(e), true) = (enemy, persona != Persona::Opportunist) {
+        policy.weights.military = policy.weights.military.max(0.3);
+        if let Some(c) = &capital {
+            policy.war.raise.push(c.clone());
+            policy.war.hold.push(c.clone());
+        }
+        let terms = if persona == Persona::Industrialist {
+            OfferTerms::Peace {
+                cede: None,
+                demand: None,
+            }
+        } else {
+            OfferTerms::Ceasefire { seasons: 4 }
+        };
+        offers.insert(0, offer(e, terms));
+    }
+    offers.truncate(MAX_OFFERS);
+
+    ProposeOutput {
+        policy,
+        offers,
+        statement,
+        reason,
+    }
+}
+
+/// The scripted respond reply for `persona`: one answer per incoming offer.
+pub fn respond(persona: Persona, ctx: &MomentContext, d: &Digest) -> RespondOutput {
+    let v = View { ctx, d };
+    let leading = v.my_rank() <= 2;
+    let answers = ctx
+        .offers_to_me
+        .iter()
+        .map(|o| {
+            let untrustworthy = v.broken(&o.from) >= 2;
+            let accept = match &o.terms {
+                // Money or land coming our way.
+                ValidOffer::AidTransfer { .. } => true,
+                ValidOffer::Tribute {
+                    direction: TributeDirection::Pay,
+                    ..
+                } => true,
+                ValidOffer::Tribute {
+                    direction: TributeDirection::Demand,
+                    ..
+                } => persona == Persona::Steward && ctx.at_war_with.contains(&o.from),
+                _ if untrustworthy && persona != Persona::Opportunist => false,
+                ValidOffer::CorridorPact { .. } => persona != Persona::Steward || !leading,
+                ValidOffer::FundCoalition { .. } => persona != Persona::Opportunist,
+                ValidOffer::BorderTruce { .. } => true,
+                ValidOffer::Alliance { .. } => {
+                    matches!(
+                        persona,
+                        Persona::Opportunist | Persona::Connector | Persona::Industrialist
+                    )
+                }
+                ValidOffer::Ceasefire { .. } | ValidOffer::Peace { .. } => {
+                    persona != Persona::Opportunist || !leading
+                }
+            };
+            let reply = match (persona, accept) {
+                (Persona::Opportunist, true) => "Of course. What are friends for?",
+                (Persona::Opportunist, false) => "Bold of you to ask.",
+                (_, true) => "Agreed.",
+                (_, false) if untrustworthy => "Your record speaks for you.",
+                (_, false) => "Not this time.",
+            };
+            Answer {
+                offer_id: o.id.clone(),
+                accept,
+                reply: reply.into(),
+            }
+        })
+        .collect();
+    RespondOutput { answers }
+}

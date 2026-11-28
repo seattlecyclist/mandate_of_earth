@@ -1,0 +1,197 @@
+//! The moment harness against mocks and recorded replies, and the scripted
+//! personas across situations. No network, no keys.
+
+use std::cell::Cell;
+
+use mandate_agents::budget::{moment_reserve_micros, ScriptedReason, Tier, MAX_MOMENTS_PER_SEAT};
+use mandate_agents::harness::{play_moment, play_scripted, Seat, Source};
+use mandate_agents::moment::ValidOffer;
+use mandate_agents::persona::Persona;
+use mandate_agents::sample::{gulf_context, gulf_digest};
+use mandate_agents::scripted;
+use mandate_types::mocks::MockHouse;
+use mandate_types::services::HouseModel;
+use mandate_types::{Error, Result, SeatId};
+use serde_json::Value;
+
+const FUND: u64 = 1_000_000;
+
+fn reply(name: &str) -> String {
+    std::fs::read_to_string(format!(
+        "{}/tests/replies/{name}",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap()
+}
+
+/// Replays recorded replies, chosen by which call the request is for.
+struct Recorded {
+    calls: Cell<u32>,
+}
+
+impl HouseModel for Recorded {
+    fn complete(&self, request: &str) -> Result<(String, u64)> {
+        self.calls.set(self.calls.get() + 1);
+        let req: Value = serde_json::from_str(request).expect("request is JSON");
+        assert!(req["system"].as_str().unwrap().starts_with("Your mandate"));
+        match req["call"].as_str().unwrap() {
+            "propose" => {
+                assert_eq!(req["tool"]["name"], "submit_moment");
+                Ok((reply("propose_good.txt"), 350))
+            }
+            "respond" => Ok((reply("respond_mixed.txt"), 90)),
+            other => panic!("unexpected call {other}"),
+        }
+    }
+}
+
+struct Fails(Error);
+
+impl HouseModel for Fails {
+    fn complete(&self, _: &str) -> Result<(String, u64)> {
+        Err(self.0.clone())
+    }
+}
+
+/// What the house proxy returns when its ledger refuses a call.
+struct ProxyRefusal;
+
+impl HouseModel for ProxyRefusal {
+    fn complete(&self, _: &str) -> Result<(String, u64)> {
+        Ok((
+            r#"{"scripted":true,"persona":"steward","stance":"hold"}"#.into(),
+            0,
+        ))
+    }
+}
+
+#[test]
+fn recorded_model_moment() {
+    let mut seat = Seat::house(Persona::Industrialist, Tier::Haiku);
+    let model = Recorded {
+        calls: Cell::new(0),
+    };
+    let r = play_moment(&mut seat, &model, &gulf_context(), &gulf_digest(), FUND);
+    assert_eq!(r.source, Source::Model);
+    assert_eq!(model.calls.get(), 2);
+    assert_eq!(r.cost_micros, 440);
+    assert_eq!(seat.budget.moments_used, 1);
+    assert_eq!(r.propose.policy.unwrap().weights.invest, 450);
+    assert!(r.respond.answers[0].accept);
+}
+
+#[test]
+fn failed_call_keeps_policy_and_declines() {
+    let mut seat = Seat::house(Persona::Steward, Tier::Haiku);
+    let r = play_moment(
+        &mut seat,
+        &Fails(Error::Internal("timeout".into())),
+        &gulf_context(),
+        &gulf_digest(),
+        FUND,
+    );
+    assert_eq!(r.source, Source::Failed);
+    assert!(r.propose.policy.is_none());
+    assert!(r.propose.offers.is_empty());
+    assert!(!r.respond.answers[0].accept);
+}
+
+#[test]
+fn refusals_fall_back_to_scripted() {
+    for model in [
+        &Fails(Error::Limit("daily cap".into())) as &dyn HouseModel,
+        &ProxyRefusal,
+    ] {
+        let mut seat = Seat::house(Persona::Steward, Tier::Haiku);
+        let r = play_moment(&mut seat, model, &gulf_context(), &gulf_digest(), FUND);
+        assert_eq!(r.source, Source::Scripted(ScriptedReason::FundEmpty));
+        assert!(r.propose.policy.is_some());
+        assert_eq!(r.cost_micros, 0);
+    }
+}
+
+#[test]
+fn budget_gates_the_model() {
+    let mut seat = Seat::house(Persona::Scholar, Tier::Haiku);
+    let low = moment_reserve_micros(Tier::Haiku) - 1;
+    let r = play_moment(&mut seat, &MockHouse, &gulf_context(), &gulf_digest(), low);
+    assert_eq!(r.source, Source::Scripted(ScriptedReason::FundEmpty));
+
+    seat.budget.moments_used = MAX_MOMENTS_PER_SEAT;
+    let r = play_moment(&mut seat, &MockHouse, &gulf_context(), &gulf_digest(), FUND);
+    assert_eq!(r.source, Source::Scripted(ScriptedReason::MomentCap));
+}
+
+#[test]
+fn mock_house_garbage_is_harmless() {
+    let mut seat = Seat::house(Persona::Connector, Tier::Haiku);
+    let r = play_moment(&mut seat, &MockHouse, &gulf_context(), &gulf_digest(), FUND);
+    assert_eq!(r.source, Source::Model);
+    assert!(
+        r.propose.policy.is_none(),
+        "unreadable reply keeps the previous policy"
+    );
+    assert_eq!(r.respond.answers.len(), 1);
+}
+
+/// Scripted personas must always produce fully legal output, in peace, late
+/// game and at war.
+#[test]
+fn scripted_personas_are_always_legal() {
+    let mut war = gulf_context();
+    war.at_war_with.insert(SeatId::new("green"));
+    for (label, ctx, season) in [
+        ("peace", gulf_context(), 3),
+        ("late", gulf_context(), 25),
+        ("war", war, 12),
+    ] {
+        let mut d = gulf_digest();
+        d.season = season;
+        for p in Persona::ALL {
+            let r = play_scripted(p, &ctx, &d, ScriptedReason::FundEmpty);
+            assert!(r.issues.is_empty(), "{p:?} {label}: {:?}", r.issues);
+            assert!(r.propose.policy.is_some(), "{p:?} {label}");
+            assert!(!r.propose.statement.is_empty());
+            assert_eq!(r.respond.answers.len(), ctx.offers_to_me.len());
+        }
+    }
+}
+
+#[test]
+fn opportunist_lulls_then_strikes() {
+    let ctx = gulf_context();
+    let mut d = gulf_digest();
+    d.season = 10;
+    let early = play_scripted(Persona::Opportunist, &ctx, &d, ScriptedReason::FundEmpty);
+    let target = &early.propose.offers[0];
+    assert!(matches!(target.terms, ValidOffer::BorderTruce { .. }));
+    assert!(early.propose.policy.unwrap().war.declare_war_on.is_empty());
+
+    d.season = 20;
+    let late = play_scripted(Persona::Opportunist, &ctx, &d, ScriptedReason::FundEmpty);
+    let war = late.propose.policy.unwrap().war;
+    assert_eq!(
+        war.declare_war_on,
+        vec![target.to.clone()],
+        "turns on the seat it lulled"
+    );
+    assert_eq!(war.push.len(), 1);
+}
+
+#[test]
+fn scripted_is_deterministic_and_personas_differ() {
+    let (ctx, d) = (gulf_context(), gulf_digest());
+    let mut policies = vec![];
+    for p in Persona::ALL {
+        let a = scripted::propose(p, &ctx, &d);
+        assert_eq!(a, scripted::propose(p, &ctx, &d));
+        assert_eq!(
+            scripted::respond(p, &ctx, &d),
+            scripted::respond(p, &ctx, &d)
+        );
+        policies.push(serde_json::to_string(&a.policy.weights).unwrap());
+    }
+    policies.sort();
+    policies.dedup();
+    assert_eq!(policies.len(), Persona::ALL.len());
+}
