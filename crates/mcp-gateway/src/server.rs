@@ -37,6 +37,7 @@ pub struct MoeServer {
     consent: Arc<Consent>,
     pub(crate) dev_player: Option<PlayerId>,
     pub(crate) streams: Arc<crate::events::StreamSlots>,
+    pub(crate) webhooks: Arc<crate::webhook::Webhooks>,
 }
 
 impl Default for MoeServer {
@@ -74,7 +75,14 @@ impl MoeServer {
             consent: Arc::new(Consent::new(&random_key()).expect("32-byte key")),
             dev_player: None,
             streams: Arc::default(),
+            webhooks: Arc::default(),
         }
+    }
+
+    /// Deliver webhooks through this sender (tests use a fake one).
+    pub fn with_webhook_sender(mut self, sender: Arc<dyn crate::webhook::Sender>) -> Self {
+        self.webhooks = Arc::new(crate::webhook::Webhooks::new(sender));
+        self
     }
 
     /// Use this feedback store.

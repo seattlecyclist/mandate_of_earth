@@ -78,7 +78,7 @@ pub fn catalog() -> Value {
         t("match.moment_closed", "Your seat's moment closed.", json!({"match_id": "string"})),
         t("match.ended", "The match ended; call get_replay.", json!({"match_id": "string"})),
         t("feedback.updated", "A report you sent was triaged, answered or fixed.", json!({"id": "string", "status": "string", "note": "string or null"})),
-    ], "delivery": ["events/stream", "events/poll"], "notification": EVENT_NOTIFICATION})
+    ], "delivery": ["events/stream", "events/poll", "events/subscribe"], "notification": EVENT_NOTIFICATION})
 }
 
 /// One delivered event, with an id that clients use to drop duplicates.
@@ -215,7 +215,7 @@ mod handler {
     }
 
     impl MoeServer {
-        async fn on_matches<T: Send + 'static>(
+        pub(crate) async fn on_matches<T: Send + 'static>(
             &self,
             f: impl FnOnce(&Svc) -> mandate_types::Result<T> + Send + 'static,
         ) -> Result<T, McpError> {
@@ -226,12 +226,15 @@ mod handler {
                 .map_err(|e| McpError::invalid_params(e.to_string(), None))
         }
 
-        fn caller(&self, ctx: &RequestContext<RoleServer>) -> Result<PlayerId, McpError> {
+        pub(crate) fn caller(
+            &self,
+            ctx: &RequestContext<RoleServer>,
+        ) -> Result<PlayerId, McpError> {
             player_of(ctx, self.dev_player.as_ref())
                 .ok_or_else(|| McpError::invalid_request("sign in to Mandate of Earth first", None))
         }
 
-        async fn seat_in(
+        pub(crate) async fn seat_in(
             &self,
             ctx: &RequestContext<RoleServer>,
             id: &MatchId,
@@ -275,6 +278,10 @@ mod handler {
         ) -> Result<CustomResult, McpError> {
             if req.method == "events/list" {
                 return Ok(CustomResult::new(catalog()));
+            }
+            if req.method == "events/subscribe" || req.method == "events/unsubscribe" {
+                let p = req.params.unwrap_or(Value::Null);
+                return self.webhook_request(&req.method, p, ctx).await;
             }
             if req.method == "events/stream" {
                 return self

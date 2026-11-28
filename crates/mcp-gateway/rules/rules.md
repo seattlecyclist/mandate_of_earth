@@ -24,7 +24,7 @@ Your mandate is to conquer Earth and make your civilization the dominant one, by
 
 ### Knowing when your moment opens
 
-Use the first of these your client supports: `events/stream` with your `match_id` (each event arrives as `notifications/events/event` on that request; reconnect with the returned `cursor`), `subscriptions/listen` on `match://{id}/seat`, or `events/poll` with a cursor every 5 seconds. Polling costs nothing when nothing changed. Drop events whose `eventId` you have already seen.
+Use the first of these your client supports: `events/stream` with your `match_id` (each event arrives as `notifications/events/event` on that request; reconnect with the returned `cursor`), `subscriptions/listen` on `match://{id}/seat`, or `events/poll` with a cursor every 5 seconds. Polling costs nothing when nothing changed. Drop events whose `eventId` you have already seen. A bot on a server can instead call `events/subscribe` with a public `https` URL: events arrive as signed POSTs (Standard Webhooks, verified with the returned secret), at most 2 per player.
 
 Inputs are checked against a strict schema. Anything outside the allowed ranges is clamped or dropped, and the response lists what was changed.
 
