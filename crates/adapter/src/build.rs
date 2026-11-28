@@ -8,6 +8,10 @@ use serde::de::DeserializeOwned;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+/// Largest grid side and cell count accepted (earthciv grids have a few thousand to ~15k cells).
+const MAX_DIM: usize = 4096;
+const MAX_CELLS: usize = 1 << 20;
+
 /// Loader options.
 #[derive(Debug, Clone, Default)]
 pub struct Options {
@@ -116,6 +120,32 @@ pub fn load_edition(dir: &Path, port: &Port, opts: &Options) -> Result<GameMap> 
     let nation: Nation = read(dir, "nation.json")?;
     let cities: Vec<City> = read_opt(dir, "cities.json")?;
     let sources: Vec<Source> = read_opt(dir, "sources.json")?;
+    let (cols, rows) = (world.grid.cols, world.grid.rows);
+    // Map files come from third parties: bound the grid before any allocation or loop depends on it.
+    let cells = cols
+        .checked_mul(rows)
+        .filter(|_| (1..=MAX_DIM).contains(&cols) && (1..=MAX_DIM).contains(&rows))
+        .filter(|c| *c <= MAX_CELLS)
+        .ok_or_else(|| Error::Invalid(format!("world.json: grid {cols}x{rows} is out of range")))?;
+    if world.owner.len() != cells {
+        return Err(Error::Invalid(
+            "world.json: owner length does not match grid".into(),
+        ));
+    }
+    if !world.relief.is_empty() && world.relief.len() != cells {
+        return Err(Error::Invalid(
+            "world.json: relief length does not match grid".into(),
+        ));
+    }
+    if world
+        .owner
+        .iter()
+        .any(|o| usize::try_from(*o).is_ok_and(|o| o >= world.states.len()))
+    {
+        return Err(Error::Invalid(
+            "world.json: owner refers to a missing state".into(),
+        ));
+    }
     // Precedence, lowest first: derived from edition files, the edition's mandate.json, the supplement.
     let cc_early = port
         .countries
@@ -141,12 +171,6 @@ pub fn load_edition(dir: &Path, port: &Port, opts: &Options) -> Result<GameMap> 
         links,
     };
 
-    let (cols, rows) = (world.grid.cols, world.grid.rows);
-    if world.owner.len() != cols * rows {
-        return Err(Error::Invalid(
-            "world.json: owner length does not match grid".into(),
-        ));
-    }
     let cc = port
         .countries
         .first()
