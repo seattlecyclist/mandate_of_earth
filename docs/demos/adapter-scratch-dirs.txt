@@ -1,0 +1,14 @@
+Issue #91: tests shared /tmp/adapter-derive-<pid> (stale after pid reuse, and shared by two parallel tests that write mandate.json into it). Every scratch dir is now unique and cleared first.
+
+$ mkdir -p /tmp/adapter-derive-1 && echo junk > /tmp/adapter-derive-1/mandate.json   # simulated leftover
+$ for i in 1..8: cargo test -p mandate-adapter
+test result: ok. 14 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 14 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 14 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 14 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 14 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 14 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 14 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 14 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.01s
+$ fmt + clippy
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.11s
