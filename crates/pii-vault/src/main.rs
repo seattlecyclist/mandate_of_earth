@@ -18,6 +18,13 @@ fn main() {
     keys.renew_token()
         .unwrap_or_else(|e| fail("token renewal (is OpenBao unsealed?)", e));
     let store = PgStore::from_env().unwrap_or_else(|e| fail("database", e));
+    let vault = Vault::new(keys, store);
+    if std::env::args().nth(1).as_deref() == Some("rewrap") {
+        // After `bao write -f transit/keys/pii-kek/rotate`: move every stored key to the new version.
+        let n = vault.rewrap_all(500).unwrap_or_else(|e| fail("rewrap", e));
+        eprintln!("pii-vault: rewrapped {n} data keys");
+        return;
+    }
     let callers_path = std::env::var("PII_VAULT_CALLERS_FILE")
         .unwrap_or_else(|e| fail("PII_VAULT_CALLERS_FILE", e));
     let callers = std::fs::read_to_string(callers_path)
@@ -31,7 +38,6 @@ fn main() {
         )
     });
 
-    let vault = Vault::new(keys, store);
     std::thread::scope(|s| {
         s.spawn(|| loop {
             std::thread::sleep(Duration::from_secs(24 * 3600));

@@ -66,6 +66,9 @@ pub trait KeyService: Send + Sync {
     fn unwrap_data_key(&self, wrapped: &WrappedKey) -> Result<DataKey, VaultError>;
     /// HMAC a canonical value with the blind-index key.
     fn blind_index(&self, input: &[u8]) -> Result<BlindIndex, VaultError>;
+    /// Re-wrap a stored data key under the newest KEK version, without the
+    /// plaintext key leaving the service. Used after a KEK rotation.
+    fn rewrap_data_key(&self, wrapped: &WrappedKey) -> Result<WrappedKey, VaultError>;
 }
 
 const LOCAL_PREFIX: &str = "local:v1:";
@@ -92,11 +95,8 @@ impl LocalKeyService {
             hmac_key: Zeroizing::new(hmac_key),
         }
     }
-}
 
-impl KeyService for LocalKeyService {
-    fn generate_data_key(&self) -> Result<(DataKey, WrappedKey), VaultError> {
-        let dek = DataKey::random()?;
+    fn wrap(&self, dek: &DataKey) -> Result<WrappedKey, VaultError> {
         let mut nonce = [0u8; 12];
         getrandom::getrandom(&mut nonce).map_err(|_| VaultError::KeyService("rng".into()))?;
         let ct = Aes256Gcm::new(self.kek.as_ref().into())
@@ -104,7 +104,20 @@ impl KeyService for LocalKeyService {
             .map_err(|_| VaultError::KeyService("wrap".into()))?;
         let mut blob = nonce.to_vec();
         blob.extend_from_slice(&ct);
-        Ok((dek, WrappedKey(format!("{LOCAL_PREFIX}{}", hex(&blob)))))
+        Ok(WrappedKey(format!("{LOCAL_PREFIX}{}", hex(&blob))))
+    }
+}
+
+impl KeyService for LocalKeyService {
+    fn generate_data_key(&self) -> Result<(DataKey, WrappedKey), VaultError> {
+        let dek = DataKey::random()?;
+        let wrapped = self.wrap(&dek)?;
+        Ok((dek, wrapped))
+    }
+
+    fn rewrap_data_key(&self, wrapped: &WrappedKey) -> Result<WrappedKey, VaultError> {
+        let dek = self.unwrap_data_key(wrapped)?;
+        self.wrap(&dek)
     }
 
     fn unwrap_data_key(&self, wrapped: &WrappedKey) -> Result<DataKey, VaultError> {

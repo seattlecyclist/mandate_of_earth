@@ -175,6 +175,18 @@ impl KeyService for OpenBaoKeyService {
         key_from_b64(&Zeroizing::new(field(&data, "plaintext")?.to_string()))
     }
 
+    fn rewrap_data_key(&self, wrapped: &WrappedKey) -> Result<WrappedKey, VaultError> {
+        let data = self.call(
+            &format!("rewrap/{}", self.cfg.kek_key),
+            json!({ "ciphertext": wrapped.0 }),
+        )?;
+        let w = field(&data, "ciphertext")?;
+        if !w.starts_with("vault:v") {
+            return Err(VaultError::KeyService("unexpected ciphertext".into()));
+        }
+        Ok(WrappedKey(w.to_string()))
+    }
+
     fn blind_index(&self, input: &[u8]) -> Result<BlindIndex, VaultError> {
         let data = self.call(
             &format!("hmac/{}/sha2-256", self.cfg.hmac_key),
