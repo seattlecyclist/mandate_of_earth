@@ -25,6 +25,7 @@ pub mod fixed;
 pub mod game;
 pub mod hash;
 pub mod map;
+pub mod military;
 pub mod policy;
 pub mod rng;
 pub mod season;

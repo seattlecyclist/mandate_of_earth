@@ -22,6 +22,11 @@ pub enum MomentInput {
         /// The validated policy.
         policy: Policy,
     },
+    /// Declare war on another bloc (only at moments). Both sides are then at war.
+    DeclareWar {
+        /// Target bloc.
+        target: u8,
+    },
 }
 
 /// One logged input, applied before season `season + 1` runs.
@@ -158,6 +163,13 @@ impl Match {
 fn apply_input(s: &mut State, bloc: usize, input: &MomentInput) {
     match input {
         MomentInput::Policy { policy } => s.blocs[bloc].policy = policy.clone(),
+        MomentInput::DeclareWar { target } => {
+            let t = *target as usize;
+            if t < s.blocs.len() && t != bloc && s.blocs[t].alive {
+                s.blocs[bloc].at_war |= 1 << t;
+                s.blocs[t].at_war |= 1 << bloc;
+            }
+        }
     }
 }
 
