@@ -1,9 +1,369 @@
-//! Workstream crate `api-gateway`. Empty scaffold: see .github/OWNERSHIP.md.
+//! Public HTTP edge for Mandate of Earth (workstream G).
+//!
+//! Every request is treated as hostile: bodies are size-capped and strictly parsed, state-changing calls need a
+//! trusted `Origin`, secrets are stored only as hashes, and responses never reveal whether an email has an account.
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn links_against_types() {
-        assert!(!mandate_types::PROTOCOL_VERSION.is_empty());
+pub mod ratelimit;
+pub mod store;
+pub mod validate;
+
+use axum::body::Bytes;
+use axum::extract::{ConnectInfo, DefaultBodyLimit, Request, State};
+use axum::http::{header, HeaderMap, HeaderName, HeaderValue, Method, StatusCode};
+use axum::middleware::{self, Next};
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::{Extension, Json, Router};
+use mandate_types::services::PiiVault;
+use mandate_types::PlayerId;
+use ratelimit::{RateLimiter, Verdict};
+use serde::Deserialize;
+use serde_json::json;
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use store::Store;
+use tower_http::set_header::SetResponseHeaderLayer;
+use tower_http::timeout::TimeoutLayer;
+
+/// Cookie name. The `__Host-` prefix forces `Secure`, `Path=/` and no `Domain`.
+pub const SESSION_COOKIE: &str = "__Host-mandate_session";
+
+/// Sends sign-in links. The real implementation lives with deploy; tests use [`Outbox`].
+pub trait Mailer: Send + Sync {
+    /// Deliver a sign-in token to `to`. Implementations must never log the token.
+    fn send_login(&self, to: &str, token: &str);
+}
+
+/// Test mailer that remembers what it was asked to send.
+#[derive(Default)]
+pub struct Outbox(pub Mutex<Vec<(String, String)>>);
+
+impl Mailer for Outbox {
+    fn send_login(&self, to: &str, token: &str) {
+        self.0
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push((to.into(), token.into()));
     }
+}
+
+/// Gateway settings.
+#[derive(Clone)]
+pub struct Config {
+    /// Origins allowed to make state-changing calls, e.g. `https://mandateofearth.com`.
+    pub allowed_origins: Vec<String>,
+    /// Header carrying the real client IP behind a trusted proxy (e.g. `cf-connecting-ip`). Unset: use the socket.
+    pub client_ip_header: Option<String>,
+    /// Login token lifetime in seconds.
+    pub token_ttl: u64,
+    /// Session lifetime in seconds.
+    pub session_ttl: u64,
+    /// Max requests per client IP per minute, all routes.
+    pub ip_per_minute: u32,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            allowed_origins: vec!["https://mandateofearth.com".into()],
+            client_ip_header: None,
+            token_ttl: 15 * 60,
+            session_ttl: 7 * 24 * 3600,
+            ip_per_minute: 120,
+        }
+    }
+}
+
+/// Shared handler state.
+pub struct AppState {
+    cfg: Config,
+    vault: Arc<dyn PiiVault + Send + Sync>,
+    mailer: Arc<dyn Mailer>,
+    store: Store,
+    limiter: RateLimiter,
+    clock: Box<dyn Fn() -> u64 + Send + Sync>,
+}
+
+impl AppState {
+    /// State using the wall clock.
+    pub fn new(
+        cfg: Config,
+        vault: Arc<dyn PiiVault + Send + Sync>,
+        mailer: Arc<dyn Mailer>,
+    ) -> Self {
+        let clock = || {
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map_or(0, |d| d.as_secs())
+        };
+        Self::with_clock(cfg, vault, mailer, Box::new(clock))
+    }
+
+    /// State with an injected clock (unix seconds), for tests.
+    pub fn with_clock(
+        cfg: Config,
+        vault: Arc<dyn PiiVault + Send + Sync>,
+        mailer: Arc<dyn Mailer>,
+        clock: Box<dyn Fn() -> u64 + Send + Sync>,
+    ) -> Self {
+        Self {
+            cfg,
+            vault,
+            mailer,
+            store: Store::new(100_000),
+            limiter: RateLimiter::new(200_000),
+            clock,
+        }
+    }
+
+    fn now(&self) -> u64 {
+        (self.clock)()
+    }
+}
+
+#[derive(Clone, Copy)]
+struct ClientIp(IpAddr);
+
+struct ApiError(StatusCode, &'static str, Option<u64>);
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        let mut r = (self.0, Json(json!({ "error": self.1 }))).into_response();
+        if let Some(s) = self.2 {
+            r.headers_mut()
+                .insert(header::RETRY_AFTER, HeaderValue::from(s));
+        }
+        r
+    }
+}
+
+const BAD_REQUEST: ApiError = ApiError(StatusCode::BAD_REQUEST, "bad_request", None);
+const UNAUTHORIZED: ApiError = ApiError(StatusCode::UNAUTHORIZED, "unauthorized", None);
+const BUSY: ApiError = ApiError(StatusCode::SERVICE_UNAVAILABLE, "busy", None);
+
+fn limited(st: &AppState, key: String, limit: u32, window: u64) -> Result<(), ApiError> {
+    match st.limiter.check(&key, limit, window, st.now()) {
+        Verdict::Allow => Ok(()),
+        Verdict::Deny { retry_after } => Err(ApiError(
+            StatusCode::TOO_MANY_REQUESTS,
+            "rate_limited",
+            Some(retry_after),
+        )),
+    }
+}
+
+/// Build the router. Serve it with `into_make_service_with_connect_info::<SocketAddr>()`, see [`serve`].
+pub fn router(state: Arc<AppState>) -> Router {
+    let hdr = |n: &'static str, v: &'static str| {
+        SetResponseHeaderLayer::overriding(HeaderName::from_static(n), HeaderValue::from_static(v))
+    };
+    Router::new()
+        .route("/healthz", get(|| async { "ok" }))
+        .route("/v1/auth/request", post(auth_request))
+        .route("/v1/auth/verify", post(auth_verify))
+        .route("/v1/auth/logout", post(auth_logout))
+        .route("/v1/me", get(me))
+        .layer(middleware::from_fn_with_state(state.clone(), guard))
+        .layer(DefaultBodyLimit::max(4 * 1024))
+        .layer(TimeoutLayer::with_status_code(
+            StatusCode::REQUEST_TIMEOUT,
+            Duration::from_secs(10),
+        ))
+        .layer(hdr("x-content-type-options", "nosniff"))
+        .layer(hdr("x-frame-options", "DENY"))
+        .layer(hdr("referrer-policy", "no-referrer"))
+        .layer(hdr("cache-control", "no-store"))
+        .layer(hdr("cross-origin-resource-policy", "same-origin"))
+        .layer(hdr(
+            "content-security-policy",
+            "default-src 'none'; frame-ancestors 'none'",
+        ))
+        .layer(hdr(
+            "strict-transport-security",
+            "max-age=63072000; includeSubDomains; preload",
+        ))
+        .with_state(state)
+}
+
+/// Serve the gateway on `listener` until the process stops.
+pub async fn serve(listener: tokio::net::TcpListener, app: Router) -> std::io::Result<()> {
+    axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .await
+}
+
+/// Per-request guard: resolve client IP, enforce the global per-IP limit and the `Origin` check on writes.
+async fn guard(State(st): State<Arc<AppState>>, mut req: Request, next: Next) -> Response {
+    let ip = client_ip(
+        &st.cfg,
+        req.headers(),
+        req.extensions().get::<ConnectInfo<SocketAddr>>(),
+    );
+    if let Err(e) = limited(&st, format!("ip:{ip}"), st.cfg.ip_per_minute, 60) {
+        return e.into_response();
+    }
+    if !matches!(*req.method(), Method::GET | Method::HEAD | Method::OPTIONS) {
+        let ok = req
+            .headers()
+            .get(header::ORIGIN)
+            .and_then(|o| o.to_str().ok())
+            .is_some_and(|o| st.cfg.allowed_origins.iter().any(|a| a == o));
+        if !ok {
+            return ApiError(StatusCode::FORBIDDEN, "bad_origin", None).into_response();
+        }
+    }
+    req.extensions_mut().insert(ClientIp(ip));
+    next.run(req).await
+}
+
+fn client_ip(cfg: &Config, h: &HeaderMap, ci: Option<&ConnectInfo<SocketAddr>>) -> IpAddr {
+    let from_header = cfg
+        .client_ip_header
+        .as_deref()
+        .and_then(|n| h.get(n))
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.trim().parse::<IpAddr>().ok());
+    from_header
+        .or(ci.map(|c| c.0.ip()))
+        .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED))
+}
+
+fn json_body<T: serde::de::DeserializeOwned>(h: &HeaderMap, body: &Bytes) -> Result<T, ApiError> {
+    let ct = h
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    if !ct.starts_with("application/json") {
+        return Err(ApiError(
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            "unsupported_media_type",
+            None,
+        ));
+    }
+    serde_json::from_slice(body).map_err(|_| BAD_REQUEST)
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EmailBody {
+    email: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TokenBody {
+    token: String,
+}
+
+/// Ask for a sign-in link. The answer is identical whether or not the email is known or even deliverable.
+async fn auth_request(
+    State(st): State<Arc<AppState>>,
+    Extension(ClientIp(ip)): Extension<ClientIp>,
+    h: HeaderMap,
+    body: Bytes,
+) -> Result<(StatusCode, Json<serde_json::Value>), ApiError> {
+    let b: EmailBody = json_body(&h, &body)?;
+    let email = validate::email(&b.email).ok_or(BAD_REQUEST)?;
+    limited(&st, format!("login-ip:{ip}"), 10, 900)?;
+    limited(&st, format!("login-email:{}", hex(&sha(&email))), 3, 900)?;
+    let token = st
+        .store
+        .issue_token(&email, st.cfg.token_ttl, st.now())
+        .map_err(|_| BUSY)?;
+    st.mailer.send_login(&email, &token);
+    Ok((StatusCode::ACCEPTED, Json(json!({ "status": "sent" }))))
+}
+
+/// Trade a sign-in token for a session cookie. Creates the account on first sign-in.
+async fn auth_verify(
+    State(st): State<Arc<AppState>>,
+    Extension(ClientIp(ip)): Extension<ClientIp>,
+    h: HeaderMap,
+    body: Bytes,
+) -> Result<Response, ApiError> {
+    let b: TokenBody = json_body(&h, &body)?;
+    limited(&st, format!("verify-ip:{ip}"), 20, 900)?;
+    if !validate::token_shape(&b.token) {
+        return Err(UNAUTHORIZED);
+    }
+    let email = st
+        .store
+        .consume_token(&b.token, st.now())
+        .ok_or(UNAUTHORIZED)?;
+    let player = match st.vault.find_by_email(&email) {
+        Ok(Some(p)) => p,
+        Ok(None) => {
+            let p = PlayerId::new(format!("p_{}", &store::random_secret()[..22]));
+            st.vault.store_email(&p, &email).map_err(|_| internal())?;
+            p
+        }
+        Err(_) => return Err(internal()),
+    };
+    let session = st
+        .store
+        .create_session(&player, st.cfg.session_ttl, st.now())
+        .map_err(|_| BUSY)?;
+    let cookie = format!(
+        "{SESSION_COOKIE}={session}; Max-Age={}; Path=/; Secure; HttpOnly; SameSite=Strict",
+        st.cfg.session_ttl
+    );
+    let mut r = Json(json!({ "player": player })).into_response();
+    r.headers_mut().insert(
+        header::SET_COOKIE,
+        HeaderValue::from_str(&cookie).map_err(|_| internal())?,
+    );
+    Ok(r)
+}
+
+fn internal() -> ApiError {
+    ApiError(StatusCode::INTERNAL_SERVER_ERROR, "internal", None)
+}
+
+fn session_secret(h: &HeaderMap) -> Option<&str> {
+    h.get_all(header::COOKIE)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .flat_map(|v| v.split(';'))
+        .filter_map(|kv| kv.trim().split_once('='))
+        .find(|(k, _)| *k == SESSION_COOKIE)
+        .map(|(_, v)| v)
+        .filter(|v| validate::token_shape(v))
+}
+
+fn authed(st: &AppState, h: &HeaderMap) -> Result<(String, PlayerId), ApiError> {
+    let s = session_secret(h).ok_or(UNAUTHORIZED)?;
+    let p = st.store.session(s, st.now()).ok_or(UNAUTHORIZED)?;
+    Ok((s.to_string(), p))
+}
+
+async fn me(
+    State(st): State<Arc<AppState>>,
+    h: HeaderMap,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let (_, p) = authed(&st, &h)?;
+    Ok(Json(json!({ "player": p })))
+}
+
+async fn auth_logout(State(st): State<Arc<AppState>>, h: HeaderMap) -> Result<Response, ApiError> {
+    let (s, _) = authed(&st, &h)?;
+    st.store.revoke(&s);
+    let clear = format!("{SESSION_COOKIE}=; Max-Age=0; Path=/; Secure; HttpOnly; SameSite=Strict");
+    let mut r = StatusCode::NO_CONTENT.into_response();
+    r.headers_mut().insert(
+        header::SET_COOKIE,
+        HeaderValue::from_str(&clear).map_err(|_| internal())?,
+    );
+    Ok(r)
+}
+
+fn sha(s: &str) -> [u8; 32] {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(s.as_bytes()).into()
+}
+
+fn hex(b: &[u8]) -> String {
+    b.iter().map(|x| format!("{x:02x}")).collect()
 }
