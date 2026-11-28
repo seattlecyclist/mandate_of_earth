@@ -6,6 +6,7 @@
 //! | `version` | none | engine and log versions |
 //! | `load_map` | `MapData` | map id, hash, regions, adjacency |
 //! | `new_match` | `{seed, blocs}` | snapshot |
+//! | `set_charter` | `{bloc, charter}` (before season 1) | snapshot |
 //! | `set_policy` | `{bloc, policy}` (a `PolicyInput`) | snapshot |
 //! | `apply` | `{bloc, input}` (a `MomentInput`) | events |
 //! | `offer` | `{from, to, offer}` (an `OfferInput`) | offer id |
@@ -16,7 +17,9 @@
 //! | `replay` | a `MatchLog` | per-season hashes and final snapshot |
 
 use mandate_engine::{game::LOG_VERSION, Tuning};
-use mandate_engine::{replay, Map, Match, MatchLog, MomentInput, OfferInput, PolicyInput, State};
+use mandate_engine::{
+    replay, Charter, Map, Match, MatchLog, MomentInput, OfferInput, PolicyInput, State,
+};
 use mandate_types::MapData;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -33,6 +36,12 @@ pub struct Session {
 struct NewMatch {
     seed: u64,
     blocs: usize,
+}
+
+#[derive(Deserialize)]
+struct SetCharter {
+    bloc: usize,
+    charter: Charter,
 }
 
 #[derive(Deserialize)]
@@ -93,15 +102,22 @@ impl Session {
                 let map = self.map.clone().ok_or("no map: call load_map first")?;
                 let m = Match::new(map, Arc::new(Tuning::default()), a.seed, a.blocs)
                     .map_err(|e| e.to_string())?;
-                let snap = snapshot(m.state());
+                let snap = view(&m);
                 self.game = Some(m);
                 Ok(snap)
+            }
+            "set_charter" => {
+                let a: SetCharter = parse(arg)?;
+                let g = self.game()?;
+                g.set_charter(a.bloc, a.charter)
+                    .map_err(|e| e.to_string())?;
+                Ok(view(g))
             }
             "set_policy" => {
                 let a: SetPolicy = parse(arg)?;
                 let g = self.game()?;
                 g.set_policy(a.bloc, &a.policy).map_err(|e| e.to_string())?;
-                Ok(snapshot(g.state()))
+                Ok(view(g))
             }
             "apply" => {
                 let a: Apply = parse(arg)?;
@@ -122,14 +138,14 @@ impl Session {
             "step" => {
                 let g = self.game()?;
                 let ev = g.step().map_err(|e| e.to_string())?;
-                Ok(json!({ "events": ev, "snapshot": snapshot(g.state()) }))
+                Ok(json!({ "events": ev, "snapshot": view(g) }))
             }
             "run_to_end" => {
                 let g = self.game()?;
                 g.run_to_end();
-                Ok(snapshot(g.state()))
+                Ok(view(g))
             }
-            "snapshot" => Ok(snapshot(self.game()?.state())),
+            "snapshot" => Ok(view(self.game()?)),
             "log" => Ok(json!(self.game()?.log())),
             "replay" => {
                 let log: MatchLog = parse(arg)?;
@@ -155,6 +171,20 @@ fn map_info(map: &Map) -> Value {
         "regions": map.regions.iter().map(|r| json!({"id": r.id.0, "name": r.name})).collect::<Vec<_>>(),
         "adjacency": map.adj,
     })
+}
+
+/// A live match for a viewer: the state snapshot plus how it ends (`over`, `outcome`), the placings, the
+/// moments due and each bloc's progress toward the five victory paths (0 to 1).
+fn view(m: &Match) -> Value {
+    let mut v = snapshot(m.state());
+    v["over"] = json!(m.is_over());
+    v["outcome"] = json!(m.outcome());
+    v["standings"] = json!(m.standings());
+    v["due"] = json!(m.moments_due());
+    v["progress"] = json!((0..m.state().blocs.len())
+        .map(|b| m.progress(b).map(|x| x.to_f64()))
+        .collect::<Vec<_>>());
+    v
 }
 
 /// What a viewer draws: values as plain numbers for display only. The hash, not these
@@ -213,7 +243,11 @@ mod tests {
         let map = Arc::new(Map::load(&data).unwrap());
         let mut m = Match::new(map, Arc::new(Tuning::default()), 42, 4).unwrap();
         m.run_to_end();
-        let hash = ok(&mut s, "snapshot", "")["hash"].clone();
+        let view = ok(&mut s, "snapshot", "");
+        assert_eq!(view["over"], true);
+        assert_eq!(view["standings"].as_array().unwrap().len(), 4);
+        assert_eq!(view["progress"][0].as_array().unwrap().len(), 5);
+        let hash = view["hash"].clone();
         assert_eq!(hash, json!(format!("{:016x}", m.state().hash())));
         // The log it wrote replays to the same hash.
         let log = ok(&mut s, "log", "");
