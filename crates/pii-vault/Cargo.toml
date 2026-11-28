@@ -20,3 +20,4 @@ zeroize = { version = "1", features = ["derive"] }
 serde_json.workspace = true
 base64 = "0.22"
 ureq = { version = "2", default-features = false, features = ["json"] }
+postgres = "0.19"
