@@ -16,9 +16,9 @@ use crate::{BlindIndex, DataKey, KeyService, VaultError, WrappedKey};
 /// Connection settings. Load the token from the server environment or a file
 /// outside the repo, never from git.
 pub struct OpenBaoConfig {
-    /// Base URL, such as `https://bao.internal:8200`. Plain `http` is only
-    /// accepted for loopback or a single-label container name on the internal
-    /// `pii` network (such as `http://openbao:8200`).
+    /// Base URL: loopback or a single-label container name on the internal
+    /// `pii` network, such as `http://openbao:8200`. TLS (mTLS with a private
+    /// CA) is not built in yet, so any other address is refused.
     pub addr: String,
     /// Transit mount path, normally `transit`.
     pub mount: String,
@@ -74,12 +74,12 @@ pub struct OpenBaoKeyService {
 }
 
 impl OpenBaoKeyService {
-    /// Build a client. Refuses plain HTTP except to loopback or an internal
-    /// container name.
+    /// Build a client. Only loopback or an internal container name is
+    /// accepted, because traffic is plain HTTP until mTLS lands.
     pub fn new(cfg: OpenBaoConfig) -> Result<Self, VaultError> {
-        if !cfg.addr.starts_with("https://") && !plain_http_ok(&cfg.addr) {
+        if !plain_http_ok(&cfg.addr) {
             return Err(VaultError::KeyService(
-                "OpenBao address must use https".into(),
+                "OpenBao address must be internal".into(),
             ));
         }
         for name in [&cfg.mount, &cfg.kek_key, &cfg.hmac_key] {
