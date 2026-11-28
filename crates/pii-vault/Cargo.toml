@@ -17,4 +17,6 @@ hmac = "0.12"
 sha2 = "0.10"
 getrandom = "0.2"
 zeroize = { version = "1", features = ["derive"] }
-subtle = "2"
+serde_json.workspace = true
+base64 = "0.22"
+ureq = { version = "2", default-features = false, features = ["tls", "json"] }

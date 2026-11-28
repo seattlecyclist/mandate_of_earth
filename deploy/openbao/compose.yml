@@ -1,0 +1,34 @@
+# OpenBao key service (workstream H). Layered on by deploy/scripts/moe when present.
+# Holds the key-encrypting key and blind-index key for personal data. Only pii-vault can reach it.
+services:
+  openbao:
+    image: openbao/openbao:2.1.0
+    command: ["server", "-config=/openbao/config/config.hcl"]
+    user: "10002:10002"
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [IPC_LOCK] # mlock, so key material is never swapped to disk
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    pids_limit: 128
+    tmpfs: ["/tmp:size=8m,noexec,nosuid"]
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "5" } }
+    environment:
+      BAO_ADDR: http://127.0.0.1:8200
+    volumes:
+      - ./config.hcl:/openbao/config/config.hcl:ro
+      - ./pii-vault.hcl:/openbao/policy/pii-vault.hcl:ro
+      - openbao-data:/openbao/data
+    healthcheck:
+      # 200 unsealed, 503 sealed: a sealed OpenBao shows unhealthy until a human unseals it.
+      test: ["CMD", "bao", "status"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks: [pii] # internal only, no internet route, no published port
+
+networks:
+  pii: { name: moe-pii, external: true }
+
+volumes:
+  openbao-data:
