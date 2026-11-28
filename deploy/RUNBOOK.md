@@ -4,8 +4,8 @@ Everything below is run by a human (or Claude with server access) once the serve
 
 ## What Mike must provide
 1. The server's **public IPv4 (and IPv6)** and an SSH login with sudo. (Open item in the decisions inbox.)
-2. A **Cloudflare API token** for the mandateofearth.com zone (Zone DNS edit, Zone Settings edit, Zone Firewall Services edit). Used once from a shell, never stored in git.
-3. A **Cloudflare Origin Certificate** for `mandateofearth.com, *.mandateofearth.com` (Cloudflare dashboard, SSL/TLS, Origin Server). Save as `/etc/moe/tls/origin.pem` and `origin.key` (root:moe, 0640).
+2. **Cloudflare access**, either way works: (a) an API token (Zone DNS edit, Zone Settings edit, Zone Firewall Services edit) for `cloudflare/apply.sh`, or (b) no token: someone signed in to the dashboard applies `cloudflare/MANUAL.md` by hand.
+3. A **Cloudflare Origin Certificate**. Preferred, with no key transfer: run `host/make-origin-csr.sh` on the server, paste the CSR into Cloudflare (Origin Server, use my own CSR) and save the result as `/etc/moe/tls/origin.pem`. The key stays on the server as `origin.key` (root:moe, 0640).
 4. Whether the server already serves other sites on ports 80/443. If yes, set `MOE_HTTPS_BIND=127.0.0.1:8443` and `MOE_FW_PORTS` accordingly, and add a vhost in the existing proxy that forwards `mandateofearth.com` to 8443 (see "Shared 443" below). Default assumes 443 is free.
 5. A **Hetzner Storage Box** sub-account and its SSH key (backups). Plus an age key pair made on Mike's own machine (`age-keygen`); only the public key goes on the server.
 6. The **Anthropic API key** for house agents (the $100 fund). Entered with `moe-secrets set anthropic_api_key`; never pasted into chat or git.
@@ -18,7 +18,7 @@ Everything below is run by a human (or Claude with server access) once the serve
 4. **TLS**: place the origin certificate (above). Authenticated origin pulls CA is fetched by the installer.
 5. **Firewall** (additive table, other rules untouched): `sudo /opt/moe/deploy/host/firewall.sh apply`, confirm SSH still works, then `firewall.sh confirm` within 90 s or it reverts itself. Persist with `systemctl enable moe-firewall`.
 6. **Start**: `systemctl enable --now moe`. `moe ps` shows every service healthy.
-7. **Cloudflare**: `CLOUDFLARE_API_TOKEN=... MOE_ORIGIN_IPV4=... deploy/cloudflare/apply.sh` (dry run), then again with `--go`. The WAF custom-rule and rate-limit phases are replaced as a whole, which is fine on a fresh zone.
+7. **Cloudflare**: no token? follow `cloudflare/MANUAL.md` instead. With a token: `CLOUDFLARE_API_TOKEN=... MOE_ORIGIN_IPV4=... deploy/cloudflare/apply.sh` (dry run), then again with `--go`. The WAF custom-rule and rate-limit phases are replaced as a whole, which is fine on a fresh zone.
 8. **Backups**: write `/etc/moe/backup.env` (see `host/backup.sh` header) and the age public keys in `/etc/moe/backup-recipients.txt`: Mike's offline key plus a server-side restore-test key whose identity is `/etc/moe/restore-test.key`. Run `systemctl start moe-backup` and `moe-restore-test` once by hand.
 9. **Alerts**: `moe-secrets set alert_webhook_url`, then `systemctl start moe-healthcheck`. Also add an external uptime check on `https://mandateofearth.com/healthz` (Cloudflare health check or any pinger) so a dead server is noticed.
 

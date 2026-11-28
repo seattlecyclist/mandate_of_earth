@@ -1,0 +1,6 @@
+$ deploy/tests/check.sh
+
+deploy checks passed
+$ CSR generated locally (sandbox dir) to show the script output shape
+                    DNS:mandateofearth.com, DNS:*.mandateofearth.com
+subject=CN = mandateofearth.com
