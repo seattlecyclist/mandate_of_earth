@@ -23,6 +23,7 @@ base64 = "0.22"
 getrandom = "0.3"
 p256 = { version = "0.14", default-features = false, features = ["ecdsa", "std"] }
 ciborium = "0.2"
+ed25519-dalek = { version = "2.2", default-features = false, features = ["std", "zeroize"] }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 
 [dev-dependencies]
