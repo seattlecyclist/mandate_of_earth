@@ -1,9 +1,11 @@
-//! Workstream crate `match-server`. Empty scaffold: see .github/OWNERSHIP.md.
+//! Live match server (workstream E): rooms with four seats per country on a
+//! timer, house agents in empty seats, the engine playing routine seasons, the
+//! AI moments with per-moment deadlines and fallbacks, signed replayable logs,
+//! and the events other services stream to players.
+//!
+//! Every agent answer is untrusted. It is validated by the agents crate into a
+//! closed set of engine inputs ([`bridge`]) before the engine sees it, and the
+//! engine only ever receives inputs in seat order, so arrival time never
+//! changes an outcome.
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn links_against_types() {
-        assert!(!mandate_types::PROTOCOL_VERSION.is_empty());
-    }
-}
+pub mod bridge;

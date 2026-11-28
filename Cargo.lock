@@ -1107,7 +1107,11 @@ dependencies = [
 name = "mandate-match-server"
 version = "0.0.0"
 dependencies = [
+ "mandate-agents",
+ "mandate-engine",
  "mandate-types",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
