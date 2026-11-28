@@ -12,6 +12,7 @@ while [ -d .git/rebase-merge ] || [ -d .git/rebase-apply ] || [ -d "$(git rev-pa
     git checkout --ours Cargo.lock; cargo update -w -q; git add Cargo.lock
     GIT_EDITOR=true git rebase --continue >/dev/null 2>&1 && break || continue
   fi
+  [ -n "$conflicts" ] || { echo "rebase stopped without conflicts (often untracked files that main now tracks, e.g. build output). Run: git status; git rebase --abort" >&2; exit 2; }
   echo "conflicts you must resolve (then: git add <files>; git rebase --continue; or git rebase --abort):" >&2
   echo "$conflicts" >&2; exit 2
 done
