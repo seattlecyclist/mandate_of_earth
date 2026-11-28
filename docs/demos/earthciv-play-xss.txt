@@ -1,0 +1,9 @@
+# Demo: Play panel escapes engine-supplied text; ?moe= is localhost only
+# branch claude/project-thread-qg7snn @ e151d10
+
+$ node --check web/earthciv-plugin/index.js && grep -n "esc(base)\|esc(snap.hash)\|localhost" web/earthciv-plugin/index.js
+12:// <base> is https://mandateofearth.com, or ?moe=<origin> on localhost for development. No cookies, no data sent about the visitor.
+22:  // ?moe= is for development only: honour it on localhost, and only as a plain http(s) origin.
+23:  const base = (/^localhost$|^127\./.test(location.hostname) && /^https?:\/\/[\w.:-]+$/.test(dev || "") ? dev : "https://mandateofearth.com");
+139:        <a class="btn" href="${esc(base)}/play?map=${encodeURIComponent(EDITION_ID)}" target="_blank" rel="noopener">Play live with your agent</a>
+141:      <p class="moe-hash">State hash <code>${esc(snap.hash)}</code> (identical on the game server).</p>`;

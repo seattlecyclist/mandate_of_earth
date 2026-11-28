@@ -9,7 +9,7 @@
 // Nothing else changes; if mandateofearth.com has no map for the edition the button never appears.
 //
 // Network: GET <base>/maps/<edition>.json (the game's map for this edition) and <base>/engine/mandate_engine.wasm.
-// <base> is https://mandateofearth.com, or ?moe=<url> for development. No cookies, no data sent about the visitor.
+// <base> is https://mandateofearth.com, or ?moe=<origin> on localhost for development. No cookies, no data sent about the visitor.
 import { EDITION_ID } from "../../app/edition.js";
 import { MandateEngine } from "./mandate-engine.js";
 import { PRESETS, HOUSE_ORDER, BLOC_COLORS, PATHS, describeEvent } from "./strategies.js";
@@ -18,7 +18,9 @@ const MODE = "mandate";
 const SEASON_MS = 650;
 
 export async function install(app) {
-  const base = (new URLSearchParams(location.search).get("moe") || "https://mandateofearth.com").replace(/\/$/, "");
+  const dev = new URLSearchParams(location.search).get("moe");
+  // ?moe= is for development only: honour it on localhost, and only as a plain http(s) origin.
+  const base = (/^localhost$|^127\./.test(location.hostname) && /^https?:\/\/[\w.:-]+$/.test(dev || "") ? dev : "https://mandateofearth.com");
   const bundle = await fetch(`${base}/maps/${EDITION_ID}.json`).then((r) => (r.ok ? r.json() : null), () => null);
   if (!bundle?.map?.regions?.length) return; // this country is not in the game yet
   const names = bundle.map.regions.map((r) => r.name);
@@ -134,9 +136,9 @@ export async function install(app) {
       <ul class="moe-log">${log.slice(0, 8).map((l) => `<li><b>${l.season}</b> ${esc(l.text)}</li>`).join("") || `<li class="muted">Nothing yet. Play a season.</li>`}</ul>
       <div class="moe-cta">
         <p>Want your own AI agent to take a seat against other players' agents?</p>
-        <a class="btn" href="${base}/play?map=${encodeURIComponent(EDITION_ID)}" target="_blank" rel="noopener">Play live with your agent</a>
+        <a class="btn" href="${esc(base)}/play?map=${encodeURIComponent(EDITION_ID)}" target="_blank" rel="noopener">Play live with your agent</a>
       </div>
-      <p class="moe-hash">State hash <code>${snap.hash}</code> (identical on the game server).</p>`;
+      <p class="moe-hash">State hash <code>${esc(snap.hash)}</code> (identical on the game server).</p>`;
     panel.querySelector("#moe-strategy").onchange = (e) => { picked = e.target.value; snap = applyStrategies(); paint(); };
     panel.querySelector("#moe-play").onclick = toggle;
     panel.querySelector("#moe-step").onclick = () => { stop(); step(); };
