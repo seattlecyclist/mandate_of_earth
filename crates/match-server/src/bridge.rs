@@ -13,7 +13,7 @@ use mandate_agents::moment::{
     ValidPropose, ValidRespond,
 };
 use mandate_engine::{diplomacy, Map, Match, MomentInput, Offer, OfferInput, Policy, PolicyInput};
-use mandate_types::{Hazard, Sector, SeatId, TerritoryId};
+use mandate_types::{Hazard, SeatId, Sector, TerritoryId};
 
 /// Seat names by bloc index. A match has at most eight blocs.
 pub const SEATS: [&str; 8] = [
@@ -174,7 +174,9 @@ fn offer_input(o: &ValidOffer, blocs: usize) -> Option<OfferInput> {
             b: b.0.clone(),
             split: f(*split_permille),
         },
-        ValidOffer::FundCoalition { seasons, .. } => OfferInput::FundCoalition { seasons: *seasons },
+        ValidOffer::FundCoalition { seasons, .. } => {
+            OfferInput::FundCoalition { seasons: *seasons }
+        }
         ValidOffer::BorderTruce { seasons } => OfferInput::BorderTruce { seasons: *seasons },
         ValidOffer::AidTransfer {
             share_permille,
@@ -237,10 +239,18 @@ pub fn apply_propose(m: &mut Match, b: usize, p: &ValidPropose) -> Vec<u32> {
 /// offers by [`offer_id`]; unknown ids are skipped, and so are offers to other seats.
 pub fn apply_respond(m: &mut Match, b: usize, r: &ValidRespond) {
     for a in &r.answers {
-        let Some(id) = a.offer_id.strip_prefix('o').and_then(|x| x.parse::<u32>().ok()) else {
+        let Some(id) = a
+            .offer_id
+            .strip_prefix('o')
+            .and_then(|x| x.parse::<u32>().ok())
+        else {
             continue;
         };
-        if m.state().pending.iter().any(|p| p.id == id && p.to as usize == b) {
+        if m.state()
+            .pending
+            .iter()
+            .any(|p| p.id == id && p.to as usize == b)
+        {
             let _ = m.apply(
                 b,
                 MomentInput::Answer {

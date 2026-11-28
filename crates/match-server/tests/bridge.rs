@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use mandate_agents::harness::play_scripted;
 use mandate_agents::budget::ScriptedReason;
+use mandate_agents::harness::play_scripted;
 use mandate_agents::moment::{Answer, ValidOffer, ValidOfferOut, ValidRespond};
 use mandate_agents::persona::Persona;
 use mandate_agents::sample::gulf_digest;
