@@ -791,7 +791,10 @@ version = "0.0.0"
 dependencies = [
  "base64",
  "getrandom 0.2.17",
+ "hmac 0.12.1",
  "mandate-types",
+ "serde",
+ "serde_json",
  "sha2 0.10.9",
 ]
 

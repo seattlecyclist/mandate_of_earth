@@ -7,6 +7,7 @@
 pub mod approval;
 pub mod clock;
 pub mod draft;
+pub mod invite;
 pub mod platform;
 pub mod policy;
 pub mod share;
@@ -14,6 +15,7 @@ pub mod share;
 pub use approval::{Approvals, Grant, GrantStore, MemoryGrants, APPROVAL_TTL_SECS};
 pub use clock::{Clock, ManualClock, SystemClock};
 pub use draft::{compose, validate, AllowAll, ContentFilter};
+pub use invite::{Invite, Invites, SeatAllocator, INVITE_TTL_SECS};
 pub use platform::{Gateway, MockPlatform, PlatformClient};
 pub use policy::{AskLedger, Refusal};
 pub use share::{share_target, ShareTarget, SHARE_PLATFORMS};
