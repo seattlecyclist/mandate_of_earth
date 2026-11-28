@@ -26,6 +26,7 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
+          [ -f scripts/ai-review/review.py ] || { echo "reviewer not on the base branch yet (first PR that adds it): skipping"; exit 0; }
           # Deterministic gate results so far, as model input.
           gh api repos/$GITHUB_REPOSITORY/commits/${{ github.event.pull_request.head.sha }}/check-runs --jq \
             '[.check_runs[]|select(.status=="completed")|{key:.name,value:{result:.conclusion}}]|from_entries' > "$RUNNER_TEMP/report.json" || echo '{}' > "$RUNNER_TEMP/report.json"
