@@ -3,6 +3,7 @@
 //! Every request is treated as hostile: bodies are size-capped and strictly parsed, state-changing calls need a
 //! trusted `Origin`, secrets are stored only as hashes, and responses never reveal whether an email has an account.
 
+pub mod mailer;
 mod passkey;
 pub mod ratelimit;
 mod sse;
@@ -220,13 +221,17 @@ pub fn router(state: Arc<AppState>) -> Router {
         .with_state(state)
 }
 
-/// Serve the gateway on `listener` until the process stops.
+/// Serve the gateway on `listener` until SIGTERM or Ctrl-C, then finish in-flight requests (Kamal stops with SIGTERM).
 pub async fn serve(listener: tokio::net::TcpListener, app: Router) -> std::io::Result<()> {
-    axum::serve(
-        listener,
-        app.into_make_service_with_connect_info::<SocketAddr>(),
-    )
-    .await
+    axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>())
+        .with_graceful_shutdown(async {
+            let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()).ok();
+            tokio::select! {
+                _ = tokio::signal::ctrl_c() => {}
+                _ = async { match term.as_mut() { Some(t) => { t.recv().await; } None => std::future::pending().await } } => {}
+            }
+        })
+        .await
 }
 
 /// Per-request guard: resolve client IP, enforce the global per-IP limit and the `Origin` check on writes.
@@ -310,7 +315,8 @@ async fn auth_request(
         .store
         .issue_token(&email, st.cfg.token_ttl, st.now())
         .map_err(|_| BUSY)?;
-    st.mailer.send_login(&email, &token);
+    let mailer = st.mailer.clone();
+    blocking(move || mailer.send_login(&email, &token)).await?;
     Ok((StatusCode::ACCEPTED, Json(json!({ "status": "sent" }))))
 }
 
@@ -330,15 +336,17 @@ async fn auth_verify(
         .store
         .consume_token(&b.token, st.now())
         .ok_or(UNAUTHORIZED)?;
-    let player = match st.vault.find_by_email(&email) {
-        Ok(Some(p)) => p,
+    let vault = st.vault.clone();
+    let player = blocking(move || match vault.find_by_email(&email) {
+        Ok(Some(p)) => Ok(p),
         Ok(None) => {
             let p = PlayerId::new(format!("p_{}", &store::random_secret()[..22]));
-            st.vault.store_email(&p, &email).map_err(|_| internal())?;
-            p
+            vault.store_email(&p, &email).map(|_| p)
         }
-        Err(_) => return Err(internal()),
-    };
+        Err(e) => Err(e),
+    })
+    .await?
+    .map_err(|_| internal())?;
     start_session(&st, &player)
 }
 
@@ -358,6 +366,13 @@ pub(crate) fn start_session(st: &AppState, player: &PlayerId) -> Result<Response
         HeaderValue::from_str(&cookie).map_err(|_| internal())?,
     );
     Ok(r)
+}
+
+/// Run a blocking call (vault or mail provider over HTTP) off the async workers.
+pub(crate) async fn blocking<T: Send + 'static>(
+    f: impl FnOnce() -> T + Send + 'static,
+) -> Result<T, ApiError> {
+    tokio::task::spawn_blocking(f).await.map_err(|_| internal())
 }
 
 pub(crate) fn internal() -> ApiError {
