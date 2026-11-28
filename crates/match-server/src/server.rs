@@ -1,8 +1,8 @@
 //! The match server: the lobby, every live and recently ended match, and the
 //! [`MatchService`] the gateways call. All service calls are non-blocking.
 //!
-//! Memory stays bounded: at most `max_live` matches run at once (rooms with
-//! no players are the first to be skipped), and only the newest `keep_ended`
+//! Memory stays bounded: house-only rooms start only while fewer than
+//! `max_live` matches run, and only the newest `keep_ended`
 //! ended matches stay in memory for replays.
 
 use std::collections::{BTreeMap, VecDeque};
@@ -117,7 +117,9 @@ impl MatchServer {
         for st in started {
             let players = st.seats.iter().any(|o| matches!(o, Occupant::Player(..)));
             let live = lock(&s.matches).len() - lock(&s.ended).len();
-            if live >= s.cfg.max_live || (!players && !s.cfg.run_empty) {
+            // A room with players always starts: they hold tickets for it, and
+            // player rooms are bounded by players (two upcoming rooms each).
+            if !players && (!s.cfg.run_empty || live >= s.cfg.max_live) {
                 continue;
             }
             let Some(map) = s.maps.get(&st.country).cloned() else {
