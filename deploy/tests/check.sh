@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 fail=0; bad() { echo "FAIL: $*" >&2; fail=1; }
 
-for f in scripts/* host/*.sh tests/*.sh caddy/*.sh; do [ -f "$f" ] && { bash -n "$f" || bad "syntax $f"; }; done
+for f in scripts/* host/*.sh cloudflare/*.sh tests/*.sh caddy/*.sh; do [ -f "$f" ] && { bash -n "$f" || bad "syntax $f"; }; done
 
 # Compose policy: hardened services, one public port, secrets only from files.
 python3 - <<'PY' || fail=1
@@ -32,6 +32,11 @@ holders = [n for n, s in c["services"].items() if "anthropic_api_key" in s.get("
 if holders != ["house-proxy"]: bad.append(f"model key holders must be only house-proxy: {holders}")
 print("\n".join("FAIL: " + b for b in bad)); sys.exit(1 if bad else 0)
 PY
+
+# Firewall ruleset must parse (when nft is usable here), Cloudflare script must dry-run cleanly.
+if nft -c -f - <<<'table inet t {}' 2>/dev/null; then host/firewall.sh print | nft -c -f - || bad "nftables ruleset"; fi
+CLOUDFLARE_API_TOKEN=x MOE_ORIGIN_IPV4=203.0.113.9 cloudflare/apply.sh >/dev/null 2>&1 || bad "cloudflare dry run"
+for f in host/systemd/*.service; do grep -q '^ExecStart=' "$f" || bad "$f has no ExecStart"; done
 
 # Nothing secret-shaped committed under deploy/.
 if grep -rEIl --exclude-dir=target --exclude=check.sh -e '-----BEGIN [A-Z ]*PRIVATE KEY' -e 'sk-ant-[A-Za-z0-9]' -e 'hvs\.[A-Za-z0-9]{20}' . ; then bad "secret-looking value"; fi

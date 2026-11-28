@@ -1,0 +1,7 @@
+[Unit]
+Description=Refresh Cloudflare IP ranges
+OnFailure=moe-notify@%n.service
+[Service]
+Type=oneshot
+ExecStart=/opt/moe/deploy/host/update-cloudflare-ips.sh
+

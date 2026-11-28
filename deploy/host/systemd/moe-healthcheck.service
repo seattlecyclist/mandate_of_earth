@@ -1,0 +1,7 @@
+[Unit]
+Description=Mandate of Earth health check
+OnFailure=moe-notify@%n.service
+[Service]
+Type=oneshot
+ExecStart=/opt/moe/deploy/host/healthcheck.sh
+
