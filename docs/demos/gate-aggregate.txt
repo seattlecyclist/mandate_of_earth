@@ -1,0 +1,5 @@
+# Demo: gate aggregate check
+# branch claude/pipeline-gate-aggregate @ acaf799
+
+$ REQUIRED=check,gitleaks,security scripts/gate-wait.sh <sha of PR 33>
+gate FAILED: security=failure
