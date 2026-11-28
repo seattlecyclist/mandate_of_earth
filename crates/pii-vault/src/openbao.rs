@@ -128,7 +128,7 @@ impl OpenBaoKeyService {
 }
 
 /// `http://host:port` where host is loopback or one label with no dots.
-fn plain_http_ok(addr: &str) -> bool {
+pub(crate) fn plain_http_ok(addr: &str) -> bool {
     let Some(rest) = addr.strip_prefix("http://") else {
         return false;
     };
