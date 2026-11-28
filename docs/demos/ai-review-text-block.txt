@@ -1,5 +1,5 @@
 # Demo: AI review: text block fix
-# branch claude/pipeline-review-fix @ 4a7e1e8
+# branch claude/pipeline-review-fix @ af76f8f
 
 $ cd scripts/ai-review && python3 -m unittest -v test_review.Api 2>&1 | tail -6; rm -rf __pycache__
 ok
