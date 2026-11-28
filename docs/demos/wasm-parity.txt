@@ -1,5 +1,5 @@
 # Demo: wasm and native give identical hashes for every season
-# branch claude/project-thread-qg7snn @ 25212bd
+# branch claude/project-thread-qg7snn @ c63429e
 
 $ cargo test -p mandate-engine-wasm --test parity 2>&1 | grep -E "^test |test result"
 test wasm_and_native_agree_on_every_season_hash ... ok
