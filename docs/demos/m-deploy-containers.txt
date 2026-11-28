@@ -1,0 +1,20 @@
+$ deploy/tests/check.sh   # compose hardening, network and secret policy, offline
+
+deploy checks passed
+
+$ MOE_SECRETS_DIR=/tmp/sec docker compose -f deploy/compose.yml config -q   # compose file is valid
+ok
+
+$ sed -i s/read_only:.true/read_only: false/ compose.yml   # break the policy on purpose
+FAIL: api-gateway: read_only
+FAIL: mcp-gateway: read_only
+FAIL: match-server: read_only
+$ deploy/tests/check.sh   # restored
+
+deploy checks passed
+
+$ cargo build --release (deploy/probe) && probe a local server
+    Finished `release` profile [optimized] target(s) in 0.01s
+GET / on 18080: exit 0
+closed port: Connection refused (os error 111)
+exit 1

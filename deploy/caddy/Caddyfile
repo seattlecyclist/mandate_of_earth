@@ -1,0 +1,63 @@
+# Edge proxy. Only Cloudflare may connect (authenticated origin pulls, mTLS) and only Cloudflare IPs
+# are trusted for the real client address. Certificates and keys are mounted from /etc/moe/tls, never in git.
+{
+	admin off
+	servers {
+		trusted_proxies static {$CF_TRUSTED_PROXIES}
+		client_ip_headers CF-Connecting-IP
+		timeouts {
+			read_header 10s
+			idle 60s
+		}
+	}
+}
+
+(secure) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+	request_body {
+		max_size 1MB
+	}
+}
+
+mandateofearth.com, www.mandateofearth.com {
+	tls /tls/origin.pem /tls/origin.key {
+		client_auth {
+			mode require_and_verify
+			trust_pool file /tls/cloudflare-origin-pull-ca.pem
+		}
+	}
+	import secure
+
+	@www host www.mandateofearth.com
+	redir @www https://mandateofearth.com{uri} 308
+
+	handle /healthz {
+		respond "ok" 200
+	}
+	# MCP connector and OAuth discovery
+	@mcp path /mcp /mcp/* /.well-known/oauth-authorization-server /.well-known/oauth-protected-resource*
+	handle @mcp {
+		reverse_proxy mcp-gateway:8080 {
+			flush_interval -1
+		}
+	}
+	# Site API, sign-in, server-sent events
+	@api path /api/* /auth/* /events/*
+	handle @api {
+		reverse_proxy api-gateway:8080 {
+			flush_interval -1
+		}
+	}
+	# Static site built by workstream J
+	handle {
+		root * /srv/site
+		try_files {path} {path}/ /index.html
+		file_server
+	}
+}
