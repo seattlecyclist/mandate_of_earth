@@ -32,14 +32,18 @@ impl RateLimiter {
         }
     }
 
-    /// Count one call for `key`: at most `limit` calls per `window` seconds. Fails closed when the table is full.
+    /// Count one call for `key`: at most `limit` calls per `window` seconds. When the table is full the oldest tenth is evicted, so a flood of new keys cannot lock everyone out.
     pub fn check(&self, key: &str, limit: u32, window: u64, now: u64) -> Verdict {
         let mut map = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         let expiry = now - now % window + window;
         if !map.contains_key(key) && map.len() >= self.max_keys {
             map.retain(|_, (exp, _)| *exp > now);
             if map.len() >= self.max_keys {
-                return Verdict::Deny { retry_after: 60 };
+                // Still full of live keys: drop the oldest tenth rather than refuse everyone.
+                let mut exps: Vec<u64> = map.values().map(|(e, _)| *e).collect();
+                exps.sort_unstable();
+                let cutoff = exps[exps.len() / 10];
+                map.retain(|_, (exp, _)| *exp > cutoff);
             }
         }
         let entry = map.entry(key.to_string()).or_insert((expiry, 0));
@@ -71,11 +75,12 @@ mod tests {
     }
 
     #[test]
-    fn full_table_fails_closed_until_entries_expire() {
-        let r = RateLimiter::new(2);
-        r.check("a", 5, 60, 0);
-        r.check("b", 5, 60, 0);
-        assert!(matches!(r.check("c", 5, 60, 10), Verdict::Deny { .. }));
-        assert_eq!(r.check("c", 5, 60, 70), Verdict::Allow);
+    fn full_table_evicts_oldest_instead_of_locking_everyone_out() {
+        let r = RateLimiter::new(20);
+        for i in 0..20 {
+            r.check(&format!("k{i}"), 5, 60, 0);
+        }
+        assert_eq!(r.check("fresh", 5, 60, 10), Verdict::Allow);
+        assert!(r.inner.lock().unwrap().len() <= 20);
     }
 }

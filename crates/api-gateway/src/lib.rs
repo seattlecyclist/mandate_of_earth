@@ -22,7 +22,7 @@ use mandate_types::PlayerId;
 use ratelimit::{RateLimiter, Verdict};
 use serde::Deserialize;
 use serde_json::json;
-use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use store::Store;
@@ -265,9 +265,35 @@ fn client_ip(cfg: &Config, h: &HeaderMap, ci: Option<&ConnectInfo<SocketAddr>>) 
         .and_then(|n| h.get(n))
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.trim().parse::<IpAddr>().ok());
-    from_header
+    let ip = from_header
         .or(ci.map(|c| c.0.ip()))
-        .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED))
+        .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED));
+    prefix(ip)
+}
+
+/// The unit one client controls: an IPv4 address, or an IPv6 /64 (one subscriber holds 2^64 addresses).
+fn prefix(ip: IpAddr) -> IpAddr {
+    match ip.to_canonical() {
+        IpAddr::V6(v6) => IpAddr::V6(Ipv6Addr::from(u128::from(v6) & !0u128 << 64)),
+        v4 => v4,
+    }
+}
+
+#[cfg(test)]
+mod prefix_tests {
+    use super::prefix;
+
+    #[test]
+    fn ipv6_collapses_to_its_64_and_mapped_v4_stays_v4() {
+        let a = prefix("2001:db8:1:2:aaaa:bbbb:cccc:dddd".parse().unwrap());
+        let b = prefix("2001:db8:1:2::1".parse().unwrap());
+        assert_eq!(a, b);
+        assert_ne!(a, prefix("2001:db8:1:3::1".parse().unwrap()));
+        assert_eq!(
+            prefix("::ffff:192.0.2.9".parse().unwrap()),
+            "192.0.2.9".parse::<std::net::IpAddr>().unwrap()
+        );
+    }
 }
 
 pub(crate) fn json_body<T: serde::de::DeserializeOwned>(
