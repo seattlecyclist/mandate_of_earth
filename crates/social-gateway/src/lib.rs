@@ -1,9 +1,23 @@
-//! Workstream crate `social-gateway`. Empty scaffold: see .github/OWNERSHIP.md.
+//! Social gateway (workstream I): approval tokens, share links, connected posting.
+//!
+//! The rule everything here enforces: an agent may draft a post, but only a
+//! human approval of the exact text yields a single-use token, and nothing is
+//! posted without one.
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn links_against_types() {
-        assert!(!mandate_types::PROTOCOL_VERSION.is_empty());
-    }
-}
+pub mod approval;
+pub mod card;
+pub mod clock;
+pub mod draft;
+pub mod invite;
+pub mod platform;
+pub mod policy;
+pub mod share;
+
+pub use approval::{Approvals, Grant, GrantStore, MemoryGrants, APPROVAL_TTL_SECS};
+pub use card::{render as render_card, CardData};
+pub use clock::{Clock, ManualClock, SystemClock};
+pub use draft::{compose, validate, AllowAll, ContentFilter};
+pub use invite::{Invite, Invites, SeatAllocator, INVITE_TTL_SECS};
+pub use platform::{Gateway, MockPlatform, PlatformClient};
+pub use policy::{AskLedger, Refusal};
+pub use share::{share_target, ShareTarget, SHARE_PLATFORMS};

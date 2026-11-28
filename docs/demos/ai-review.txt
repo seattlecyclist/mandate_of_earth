@@ -1,0 +1,21 @@
+# Demo: independent AI review (fixture model output, no tokens spent)
+# branch claude/pipeline-ai-review @ 9a4c621
+
+$ unit tests: pass 1 -> re-check -> hard stop
+ok
+ok
+ok
+test_added (test_review.T.test_added) ... ok
+test_blocking_needs_added_line (test_review.T.test_blocking_needs_added_line) ... ok
+test_models (test_review.T.test_models) ... ok
+test_paths (test_review.T.test_paths) ... ok
+test_vague_or_style_dropped (test_review.T.test_vague_or_style_dropped) ... ok
+Ran 8 tests in 0.006s
+OK
+
+$ review.py --fixture (one high finding on an added line)
+### Independent review: blocked (pass 1 of 2)
+
+- **HIGH correctness** `scripts/demo_record.py:2` example
+  Scenario: a command that prints invalid utf-8 crashes the recorder with a decode error
+

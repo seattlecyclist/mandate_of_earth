@@ -3,24 +3,15 @@
 import os, re, subprocess, sys
 root = subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip()
 base = os.environ.get("BASE", "origin/main")
-own = []  # (prefix, ws)
-for line in open(f"{root}/.github/OWNERSHIP.md"):
-    m = re.match(r"\|\s*\w+\s*\|\s*`(ws:[\w-]+)`\s*\|([^|]*)\|", line)
-    if m:
-        own += [(p.rstrip("/"), m.group(1)) for p in re.findall(r"`([^`]+)`", m.group(2))]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _own
+own = _own.load(root)
 SHARED = ("Cargo.lock", "docs/demos/", "Cargo.toml")        # touched by everyone, never a violation
 ADDITIVE = ("crates/types/",)                                # allowed, but should be its own small PR
-mb = subprocess.run(["git", "merge-base", base, "HEAD"], capture_output=True, text=True).stdout.strip() or base
-files = set(subprocess.check_output(["git", "diff", "--name-only", mb], text=True).split())
-files |= set(subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard"], text=True).split())
+files = _own.changed(base)
 body = open(os.environ["PR_BODY_FILE"]).read() if os.environ.get("PR_BODY_FILE") else ""
 labels = os.environ.get("PR_LABELS", "")
-def ws_of(f):
-    best = None
-    for p, ws in own:
-        if f == p or f.startswith(p + "/"):
-            if best is None or len(p) > len(best[0]): best = (p, ws)
-    return best[1] if best else None
+ws_of = lambda f: _own.ws_of(own, f)
 touched, notes = {}, []
 for f in sorted(files):
     if f.startswith(SHARED) or f == "Cargo.toml": continue

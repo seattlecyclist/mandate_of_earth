@@ -40,8 +40,12 @@ The healthcheck alert (moe-healthcheck) fires while it is sealed.
 ```
 docker exec -it -e BAO_TOKEN=<admin> moe-openbao-1 bao write -f transit/keys/pii-kek/rotate
 ```
-Old versions keep decrypting. The rewrap job (issue #8, H3) moves stored keys to the new version;
-afterwards set `min_decryption_version` to retire the old one.
+Old versions keep decrypting. Then move every stored data key to the new version by running the
+service binary once with `rewrap` (same env as the service; safe while it is serving, and safe to re-run):
+```
+mandate-pii-vault rewrap      # prints "rewrapped N data keys"
+```
+Afterwards set `min_decryption_version` on `pii-kek` to the new version to retire the old one.
 
 ## Token renewal
 The pii-vault token is periodic (32 days). pii-vault renews it; if it ever lapses, create a new one

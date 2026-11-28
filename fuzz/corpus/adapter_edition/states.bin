@@ -1,0 +1,3 @@
+[{"abbr":"AA","name":"Alpha","population":3000000,"gdp":300000000000,"gdp_year":2024,"jobs":{"agriculture":100,"manufacturing":300,"retail":400,"education":200,"mining":null,"public_admin":50}},
+ {"abbr":"BB","name":"Beta","population":1000000,"gdp":null,"jobs":{"agriculture":null,"manufacturing":null}},
+ {"abbr":"CC","name":"Gamma (off map)","population":500000,"gdp":1000000000,"jobs":{}}]

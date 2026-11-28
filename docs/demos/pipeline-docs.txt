@@ -1,0 +1,26 @@
+# Demo: pipeline-docs
+# branch claude/pipeline-docs @ 9417624
+
+$ git diff --stat origin/main...HEAD | tail -5
+ docs/pipeline.md | 21 +++++++++++++++++++++
+ scripts/sync.sh  |  1 +
+ 2 files changed, 22 insertions(+)
+
+
+$ scripts/verify.sh --skip demo
+
+GATE           RESULT SECS
+clippy         PASS  <s>
+fmt            PASS  <s>
+test           PASS  <s>
+deny           SKIP  0
+golden         PASS  0
+ownership      PASS  0
+paused         SKIP  0
+scope          PASS  0
+secrets        SKIP  0
+selftest       PASS  0
+size           PASS  0
+unsafe         PASS  0
+
+total <t>s  ->  ALL GATES PASSED

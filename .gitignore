@@ -8,3 +8,8 @@
 secrets/
 node_modules/
 .DS_Store
+/fuzz/libfuzzer/target
+/fuzz/libfuzzer/corpus
+/fuzz/libfuzzer/artifacts
+/fuzz/libfuzzer/coverage
+__pycache__/

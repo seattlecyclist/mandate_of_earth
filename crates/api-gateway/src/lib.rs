@@ -3,7 +3,9 @@
 //! Every request is treated as hostile: bodies are size-capped and strictly parsed, state-changing calls need a
 //! trusted `Origin`, secrets are stored only as hashes, and responses never reveal whether an email has an account.
 
+mod passkey;
 pub mod ratelimit;
+mod sse;
 pub mod store;
 pub mod validate;
 
@@ -14,7 +16,7 @@ use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Extension, Json, Router};
-use mandate_types::services::PiiVault;
+use mandate_types::services::{MatchService, PiiVault};
 use mandate_types::PlayerId;
 use ratelimit::{RateLimiter, Verdict};
 use serde::Deserialize;
@@ -61,6 +63,14 @@ pub struct Config {
     pub session_ttl: u64,
     /// Max requests per client IP per minute, all routes.
     pub ip_per_minute: u32,
+    /// Open event streams allowed per player.
+    pub sse_per_player: usize,
+    /// How often a stream checks the match for new events, in milliseconds.
+    pub sse_poll_ms: u64,
+    /// A stream ends after this many seconds; the browser reconnects with `Last-Event-ID`.
+    pub sse_max_secs: u64,
+    /// WebAuthn relying-party id: the site's registrable domain.
+    pub rp_id: String,
 }
 
 impl Default for Config {
@@ -71,6 +81,10 @@ impl Default for Config {
             token_ttl: 15 * 60,
             session_ttl: 7 * 24 * 3600,
             ip_per_minute: 120,
+            sse_per_player: 3,
+            sse_poll_ms: 1000,
+            sse_max_secs: 900,
+            rp_id: "mandateofearth.com".into(),
         }
     }
 }
@@ -83,6 +97,9 @@ pub struct AppState {
     store: Store,
     limiter: RateLimiter,
     clock: Box<dyn Fn() -> u64 + Send + Sync>,
+    matches: Option<Arc<dyn MatchService + Send + Sync>>,
+    streams: sse::Streams,
+    passkeys: passkey::Passkeys,
 }
 
 impl AppState {
@@ -114,7 +131,16 @@ impl AppState {
             store: Store::new(100_000),
             limiter: RateLimiter::new(200_000),
             clock,
+            matches: None,
+            streams: Default::default(),
+            passkeys: Default::default(),
         }
+    }
+
+    /// Attach the match service that feeds `/v1/matches/{id}/events`.
+    pub fn with_matches(mut self, m: Arc<dyn MatchService + Send + Sync>) -> Self {
+        self.matches = Some(m);
+        self
     }
 
     fn now(&self) -> u64 {
@@ -123,9 +149,9 @@ impl AppState {
 }
 
 #[derive(Clone, Copy)]
-struct ClientIp(IpAddr);
+pub(crate) struct ClientIp(IpAddr);
 
-struct ApiError(StatusCode, &'static str, Option<u64>);
+pub(crate) struct ApiError(StatusCode, &'static str, Option<u64>);
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
@@ -138,11 +164,11 @@ impl IntoResponse for ApiError {
     }
 }
 
-const BAD_REQUEST: ApiError = ApiError(StatusCode::BAD_REQUEST, "bad_request", None);
-const UNAUTHORIZED: ApiError = ApiError(StatusCode::UNAUTHORIZED, "unauthorized", None);
-const BUSY: ApiError = ApiError(StatusCode::SERVICE_UNAVAILABLE, "busy", None);
+pub(crate) const BAD_REQUEST: ApiError = ApiError(StatusCode::BAD_REQUEST, "bad_request", None);
+pub(crate) const UNAUTHORIZED: ApiError = ApiError(StatusCode::UNAUTHORIZED, "unauthorized", None);
+pub(crate) const BUSY: ApiError = ApiError(StatusCode::SERVICE_UNAVAILABLE, "busy", None);
 
-fn limited(st: &AppState, key: String, limit: u32, window: u64) -> Result<(), ApiError> {
+pub(crate) fn limited(st: &AppState, key: String, limit: u32, window: u64) -> Result<(), ApiError> {
     match st.limiter.check(&key, limit, window, st.now()) {
         Verdict::Allow => Ok(()),
         Verdict::Deny { retry_after } => Err(ApiError(
@@ -164,6 +190,14 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/v1/auth/verify", post(auth_verify))
         .route("/v1/auth/logout", post(auth_logout))
         .route("/v1/me", get(me))
+        .route("/v1/passkeys/register/begin", post(passkey::register_begin))
+        .route(
+            "/v1/passkeys/register/finish",
+            post(passkey::register_finish),
+        )
+        .route("/v1/auth/passkey/begin", post(passkey::login_begin))
+        .route("/v1/auth/passkey/finish", post(passkey::login_finish))
+        .route("/v1/matches/{id}/events", get(sse::events))
         .layer(middleware::from_fn_with_state(state.clone(), guard))
         .layer(DefaultBodyLimit::max(4 * 1024))
         .layer(TimeoutLayer::with_status_code(
@@ -231,7 +265,10 @@ fn client_ip(cfg: &Config, h: &HeaderMap, ci: Option<&ConnectInfo<SocketAddr>>) 
         .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED))
 }
 
-fn json_body<T: serde::de::DeserializeOwned>(h: &HeaderMap, body: &Bytes) -> Result<T, ApiError> {
+pub(crate) fn json_body<T: serde::de::DeserializeOwned>(
+    h: &HeaderMap,
+    body: &Bytes,
+) -> Result<T, ApiError> {
     let ct = h
         .get(header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
@@ -302,9 +339,14 @@ async fn auth_verify(
         }
         Err(_) => return Err(internal()),
     };
+    start_session(&st, &player)
+}
+
+/// Open a session for `player` and answer with its cookie.
+pub(crate) fn start_session(st: &AppState, player: &PlayerId) -> Result<Response, ApiError> {
     let session = st
         .store
-        .create_session(&player, st.cfg.session_ttl, st.now())
+        .create_session(player, st.cfg.session_ttl, st.now())
         .map_err(|_| BUSY)?;
     let cookie = format!(
         "{SESSION_COOKIE}={session}; Max-Age={}; Path=/; Secure; HttpOnly; SameSite=Strict",
@@ -318,7 +360,7 @@ async fn auth_verify(
     Ok(r)
 }
 
-fn internal() -> ApiError {
+pub(crate) fn internal() -> ApiError {
     ApiError(StatusCode::INTERNAL_SERVER_ERROR, "internal", None)
 }
 
@@ -333,7 +375,7 @@ fn session_secret(h: &HeaderMap) -> Option<&str> {
         .filter(|v| validate::token_shape(v))
 }
 
-fn authed(st: &AppState, h: &HeaderMap) -> Result<(String, PlayerId), ApiError> {
+pub(crate) fn authed(st: &AppState, h: &HeaderMap) -> Result<(String, PlayerId), ApiError> {
     let s = session_secret(h).ok_or(UNAUTHORIZED)?;
     let p = st.store.session(s, st.now()).ok_or(UNAUTHORIZED)?;
     Ok((s.to_string(), p))

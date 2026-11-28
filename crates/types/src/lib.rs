@@ -5,6 +5,7 @@
 //! parallel workstreams can rebase onto them easily.
 
 pub mod error;
+pub mod feedback;
 pub mod ids;
 pub mod map;
 pub mod match_state;
@@ -12,7 +13,11 @@ pub mod mocks;
 pub mod services;
 
 pub use error::{Error, Result};
-pub use ids::{MatchId, PlayerId, SeatId, TerritoryId};
+pub use feedback::{
+    FeedbackConsent, FeedbackContext, FeedbackKind, FeedbackReceipt, FeedbackReport,
+    FeedbackStatus, FeedbackUpdate,
+};
+pub use ids::{FeedbackId, MatchId, PlayerId, SeatId, TerritoryId};
 pub use map::{Hazard, HubKind, LinkData, MapData, RegionData, Sector, HAZARDS, SECTORS};
 pub use match_state::{Event, MatchState, Moment, MomentKind, Offer, Season, SeatKind};
 

@@ -1,0 +1,41 @@
+name: Nightly
+# Slow checks kept off the PR path. A failure opens an issue (label nightly-failure + ws:<owner>) and the
+# `gates` job then blocks PRs into that workstream until the issue is closed. A later pass closes it.
+on:
+  schedule: [{ cron: "17 9 * * *" }]
+  workflow_dispatch: {}
+permissions:
+  contents: read
+  issues: write
+env:
+  CARGO_TERM_COLOR: never
+jobs:
+  nightly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: { job: [full, fuzz, mutation, coverage, e2e] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with: { toolchain: "1.97.0", components: "rustfmt,clippy,llvm-tools-preview" }
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with: { tool: "just,cargo-nextest,cargo-mutants,cargo-llvm-cov,cargo-fuzz" }
+      - name: Run ${{ matrix.job }}
+        id: run
+        run: |
+          set +e; scripts/nightly/run.sh ${{ matrix.job }} 2>&1 | tee "$RUNNER_TEMP/log.txt"; rc=${PIPESTATUS[0]}
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"; exit 0
+      - name: Report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          case ${{ steps.run.outputs.rc }} in
+            0) python3 scripts/nightly/report.py ${{ matrix.job }} pass ;;
+            77) echo "nothing to run yet" ;;
+            *) python3 scripts/nightly/report.py ${{ matrix.job }} fail "$RUNNER_TEMP/log.txt"; exit 1 ;;
+          esac

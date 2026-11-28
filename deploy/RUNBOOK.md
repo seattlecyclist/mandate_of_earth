@@ -1,5 +1,7 @@
 # Deploying Mandate of Earth to the Hetzner box
 
+> Superseded for the shared server: kamal-proxy already owns 80 and 443 there, so deploys use Kamal (`kamal/README.md`). This Compose runbook is kept for a dedicated box.
+
 Everything below is run by a human (or Claude with server access) once the server is reachable. Nothing is deployed automatically.
 
 ## What Mike must provide

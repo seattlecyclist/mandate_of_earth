@@ -128,7 +128,7 @@ impl OpenBaoKeyService {
 }
 
 /// `http://host:port` where host is loopback or one label with no dots.
-fn plain_http_ok(addr: &str) -> bool {
+pub(crate) fn plain_http_ok(addr: &str) -> bool {
     let Some(rest) = addr.strip_prefix("http://") else {
         return false;
     };
@@ -173,6 +173,18 @@ impl KeyService for OpenBaoKeyService {
             json!({ "ciphertext": wrapped.0 }),
         )?;
         key_from_b64(&Zeroizing::new(field(&data, "plaintext")?.to_string()))
+    }
+
+    fn rewrap_data_key(&self, wrapped: &WrappedKey) -> Result<WrappedKey, VaultError> {
+        let data = self.call(
+            &format!("rewrap/{}", self.cfg.kek_key),
+            json!({ "ciphertext": wrapped.0 }),
+        )?;
+        let w = field(&data, "ciphertext")?;
+        if !w.starts_with("vault:v") {
+            return Err(VaultError::KeyService("unexpected ciphertext".into()));
+        }
+        Ok(WrappedKey(w.to_string()))
     }
 
     fn blind_index(&self, input: &[u8]) -> Result<BlindIndex, VaultError> {

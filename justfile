@@ -37,6 +37,11 @@ security:
     scripts/security/unsafe-gate.sh
     cargo deny --locked check
 
+# Long fuzz run on one target (nightly toolchain). Example: just fuzz moment_json 300
+fuzz target secs="60":
+    mkdir -p fuzz/libfuzzer/corpus/{{target}}
+    cargo +nightly fuzz run --fuzz-dir fuzz/libfuzzer {{target}} fuzz/libfuzzer/corpus/{{target}} fuzz/corpus/{{target}} -- -max_total_time={{secs}}
+
 # Scan the working tree and history for secrets.
 secrets:
     gitleaks detect --config .gitleaks.toml --redact -v
