@@ -11,3 +11,4 @@ workspace = true
 [dependencies]
 mandate-types.workspace = true
 mandate-feedback = { path = "../crates/feedback" }
+serde_json.workspace = true

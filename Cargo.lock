@@ -1003,6 +1003,7 @@ version = "0.0.0"
 dependencies = [
  "mandate-feedback",
  "mandate-types",
+ "serde_json",
 ]
 
 [[package]]
