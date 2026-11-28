@@ -1,5 +1,5 @@
 # Demo: O2: house persona seats
-# branch claude/project-thread-bdt5ji @ c6ca401
+# branch claude/project-thread-bdt5ji @ 83c2aae
 
 $ target/debug/moe run --seed 2 --seats industrialist,steward,connector,opportunist
 seed 2, 40 seasons, hash 73707b317514fc88
