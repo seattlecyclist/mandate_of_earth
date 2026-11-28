@@ -9,5 +9,7 @@
 //! changes an outcome.
 
 pub mod bridge;
+pub mod digest;
+pub mod house;
 pub mod log;
 pub mod rooms;

@@ -1186,6 +1186,7 @@ dependencies = [
  "ed25519-dalek",
  "mandate-agents",
  "mandate-engine",
+ "mandate-house-proxy",
  "mandate-types",
  "serde",
  "serde_json",
