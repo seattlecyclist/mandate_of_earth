@@ -1,0 +1,9 @@
+# Demo: I5: signed invite links that seat a friend where a house agent would sit
+# branch claude/project-thread-eok3hi @ 4ddbe72
+
+$ cargo test -p mandate-social-gateway -- invite 2>&1 | grep -E '^test |test result'
+test invite::tests::full_room_falls_back_to_next_room_and_self_redeem_refused ... ok
+test invite::tests::expires_and_short_key_refused ... ok
+test invite::tests::roundtrip_and_tamper ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in <t>
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
