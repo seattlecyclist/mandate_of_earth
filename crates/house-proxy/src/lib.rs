@@ -12,6 +12,7 @@
 pub mod anthropic;
 pub mod backend;
 pub mod config;
+pub mod https;
 pub mod ledger;
 pub mod scripted;
 
