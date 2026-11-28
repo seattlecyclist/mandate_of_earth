@@ -1119,6 +1119,8 @@ name = "mandate-mcp-gateway"
 version = "0.0.0"
 dependencies = [
  "axum",
+ "getrandom 0.3.4",
+ "http",
  "mandate-types",
  "rmcp",
  "schemars",
@@ -1563,6 +1565,7 @@ dependencies = [
  "base64 0.23.1",
  "bytes",
  "futures",
+ "hmac 0.13.0",
  "http",
  "http-body",
  "http-body-util",
@@ -1589,6 +1592,7 @@ dependencies = [
  "unicode-normalization",
  "url",
  "uuid",
+ "zeroize",
 ]
 
 [[package]]

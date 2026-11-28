@@ -18,8 +18,10 @@ mandate-types.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 # chrono stays out: RUSTSEC-2026-0543.
-rmcp = { version = "3.12", default-features = false, features = ["base64", "macros", "server", "elicitation", "transport-streamable-http-server", "transport-io"] }
+rmcp = { version = "3.12", default-features = false, features = ["base64", "macros", "server", "elicitation", "request-state", "transport-streamable-http-server", "transport-io"] }
 schemars = "1"
+http = "1"
+getrandom = "0.3"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "sync"] }
 
 [dev-dependencies]
