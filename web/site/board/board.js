@@ -1,0 +1,368 @@
+// Mandate of Earth · live board prototype.
+// The map itself is EarthCiv's renderer (MIT, built on Karpathy's usaciv) drawing the real United States data.
+// This file adds the match on top: four blocs of real states, fronts, armies, the moment clock and the panels.
+import { Camera } from "./js/camera.js";
+import { prepareWorld, applyLens } from "./js/world.js";
+import { drawStatic, drawOverlay, OCEAN_BG } from "./js/render/map.js";
+import { drawBanners } from "./js/render/banners.js";
+
+const $ = (id) => document.getElementById(id);
+const DATA = new URL("./data/us/", import.meta.url);
+const get = (n) => fetch(new URL(n + ".json", DATA)).then((r) => { if (!r.ok) throw new Error(n + ".json " + r.status); return r.json(); });
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---------------- seals ----------------
+function seal(svg) {
+  const txt = svg.getAttribute("data-seal") || "MANDATE OF EARTH · ";
+  const id = "s" + Math.random().toString(36).slice(2, 8);
+  let t = ""; for (let i = 0; i < Math.max(1, Math.round(44 / txt.length)); i++) t += txt;
+  let hex = ""; for (let k = 0; k < 6; k++) { const a = Math.PI / 180 * (60 * k - 90); hex += (k ? "L" : "M") + (100 + 38 * Math.cos(a)).toFixed(1) + " " + (100 + 38 * Math.sin(a)).toFixed(1); }
+  const inner = svg.getAttribute("data-center") === "granted"
+    ? '<text x="100" y="96" text-anchor="middle" font-family="Bodoni Moda,Georgia,serif" font-weight="700" font-size="22" fill="currentColor">MANDATE</text><text x="100" y="120" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-weight="600" font-size="13" fill="currentColor" letter-spacing="3">GRANTED</text>'
+    : `<path d="${hex}Z" fill="none" stroke="currentColor" stroke-width="5"/><path d="M62 100H138M100 62C84 80 84 120 100 138M100 62C116 80 116 120 100 138" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="100" cy="100" r="7" fill="currentColor"/>`;
+  svg.innerHTML = `<defs><path id="${id}" d="M100 100m-74 0a74 74 0 1 1 148 0a74 74 0 1 1 -148 0"/></defs><circle cx="100" cy="100" r="96" fill="none" stroke="currentColor" stroke-width="6"/><circle cx="100" cy="100" r="86" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="100" cy="100" r="58" fill="none" stroke="currentColor" stroke-width="1.5"/><text font-family="IBM Plex Mono,monospace" font-weight="600" font-size="15" fill="currentColor" letter-spacing="2.2"><textPath href="#${id}">${t}</textPath></text>${inner}`;
+}
+document.querySelectorAll("svg[data-seal]").forEach(seal);
+
+// ---------------- the match (sample data behind match-source.js) ----------------
+import { BLOCS, STATE_BLOC, TAKEN, FRONTS, DISPATCHES } from "./match-source.js";
+
+// header chips + dispatches
+$("chips").innerHTML = BLOCS.map((b) => `<span class="chip${b.you ? " you" : ""}"><i style="background:${b.color}"></i>${b.short} <b>${b.score.toFixed(1)}</b></span>`).join("");
+function renderDispatches() {
+  $("p-disp").innerHTML = DISPATCHES.map((d) => `<div class="disp${d.you ? " you" : ""}"><div class="s">${d.s}</div>${d.h}${d.q ? `<q>${d.q}</q>` : ""}</div>`).join("");
+}
+renderDispatches();
+
+// ---------------- load the real map ----------------
+const [world, cities, nation, resources] = await Promise.all([get("world"), get("cities"), get("nation"), get("resources").catch(() => null)]);
+const w = prepareWorld(world, cities, { resources });
+applyLens(w, null);
+const { grid } = w;
+const n = grid.size;
+const abbrOf = world.states.map((s) => s.abbr);
+const cellBloc = new Int8Array(n).fill(-1);
+for (let i = 0; i < n; i++) { const o = world.owner[i]; if (o >= 0) cellBloc[i] = STATE_BLOC[abbrOf[o]] ?? -1; }
+const cityById = new Map(cities.map((c) => [c.id, c]));
+
+// bloc border segments (outer edge + inset copy), like the engine's own state bands
+const blocEdges = BLOCS.map(() => []), blocInset = BLOCS.map(() => []);
+const INSET = 0.2;
+for (let i = 0; i < n; i++) {
+  const b = cellBloc[i]; if (b < 0) continue;
+  const cx = grid.cx(i), cy = grid.cy(i);
+  for (let d = 0; d < 6; d++) {
+    const j = grid.neighbour(i, d);
+    if (j >= 0 && cellBloc[j] === b) continue;
+    const landOther = j >= 0 && cellBloc[j] >= 0;
+    const [ax, ay] = grid.corners[d], [bx, by] = grid.corners[(d + 1) % 6];
+    if (landOther && j > i) blocEdges[b].push(cx + ax, cy + ay, cx + bx, cy + by);
+    if (landOther) blocInset[b].push(cx + ax * (1 - INSET), cy + ay * (1 - INSET), cx + bx * (1 - INSET), cy + by * (1 - INSET));
+  }
+}
+const segPath = (arr) => { const p = new Path2D(); for (let k = 0; k < arr.length; k += 4) { p.moveTo(arr[k], arr[k + 1]); p.lineTo(arr[k + 2], arr[k + 3]); } return p; };
+const allEdges = segPath(blocEdges.flat());
+const insetPaths = blocInset.map(segPath);
+const hexFill = (cellsOfBloc) => { const p = new Path2D(); for (const i of cellsOfBloc) { const x = grid.cx(i), y = grid.cy(i); p.moveTo(x + grid.corners[0][0], y + grid.corners[0][1]); for (let k = 1; k < 6; k++) p.lineTo(x + grid.corners[k][0], y + grid.corners[k][1]); p.closePath(); } return p; };
+const blocCells = BLOCS.map(() => []);
+const takenCells = [];
+for (let i = 0; i < n; i++) { const b = cellBloc[i]; if (b < 0) continue; blocCells[b].push(i); if (TAKEN[abbrOf[world.owner[i]]] != null) takenCells.push(i); }
+const fillPaths = blocCells.map(hexFill);
+const takenPath = hexFill(takenCells);
+
+const ui = { territory: true, fronts: true, resources: false };
+const blocLayer = {
+  id: "mandate-blocs", z: 55,
+  visible: () => ui.territory,
+  sig: () => "v1",
+  draw(ctx, vp, _w, o) {
+    const s = o.s;
+    ctx.save();
+    BLOCS.forEach((b, k) => { ctx.globalAlpha = 0.28; ctx.fillStyle = b.color; ctx.fill(fillPaths[k]); });
+    // occupied states: diagonal hatching in the occupier's colour
+    ctx.globalAlpha = 1; ctx.save(); ctx.clip(takenPath);
+    ctx.strokeStyle = "rgba(255,240,220,.16)"; ctx.lineWidth = 1.2 / s; ctx.beginPath();
+    const step = 9 / s, x0 = vp.x0, x1 = vp.x1, y0 = vp.y0, y1 = vp.y1;
+    for (let x = x0 - (y1 - y0); x < x1; x += step) { ctx.moveTo(x, y0); ctx.lineTo(x + (y1 - y0), y1); }
+    ctx.stroke(); ctx.restore();
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(8,10,8,.75)"; ctx.lineWidth = Math.max(3.2 / s, grid.R * 0.13); ctx.stroke(allEdges);
+    BLOCS.forEach((b, k) => { ctx.strokeStyle = b.color; ctx.globalAlpha = 0.95; ctx.lineWidth = Math.max(2.4 / s, grid.R * 0.09); ctx.stroke(insetPaths[k]); });
+    ctx.restore();
+  },
+};
+
+// ---------------- canvas, camera, cache ----------------
+const canvas = $("map"), ctx = canvas.getContext("2d");
+const cam = new Camera(world.width, world.height);
+const state = { cities, lens: null, band: null, hoverCell: -1, selectedCity: null, selectedState: null, showResources: false, highlight: null, resourceFilter: null };
+let dpr = 1, hits = [];
+const cache = { cv: document.createElement("canvas"), vp: null, key: "" };
+const cctx = cache.cv.getContext("2d");
+const MARGIN = 160;
+const keyNow = () => `${ui.territory}|${ui.resources}|${dpr}|${cam.w}x${cam.h}|${state.selectedCity?.id ?? ""}`;
+function renderStatic() {
+  const s = cam.scale, v = cam.view(), m = MARGIN / s;
+  const vp = { x0: v.x0 - m, y0: v.y0 - m, x1: v.x1 + m, y1: v.y1 + m, s, dpr, cssW: cam.w + 2 * MARGIN, cssH: cam.h + 2 * MARGIN };
+  const W = Math.ceil(vp.cssW * dpr), H = Math.ceil(vp.cssH * dpr);
+  if (cache.cv.width !== W || cache.cv.height !== H) { cache.cv.width = W; cache.cv.height = H; }
+  state.showResources = ui.resources;
+  drawStatic(cctx, vp, w, { lens: null, showResources: ui.resources, resourceFilter: null, selectedCity: state.selectedCity, layers: [blocLayer], hits: {} });
+  cache.vp = vp; cache.key = keyNow();
+}
+// Until the viewer pans or zooms, the view follows the panel size: the whole country, then the Atlantic theatre.
+// Inside a page, the wheel scrolls the page until the viewer clicks the map once.
+let engaged = window.self === window.top;
+let touched = false, introDone = false, introTimer = 0;
+const touch = () => { touched = true; };
+function opening(ms) {
+  home(false);
+  if (ms < 0) return;
+  const p = cityById.get("38300"); if (!p) return;
+  const s = cam.fitScale * 2.2;
+  if (ms === 0) { cam.scale = cam.clampScale(s); cam.centerOn(p.x + 60, p.y + 120); }
+  else cam.flyTo(p.x + 60, p.y + 120, s, ms);
+  request();
+}
+function resize() {
+  const r = canvas.getBoundingClientRect();
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.max(1, Math.round(r.width * dpr)); canvas.height = Math.max(1, Math.round(r.height * dpr));
+  cam.resize(r.width, r.height);
+  if (!touched && r.width > 200 && r.height > 200) opening(introDone ? 0 : -1);
+  request();
+}
+function home(animate = true) {
+  const M = world.margin || 200;
+  const x0 = M * 0.6, y0 = M * 0.7, x1 = world.width - M * 0.6, y1 = world.height - M * 0.5;
+  if (animate) { const s = Math.min(cam.w / (x1 - x0), cam.h / (y1 - y0)); cam.flyTo((x0 + x1) / 2, (y0 + y1) / 2, s, 600); }
+  else cam.fit(x0, y0, x1, y1, 6);
+  cam.minScale = cam.fitScale * 0.8; cam.maxScale = cam.fitScale * 14;
+}
+
+// ---------------- overlays: fronts, armies ----------------
+function frontGeom(f) {
+  const a = cityById.get(f[0]), b = cityById.get(f[1]); if (!a || !b) return null;
+  const mx = (a.x + b.x) / 2 + (b.y - a.y) * 0.22, my = (a.y + b.y) / 2 - (b.x - a.x) * 0.22;
+  return { a, b, mx, my };
+}
+function drawFronts(now) {
+  const s = cam.scale;
+  for (const f of FRONTS) {
+    const g = frontGeom(f); if (!g) continue;
+    const col = BLOCS[f[2]].color, you = BLOCS[f[2]].you;
+    const { a, b, mx, my } = g;
+    const ang = Math.atan2(b.y - my, b.x - mx), head = 16 / s;
+    const ex = b.x - Math.cos(ang) * head * 0.6, ey = b.y - Math.sin(ang) * head * 0.6;
+    ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo(mx, my, ex, ey);
+    ctx.strokeStyle = "rgba(10,8,6,.8)"; ctx.lineWidth = (you ? 13 : 10) / s; ctx.setLineDash([]); ctx.stroke();
+    ctx.strokeStyle = col; ctx.lineWidth = (you ? 8 : 5.5) / s; ctx.stroke();
+    ctx.strokeStyle = "rgba(255,250,235,.85)"; ctx.lineWidth = 1.4 / s; ctx.setLineDash([6 / s, 10 / s]);
+    ctx.lineDashOffset = reduced ? 0 : -((now / 1000) * 26) / s; ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(b.x, b.y);
+    ctx.lineTo(b.x - Math.cos(ang - 0.42) * head, b.y - Math.sin(ang - 0.42) * head);
+    ctx.lineTo(b.x - Math.cos(ang + 0.42) * head, b.y - Math.sin(ang + 0.42) * head); ctx.closePath();
+    ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = "rgba(10,8,6,.85)"; ctx.lineWidth = 1.6 / s; ctx.stroke();
+    // contested target pulse
+    const p = reduced ? 0.5 : 0.5 + 0.5 * Math.sin(now / 380 + f[3]);
+    ctx.beginPath(); ctx.arc(b.x, b.y, (14 + 8 * p) / s, 0, 7); ctx.strokeStyle = col; ctx.globalAlpha = 0.25 + 0.45 * (1 - p); ctx.lineWidth = 2.2 / s; ctx.stroke(); ctx.globalAlpha = 1;
+  }
+}
+function drawArmies() {
+  ctx.font = '600 11px "IBM Plex Mono",monospace'; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (const f of FRONTS) {
+    const g = frontGeom(f); if (!g) continue;
+    const t = 0.38, x = (1 - t) * (1 - t) * g.a.x + 2 * (1 - t) * t * g.mx + t * t * g.b.x, y = (1 - t) * (1 - t) * g.a.y + 2 * (1 - t) * t * g.my + t * t * g.b.y;
+    const [sx, sy] = cam.toScreen(x, y);
+    const col = BLOCS[f[2]].color;
+    ctx.beginPath(); // shield
+    ctx.moveTo(sx - 11, sy - 11); ctx.lineTo(sx + 11, sy - 11); ctx.lineTo(sx + 11, sy + 2); ctx.quadraticCurveTo(sx + 11, sy + 10, sx, sy + 15); ctx.quadraticCurveTo(sx - 11, sy + 10, sx - 11, sy + 2); ctx.closePath();
+    ctx.fillStyle = "rgba(12,14,12,.92)"; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = "#f4efe2"; ctx.fillText("×" + f[3], sx, sy);
+  }
+  ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
+}
+
+// ---------------- frame loop ----------------
+let queued = false, last = 0;
+function request() { if (!queued) { queued = true; requestAnimationFrame(frame); } }
+function frame(now) {
+  queued = false;
+  const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60; last = now;
+  const moving = cam.step(dt);
+  draw(moving, now);
+  if (moving || (!reduced && ui.fronts && visible)) request();
+}
+function draw(moving, now) {
+  if (cam.w <= 1) return;
+  const v = cam.view(), c = cache.vp;
+  const same = c && cache.key === keyNow();
+  const covers = same && v.x0 >= c.x0 && v.y0 >= c.y0 && v.x1 <= c.x1 && v.y1 <= c.y1;
+  const ratio = c ? cam.scale / c.s : 1;
+  if (!covers || (!moving && Math.abs(ratio - 1) > 1e-3) || ratio > 2) renderStatic();
+  const vp = cache.vp, k = cam.scale / vp.s;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = OCEAN_BG; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = true;
+  const [dx, dy] = cam.toScreen(vp.x0, vp.y0);
+  ctx.drawImage(cache.cv, dx, dy, vp.cssW * k, vp.cssH * k);
+  const s = cam.scale;
+  ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (cam.w / 2 - cam.x * s), dpr * (cam.h / 2 - cam.y * s));
+  drawOverlay(ctx, cam, w, state);
+  if (ui.fronts) drawFronts(now);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  state.bannerBounds = { x0: 0, x1: cam.w, y0: 40, y1: cam.h - 56 };
+  hits = drawBanners(ctx, cam, w, state, nation.yields, nation);
+  if (ui.fronts) drawArmies();
+}
+
+// ---------------- input ----------------
+let drag = null, moved = 0;
+canvas.addEventListener("pointerdown", (e) => { touch(); engaged = true; canvas.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY }; moved = 0; canvas.classList.add("drag"); cam.stop?.(); });
+canvas.addEventListener("pointermove", (e) => {
+  const r = canvas.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  if (drag) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved += Math.abs(dx) + Math.abs(dy);
+    cam.panBy(dx, dy); drag = { x: e.clientX, y: e.clientY }; hideTip(); request(); return;
+  }
+  hover(mx, my, e);
+});
+const endDrag = (e) => {
+  if (!drag) return;
+  canvas.classList.remove("drag"); drag = null;
+  if (moved < 5) { const r = canvas.getBoundingClientRect(); click(e.clientX - r.left, e.clientY - r.top); }
+};
+canvas.addEventListener("pointerup", endDrag);
+canvas.addEventListener("pointercancel", () => { drag = null; canvas.classList.remove("drag"); });
+canvas.addEventListener("pointerleave", () => { if (state.hoverCell !== -1) { state.hoverCell = -1; request(); } hideTip(); });
+canvas.addEventListener("wheel", (e) => { if (!engaged && !e.ctrlKey && !e.metaKey) return; touch(); e.preventDefault(); const r = canvas.getBoundingClientRect(); cam.zoomBy(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0022)); request(); }, { passive: false });
+canvas.addEventListener("dblclick", (e) => { const r = canvas.getBoundingClientRect(); cam.zoomBy(e.clientX - r.left, e.clientY - r.top, 2); request(); });
+$("zin").onclick = () => { touch(); cam.zoomBy(cam.w / 2, cam.h / 2, 1.6); request(); };
+$("zout").onclick = () => { touch(); cam.zoomBy(cam.w / 2, cam.h / 2, 1 / 1.6); request(); };
+$("zhome").onclick = () => { touch(); state.selectedState = null; home(true); request(); };
+document.querySelectorAll(".lenses button").forEach((b) => b.addEventListener("click", () => {
+  const k = b.dataset.lens; ui[k] = !ui[k]; b.setAttribute("aria-pressed", String(ui[k])); request();
+}));
+$("day").onclick = () => { const on = !document.documentElement.hasAttribute("data-day"); document.documentElement.toggleAttribute("data-day", on); $("day").textContent = on ? "NIGHT" : "DAY"; $("day").setAttribute("aria-pressed", String(on)); drawTrack(); };
+
+const tip = $("tip");
+function hideTip() { tip.style.display = "none"; }
+const fmtN = (v) => v >= 1e12 ? `$${(v / 1e12).toFixed(2)}T` : v >= 1e9 ? `$${(v / 1e9).toFixed(1)}B` : v >= 1e6 ? (v / 1e6).toFixed(1) + "M" : v >= 1e3 ? Math.round(v / 1e3) + "K" : String(Math.round(v));
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const hitCity = (mx, my) => hits.find((h) => mx >= h.x && mx <= h.x + h.w && my >= h.y && my <= h.y + h.h)?.city;
+function hover(mx, my) {
+  const city = hitCity(mx, my);
+  const [wx, wy] = cam.toWorld(mx, my);
+  const i = grid.cellAt(wx, wy);
+  const cell = i >= 0 && world.owner[i] >= 0 ? i : -1;
+  if (cell !== state.hoverCell) { state.hoverCell = cell; request(); }
+  if (city) {
+    const b = BLOCS[STATE_BLOC[city.states?.[0]]];
+    tip.innerHTML = `<b>${esc(city.name)}</b>${fmtN(city.population)} people · ${esc((city.states || []).join("–"))}<br><span class="k">HELD BY ${esc(b ? b.name.toUpperCase() : "—")} · CLICK FOR CITY VIEW</span>`;
+  } else if (cell >= 0) {
+    const st = world.states[world.owner[cell]], b = BLOCS[cellBloc[cell]];
+    const cov = w.tables.cover?.find?.((t) => t.id === w.cover[cell])?.name || "";
+    const rel = w.tables.relief?.find?.((t) => t.id === w.relief[cell])?.name || "";
+    const taken = TAKEN[st.abbr] != null ? ` · taken from ${BLOCS[TAKEN[st.abbr]].name}` : "";
+    tip.innerHTML = `<b>${esc(cov || "Land")}${rel && rel !== "Flat" ? " · " + esc(rel) : ""}</b>${esc(st.name)} · ${Math.round(world.elev[cell]).toLocaleString()} m<br><span class="k">HELD BY ${esc(b ? b.name.toUpperCase() : "—")}${esc(taken.toUpperCase())}</span>`;
+  } else { hideTip(); return; }
+  tip.style.display = "block";
+  const W = canvas.clientWidth, tw = tip.offsetWidth;
+  tip.style.left = Math.min(mx + 14, W - tw - 8) + "px"; tip.style.top = (my + 16) + "px";
+}
+function click(mx, my) {
+  const city = hitCity(mx, my);
+  if (city) { selectCity(city); return; }
+  const [wx, wy] = cam.toWorld(mx, my);
+  const i = grid.cellAt(wx, wy);
+  if (i >= 0 && world.owner[i] >= 0) {
+    const ab = abbrOf[world.owner[i]];
+    state.selectedState = state.selectedState === ab ? null : ab; request();
+  } else { state.selectedState = null; request(); }
+}
+function selectCity(c) {
+  state.selectedCity = c; state.selectedState = null;
+  const b = BLOCS[STATE_BLOC[c.states?.[0]]];
+  const front = FRONTS.find((f) => f[1] === c.id || f[0] === c.id);
+  const y = c.yields || {};
+  $("p-city").innerHTML = `
+    <div class="h">CITY VIEW · METROPOLITAN AREA</div>
+    <h3>${esc(c.name)}</h3><div class="full">${esc(c.full || "")}</div>
+    ${b ? `<span class="owner"><i style="background:${b.color}"></i>HELD BY ${esc(b.name.toUpperCase())}${TAKEN[c.states[0]] != null ? " · TAKEN THIS MATCH" : ""}</span>` : ""}
+    <div class="stats" style="margin-top:12px">
+      <div><small>POPULATION</small><b>${Math.round(c.population).toLocaleString()}</b></div>
+      <div><small>GDP ${esc(c.gdp_year || "")}</small><b>${c.gdp ? fmtN(c.gdp) : "—"}</b></div>
+      <div><small>MEDIAN INCOME</small><b>${c.median_income ? "$" + Math.round(c.median_income).toLocaleString() : "—"}</b></div>
+      <div><small>UNEMPLOYMENT</small><b>${c.unemployment != null ? (c.unemployment * 100).toFixed(1) + "%" : "—"}</b></div>
+    </div>
+    <div class="h" style="margin-top:14px">YIELDS</div>
+    <div class="yields"><div><b>${fmtN(y.food || 0)}</b>FOOD</div><div><b>${fmtN(y.production || 0)}</b>PROD</div><div><b>${fmtN(y.gold || 0)}</b>GOLD</div><div><b>${fmtN(y.science || 0)}</b>SCI</div><div><b>${fmtN(y.culture || 0)}</b>CULT</div></div>
+    <div class="h" style="margin-top:14px">IN THIS MATCH</div>
+    <p class="note" style="font-size:12.5px;color:var(--ink)">${front ? (front[1] === c.id ? `Under attack by ${esc(BLOCS[front[2]].name)}, ${front[3]} armies on the front.` : `Staging ground for ${esc(BLOCS[front[2]].name)}: ${front[3]} armies.`) : "No front here this season."}</p>
+    <p class="note">Population, GDP, income, unemployment and yields are the real figures from usaciv’s data.</p>`;
+  showTab("city"); request();
+}
+function showTab(t) {
+  $("t-disp").setAttribute("aria-selected", String(t === "disp")); $("t-city").setAttribute("aria-selected", String(t === "city"));
+  $("p-disp").hidden = t !== "disp"; $("p-disp").style.display = t === "disp" ? "flex" : "none"; $("p-city").hidden = t !== "city";
+}
+$("t-disp").onclick = () => showTab("disp");
+$("t-city").onclick = () => { if (!state.selectedCity) selectCity(cityById.get("38300")); else showTab("city"); };
+
+// ---------------- moment clock + directive ----------------
+const ta = $("dir"), cnt = $("cnt"), sendB = $("send");
+const upd = () => { cnt.textContent = `${ta.value.length} / 140`; };
+ta.addEventListener("input", upd); upd();
+let momentT = 15, season = 24, clockS = 161;
+function ring() {
+  const f = momentT / 15, c = 2 * Math.PI * 16;
+  $("ring").innerHTML = `<circle cx="20" cy="20" r="16" fill="none" stroke="rgba(229,83,63,.25)" stroke-width="4"/><circle cx="20" cy="20" r="16" fill="none" stroke="#e5533f" stroke-width="4" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 20 20)"/><text x="20" y="24.5" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-weight="600" font-size="12" fill="#e5533f">${Math.ceil(momentT)}</text>`;
+}
+sendB.onclick = () => {
+  const txt = ta.value.trim(); if (!txt) return;
+  DISPATCHES.unshift({ s: `S${season} · ATLANTIC · YOU · DIRECTIVE`, you: 1, h: `You sent: “${esc(txt)}”. <b>Tidewater accepted it</b>: it fits line 2 of your Mandate.` });
+  renderDispatches(); showTab("disp"); sendB.disabled = true; sendB.textContent = "SENT · WAITING FOR NEXT MOMENT";
+};
+setInterval(() => {
+  clockS = clockS > 0 ? clockS - 1 : 300;
+  $("clock").textContent = `${String(Math.floor(clockS / 60)).padStart(2, "0")}:${String(clockS % 60).padStart(2, "0")}`;
+  momentT -= 1;
+  if (momentT <= 0) { momentT = 15; season += 1; $("mlabel").textContent = `MOMENT · SEASON ${season}`; sendB.disabled = false; sendB.textContent = "SEND DIRECTIVE"; }
+  ring();
+}, 1000);
+ring();
+
+// ---------------- season track ----------------
+const SERIES = (() => { const out = [[], [], [], []], v = [25, 25, 25, 25];
+  for (let s = 1; s <= 23; s++) { v[0] += Math.sin(s * .7) * .9 - (s > 15 ? .5 : 0); v[1] += Math.cos(s * .5) * .8 + (s > 12 ? .45 : 0); v[2] += Math.sin(s * .9 + 1) * .7 - .35; v[3] += Math.cos(s * .4 + 2) * .6 + .33;
+    const t = v[0] + v[1] + v[2] + v[3]; for (let i = 0; i < 4; i++) out[i].push(v[i] / t * 100); }
+  const fin = BLOCS.map((b) => b.score); for (let i = 0; i < 4; i++) { const d = fin[i] - out[i][22]; for (let s = 0; s < 23; s++) out[i][s] += d * s / 22; } return out; })();
+function drawTrack() {
+  const cv = $("trk"), r = cv.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 2);
+  cv.width = Math.max(1, r.width * k); cv.height = Math.max(1, r.height * k);
+  const c = cv.getContext("2d"); c.setTransform(k, 0, 0, k, 0, 0);
+  const W = r.width, H = r.height, ink = getComputedStyle(document.documentElement).getPropertyValue("--dim").trim() || "#93a898";
+  const x0 = 4, x1 = W - 14, sx = (s) => x0 + (x1 - x0) * (s - 1) / 39, y0 = H - 14, yt = 4;
+  const all = SERIES.flat(), lo = Math.min(...all) - 1, hi = Math.max(...all) + 1, sy = (v) => y0 - (y0 - yt) * (v - lo) / (hi - lo);
+  c.fillStyle = "rgba(127,150,135,.08)"; c.fillRect(sx(23), yt, x1 - sx(23), y0 - yt);
+  c.strokeStyle = ink; c.globalAlpha = .5; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y0); c.stroke(); c.globalAlpha = 1;
+  c.font = '500 9px "IBM Plex Mono",monospace'; c.fillStyle = ink; [1, 10, 20, 30, 40].forEach((s) => c.fillText(String(s), sx(s) - 3, H - 2));
+  SERIES.forEach((d, i) => { c.strokeStyle = BLOCS[i].color; c.lineWidth = BLOCS[i].you ? 2.6 : 1.6; c.beginPath(); d.forEach((v, j) => c[j ? "lineTo" : "moveTo"](sx(j + 1), sy(v))); c.stroke(); c.fillStyle = BLOCS[i].color; c.beginPath(); c.arc(sx(23), sy(d[22]), BLOCS[i].you ? 3.5 : 2.5, 0, 7); c.fill(); });
+  [1, 10, 20, 30].forEach((s, j) => { const x = sx(s), y = yt + 5; c.beginPath(); c.moveTo(x, y - 5); c.lineTo(x + 5, y); c.lineTo(x, y + 5); c.lineTo(x - 5, y); c.closePath(); if (j < 3) { c.fillStyle = "#e5533f"; c.fill(); } else { c.strokeStyle = "#e5533f"; c.stroke(); } });
+  [[14, 1], [22, 3]].forEach(([s, b]) => { const x = sx(s), y = yt + 16; c.fillStyle = BLOCS[b].color; c.beginPath(); c.moveTo(x, y - 5); c.lineTo(x + 5, y + 4); c.lineTo(x - 5, y + 4); c.closePath(); c.fill(); });
+  c.strokeStyle = ink; c.setLineDash([2, 2]); c.beginPath(); c.moveTo(sx(23), yt); c.lineTo(sx(23), y0); c.stroke(); c.setLineDash([]);
+  c.fillStyle = ink; c.fillText("NOW · S23", sx(23) + 5, yt + 30);
+}
+
+// ---------------- start ----------------
+let visible = true;
+if ("IntersectionObserver" in window) new IntersectionObserver((es) => { visible = es[0].isIntersecting; if (visible) { request(); startIntro(); } }).observe(canvas);
+new ResizeObserver(() => { resize(); drawTrack(); }).observe(canvas);
+$("loading").remove();
+resize(); drawTrack();
+// open on the Atlantic theatre: your fronts
+function startIntro() {
+  if (introTimer || introDone || touched || cam.w <= 200) return;
+  introTimer = setTimeout(() => { introDone = true; if (!touched) opening(1400); }, 900);
+}
+startIntro();
