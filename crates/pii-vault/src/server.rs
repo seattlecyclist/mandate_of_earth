@@ -164,7 +164,16 @@ pub fn handle(
 
 /// Serve forever on `addr`. Each request is handled on the server thread pool.
 pub fn serve(addr: &str, vault: &(dyn PiiVault + Sync), callers: &Callers) -> std::io::Result<()> {
-    let server = tiny_http::Server::http(addr).map_err(std::io::Error::other)?;
+    serve_on(std::net::TcpListener::bind(addr)?, vault, callers)
+}
+
+/// Serve forever on an already-bound listener (tests bind port 0).
+pub fn serve_on(
+    listener: std::net::TcpListener,
+    vault: &(dyn PiiVault + Sync),
+    callers: &Callers,
+) -> std::io::Result<()> {
+    let server = tiny_http::Server::from_listener(listener, None).map_err(std::io::Error::other)?;
     std::thread::scope(|s| {
         for _ in 0..8 {
             s.spawn(|| loop {

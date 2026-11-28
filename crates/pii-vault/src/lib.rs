@@ -10,6 +10,7 @@
 //! The ciphertext is bound to its owner and field through AEAD associated
 //! data, so rows cannot be swapped between players in the database.
 
+mod client;
 mod envelope;
 mod error;
 mod keys;
@@ -20,6 +21,7 @@ pub mod server;
 mod store;
 mod vault;
 
+pub use client::HttpVault;
 pub use error::VaultError;
 pub use keys::{BlindIndex, DataKey, KeyService, LocalKeyService, WrappedKey};
 pub use normalize::normalize_email;
