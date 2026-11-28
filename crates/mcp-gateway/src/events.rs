@@ -7,6 +7,11 @@
 //!   `match://{id}/seat` sends `notifications/resources/updated` after each
 //!   season and when a moment opens for the seat.
 //!
+//! - `events/stream` holds one request open and sends each of the seat's events
+//!   as a `notifications/events/event` on it, ending when the match ends, the
+//!   client cancels, or `STREAM_MAX` passes. Over Streamable HTTP this is the
+//!   request's own SSE stream, so the client never needs a public endpoint.
+//!
 //! Match events are public (spectators see the same stream); only a
 //! `match.moment` for the caller's own seat is passed on as that event type.
 
@@ -20,6 +25,50 @@ pub const POLL_MAX: usize = 100;
 /// How often a listening subscription checks for new match events.
 pub const LISTEN_EVERY: std::time::Duration = std::time::Duration::from_secs(2);
 
+/// How often an open stream checks for new match events.
+pub const STREAM_EVERY: std::time::Duration = std::time::Duration::from_secs(1);
+/// Longest one stream stays open; clients reconnect with the returned cursor.
+pub const STREAM_MAX: std::time::Duration = std::time::Duration::from_secs(900);
+/// Open streams one player may hold at once.
+pub const STREAMS_PER_PLAYER: usize = 4;
+/// Method of the notification that carries one streamed event.
+pub const EVENT_NOTIFICATION: &str = "notifications/events/event";
+
+/// Open streams per player, shared by every session of one server.
+#[derive(Debug, Default)]
+pub struct StreamSlots(std::sync::Mutex<std::collections::HashMap<mandate_types::PlayerId, usize>>);
+
+/// One held stream slot, released on drop.
+pub struct StreamSlot(std::sync::Arc<StreamSlots>, mandate_types::PlayerId);
+
+impl StreamSlots {
+    /// Take a slot for `player`, or `None` when they already hold the maximum.
+    pub fn take(
+        self: &std::sync::Arc<Self>,
+        player: &mandate_types::PlayerId,
+    ) -> Option<StreamSlot> {
+        let mut m = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        let n = m.entry(player.clone()).or_insert(0);
+        if *n >= STREAMS_PER_PLAYER {
+            return None;
+        }
+        *n += 1;
+        Some(StreamSlot(self.clone(), player.clone()))
+    }
+}
+
+impl Drop for StreamSlot {
+    fn drop(&mut self) {
+        let mut m = (self.0).0.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(n) = m.get_mut(&self.1) {
+            *n -= 1;
+            if *n == 0 {
+                m.remove(&self.1);
+            }
+        }
+    }
+}
+
 /// Event types with a one-line meaning and their payload fields.
 pub fn catalog() -> Value {
     let t = |name: &str, when: &str, fields: Value| json!({"type": name, "description": when, "payload": fields});
@@ -29,7 +78,7 @@ pub fn catalog() -> Value {
         t("match.moment_closed", "Your seat's moment closed.", json!({"match_id": "string"})),
         t("match.ended", "The match ended; call get_replay.", json!({"match_id": "string"})),
         t("feedback.updated", "A report you sent was triaged, answered or fixed.", json!({"id": "string", "status": "string", "note": "string or null"})),
-    ]})
+    ], "delivery": ["events/stream", "events/poll"], "notification": EVENT_NOTIFICATION})
 }
 
 /// One delivered event, with an id that clients use to drop duplicates.
@@ -227,6 +276,11 @@ mod handler {
             if req.method == "events/list" {
                 return Ok(CustomResult::new(catalog()));
             }
+            if req.method == "events/stream" {
+                return self
+                    .stream_events(req.params.unwrap_or(Value::Null), ctx)
+                    .await;
+            }
             if req.method != "events/poll" {
                 return Err(McpError::method_not_found::<
                     rmcp::model::CallToolRequestMethod,
@@ -261,6 +315,71 @@ mod handler {
             let m = id.clone();
             let evs = self.on_matches(move |s| s.events_since(&m, cursor)).await?;
             Ok(CustomResult::new(poll_result(&id, &seat, cursor, &evs)))
+        }
+
+        /// `events/stream`: send the seat's events on this request until the
+        /// match ends, the client cancels, or `STREAM_MAX` passes.
+        async fn stream_events(
+            &self,
+            p: Value,
+            ctx: RequestContext<RoleServer>,
+        ) -> Result<CustomResult, McpError> {
+            let player = self.caller(&ctx)?;
+            let id = p["match_id"]
+                .as_str()
+                .and_then(|m| parse_uri(&seat_uri(&MatchId::new(m))))
+                .ok_or_else(|| McpError::invalid_params("events/stream needs a match_id", None))?
+                .0;
+            let seat = self.seat_in(&ctx, &id).await?;
+            let _slot = self.streams.take(&player).ok_or_else(|| {
+                McpError::invalid_request(
+                    format!(
+                        "at most {STREAMS_PER_PLAYER} open streams; close one or use events/poll"
+                    ),
+                    None,
+                )
+            })?;
+            let mut cursor = p["cursor"].as_u64().unwrap_or(0);
+            let until = tokio::time::Instant::now() + STREAM_MAX;
+            loop {
+                let (m, from) = (id.clone(), cursor);
+                let evs: Vec<Event> = self.on_matches(move |s| s.events_since(&m, from)).await?;
+                let mut ended = false;
+                for (i, e) in evs.iter().take(POLL_MAX).enumerate() {
+                    ended |= matches!(e, Event::MatchEnded(_));
+                    let Some((kind, data)) = translate(&seat, e) else {
+                        continue;
+                    };
+                    let mut ev = occurrence(&id, cursor + i as u64, kind, data);
+                    ev["cursor"] = json!(cursor + i as u64 + 1);
+                    let note = rmcp::model::CustomNotification::new(EVENT_NOTIFICATION, Some(ev));
+                    if ctx
+                        .peer
+                        .send_notification(rmcp::model::ServerNotification::CustomNotification(
+                            note,
+                        ))
+                        .await
+                        .is_err()
+                    {
+                        return Err(McpError::internal_error("stream closed", None));
+                    }
+                }
+                cursor += evs.len().min(POLL_MAX) as u64;
+                if ended {
+                    return Ok(CustomResult::new(
+                        json!({"cursor": cursor, "reason": "match_ended"}),
+                    ));
+                }
+                tokio::select! {
+                    _ = ctx.ct.cancelled() => {
+                        return Ok(CustomResult::new(json!({"cursor": cursor, "reason": "cancelled"})));
+                    }
+                    _ = tokio::time::sleep_until(until) => {
+                        return Ok(CustomResult::new(json!({"cursor": cursor, "reason": "reconnect"})));
+                    }
+                    _ = tokio::time::sleep(STREAM_EVERY) => {}
+                }
+            }
         }
 
         /// Keep one `subscriptions/listen` alive, notifying resource updates.
