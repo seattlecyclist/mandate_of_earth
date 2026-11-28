@@ -45,7 +45,7 @@ grep -vE '^\s*(#|$)' kamal/secrets | grep -vqE '^[A-Z0-9_]+=\$\(.*\)$' && bad "k
 if command -v kamal >/dev/null; then
   (cd .. && MOE_HOST=192.0.2.1 MOE_DEPLOY_ENV=/dev/null deploy/scripts/moe-kamal config >/dev/null 2>&1) || bad "kamal config does not render"
 fi
-for c in setup "proxy reboot" "proxy remove"; do MOE_DEPLOY_ENV=/dev/null scripts/moe-kamal $c >/dev/null 2>&1 && bad "moe-kamal allowed: $c"; done
+for c in setup remove "proxy reboot" "proxy remove"; do MOE_DEPLOY_ENV=/dev/null scripts/moe-kamal $c >/dev/null 2>&1 && bad "moe-kamal allowed: $c"; done
 
 # Nothing secret-shaped committed under deploy/.
 if grep -rEIl --exclude-dir=target --exclude=check.sh -e '-----BEGIN [A-Z ]*PRIVATE KEY' -e 'sk-ant-[A-Za-z0-9]' -e 'hvs\.[A-Za-z0-9]{20}' . ; then bad "secret-looking value"; fi

@@ -13,9 +13,9 @@ Today one role ships: the static landing page (`web/site`) in nginx, read-only, 
 ```
 deploy/scripts/moe-kamal deploy
 ```
-Always through `moe-kamal`: it loads the host and refuses `setup`, `prune`, `upgrade` and `proxy boot|reboot|remove|...`, which would touch every app on the box. Kamal builds from a clean clone of the committed HEAD, so push first.
+Always through `moe-kamal`: it loads the host and refuses `setup`, `remove`, `prune`, `upgrade` and `proxy boot|reboot|remove|...`, which would touch every app on the box. Kamal builds from a clean clone of the committed HEAD, so push first.
 
-Other commands: `moe-kamal app details`, `moe-kamal app logs -f`, `moe-kamal rollback <version>`, `moe-kamal remove` (stops and deletes only `moe-*` containers and our proxy hosts).
+Other commands: `moe-kamal app details`, `moe-kamal app logs -f`, `moe-kamal rollback <version>`, `moe-kamal app remove` (stops and deletes only `moe-*` containers and our proxy routes).
 
 ## What a deploy touches on the server
 - Pulls `ghcr.io/seattlecyclist/moe:<sha>` and starts `moe-web-<sha>` on the existing `kamal` network.
