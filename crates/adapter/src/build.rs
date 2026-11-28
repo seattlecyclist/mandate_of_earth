@@ -13,6 +13,8 @@ use std::path::Path;
 pub struct Options {
     /// Accept a port with no declared licence (development only; never for published maps).
     pub allow_unlicensed: bool,
+    /// Folder holding a supplementary `mandate.json` with columns the edition lacks (e.g. USGS quakes).
+    pub supplement: Option<std::path::PathBuf>,
 }
 
 fn read<T: DeserializeOwned>(dir: &Path, name: &str) -> Result<T> {
@@ -114,18 +116,30 @@ pub fn load_edition(dir: &Path, port: &Port, opts: &Options) -> Result<GameMap> 
     let nation: Nation = read(dir, "nation.json")?;
     let cities: Vec<City> = read_opt(dir, "cities.json")?;
     let sources: Vec<Source> = read_opt(dir, "sources.json")?;
-    let mut extras: Extras = read_opt(dir, "mandate.json")?;
-    // Derived real-data extras fill what mandate.json leaves unset.
-    let derived = crate::derive::derive(dir);
-    for (abbr, d) in derived.regions {
-        let e = extras.regions.entry(abbr).or_default();
-        e.hazards = e.hazards.take().or(d.hazards);
-        e.hub_sites = e.hub_sites.take().or(d.hub_sites);
-        e.port = e.port.or(d.port);
-        e.military_base = e.military_base.or(d.military_base);
-        e.culture_sites = e.culture_sites.or(d.culture_sites);
-        e.universities = e.universities.or(d.universities);
+    // Precedence, lowest first: derived from edition files, the edition's mandate.json, the supplement.
+    let cc_early = port
+        .countries
+        .first()
+        .map(|c| c.to_lowercase())
+        .unwrap_or_else(|| port.id.clone());
+    let derived = crate::derive::derive(dir, &cc_early, &world, &states);
+    let mut merged = derived.regions;
+    let mut links = derived.links;
+    let mut overlays = vec![read_opt::<Extras>(dir, "mandate.json")?];
+    if let Some(s) = &opts.supplement {
+        overlays.push(read_opt::<Extras>(s, "mandate.json")?);
     }
+    for o in overlays {
+        for (abbr, e) in o.regions {
+            let base = merged.entry(abbr).or_default();
+            *base = base.overlaid_with(e);
+        }
+        links.extend(o.links);
+    }
+    let extras = Extras {
+        regions: merged,
+        links,
+    };
 
     let (cols, rows) = (world.grid.cols, world.grid.rows);
     if world.owner.len() != cols * rows {
