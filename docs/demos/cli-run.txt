@@ -1,9 +1,5 @@
 # Demo: O1: moe run and moe verify
-# branch claude/project-thread-bdt5ji @ 7b1b5b9
-
-$ cargo build -q -p mandate-cli
-
-
+# branch claude/project-thread-bdt5ji @ f11baee
 
 $ target/debug/moe run --seed 3 --log /tmp/demo-log.json
 seed 3, 38 seasons, hash 5b112d324943d331

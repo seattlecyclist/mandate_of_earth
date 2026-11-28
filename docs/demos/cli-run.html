@@ -5,9 +5,9 @@ body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1
 h1{font-size:22px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0}
 h2{font-size:14px;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.n{opacity:.6}code{font:13px ui-monospace,monospace}
 pre{margin:0;overflow-x:auto;font:12.5px/1.45 ui-monospace,monospace}.ok{color:var(--ok)}.bad{color:var(--bad)}</style>
-<main><h1>O1: moe run and moe verify</h1><p>branch <code>claude/project-thread-bdt5ji</code> @ <code>7b1b5b9</code></p><section><h2><span class="n">1/4</span> <code>cargo build -q -p mandate-cli</code><b class=ok>ok</b></h2><pre></pre></section><section><h2><span class="n">2/4</span> <code>target/debug/moe run --seed 3 --log /tmp/demo-log.json</code><b class=ok>ok</b></h2><pre>seed 3, 38 seasons, hash 5b112d324943d331
+<main><h1>O1: moe run and moe verify</h1><p>branch <code>claude/project-thread-bdt5ji</code> @ <code>f11baee</code></p><section><h2><span class="n">1/3</span> <code>target/debug/moe run --seed 3 --log /tmp/demo-log.json</code><b class=ok>ok</b></h2><pre>seed 3, 38 seasons, hash 5b112d324943d331
 bloc 3 wins by Ascendancy in season 38
 1. bloc 3 score 41.07
 2. bloc 1 score 45.95
 3. bloc 0 score 39.01
-4. bloc 2 score 33.64</pre></section><section><h2><span class="n">3/4</span> <code>target/debug/moe verify /tmp/demo-log.json --map grid:10x8:7</code><b class=ok>ok</b></h2><pre>ok: 38 seasons replayed, hash 5b112d324943d331</pre></section><section><h2><span class="n">4/4</span> <code>target/debug/moe verify /tmp/demo-log.json --map grid:9x8:7</code><b class=bad>exit 1</b></h2><pre>moe: invalid input: map or tuning differs from the log</pre></section></main>
+4. bloc 2 score 33.64</pre></section><section><h2><span class="n">2/3</span> <code>target/debug/moe verify /tmp/demo-log.json --map grid:10x8:7</code><b class=ok>ok</b></h2><pre>ok: 38 seasons replayed, hash 5b112d324943d331</pre></section><section><h2><span class="n">3/3</span> <code>target/debug/moe verify /tmp/demo-log.json --map grid:9x8:7</code><b class=bad>exit 1</b></h2><pre>moe: invalid input: map or tuning differs from the log</pre></section></main>
