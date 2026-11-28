@@ -1,5 +1,5 @@
 # Demo: seo-discovery
-# branch claude/seo-pages @ f4c3e00
+# branch claude/seo-pages @ 02cd167
 
 $ python3 web/seo/gen.py
 generated 44 pages
