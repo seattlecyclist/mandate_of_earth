@@ -10,8 +10,10 @@ use crate::map::Map;
 use crate::military;
 use crate::policy::BidStyle;
 use crate::rng::{Rng, Stream};
+use crate::score;
 use crate::state::State;
 use crate::tuning::Tuning;
+use crate::victory;
 use mandate_types::{Hazard, HAZARDS, SECTORS};
 
 /// Run one season and return what happened.
@@ -25,6 +27,7 @@ pub fn step(map: &Map, t: &Tuning, seed: u64, s: &mut State) -> Vec<SeasonEvent>
         r.loss = Fx::ZERO;
     }
     s.pending.clear();
+    let migrants_before: Vec<Fx> = s.blocs.iter().map(|b| b.migrants_in).collect();
     income(t, s);
     diplomacy::tribute(s, t, &mut ev);
     military::upkeep(t, s);
@@ -44,6 +47,9 @@ pub fn step(map: &Map, t: &Tuning, seed: u64, s: &mut State) -> Vec<SeasonEvent>
     }
     s.season = season;
     diplomacy::expire(s);
+    victory::accrue(map, t, s, &migrants_before);
+    score::watch_pledges(s);
+    s.outcome = victory::check(t, s);
     ev
 }
 
