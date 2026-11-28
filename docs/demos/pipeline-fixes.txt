@@ -1,0 +1,10 @@
+# Demo: Demo freshness and gate re-run fixes
+# branch claude/pipeline-fixes @ befbde2
+
+$ scripts/tests/demo-fresh.sh
+demo freshness ok
+
+
+$ bash -c "REQUIRED=nonexistent GATE_SETTLE=0 FRESH_AFTER=2999-01-01T00:00:00Z FRESH_NAMES=nonexistent scripts/gate-wait.sh $(git rev-parse origin/main) 2 | head -2"
+waiting: nonexistent(not started)
+gate timed out waiting for: nonexistent(not started)
