@@ -19,6 +19,7 @@
 #![allow(clippy::needless_range_loop)]
 
 pub mod blocs;
+pub mod diplomacy;
 pub mod events;
 pub mod executor;
 pub mod fixed;
@@ -33,6 +34,7 @@ pub mod state;
 pub mod testmap;
 pub mod tuning;
 
+pub use diplomacy::{Offer, OfferInput, Pact, PactKind};
 pub use events::SeasonEvent;
 pub use fixed::Fx;
 pub use game::{replay, LoggedInput, Match, MatchLog, MomentInput};

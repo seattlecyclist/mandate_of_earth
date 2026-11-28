@@ -2,6 +2,7 @@
 //! migration, record. A pure function of the map, tuning, seed and state;
 //! moments are applied to the state before a season runs.
 
+use crate::diplomacy::{self, PactKind};
 use crate::events::SeasonEvent;
 use crate::executor;
 use crate::fixed::Fx;
@@ -23,7 +24,9 @@ pub fn step(map: &Map, t: &Tuning, seed: u64, s: &mut State) -> Vec<SeasonEvent>
         r.care_pull = Fx::ZERO;
         r.loss = Fx::ZERO;
     }
+    s.pending.clear();
     income(t, s);
+    diplomacy::tribute(s, t, &mut ev);
     military::upkeep(t, s);
     fund_round(map, s, &mut ev);
     // Rotate who acts first, so no seat always gets first pick.
@@ -31,6 +34,7 @@ pub fn step(map: &Map, t: &Tuning, seed: u64, s: &mut State) -> Vec<SeasonEvent>
         executor::run(map, t, seed, s, (k + season as usize) % n, &mut ev);
     }
     shocks(map, t, seed, season, s, &mut ev);
+    diplomacy::aid_after_shocks(s, &mut ev);
     growth(map, t, s, &start_output);
     migrate(map, t, s);
     military::settle(s);
@@ -39,6 +43,7 @@ pub fn step(map: &Map, t: &Tuning, seed: u64, s: &mut State) -> Vec<SeasonEvent>
         s.blocs[b].alive = s.regions.iter().any(|r| r.owner as usize == b);
     }
     s.season = season;
+    diplomacy::expire(s);
     ev
 }
 
@@ -80,6 +85,9 @@ fn fund_round(map: &Map, s: &mut State, ev: &mut Vec<SeasonEvent>) {
             BidStyle::Need => need * need * ret,
             BidStyle::Return => need * ret * ret,
         };
+        if (0..s.blocs.len()).any(|o| diplomacy::has_pact(s, PactKind::Coalition, b, o)) {
+            *score = *score * Fx::ratio(5, 4);
+        }
     }
     let total: Fx = scores.iter().copied().sum();
     if !total.is_pos() {
@@ -160,11 +168,19 @@ fn growth(map: &Map, t: &Tuning, s: &mut State, start_output: &[Fx]) {
 /// `flow_ij = m · P_i · max(0, W_j + pull_j − W_i) / 100` between neighbours, across bloc lines.
 fn migrate(map: &Map, t: &Tuning, s: &mut State) {
     let mut delta = vec![Fx::ZERO; s.regions.len()];
+    let n = s.blocs.len();
+    let mut truce = vec![false; n * n];
+    for a in 0..n {
+        for b in 0..n {
+            truce[a * n + b] = diplomacy::has_pact(s, PactKind::Truce, a, b);
+        }
+    }
     for i in 0..s.regions.len() {
         let ri = &s.regions[i];
         for &j in &map.adj[i] {
             let rj = &s.regions[j as usize];
-            let pull = if rj.owner != ri.owner {
+            let pull = if rj.owner != ri.owner && !truce[ri.owner as usize * n + rj.owner as usize]
+            {
                 rj.care_pull
             } else {
                 Fx::ZERO
