@@ -1,4 +1,5 @@
 # H4 PiiVault contract demo (terminal transcript, 2026-11-28)
+# branch claude/project-thread-4ru8c4 @ 49dfb2b
 
 $ git diff origin/main -- crates/types/src/services.rs
 @@ -24,6 +24,14 @@ pub trait PiiVault {
