@@ -1,0 +1,13 @@
+Here is my move:
+```json
+{"policy":{"weights":{"invest":1,"military":3},
+ "war":{"declare_war_on":["green","purple"],"raise":["us-tx-houston","us-la-lafayette"],
+        "push":[{"from":"us-tx-houston","to":"us-tx-austin"},{"from":"us-tx-houston","to":"us-la-batonrouge"}],
+        "hold":["us-tx-houston"]}},
+ "offers":[
+   {"to":"blue","type":"alliance","against":"green"},
+   {"to":"green","type":"ceasefire","seasons":3},
+   {"to":"gold","type":"tribute","share":0.05,"seasons":4,"direction":"demand"},
+   {"to":"gold","type":"border_truce","seasons":2}],
+ "statement":"Green has hoarded Austin long enough.","mood":"angry"}
+```

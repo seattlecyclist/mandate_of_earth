@@ -1,0 +1,7 @@
+{"policy":{"weights":{"invest":0.45,"link":0.20,"fortify":0.20,"found":0.05,"care":0.10},
+ "sector_focus":["energy","know"],"targets":["us-tx-houston","us-la-batonrouge"],
+ "fortify_hazards":["storm","flood"],"reserve":0.15,
+ "fund_bid":{"style":"need","project":"link"}},
+ "offers":[{"to":"blue","type":"corridor_pact","a":"us-tx-houston","b":"us-la-lafayette","split":0.5}],
+ "statement":"The Gulf corridor gets built this decade, with partners or without.",
+ "reason":"Storm season ahead; locking in access before Blue's lead grows."}
