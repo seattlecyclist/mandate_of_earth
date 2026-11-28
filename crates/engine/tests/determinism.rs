@@ -25,6 +25,9 @@ fn scripted(seed: u64) -> Match {
         r#"{"weights":{"invest":0.5,"found":0.3,"care":0.2},"sector_focus":["know"],"targets":["t-3-3","t-4-4"]}"#,
     ];
     for season in 0..40u32 {
+        if m.is_over() {
+            break;
+        }
         if [0, 10, 20, 30].contains(&season) {
             for b in 0..4 {
                 let i: PolicyInput =

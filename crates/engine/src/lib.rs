@@ -19,6 +19,7 @@
 #![allow(clippy::needless_range_loop)]
 
 pub mod blocs;
+pub mod diplomacy;
 pub mod events;
 pub mod executor;
 pub mod fixed;
@@ -26,17 +27,24 @@ pub mod game;
 pub mod hash;
 pub mod map;
 pub mod military;
+pub mod moments;
 pub mod policy;
 pub mod rng;
+pub mod score;
 pub mod season;
 pub mod state;
 pub mod testmap;
 pub mod tuning;
+pub mod victory;
 
+pub use diplomacy::{Offer, OfferInput, Pact, PactKind};
 pub use events::SeasonEvent;
 pub use fixed::Fx;
 pub use game::{replay, LoggedInput, Match, MatchLog, MomentInput};
 pub use map::Map;
+pub use moments::Due;
 pub use policy::{ActionKind, BidStyle, Policy, PolicyInput};
+pub use score::{Charter, Pledge, Standing};
 pub use state::State;
 pub use tuning::Tuning;
+pub use victory::{Outcome, Path};

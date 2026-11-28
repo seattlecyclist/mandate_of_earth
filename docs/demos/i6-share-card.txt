@@ -1,0 +1,8 @@
+# Demo: I6: deterministic, markup-safe share card
+# branch claude/project-thread-eok3hi @ 778ec3c
+
+$ cargo test -p mandate-social-gateway -- card 2>&1 | grep -E '^test |test result'
+test card::tests::deterministic_and_credits_map ... ok
+test card::tests::hostile_text_cannot_inject_markup ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in <t>
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>

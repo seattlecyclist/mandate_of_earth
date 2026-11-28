@@ -113,7 +113,11 @@ impl Ctx<'_> {
 
     fn linked(&self, s: &State, a: u16, b: u16) -> bool {
         let (a, b) = (a.min(b), a.max(b));
-        self.map.corridors.iter().any(|c| c.a == a && c.b == b)
+        // Corridors are sorted by (a, b) at load.
+        self.map
+            .corridors
+            .binary_search_by_key(&(a, b), |c| (c.a, c.b))
+            .is_ok()
             || s.built.iter().any(|&(x, y, _)| x == a && y == b)
     }
 

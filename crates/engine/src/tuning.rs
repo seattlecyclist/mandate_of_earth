@@ -69,6 +69,34 @@ pub struct Tuning {
     pub conquest_flee: Fx,
     /// Seasons of unrest after a conquest.
     pub unrest_seasons: u8,
+    /// Research per unit of knowledge output (`Y · S_know · LQ^0.5`).
+    pub research_rate: Fx,
+    /// Research per unit of knowledge capital.
+    pub research_capital: Fx,
+    /// Research per campus or university, as a share of the mean region's output.
+    pub campus_research: Fx,
+    /// Cost of Frontier stage n is `n · stage_cost · research_unit` (unit = starting output per bloc).
+    pub stage_cost: Fx,
+    /// Renown per unit of visitor output.
+    pub renown_visitors: Fx,
+    /// Renown per unit of visitor capital.
+    pub renown_capital: Fx,
+    /// Renown per heritage site (a founded park counts 4), as a share of mean region output.
+    pub renown_site: Fx,
+    /// Renown per unit of output brought by residents who move in.
+    pub renown_residents: Fx,
+    /// Renown must be this multiple of the next rival's.
+    pub renown_ratio: Fx,
+    /// Renown can't win before this season.
+    pub renown_from: u32,
+    /// Share of the map's output needed for Prosperity.
+    pub prosperity_share: Fx,
+    /// Seasons in a row at that share.
+    pub prosperity_seasons: u8,
+    /// Share of regions needed for Dominion.
+    pub dominion_share: Fx,
+    /// Season whose end holds the Assembly vote.
+    pub assembly_season: u32,
 }
 
 impl Default for Tuning {
@@ -109,6 +137,20 @@ impl Default for Tuning {
             conquest_wellbeing: Fx::int(10),
             conquest_flee: Fx::ratio(1, 10),
             unrest_seasons: 4,
+            research_rate: Fx::ratio(2, 100),
+            research_capital: Fx::ratio(15, 100),
+            campus_research: Fx::ratio(5, 100),
+            stage_cost: Fx::ratio(40, 100),
+            renown_visitors: Fx::ratio(5, 100),
+            renown_capital: Fx::ratio(15, 100),
+            renown_site: Fx::ratio(2, 100),
+            renown_residents: Fx::ratio(1, 10),
+            renown_ratio: Fx::int(3),
+            renown_from: 10,
+            prosperity_share: Fx::ratio(1, 2),
+            prosperity_seasons: 4,
+            dominion_share: Fx::ratio(6, 10),
+            assembly_season: 30,
         }
     }
 }

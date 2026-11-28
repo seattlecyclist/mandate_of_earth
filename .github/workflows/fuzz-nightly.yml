@@ -1,0 +1,58 @@
+# Long fuzz runs (workstream N). Never on PRs: PRs run the fast stable smoke
+# test in fuzz/tests/smoke.rs via `just check`. A crash uploads the input and
+# opens an issue labelled ws:security; save the input under fuzz/corpus/<target>/
+# with the fix so it stays fixed.
+name: Fuzz (nightly)
+on:
+  schedule:
+    - cron: "17 9 * * *" # 01:17 Pacific
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: "Seconds per target"
+        default: "900"
+permissions:
+  contents: read
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [moment_json, offer_json, event_json, match_state_json, structured_roundtrip, adapter_edition]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: "fuzz/libfuzzer" }
+      - uses: taiki-e/install-action@v2
+        with: { tool: "cargo-fuzz" }
+      - uses: actions/cache@v4
+        with:
+          path: fuzz/libfuzzer/corpus/${{ matrix.target }}
+          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
+          restore-keys: fuzz-corpus-${{ matrix.target }}-
+      - name: cargo fuzz run
+        run: |
+          mkdir -p fuzz/libfuzzer/corpus/${{ matrix.target }}
+          cargo fuzz run --fuzz-dir fuzz/libfuzzer ${{ matrix.target }} \
+            fuzz/libfuzzer/corpus/${{ matrix.target }} fuzz/corpus/${{ matrix.target }} \
+            -- -max_total_time=${{ inputs.seconds || 900 }} -rss_limit_mb=2048 -timeout=10
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: crash-${{ matrix.target }}
+          path: fuzz/libfuzzer/artifacts/
+  report:
+    needs: fuzz
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue create -R "${{ github.repository }}" --label ws:security \
+            --title "Nightly fuzz found a crash" \
+            --body "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. Crash inputs are in the run's artifacts. Fix, then add the input under fuzz/corpus/<target>/."

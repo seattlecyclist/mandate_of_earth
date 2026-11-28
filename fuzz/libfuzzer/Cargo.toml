@@ -1,0 +1,58 @@
+# cargo-fuzz project (nightly only). Not a workspace member, so stable builds
+# and `just check` never compile libFuzzer. Run with `just fuzz <target> [secs]`.
+[package]
+name = "mandate-fuzz-libfuzzer"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+mandate-fuzz = { path = ".." }
+
+[[bin]]
+name = "moment_json"
+path = "fuzz_targets/moment_json.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "offer_json"
+path = "fuzz_targets/offer_json.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "event_json"
+path = "fuzz_targets/event_json.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "match_state_json"
+path = "fuzz_targets/match_state_json.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "structured_roundtrip"
+path = "fuzz_targets/structured_roundtrip.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "adapter_edition"
+path = "fuzz_targets/adapter_edition.rs"
+test = false
+doc = false
+bench = false

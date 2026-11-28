@@ -1,0 +1,336 @@
+//! The five victory paths (spec §2 "Five victory conditions"). Each can end a
+//! match early at the end of a season; otherwise the highest score wins.
+
+use crate::diplomacy::PactKind;
+use crate::fixed::Fx;
+use crate::map::{hub_bit, Map};
+use crate::state::State;
+use crate::tuning::Tuning;
+use mandate_types::{HubKind, Sector};
+
+/// The paths to victory.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Path {
+    /// Military: every rival's home capital, or 60% of the regions.
+    Dominion = 0,
+    /// Science: all five Frontier stages.
+    Ascendancy = 1,
+    /// Culture: Renown three times the next rival's.
+    Renown = 2,
+    /// Economy: half the map's output for four seasons running.
+    Prosperity = 3,
+    /// Diplomacy: pacts with every surviving rival and the Assembly vote at season 30.
+    Concord = 4,
+    /// No early victory: highest score after the last season.
+    Score = 5,
+}
+
+/// How a match ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Outcome {
+    /// Winning bloc.
+    pub winner: u8,
+    /// How.
+    pub path: Path,
+    /// Season it ended.
+    pub season: u32,
+}
+
+/// Research points needed for stage `n` (1-based) on this map.
+pub fn stage_cost(s: &State, t: &Tuning, n: u8) -> Fx {
+    s.research_unit * t.stage_cost * Fx::int(n as i64)
+}
+
+/// End of season: accrue research and Renown, track prosperity streaks.
+pub fn accrue(map: &Map, t: &Tuning, s: &mut State, migrants_before: &[Fx]) {
+    let n = s.blocs.len();
+    let total_y: Fx = s.regions.iter().map(|r| r.output).sum();
+    let mean_y = total_y / Fx::int(s.regions.len() as i64);
+    let know = Sector::Know as usize;
+    let vis = Sector::Visitors as usize;
+    let mut research = vec![Fx::ZERO; n];
+    let mut renown = vec![Fx::ZERO; n];
+    for (i, r) in s.regions.iter().enumerate() {
+        let b = r.owner as usize;
+        let info = &map.regions[i];
+        let campus = r.hubs & hub_bit(HubKind::Campus) != 0;
+        let park = r.hubs & hub_bit(HubKind::Park) != 0;
+        research[b] += r.output * info.sectors[know] * info.lq_sqrt[know] * t.research_rate
+            + r.capital[know] * t.research_capital
+            + mean_y * t.campus_research * Fx::int(campus as i64 + info.universities.min(5) as i64);
+        renown[b] += r.output * info.sectors[vis] * info.lq_sqrt[vis] * t.renown_visitors
+            + r.capital[vis] * t.renown_capital
+            + mean_y * t.renown_site * Fx::int(info.culture_sites.min(10) as i64 + 4 * park as i64);
+    }
+    for b in 0..n {
+        if !s.blocs[b].alive {
+            continue;
+        }
+        let moved_in = (s.blocs[b].migrants_in - migrants_before[b]).max(Fx::ZERO);
+        let per_head = total_y
+            / s.regions
+                .iter()
+                .map(|r| r.population)
+                .sum::<Fx>()
+                .max(Fx::ONE);
+        let bloc = &mut s.blocs[b];
+        bloc.renown += renown[b] + moved_in * per_head * t.renown_residents;
+        bloc.research += research[b];
+        while bloc.stages < 5 {
+            let cost = s.research_unit * t.stage_cost * Fx::int(bloc.stages as i64 + 1);
+            if bloc.research < cost {
+                break;
+            }
+            bloc.research -= cost;
+            bloc.stages += 1;
+        }
+    }
+    for b in 0..n {
+        let share = s.bloc_output(b) / total_y.max(Fx(1));
+        let bloc = &mut s.blocs[b];
+        bloc.prosperity_streak = if share >= t.prosperity_share {
+            bloc.prosperity_streak.saturating_add(1)
+        } else {
+            0
+        };
+    }
+}
+
+/// Population-weighted Assembly vote. Candidates hold a pact with every surviving rival.
+/// Each bloc votes for itself if it is a candidate, else for the candidate it has most
+/// goodwill toward. Returns the winner if it carries a majority of population.
+pub fn assembly(s: &State) -> Option<usize> {
+    let n = s.blocs.len();
+    let alive: Vec<usize> = (0..n).filter(|&b| s.blocs[b].alive).collect();
+    let pact = |a: usize, b: usize| {
+        s.pacts.iter().any(|p| {
+            p.kind != PactKind::PendingAid
+                && ((p.a as usize, p.b as usize) == (a, b)
+                    || (p.a as usize, p.b as usize) == (b, a))
+        })
+    };
+    let candidates: Vec<usize> = alive
+        .iter()
+        .copied()
+        .filter(|&c| alive.iter().all(|&o| o == c || pact(c, o)))
+        .collect();
+    if candidates.is_empty() {
+        return None;
+    }
+    let goodwill = |voter: usize, c: usize| -> i64 {
+        let pacts = s
+            .pacts
+            .iter()
+            .filter(|p| {
+                (p.a as usize == voter && p.b as usize == c)
+                    || (p.b as usize == voter && p.a as usize == c)
+            })
+            .count() as i64;
+        let r = s.blocs[c].record;
+        2 * pacts + r.kept as i64 - 3 * r.broken as i64 - if s.at_war(voter, c) { 5 } else { 0 }
+    };
+    let mut votes = vec![Fx::ZERO; n];
+    let mut total = Fx::ZERO;
+    for &v in &alive {
+        let w = s.bloc_population(v);
+        total += w;
+        let choice = if candidates.contains(&v) {
+            Some(v)
+        } else {
+            candidates
+                .iter()
+                .copied()
+                .filter(|&c| goodwill(v, c) > 0)
+                .max_by_key(|&c| (goodwill(v, c), std::cmp::Reverse(c)))
+        };
+        if let Some(c) = choice {
+            votes[c] += w;
+        }
+    }
+    candidates
+        .into_iter()
+        .find(|&c| votes[c] * Fx::int(2) > total)
+}
+
+/// Check every path, in a fixed order, for a winner at the end of this season.
+pub fn check(t: &Tuning, s: &State) -> Option<Outcome> {
+    let n = s.blocs.len();
+    let season = s.season;
+    let won = |b: usize, path| {
+        Some(Outcome {
+            winner: b as u8,
+            path,
+            season,
+        })
+    };
+    let regions = s.regions.len() as i64;
+    for b in (0..n).filter(|&b| s.blocs[b].alive) {
+        let held = s.regions.iter().filter(|r| r.owner as usize == b).count() as i64;
+        let all_capitals = (0..n)
+            .filter(|&o| o != b)
+            .all(|o| s.regions[s.blocs[o].home_capital as usize].owner as usize == b);
+        if all_capitals || Fx::int(held) >= t.dominion_share * Fx::int(regions) {
+            return won(b, Path::Dominion);
+        }
+    }
+    for b in (0..n).filter(|&b| s.blocs[b].alive) {
+        if s.blocs[b].stages >= 5 {
+            return won(b, Path::Ascendancy);
+        }
+    }
+    if season >= t.renown_from {
+        for b in (0..n).filter(|&b| s.blocs[b].alive) {
+            let mine = s.blocs[b].renown;
+            let next = (0..n)
+                .filter(|&o| o != b && s.blocs[o].alive)
+                .map(|o| s.blocs[o].renown)
+                .max()
+                .unwrap_or_default();
+            if mine.is_pos() && mine >= t.renown_ratio * next {
+                return won(b, Path::Renown);
+            }
+        }
+    }
+    for b in (0..n).filter(|&b| s.blocs[b].alive) {
+        if s.blocs[b].prosperity_streak >= t.prosperity_seasons {
+            return won(b, Path::Prosperity);
+        }
+    }
+    if season == t.assembly_season {
+        if let Some(b) = assembly(s) {
+            return won(b, Path::Concord);
+        }
+    }
+    None
+}
+
+/// Progress toward each path for a bloc, 0 to 1, in [`Path`] order (Score excluded). For digests and the UI.
+pub fn progress(t: &Tuning, s: &State, b: usize) -> [Fx; 5] {
+    let n = s.blocs.len();
+    let regions = Fx::int(s.regions.len() as i64);
+    let held = Fx::int(s.regions.iter().filter(|r| r.owner as usize == b).count() as i64);
+    let caps = (0..n)
+        .filter(|&o| o != b && s.regions[s.blocs[o].home_capital as usize].owner as usize == b)
+        .count() as i64;
+    let dominion =
+        (held / (t.dominion_share * regions)).max(Fx::int(caps) / Fx::int((n as i64 - 1).max(1)));
+    let next_cost = s.research_unit * t.stage_cost * Fx::int(s.blocs[b].stages as i64 + 1);
+    let ascend = (Fx::int(s.blocs[b].stages as i64)
+        + (s.blocs[b].research / next_cost.max(Fx(1))).min(Fx::ONE))
+        / Fx::int(5);
+    let next = (0..n)
+        .filter(|&o| o != b && s.blocs[o].alive)
+        .map(|o| s.blocs[o].renown)
+        .max()
+        .unwrap_or_default();
+    let renown = s.blocs[b].renown / (t.renown_ratio * next).max(Fx(1));
+    let prosper =
+        Fx::int(s.blocs[b].prosperity_streak as i64) / Fx::int(t.prosperity_seasons as i64);
+    let alive_rivals = (0..n).filter(|&o| o != b && s.blocs[o].alive).count() as i64;
+    let pacted = (0..n)
+        .filter(|&o| {
+            o != b
+                && s.blocs[o].alive
+                && s.pacts.iter().any(|p| {
+                    (p.a as usize, p.b as usize) == (b, o) || (p.a as usize, p.b as usize) == (o, b)
+                })
+        })
+        .count() as i64;
+    let concord = Fx::int(pacted) / Fx::int(alive_rivals.max(1));
+    [dominion, ascend, renown, prosper, concord].map(|x| x.clamp(Fx::ZERO, Fx::ONE))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::blocs::partition;
+    use crate::diplomacy::Pact;
+    use crate::testmap;
+
+    fn state() -> (Map, State, Tuning) {
+        let map = Map::load(&testmap::grid(8, 6, 3)).unwrap();
+        let owners = partition(&map, 5, 4);
+        let s = State::new(&map, &owners, 4);
+        (map, s, Tuning::default())
+    }
+
+    #[test]
+    fn nobody_wins_at_the_start() {
+        let (_, s, t) = state();
+        assert_eq!(check(&t, &s), None);
+    }
+
+    #[test]
+    fn dominion_by_capitals_or_by_share() {
+        let (_, mut s, t) = state();
+        for o in 1..4 {
+            let c = s.blocs[o].home_capital as usize;
+            s.regions[c].owner = 0;
+        }
+        assert_eq!(
+            check(&t, &s).map(|o| (o.winner, o.path)),
+            Some((0, Path::Dominion))
+        );
+        let (_, mut s, t) = state();
+        let n = s.regions.len();
+        let caps: Vec<usize> = s.blocs.iter().map(|b| b.home_capital as usize).collect();
+        let mut taken = 0;
+        for i in 0..n {
+            if !caps.contains(&i) && taken * 10 < n * 6 {
+                s.regions[i].owner = 2;
+                taken += 1;
+            }
+        }
+        assert_eq!(
+            check(&t, &s).map(|o| (o.winner, o.path)),
+            Some((2, Path::Dominion))
+        );
+    }
+
+    #[test]
+    fn ascendancy_renown_and_prosperity() {
+        let (_, mut s, t) = state();
+        s.blocs[1].stages = 5;
+        assert_eq!(check(&t, &s).map(|o| o.path), Some(Path::Ascendancy));
+        let (_, mut s, t) = state();
+        s.season = 12;
+        for b in 0..4 {
+            s.blocs[b].renown = Fx::int(10);
+        }
+        s.blocs[3].renown = Fx::int(30);
+        assert_eq!(
+            check(&t, &s).map(|o| (o.winner, o.path)),
+            Some((3, Path::Renown))
+        );
+        s.season = 5;
+        assert_eq!(check(&t, &s), None, "renown can't win before season 10");
+        let (_, mut s, t) = state();
+        s.blocs[0].prosperity_streak = 4;
+        assert_eq!(check(&t, &s).map(|o| o.path), Some(Path::Prosperity));
+    }
+
+    #[test]
+    fn concord_needs_pacts_with_everyone_and_a_majority() {
+        let (_, mut s, t) = state();
+        s.season = t.assembly_season;
+        let pact = |id, a, b| Pact {
+            id,
+            kind: PactKind::Truce,
+            a,
+            b,
+            until: 99,
+            share: Fx::ZERO,
+        };
+        s.pacts = vec![pact(1, 0, 1), pact(2, 0, 2)];
+        assert_eq!(check(&t, &s), None, "no pact with bloc 3");
+        s.pacts.push(pact(3, 0, 3));
+        // Bloc 0 is the only candidate; the others hold pacts with it, so they vote for it.
+        assert_eq!(
+            check(&t, &s).map(|o| (o.winner, o.path)),
+            Some((0, Path::Concord))
+        );
+        s.season = t.assembly_season + 1;
+        assert_eq!(check(&t, &s), None, "the vote is only held once");
+    }
+}

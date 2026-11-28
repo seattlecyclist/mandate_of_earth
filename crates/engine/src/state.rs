@@ -79,6 +79,20 @@ pub struct BlocState {
     pub record: Record,
     /// Bitmask of blocs this bloc is at war with.
     pub at_war: u8,
+    /// Pledges and risk dial.
+    pub charter: crate::score::Charter,
+    /// Has declared a war (for the pledge).
+    pub declared_war: bool,
+    /// A region fell below the pledged wellbeing floor.
+    pub fell_below: bool,
+    /// Population-weighted wellbeing at the start.
+    pub wellbeing0: Fx,
+    /// Moments held so far.
+    pub moments: u8,
+    /// Extra moments from shocks and being overtaken.
+    pub extra_moments: u8,
+    /// A war or peace offer involving this bloc earns it an extra moment.
+    pub owed_moment: bool,
 }
 
 /// Whole match state.
@@ -92,6 +106,18 @@ pub struct State {
     pub blocs: Vec<BlocState>,
     /// Corridors built during play: `(a, b, bitmask of blocs that share it)`.
     pub built: Vec<(u16, u16, u8)>,
+    /// Standing pacts.
+    pub pacts: Vec<crate::diplomacy::Pact>,
+    /// Offers awaiting an answer in the current moment.
+    pub pending: Vec<crate::diplomacy::Pending>,
+    /// Next offer or pact id.
+    pub next_id: u32,
+    /// Research needed per Frontier stage unit: starting output per bloc.
+    pub research_unit: Fx,
+    /// Set once a victory path ends the match.
+    pub outcome: Option<crate::victory::Outcome>,
+    /// Moments to hold before the next season.
+    pub due: Vec<(u8, crate::moments::Due)>,
 }
 
 impl State {
@@ -140,6 +166,13 @@ impl State {
                     migrants_in: Fx::ZERO,
                     record: Record::default(),
                     at_war: 0,
+                    charter: crate::score::Charter::default(),
+                    declared_war: false,
+                    fell_below: false,
+                    wellbeing0: Fx::ZERO,
+                    moments: 0,
+                    extra_moments: 0,
+                    owed_moment: false,
                 }
             })
             .collect();
@@ -148,7 +181,28 @@ impl State {
             regions,
             blocs,
             built: Vec::new(),
+            pacts: Vec::new(),
+            pending: Vec::new(),
+            next_id: 1,
+            research_unit: Fx::ZERO,
+            outcome: None,
+            due: Vec::new(),
         };
+        let total: Fx = s.regions.iter().map(|r| r.output).sum();
+        s.research_unit = total / Fx::int(n as i64);
+        for b in 0..n {
+            s.blocs[b].wellbeing0 = crate::score::weighted_wellbeing(&s, b);
+        }
+        // Standing forces: two units in each capital, one at each real base.
+        for (i, r) in map.regions.iter().enumerate() {
+            if r.military_base {
+                s.regions[i].forces = Fx::ONE;
+            }
+        }
+        for b in 0..n {
+            let c = s.blocs[b].capital as usize;
+            s.regions[c].forces += Fx::int(2);
+        }
         s.refresh_access(map);
         s
     }
@@ -255,7 +309,37 @@ impl State {
                     | (b.record.broken as u64) << 24,
             );
             b.policy.hash_into(&mut h);
+            h.u64(b.charter.risk as u64 | (b.charter.pledges.len() as u64) << 8);
+            for p in &b.charter.pledges {
+                h.u64(match p {
+                    crate::score::Pledge::KeepEveryPact => 1,
+                    crate::score::Pledge::NeverDeclareWar => 2,
+                    crate::score::Pledge::NoRegionBelow { wellbeing } => {
+                        3 | (*wellbeing as u64) << 8
+                    }
+                });
+            }
+            h.u64(
+                b.declared_war as u64
+                    | (b.fell_below as u64) << 1
+                    | (b.owed_moment as u64) << 2
+                    | (b.moments as u64) << 8
+                    | (b.extra_moments as u64) << 16,
+            );
+            h.fx(b.wellbeing0);
         }
+        h.fx(self.research_unit);
+        match self.outcome {
+            Some(o) => {
+                h.u64(1 | (o.winner as u64) << 8 | (o.path as u64) << 16 | (o.season as u64) << 24)
+            }
+            None => h.u64(0),
+        }
+        h.u64(self.due.len() as u64);
+        for (b, d) in &self.due {
+            h.u64(*b as u64 | (*d as u64) << 8);
+        }
+        crate::diplomacy::hash_into(self, &mut h);
         for &(a, b, m) in &self.built {
             h.u64((a as u64) << 32 | (b as u64) << 16 | m as u64);
         }

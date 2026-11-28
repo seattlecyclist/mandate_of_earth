@@ -1,12 +1,17 @@
 //! The match API used by the match server, CLI and WASM build, plus the replay log.
 
 use crate::blocs;
+use crate::diplomacy::{self, Offer, OfferInput, Pending};
 use crate::events::SeasonEvent;
+use crate::fixed::Fx;
 use crate::map::Map;
+use crate::moments::{self, Due};
 use crate::policy::{Policy, PolicyInput};
+use crate::score::{self, Charter, Standing};
 use crate::season;
 use crate::state::State;
 use crate::tuning::Tuning;
+use crate::victory::{self, Outcome};
 use mandate_types::{Error, Result};
 use std::sync::Arc;
 
@@ -26,6 +31,30 @@ pub enum MomentInput {
     DeclareWar {
         /// Target bloc.
         target: u8,
+    },
+    /// Make a validated offer to another bloc; it waits for an answer until the next season runs.
+    Offer {
+        /// Recipient.
+        to: u8,
+        /// Terms.
+        offer: Offer,
+    },
+    /// Answer an offer addressed to this bloc.
+    Answer {
+        /// Offer id.
+        offer: u32,
+        /// Accept or decline.
+        accept: bool,
+    },
+    /// Leave a pact early (counts as broken).
+    LeavePact {
+        /// Pact id.
+        pact: u32,
+    },
+    /// Set the bloc's charter (before the first season only).
+    Charter {
+        /// Pledges and risk dial.
+        charter: Charter,
     },
 }
 
@@ -72,6 +101,10 @@ pub struct Match {
     seed: u64,
     state: State,
     log: MatchLog,
+    /// Placings after the last season, for spotting a bloc being overtaken.
+    ranks: Vec<usize>,
+    /// Each bloc's output per season in the do-nothing run on the same seed (index = seasons completed).
+    baseline: Arc<Vec<Vec<Fx>>>,
 }
 
 impl Match {
@@ -81,7 +114,18 @@ impl Match {
             return Err(Error::Invalid(format!("bad bloc count {blocs}")));
         }
         let owners = blocs::partition(&map, seed, blocs);
-        let state = State::new(&map, &owners, blocs);
+        let mut state = State::new(&map, &owners, blocs);
+        // The do-nothing baseline every bloc's growth is measured against.
+        let mut idle = state.clone();
+        for b in &mut idle.blocs {
+            b.policy = Policy::idle();
+        }
+        let mut baseline = vec![(0..blocs).map(|b| idle.bloc_output(b)).collect::<Vec<_>>()];
+        for _ in 0..tuning.seasons {
+            season::step(&map, &tuning, seed, &mut idle);
+            baseline.push((0..blocs).map(|b| idle.bloc_output(b)).collect());
+        }
+        moments::plan(&mut state, &[], &[], &[]);
         let log = MatchLog {
             version: LOG_VERSION,
             map_id: map.id.clone(),
@@ -92,13 +136,20 @@ impl Match {
             inputs: Vec::new(),
             hashes: Vec::new(),
         };
-        Ok(Match {
+        let mut m = Match {
             map,
             tuning,
             seed,
             state,
             log,
-        })
+            ranks: vec![0; blocs],
+            baseline: Arc::new(baseline),
+        };
+        m.ranks = vec![0; blocs];
+        for st in m.standings() {
+            m.ranks[st.bloc as usize] = st.place as usize;
+        }
+        Ok(m)
     }
 
     /// Current state.
@@ -118,30 +169,87 @@ impl Match {
 
     /// True once every season has run.
     pub fn is_over(&self) -> bool {
-        self.state.season >= self.tuning.seasons
+        self.state.season >= self.tuning.seasons || self.state.outcome.is_some()
     }
 
-    /// Apply a validated input for a bloc, and log it.
-    pub fn apply(&mut self, bloc: usize, input: MomentInput) -> Result<()> {
+    /// The early victory that ended the match, if any.
+    pub fn outcome(&self) -> Option<Outcome> {
+        self.state.outcome
+    }
+
+    /// Moments to hold before the next season: which blocs, and why.
+    pub fn moments_due(&self) -> &[(u8, Due)] {
+        &self.state.due
+    }
+
+    /// Current placings and score breakdown.
+    pub fn standings(&self) -> Vec<Standing> {
+        let season = (self.state.season as usize).min(self.baseline.len() - 1);
+        score::standings(&self.state, &self.baseline[season], self.state.outcome)
+    }
+
+    /// Progress toward each victory path for a bloc, 0 to 1.
+    pub fn progress(&self, bloc: usize) -> [Fx; 5] {
+        victory::progress(&self.tuning, &self.state, bloc)
+    }
+
+    /// Set a bloc's charter (pledges and risk). Only before the first season.
+    pub fn set_charter(&mut self, bloc: usize, charter: Charter) -> Result<()> {
+        if self.state.season > 0 {
+            return Err(Error::Invalid(
+                "charters are set before the first season".into(),
+            ));
+        }
+        self.apply(
+            bloc,
+            MomentInput::Charter {
+                charter: charter.validated(),
+            },
+        )
+        .map(|_| ())
+    }
+
+    /// Apply a validated input for a bloc, log it, and return what it caused.
+    pub fn apply(&mut self, bloc: usize, input: MomentInput) -> Result<Vec<SeasonEvent>> {
         if bloc >= self.state.blocs.len() {
             return Err(Error::Invalid(format!("no bloc {bloc}")));
         }
         if self.is_over() {
             return Err(Error::Invalid("match is over".into()));
         }
-        apply_input(&mut self.state, bloc, &input);
+        let ev = apply_input(&self.map, &self.tuning, &mut self.state, bloc, &input);
         self.log.inputs.push(LoggedInput {
             season: self.state.season,
             bloc: bloc as u8,
             input,
         });
-        Ok(())
+        Ok(ev)
     }
 
     /// Validate an untrusted policy from a model and apply it.
     pub fn set_policy(&mut self, bloc: usize, input: &PolicyInput) -> Result<()> {
         let policy = Policy::from_input(input, &self.map);
-        self.apply(bloc, MomentInput::Policy { policy })
+        self.apply(bloc, MomentInput::Policy { policy }).map(|_| ())
+    }
+
+    /// Validate an untrusted offer and make it. Returns the offer id, or an error if its terms are invalid now.
+    pub fn offer(&mut self, from: usize, to: usize, input: &OfferInput) -> Result<u32> {
+        if from >= self.state.blocs.len() {
+            return Err(Error::Invalid(format!("no bloc {from}")));
+        }
+        let offer =
+            diplomacy::validate(&self.map, &self.state, from, to, input).ok_or_else(|| {
+                Error::Invalid("offer names unknown regions or terms not allowed now".into())
+            })?;
+        let id = self.state.next_id;
+        self.apply(
+            from,
+            MomentInput::Offer {
+                to: to as u8,
+                offer,
+            },
+        )?;
+        Ok(id)
     }
 
     /// Run the next season. Returns its events, or an error once the match is over.
@@ -149,7 +257,34 @@ impl Match {
         if self.is_over() {
             return Err(Error::Invalid("match is over".into()));
         }
+        let ranks = |m: &Match| -> Vec<usize> {
+            let mut r = vec![0; m.state.blocs.len()];
+            for st in m.standings() {
+                r[st.bloc as usize] = st.place as usize;
+            }
+            r
+        };
+        let before = std::mem::take(&mut self.ranks);
         let ev = season::step(&self.map, &self.tuning, self.seed, &mut self.state);
+        let shock: Vec<Fx> = (0..self.state.blocs.len())
+            .map(|b| {
+                let loss: Fx = self
+                    .state
+                    .regions
+                    .iter()
+                    .filter(|r| r.owner as usize == b)
+                    .map(|r| r.loss)
+                    .sum();
+                loss / self.state.bloc_output(b).max(Fx(1))
+            })
+            .collect();
+        let after = ranks(self);
+        if self.is_over() {
+            self.state.due.clear();
+        } else {
+            moments::plan(&mut self.state, &shock, &after, &before);
+        }
+        self.ranks = after;
         self.log.hashes.push(self.state.hash());
         Ok(ev)
     }
@@ -160,17 +295,81 @@ impl Match {
     }
 }
 
-fn apply_input(s: &mut State, bloc: usize, input: &MomentInput) {
+fn apply_input(
+    map: &Map,
+    t: &Tuning,
+    s: &mut State,
+    bloc: usize,
+    input: &MomentInput,
+) -> Vec<SeasonEvent> {
+    let mut ev = Vec::new();
     match input {
         MomentInput::Policy { policy } => s.blocs[bloc].policy = policy.clone(),
         MomentInput::DeclareWar { target } => {
-            let t = *target as usize;
-            if t < s.blocs.len() && t != bloc && s.blocs[t].alive {
-                s.blocs[bloc].at_war |= 1 << t;
-                s.blocs[t].at_war |= 1 << bloc;
+            let x = *target as usize;
+            if x < s.blocs.len() && x != bloc && s.blocs[x].alive && !s.at_war(bloc, x) {
+                diplomacy::declare(s, bloc, x);
+                s.blocs[bloc].declared_war = true;
+                s.blocs[bloc].owed_moment = true;
+                s.blocs[x].owed_moment = true;
+                ev.push(SeasonEvent::WarDeclared {
+                    bloc: bloc as u8,
+                    target: *target,
+                });
+            }
+        }
+        MomentInput::Offer { to, offer } => {
+            if (*to as usize) < s.blocs.len() && *to as usize != bloc && s.pending.len() < 64 {
+                let id = s.next_id;
+                s.next_id += 1;
+                if matches!(offer, Offer::Peace { .. } | Offer::Ceasefire { .. }) {
+                    s.blocs[bloc].owed_moment = true;
+                    s.blocs[*to as usize].owed_moment = true;
+                }
+                s.pending.push(Pending {
+                    id,
+                    from: bloc as u8,
+                    to: *to,
+                    offer: offer.clone(),
+                });
+                ev.push(SeasonEvent::OfferMade {
+                    id,
+                    from: bloc as u8,
+                    to: *to,
+                    offer: offer.clone(),
+                });
+            }
+        }
+        MomentInput::Answer { offer, accept } => {
+            if let Some(i) = s
+                .pending
+                .iter()
+                .position(|p| p.id == *offer && p.to as usize == bloc)
+            {
+                let p = s.pending.remove(i);
+                let applied = *accept && diplomacy::accept(map, t, s, &p, &mut ev);
+                ev.push(SeasonEvent::OfferAnswered {
+                    id: p.id,
+                    accepted: *accept,
+                    applied,
+                });
+            }
+        }
+        MomentInput::Charter { charter } => {
+            if s.season == 0 {
+                s.blocs[bloc].charter = charter.clone().validated();
+            }
+        }
+        MomentInput::LeavePact { pact } => {
+            if diplomacy::leave(s, bloc, *pact) {
+                ev.push(SeasonEvent::PactBroken {
+                    bloc: bloc as u8,
+                    pact: *pact,
+                });
             }
         }
     }
+    ev
 }
 
 /// Replay a log against the map and tuning, checking the hash after every

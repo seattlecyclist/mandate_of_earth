@@ -30,6 +30,8 @@ allow = [
     "Unicode-3.0",
     "Unicode-DFS-2016",
     "CC0-1.0",
+    # Mozilla root CA data in webpki-roots, used by rustls (which we use instead of OpenSSL).
+    "CDLA-Permissive-2.0",
 ]
 private = { ignore = true }
 

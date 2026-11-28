@@ -64,6 +64,22 @@ pub trait RecordStore: Send + Sync {
     fn find(&self, field: &Field, index: &BlindIndex) -> Result<Option<PlayerId>, VaultError>;
     /// Delete every record of a player, returning how many went.
     fn delete_player(&self, player: &PlayerId) -> Result<usize, VaultError>;
+    /// Up to `limit` `(player, field, wrapped key)` entries ordered by
+    /// `(player, field name)`, strictly after `after`. For rewrap batches.
+    fn list_wrapped(
+        &self,
+        after: Option<&(PlayerId, String)>,
+        limit: usize,
+    ) -> Result<Vec<(PlayerId, Field, WrappedKey)>, VaultError>;
+    /// Replace a record's wrapped key only if it still equals `old`, so a
+    /// concurrent write is never clobbered. Returns whether it changed.
+    fn swap_wrapped(
+        &self,
+        player: &PlayerId,
+        field: &Field,
+        old: &WrappedKey,
+        new: WrappedKey,
+    ) -> Result<bool, VaultError>;
 }
 
 type Rows = HashMap<(PlayerId, Field), Record>;
@@ -115,6 +131,41 @@ impl RecordStore for MemoryStore {
         rows.retain(|(p, _), _| p != player);
         Ok(before - rows.len())
     }
+
+    fn list_wrapped(
+        &self,
+        after: Option<&(PlayerId, String)>,
+        limit: usize,
+    ) -> Result<Vec<(PlayerId, Field, WrappedKey)>, VaultError> {
+        let rows = self.lock()?;
+        let mut v: Vec<_> = rows
+            .values()
+            .map(|r| ((r.player.clone(), r.field.name()), r))
+            .filter(|(k, _)| after.is_none_or(|a| k > a))
+            .collect();
+        v.sort_by(|a, b| a.0.cmp(&b.0));
+        Ok(v.into_iter()
+            .take(limit)
+            .map(|(_, r)| (r.player.clone(), r.field.clone(), r.wrapped_key.clone()))
+            .collect())
+    }
+
+    fn swap_wrapped(
+        &self,
+        player: &PlayerId,
+        field: &Field,
+        old: &WrappedKey,
+        new: WrappedKey,
+    ) -> Result<bool, VaultError> {
+        let mut rows = self.lock()?;
+        match rows.get_mut(&(player.clone(), field.clone())) {
+            Some(r) if &r.wrapped_key == old => {
+                r.wrapped_key = new;
+                Ok(true)
+            }
+            _ => Ok(false),
+        }
+    }
 }
 
 impl<S: RecordStore + ?Sized> RecordStore for std::sync::Arc<S> {
@@ -129,5 +180,21 @@ impl<S: RecordStore + ?Sized> RecordStore for std::sync::Arc<S> {
     }
     fn delete_player(&self, player: &PlayerId) -> Result<usize, VaultError> {
         (**self).delete_player(player)
+    }
+    fn list_wrapped(
+        &self,
+        after: Option<&(PlayerId, String)>,
+        limit: usize,
+    ) -> Result<Vec<(PlayerId, Field, WrappedKey)>, VaultError> {
+        (**self).list_wrapped(after, limit)
+    }
+    fn swap_wrapped(
+        &self,
+        player: &PlayerId,
+        field: &Field,
+        old: &WrappedKey,
+        new: WrappedKey,
+    ) -> Result<bool, VaultError> {
+        (**self).swap_wrapped(player, field, old, new)
     }
 }

@@ -57,4 +57,19 @@ fn main() {
         println!("{:>6}  {ys}  {rs}   shocks {shocks:>2}{war}", s.season);
     }
     println!("\nfinal state hash {:016x}", m.state().hash());
+    match m.outcome() {
+        Some(o) => println!(
+            "bloc {} wins by {:?} in season {}",
+            (b'A' + o.winner) as char,
+            o.path,
+            o.season
+        ),
+        None => println!("no early victory: placings by score"),
+    }
+    for st in m.standings() {
+        println!(
+            "  {}. bloc {}  score {:>7.2}  growth {:>7.2}  wellbeing {:>6.2}  resilience {:>6.2}  pledges {:>5.1}",
+            st.place, (b'A' + st.bloc) as char, st.score.to_f64(), st.growth.to_f64(), st.wellbeing.to_f64(), st.resilience.to_f64(), st.pledges.to_f64()
+        );
+    }
 }

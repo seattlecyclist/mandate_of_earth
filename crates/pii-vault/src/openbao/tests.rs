@@ -80,6 +80,19 @@ fn route(ks: &LocalKeyService, path: &str, req: &Value) -> (u16, Value) {
                 ),
             }
         }
+        "/v1/transit/rewrap/pii-kek" => {
+            let ct = req["ciphertext"].as_str().unwrap_or("");
+            match ct
+                .strip_prefix("vault:v1:")
+                .map(|w| ks.rewrap_data_key(&WrappedKey(w.into())))
+            {
+                Some(Ok(w)) => (
+                    200,
+                    json!({ "data": { "ciphertext": format!("vault:v2:{}", w.0) } }),
+                ),
+                _ => (400, json!({ "errors": ["invalid ciphertext"] })),
+            }
+        }
         "/v1/transit/hmac/pii-blind-index/sha2-256" => {
             let input = B64.decode(req["input"].as_str().unwrap_or("")).unwrap();
             let mac = ks.blind_index(&input).unwrap();
@@ -105,6 +118,17 @@ fn data_keys_round_trip_through_transit() {
     assert_eq!(bao.unwrap_data_key(&w).unwrap().0, k.0);
     let tampered = WrappedKey(w.0.replacen("vault:v1:", "vault:v1:00", 1));
     assert!(bao.unwrap_data_key(&tampered).is_err());
+}
+
+#[test]
+fn rewrap_goes_through_transit() {
+    let bao = client(&mock_transit(), TOKEN);
+    let (_, w) = bao.generate_data_key().unwrap();
+    let w2 = bao.rewrap_data_key(&w).unwrap();
+    assert!(w2.0.starts_with("vault:v2:"));
+    assert!(bao
+        .rewrap_data_key(&WrappedKey("vault:v1:zz".into()))
+        .is_err());
 }
 
 #[test]
