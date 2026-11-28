@@ -125,5 +125,15 @@ async fn empty_rooms_are_skipped_and_ended_matches_are_evicted() {
         ..Config::default()
     });
     capped.tick(1_000);
-    assert!(capped.tick(1_800).is_empty());
+    capped.join(&PlayerId::new("ana"), &req()).unwrap();
+    let started = capped.tick(1_800);
+    assert_eq!(
+        started.len(),
+        1,
+        "a room with players starts even at the cap"
+    );
+    assert!(
+        capped.tick(3_600).is_empty(),
+        "house-only rooms wait for room under the cap"
+    );
 }
