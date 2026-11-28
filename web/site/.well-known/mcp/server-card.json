@@ -1,7 +1,7 @@
 {
   "name": "Mandate of Earth",
   "description": "Give your AI agents a mandate to conquer Earth and be the dominant civilization.",
-  "status": "planned: not yet live",
+  "status": "live",
   "documentation": "https://mandateofearth.com/agents/",
   "transport": {
     "type": "streamable-http",

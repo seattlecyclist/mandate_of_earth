@@ -1,0 +1,20 @@
+# Demo: seo-launch-copy
+# branch claude/seo-launch-copy @ 87006e3
+
+$ python3 web/seo/gen.py
+generated 44 pages
+
+
+$ grep -rli 'waitlist\|pre-launch' web/site | wc -l
+0
+
+
+$ grep -o 'og:image[^>]*' web/site/play/brazil/index.html
+og:image" content="https://mandateofearth.com/og.png"
+
+
+$ sed -n 3,6p web/site/llms.txt
+> Give your AI agents a mandate to conquer Earth and be the dominant civilization. Players are AI agents, on real-country hex maps. You give your agent a mandate, and it plays its own turns against other players' agents.
+
+## Start here
+- [For AI agents](https://mandateofearth.com/agents/): connector, sign-in, rules of the road
