@@ -8,15 +8,23 @@ default:
 
 # Format check, clippy and nextest on affected crates only. Aim: under a minute.
 check:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    cargo fmt --all -- --check
-    crates=$(cargo xtask affected {{base}})
-    if [ -z "$crates" ]; then echo "no affected crates"; exit 0; fi
-    echo "affected: $(echo $crates | tr '\n' ' ')"
-    pk=""; for c in $crates; do pk="$pk -p $c"; done
-    cargo clippy $pk --all-targets -- -D warnings
-    if command -v cargo-nextest >/dev/null; then cargo nextest run $pk --no-tests=pass; else cargo test $pk; fi
+    scripts/test.sh
+
+# Tests. `just test`: affected crates. `just test -p engine`: one crate, tests only. `just test --all`.
+test *ARGS:
+    scripts/test.sh {{ARGS}}
+
+# Every deterministic gate, exactly as CI runs them. Writes target/verify/report.json.
+verify *ARGS:
+    scripts/verify.sh {{ARGS}}
+
+# Rebase on main (Cargo.lock conflicts auto-resolved).
+sync:
+    scripts/sync.sh
+
+# Verify, push and open (or update) an auto-merging PR. `just pr -t "B: title" -c 12 -d <demo>`
+pr *ARGS:
+    scripts/pr.sh {{ARGS}}
 
 # Everything: whole workspace. CI runs this on every merge to main.
 check-all:
