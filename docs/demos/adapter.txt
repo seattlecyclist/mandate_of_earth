@@ -66,3 +66,5 @@ $ adapt <real US edition> us ports.json (earthciv/earthciv, MIT)
 $ adapt <edition> terra-brasilis ports.json   # licence null in ports.json
 error: not permitted: example/nolicence: no licence declared; ask the maker to add one before use
 exit 1
+
+(Transcript recorded with cargo 1.97.0 on 2026-11-28.)
