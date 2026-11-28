@@ -1,6 +1,7 @@
 //! Passkeys (WebAuthn), minimal and strict: ES256 only, no attestation, user verification required.
 //! Hand-rolled on RustCrypto because `webauthn-rs` is MPL-licensed and needs OpenSSL, both banned by `deny.toml`.
 
+use crate::persist::Op;
 use crate::{authed, json_body, limited, start_session, ApiError};
 use crate::{AppState, BAD_REQUEST, UNAUTHORIZED};
 use axum::body::Bytes;
@@ -54,6 +55,21 @@ impl Inner {
 pub struct Passkeys(Mutex<Inner>);
 
 impl Passkeys {
+    /// Put back a credential read from the database at startup; `false` if its stored key is unusable.
+    pub(crate) fn restore(&self, id: Vec<u8>, player: String, key: &[u8], sign_count: u32) -> bool {
+        let Ok(key) = VerifyingKey::from_sec1_bytes(key) else {
+            return false;
+        };
+        self.lock().creds.insert(
+            id,
+            Cred {
+                player: PlayerId::new(player),
+                key,
+                sign_count,
+            },
+        );
+        true
+    }
     fn lock(&self) -> std::sync::MutexGuard<'_, Inner> {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
@@ -229,6 +245,12 @@ pub async fn register_finish(
     {
         return Err(ApiError(StatusCode::CONFLICT, "conflict", None));
     }
+    st.persist(Op::PutCred(
+        id.clone(),
+        player.0.clone(),
+        key.to_sec1_point(false).as_bytes().to_vec(),
+        count,
+    ));
     g.creds.insert(
         id,
         Cred {
@@ -287,12 +309,14 @@ pub async fn login_finish(
     let signed = [&auth_data[..], &Sha256::digest(&raw_cd)[..]].concat();
     let player = {
         let mut g = st.passkeys.lock();
-        let cred = g.creds.get_mut(&field(&b.id, 1024)?).ok_or(UNAUTHORIZED)?;
+        let id = field(&b.id, 1024)?;
+        let cred = g.creds.get_mut(&id).ok_or(UNAUTHORIZED)?;
         cred.key.verify(&signed, &sig).map_err(|_| UNAUTHORIZED)?;
         if (count > 0 || cred.sign_count > 0) && count <= cred.sign_count {
             return Err(UNAUTHORIZED); // cloned authenticator or replay
         }
         cred.sign_count = count;
+        st.persist(Op::SetCount(id, count));
         cred.player.clone()
     };
     start_session(&st, &player)

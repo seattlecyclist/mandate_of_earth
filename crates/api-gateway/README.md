@@ -38,3 +38,7 @@ Enabled when `OAUTH_SIGNING_KEY_FILE` names a file holding the Ed25519 seed (32 
 Access tokens are RFC 9068 `at+jwt`, EdDSA, 15 minutes. The proxy must route `/oauth/*` and `/.well-known/oauth-authorization-server` and `/.well-known/jwks.json` on the site host to the gateway.
 
 Authorization flow: the connector sends the browser to `GET /oauth/authorize` (PKCE S256 required, redirect URI must match the registered one exactly). The gateway validates it, signs it and redirects to `<site>/oauth/consent?request=...`. That site page (signed in, same site) calls `GET /v1/oauth/request?request=...` to show the client name, scope and redirect host, then `POST /v1/oauth/consent {request, approve}`, and navigates the browser to the `redirect` URL it gets back (code, state, iss). Then the connector calls `POST /oauth/token` (form-encoded): `authorization_code` with `code_verifier`, or `refresh_token`. Refresh tokens rotate on every use (30 day family); replaying a used refresh token or a redeemed code revokes the whole family. Tokens are held in memory until the Postgres stores land.
+
+## Persistence
+
+Set `DATABASE_URL_FILE` (a file holding the `moe` database URL for role `moe_app`) and sessions and passkeys survive restarts: reads stay in memory, changes go to one writer thread (write-behind), and state loads at start. Login tokens, one-time codes and challenges are not stored. OAuth refresh families are still in memory (next change). Test against a real database with `MOE_GW_TEST_DATABASE_URL=postgres://... cargo test -p mandate-api-gateway pg::`.

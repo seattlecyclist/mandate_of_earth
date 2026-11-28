@@ -1125,6 +1125,7 @@ dependencies = [
  "mandate-pii-vault",
  "mandate-types",
  "p256",
+ "postgres",
  "serde",
  "serde_json",
  "sha2 0.10.9",

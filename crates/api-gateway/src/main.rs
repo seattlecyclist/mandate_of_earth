@@ -2,6 +2,8 @@
 
 use mandate_api_gateway::mailer::ResendMailer;
 use mandate_api_gateway::oauth::OAuth;
+use mandate_api_gateway::persist::Persister;
+use mandate_api_gateway::pg::PgBackend;
 use mandate_api_gateway::{router, serve, AppState, Config};
 use mandate_pii_vault::HttpVault;
 use std::sync::Arc;
@@ -35,6 +37,15 @@ fn run() -> Result<(), String> {
         &site,
     )?;
     let mut state = AppState::new(cfg, Arc::new(vault), Arc::new(mailer));
+    // With a database, sessions and passkeys survive restarts; without one they live in memory only.
+    if std::env::var("DATABASE_URL_FILE").is_ok() {
+        let mut db = PgBackend::connect(&secret_file("DATABASE_URL_FILE")?)?;
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        let snapshot = db.load(now)?;
+        state = state.with_persistence(Persister::spawn(db), snapshot);
+    }
     // The OAuth server for the MCP connector is on only when a signing key is provided.
     if std::env::var("OAUTH_SIGNING_KEY_FILE").is_ok() {
         let audience = var("OAUTH_AUDIENCE").unwrap_or_else(|_| format!("{site}/mcp"));
