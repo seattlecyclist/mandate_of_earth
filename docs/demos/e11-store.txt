@@ -1,0 +1,6 @@
+# Demo: E11: ended matches' signed logs saved to a log store (Postgres in production) and served for replays
+# branch claude/project-thread-xd46xf @ 6c1832a
+
+$ MOE_MATCH_TEST_DATABASE_URL='host=/tmp port=55432 user=moe dbname=postgres' cargo test -q -p mandate-match-server --test store --test server 2>&1 | grep -E 'result'
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
