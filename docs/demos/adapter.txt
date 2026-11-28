@@ -1,0 +1,68 @@
+$ just check   # affected crates: mandate-adapter (+ dependents)
+fmt ok
+test tests::borders_come_from_hex_adjacency ... ok
+test tests::attribution_is_deduped_and_output_is_deterministic ... ok
+test tests::engine_can_read_what_we_write ... ok
+test tests::grades_rise_with_real_columns ... ok
+test tests::fallbacks_are_listed_and_grade_is_bronze ... ok
+test tests::links_to_unknown_regions_are_dropped ... ok
+test tests::real_us_edition ... ignored
+test tests::loads_regions_hexes_and_drops_empty ... ok
+test tests::missing_population_is_an_error ... ok
+test tests::real_columns_map_to_engine_units ... ok
+test tests::unlicensed_port_is_refused_unless_dev_override ... ok
+test result: ok. 10 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+$ MANDATE_US_DIR=<earthciv web/data/us> cargo test -p mandate-adapter -- --ignored
+test tests::real_us_edition ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.03s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+$ adapt data/fixtures/tiny tiny data/fixtures/tiny/ports.json | head (fixture, trimmed)
+{
+ "source_port": "https://github.com/example/tinyland",
+ "maker": "fixture",
+ "hex_km": 25,
+ "attribution": [
+  "Test Bureau, Fixture GDP (Public domain)",
+  "Test Bureau, Fixture census (Public domain)"
+ ],
+ "licence": {
+  "port": "MIT",
+  "redistributable": true
+ },
+ "readiness": "bronze",
+ "notes": [
+  "approximate data: some columns use fallbacks",
+  "silver needs real output, sector mix and hazards for 90% of population"
+ ],
+ "warnings": [
+  "ty-bb: gdp missing, estimated from national per-capita",
+  "CC: no hexes, dropped"
+ ],
+ "hexes": {
+  "ty-aa": [
+   "h:0:1",
+   "h:1:1",
+   "h:0:2",
+   "h:1:2"
+  ],
+  "ty-bb": [
+   "h:2:1",
+   "h:3:1",
+   "h:2:2"
+  ]
+ }
+}
+{"id": "ty-bb", "output": 93333.33333333333, "fallbacks": ["output", "sectors"], "neighbors": ["ty-aa"]}
+
+$ adapt <real US edition> us ports.json (earthciv/earthciv, MIT)
+48 regions, readiness bronze | DC: no hexes, dropped
+{"id": "us-al", "population": 5193088.0, "output": 325345.077, "sectors": [0.00966824925962854, 0.2423945233541734, 0.26700825603863537, 0.3660535046723191, 0.019486428378802986, 0.09538903829644052], "terrain": 1.0130081300813008, "neighbors": ["us-fl", "us-ga", "us-ms", "us-tn"], "fallbacks": ["hazards", "hub_sites", "infrastructure", "largest_city", "wellbeing"]}
+
+$ adapt <edition> terra-brasilis ports.json   # licence null in ports.json
+error: not permitted: example/nolicence: no licence declared; ask the maker to add one before use
+exit 1
