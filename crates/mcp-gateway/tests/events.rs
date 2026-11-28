@@ -1,0 +1,230 @@
+//! Events: the catalog, polling a seat's events, and the match resources.
+
+use std::sync::Arc;
+
+use mandate_mcp_gateway::MoeServer;
+use mandate_types::mocks::MockMatch;
+use mandate_types::services::MatchService;
+use mandate_types::{
+    Event, MatchId, MatchState, Moment, MomentKind, MomentView, PlayerId, Result, Season, SeatId,
+};
+use rmcp::model::{ClientRequest, CustomRequest, ReadResourceRequestParams, ServerResult};
+use rmcp::service::RunningService;
+use rmcp::{RoleClient, ServiceExt};
+use serde_json::{json, Value};
+
+/// A match where `red` is ours and a moment opens for blue, then for red.
+struct Gulf;
+
+fn moment(seat: &str) -> Moment {
+    Moment {
+        match_id: MatchId::new("us-1"),
+        seat: SeatId::new(seat),
+        season: Season(10),
+        kind: MomentKind::Propose,
+        deadline_secs: 30,
+    }
+}
+
+impl MatchService for Gulf {
+    fn state(&self, id: &MatchId) -> Result<MatchState> {
+        MockMatch.state(id)
+    }
+    fn answer(&self, _: &MatchId, _: &SeatId, _: &Moment, _: &str) -> Result<()> {
+        Ok(())
+    }
+    fn events_since(&self, id: &MatchId, cursor: u64) -> Result<Vec<Event>> {
+        let all = vec![
+            Event::MatchStarting(id.clone(), 1_800_000_000),
+            Event::SeasonStarted(id.clone(), Season(10)),
+            Event::MomentOpened(moment("blue")),
+            Event::MomentOpened(moment("red")),
+        ];
+        Ok(all.into_iter().skip(cursor as usize).collect())
+    }
+    fn seat_of(&self, _: &MatchId, p: &PlayerId) -> Result<Option<SeatId>> {
+        Ok((p.0 == "p1").then(|| SeatId::new("red")))
+    }
+    fn moment(&self, _: &MatchId, seat: &SeatId) -> Result<Option<MomentView>> {
+        Ok(Some(MomentView {
+            moment: moment(&seat.0),
+            context: "{}".into(),
+        }))
+    }
+}
+
+async fn connect(player: &str) -> RunningService<RoleClient, ()> {
+    let (s, c) = tokio::io::duplex(64 * 1024);
+    let server = MoeServer::new()
+        .with_matches(Arc::new(Gulf))
+        .with_dev_player(PlayerId::new(player));
+    tokio::spawn(async move {
+        if let Ok(r) = server.serve(s).await {
+            let _ = r.waiting().await;
+        }
+    });
+    ().serve(c).await.unwrap()
+}
+
+async fn custom(
+    c: &RunningService<RoleClient, ()>,
+    method: &str,
+    params: Value,
+) -> std::result::Result<Value, String> {
+    let req = ClientRequest::CustomRequest(CustomRequest::new(method, Some(params)));
+    match c.send_request(req).await {
+        Ok(ServerResult::CustomResult(r)) => Ok(r.0),
+        Ok(other) => Err(format!("unexpected {other:?}")),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+#[tokio::test]
+async fn catalog_and_capability() {
+    let c = connect("p1").await;
+    let caps = &c.peer_info().unwrap().capabilities;
+    assert!(caps
+        .extensions
+        .as_ref()
+        .unwrap()
+        .contains_key("io.modelcontextprotocol/events"));
+    let list = custom(&c, "events/list", json!({})).await.unwrap();
+    let types: Vec<&str> = list["events"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["type"].as_str().unwrap())
+        .collect();
+    assert!(types.contains(&"match.moment") && types.contains(&"feedback.updated"));
+}
+
+#[tokio::test]
+async fn poll_returns_only_my_moment_and_resumes() {
+    let c = connect("p1").await;
+    let r = custom(&c, "events/poll", json!({"match_id": "us-1", "cursor": 0}))
+        .await
+        .unwrap();
+    let types: Vec<&str> = r["events"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["type"].as_str().unwrap())
+        .collect();
+    assert_eq!(types, ["match.starting", "match.moment"]);
+    assert_eq!(r["events"][1]["eventId"], "us-1:3");
+    let again = custom(
+        &c,
+        "events/poll",
+        json!({"match_id": "us-1", "cursor": r["cursor"]}),
+    )
+    .await
+    .unwrap();
+    assert!(
+        again["events"].as_array().unwrap().is_empty(),
+        "nothing new, no tokens spent"
+    );
+    let fb = custom(&c, "events/poll", json!({"cursor": 0}))
+        .await
+        .unwrap();
+    assert!(fb["events"].as_array().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn strangers_get_no_seat_events() {
+    let c = connect("p2").await;
+    assert!(custom(&c, "events/poll", json!({"match_id": "us-1"}))
+        .await
+        .is_err());
+    assert!(c
+        .read_resource(ReadResourceRequestParams::new("match://us-1/seat"))
+        .await
+        .is_err());
+    // The public state stays readable.
+    assert!(c
+        .read_resource(ReadResourceRequestParams::new(
+            "charter://matches/us-1/state"
+        ))
+        .await
+        .is_ok());
+}
+
+#[tokio::test]
+async fn seat_resource_and_templates() {
+    let c = connect("p1").await;
+    let t = c.list_all_resource_templates().await.unwrap();
+    assert_eq!(t.len(), 2);
+    let r = c
+        .read_resource(ReadResourceRequestParams::new("match://us-1/seat"))
+        .await
+        .unwrap();
+    let text = serde_json::to_value(&r.contents).unwrap()[0]["text"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(text.contains("\"season\":10"));
+    assert!(c
+        .read_resource(ReadResourceRequestParams::new("match://../seat"))
+        .await
+        .is_err());
+}
+
+/// Events grow when the test says so.
+struct Growing(std::sync::atomic::AtomicU64);
+
+impl MatchService for Growing {
+    fn state(&self, id: &MatchId) -> Result<MatchState> {
+        MockMatch.state(id)
+    }
+    fn answer(&self, _: &MatchId, _: &SeatId, _: &Moment, _: &str) -> Result<()> {
+        Ok(())
+    }
+    fn events_since(&self, _: &MatchId, cursor: u64) -> Result<Vec<Event>> {
+        let n = self.0.load(std::sync::atomic::Ordering::SeqCst);
+        Ok((cursor..n)
+            .map(|_| Event::MomentOpened(moment("red")))
+            .collect())
+    }
+    fn seat_of(&self, _: &MatchId, _: &PlayerId) -> Result<Option<SeatId>> {
+        Ok(Some(SeatId::new("red")))
+    }
+}
+
+#[tokio::test]
+async fn listen_notifies_when_my_moment_opens() {
+    let svc = Arc::new(Growing(0.into()));
+    let (s, c) = tokio::io::duplex(64 * 1024);
+    let server = MoeServer::new()
+        .with_matches(svc.clone())
+        .with_dev_player(PlayerId::new("p1"));
+    tokio::spawn(async move {
+        if let Ok(r) = server.serve(s).await {
+            let _ = r.waiting().await;
+        }
+    });
+    // A 2026-07-28 client: server/discover and per-request metadata, no initialize.
+    let lifecycle = rmcp::ClientLifecycleMode::Discover {
+        preferred_versions: vec![rmcp::model::ProtocolVersion::V_2026_07_28],
+    };
+    let c = rmcp::serve_client_with_lifecycle((), c, lifecycle)
+        .await
+        .unwrap();
+    let mut f = rmcp::model::SubscriptionFilter::new();
+    f.resource_subscriptions = Some(vec![
+        "match://us-1/seat".into(),
+        "file:///etc/passwd".into(),
+    ]);
+    let mut sub = c.listen(f).await.unwrap();
+    assert_eq!(
+        sub.acknowledged().resource_subscriptions.as_deref(),
+        Some(&["match://us-1/seat".to_owned()][..])
+    );
+    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    svc.0.store(1, std::sync::atomic::Ordering::SeqCst);
+    let n = tokio::time::timeout(std::time::Duration::from_secs(5), sub.next())
+        .await
+        .unwrap()
+        .unwrap()
+        .unwrap();
+    let v = serde_json::to_value(&n).unwrap();
+    assert_eq!(v["params"]["uri"], "match://us-1/seat", "{v}");
+}
