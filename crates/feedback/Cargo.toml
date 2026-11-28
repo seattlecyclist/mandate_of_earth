@@ -12,3 +12,5 @@ workspace = true
 mandate-types.workspace = true
 sha2 = "0.10"
 getrandom = "0.3"
+postgres = "0.19"
+serde_json.workspace = true

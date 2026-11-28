@@ -1,0 +1,78 @@
+//! Moments schedule, charters, pledges, standings.
+
+use mandate_engine::{testmap, Charter, Due, Map, Match, MomentInput, Pledge, Tuning};
+use std::sync::Arc;
+
+fn new(seed: u64) -> Match {
+    let map = Arc::new(Map::load(&testmap::grid(10, 8, 7)).unwrap());
+    Match::new(map, Arc::new(Tuning::default()), seed, 4).unwrap()
+}
+
+#[test]
+fn scheduled_moments_and_a_war_moment() {
+    let mut m = new(3);
+    assert_eq!(m.moments_due().len(), 4);
+    assert!(m.moments_due().iter().all(|(_, d)| *d == Due::Scheduled));
+    let mut opened = vec![0usize; 41];
+    opened[0] = 4;
+    m.apply(0, MomentInput::DeclareWar { target: 1 }).unwrap();
+    while m.step().is_ok() {
+        opened[m.state().season as usize] = m.moments_due().len();
+        if m.state().season == 1 {
+            let due: Vec<_> = m.moments_due().to_vec();
+            assert!(
+                due.contains(&(0, Due::War)) && due.contains(&(1, Due::War)),
+                "{due:?}"
+            );
+        }
+    }
+    for s in [9, 19, 29] {
+        if s < m.state().season as usize {
+            assert_eq!(
+                opened[s],
+                4 - m.state().blocs.iter().filter(|b| !b.alive).count(),
+                "season {s}"
+            );
+        }
+    }
+    assert!(m
+        .state()
+        .blocs
+        .iter()
+        .all(|b| b.moments <= 8 && b.extra_moments <= 2));
+}
+
+#[test]
+fn pledges_are_checked_and_charters_only_set_at_the_start() {
+    let mut m = new(4);
+    let charter = Charter {
+        pledges: vec![
+            Pledge::NeverDeclareWar,
+            Pledge::KeepEveryPact,
+            Pledge::NoRegionBelow { wellbeing: 0 },
+        ],
+        risk: 9,
+    };
+    m.set_charter(0, charter.clone()).unwrap();
+    assert_eq!(m.state().blocs[0].charter.risk, 5, "risk clamps to 1..=5");
+    m.apply(0, MomentInput::DeclareWar { target: 2 }).unwrap();
+    m.step().unwrap();
+    assert!(m.set_charter(1, charter).is_err());
+    let st = m.standings();
+    let mine = st.iter().find(|s| s.bloc == 0).unwrap();
+    // Two of three pledges kept: the war broke one.
+    assert_eq!(mine.pledges.to_f64().round(), 67.0);
+}
+
+#[test]
+fn standings_rank_everyone_once() {
+    let mut m = new(5);
+    m.run_to_end();
+    let st = m.standings();
+    let mut places: Vec<u8> = st.iter().map(|s| s.place).collect();
+    places.sort();
+    assert_eq!(places, vec![1, 2, 3, 4]);
+    if let Some(o) = m.outcome() {
+        assert_eq!(st[0].bloc, o.winner);
+    }
+}

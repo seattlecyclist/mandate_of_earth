@@ -12,10 +12,10 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use mandate_types::feedback::{MAX_PER_DAY, MAX_PER_MATCH};
 
-const DAY: u64 = 86_400;
-const DEDUPE_WINDOW: u64 = 3_600;
-const HOLD_TTL: u64 = DAY;
-const MAX_HELD: usize = 3;
+pub(crate) const DAY: u64 = 86_400;
+pub(crate) const DEDUPE_WINDOW: u64 = 3_600;
+pub(crate) const HOLD_TTL: u64 = DAY;
+pub(crate) const MAX_HELD: usize = 3;
 
 /// Source of the current time in seconds since the Unix epoch. Tests use a fixed clock.
 pub trait Clock: Send + Sync {
@@ -112,19 +112,7 @@ impl MemoryStore {
     }
 
     fn check(&self, report: &FeedbackReport) -> Result<()> {
-        report.validate()?;
-        if !self.filter.allows(&report.summary)
-            || !self.filter.allows(&report.details)
-            || !report
-                .moment
-                .as_deref()
-                .is_none_or(|m| self.filter.allows(m))
-        {
-            return Err(Error::Invalid(
-                "report text was refused by the filter".into(),
-            ));
-        }
-        Ok(())
+        check_report(self.filter.as_ref(), report)
     }
 
     /// The one-click consent page: the player approved. Grants consent and saves their held
@@ -203,11 +191,25 @@ impl TriageSource for MemoryStore {
     }
 }
 
-fn hash(s: &str) -> [u8; 32] {
+/// Validate caps and screen the text. Shared by every store.
+pub(crate) fn check_report(filter: &dyn TextFilter, report: &FeedbackReport) -> Result<()> {
+    report.validate()?;
+    if !filter.allows(&report.summary)
+        || !filter.allows(&report.details)
+        || !report.moment.as_deref().is_none_or(|m| filter.allows(m))
+    {
+        return Err(Error::Invalid(
+            "report text was refused by the filter".into(),
+        ));
+    }
+    Ok(())
+}
+
+pub(crate) fn hash(s: &str) -> [u8; 32] {
     Sha256::digest(s.as_bytes()).into()
 }
 
-fn fingerprint(r: &FeedbackReport) -> [u8; 32] {
+pub(crate) fn fingerprint(r: &FeedbackReport) -> [u8; 32] {
     let norm = |s: &str| {
         s.split_whitespace()
             .collect::<Vec<_>>()

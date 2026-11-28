@@ -13,3 +13,6 @@ mandate-types.workspace = true
 sha2 = "0.10"
 getrandom = "0.2"
 base64 = "0.22"
+hmac = "0.12"
+serde.workspace = true
+serde_json.workspace = true
