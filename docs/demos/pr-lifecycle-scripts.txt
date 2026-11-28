@@ -1,0 +1,27 @@
+# Demo: scripted PR lifecycle (terminal transcript)
+# branch claude/project-thread-bf6imu @ b49dd28
+
+$ scripts/verify.sh --static --body <body without a demo line>   # negative case
+
+GATE           RESULT SECS
+demo           FAIL  0
+deny           SKIP  0
+ownership      PASS  0
+scope          PASS  0
+secrets        SKIP  0
+size           FAIL  0
+unsafe         PASS  0
+
+── demo failed ──
+FAIL: PR body needs a line 'Demo: <link>' (see .github/pull_request_template.md)
+
+── size failed ──
+
+$ scripts/verify.sh --rust
+
+GATE           RESULT SECS
+clippy         PASS  0
+fmt            PASS  0
+test           PASS  1
+
+total 1s  ->  ALL GATES PASSED

@@ -1,0 +1,43 @@
+name: PR gates
+# Checks that depend on the PR body and labels. Re-runs when the body is edited
+# (the body is fetched live, never read from the stale event payload).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
+concurrency:
+  group: pr-meta-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  pr-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Fetch the live PR body
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }} --jq '.body // ""' > "$RUNNER_TEMP/body.md"
+      - name: Demo check
+        env: { PR_BODY_FILE: "${{ runner.temp }}/body.md", PR_HEAD_SHA: "${{ github.event.pull_request.head.sha }}", OFFLINE: "1" }
+        run: scripts/gates/s-demo.sh
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: dtolnay/rust-toolchain@master
+        with: { toolchain: "1.97.0" }
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with: { tool: "cargo-deny" }
+      - name: Fetch the live PR body and labels
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          pr=repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
+          gh api $pr --jq '.body // ""' > "$RUNNER_TEMP/body.md"
+          echo "PR_LABELS=$(gh api $pr --jq '[.labels[].name]|join(",")')" >> "$GITHUB_ENV"
+      - name: Ownership, size, unsafe, scope, dependency policy
+        env: { BASE: "origin/${{ github.base_ref }}" }
+        run: scripts/verify.sh --static --skip demo,secrets --body "$RUNNER_TEMP/body.md"

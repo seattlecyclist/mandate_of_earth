@@ -114,7 +114,18 @@ pub fn load_edition(dir: &Path, port: &Port, opts: &Options) -> Result<GameMap> 
     let nation: Nation = read(dir, "nation.json")?;
     let cities: Vec<City> = read_opt(dir, "cities.json")?;
     let sources: Vec<Source> = read_opt(dir, "sources.json")?;
-    let extras: Extras = read_opt(dir, "mandate.json")?;
+    let mut extras: Extras = read_opt(dir, "mandate.json")?;
+    // Derived real-data extras fill what mandate.json leaves unset.
+    let derived = crate::derive::derive(dir);
+    for (abbr, d) in derived.regions {
+        let e = extras.regions.entry(abbr).or_default();
+        e.hazards = e.hazards.take().or(d.hazards);
+        e.hub_sites = e.hub_sites.take().or(d.hub_sites);
+        e.port = e.port.or(d.port);
+        e.military_base = e.military_base.or(d.military_base);
+        e.culture_sites = e.culture_sites.or(d.culture_sites);
+        e.universities = e.universities.or(d.universities);
+    }
 
     let (cols, rows) = (world.grid.cols, world.grid.rows);
     if world.owner.len() != cols * rows {
@@ -204,7 +215,13 @@ pub fn load_edition(dir: &Path, port: &Port, opts: &Options) -> Result<GameMap> 
                 .sum::<f64>()
                 / cells.len() as f64
         };
-        let ex = extras.regions.get(&row.abbr).cloned().unwrap_or_default();
+        let mut ex = extras.regions.get(&row.abbr).cloned().unwrap_or_default();
+        if derived.hazards_real && ex.hazards.is_none() {
+            ex.hazards = Some(BTreeMap::new()); // the series lists no events for this region
+        }
+        if derived.hubs_real && ex.hub_sites.is_none() {
+            ex.hub_sites = Some(Vec::new());
+        }
         let mut hazard_annual = [0.0; HAZARDS];
         match &ex.hazards {
             Some(h) => {
