@@ -1,5 +1,5 @@
 # Demo: P6 triage job: private reports in, sanitized issue out
-# branch claude/p6-triage-export @ 2297202
+# branch claude/p6-triage-export @ 75443ef
 
 $ bash /tmp/demo_e2e.sh 2>&1
 --- triage output (public issue drafts only):
