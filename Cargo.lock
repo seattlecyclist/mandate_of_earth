@@ -1210,6 +1210,7 @@ dependencies = [
  "mandate-house-proxy",
  "mandate-social-gateway",
  "mandate-types",
+ "postgres",
  "serde",
  "serde_json",
  "tokio",
