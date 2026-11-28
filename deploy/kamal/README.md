@@ -15,7 +15,7 @@ deploy/scripts/moe-kamal deploy
 ```
 Always through `moe-kamal`: it loads the host and refuses `setup`, `remove`, `prune`, `upgrade` and `proxy boot|reboot|remove|...`, which would touch every app on the box. Kamal builds from a clean clone of the committed HEAD, so push first.
 
-Other commands: `moe-kamal app details`, `moe-kamal app logs -f`, `moe-kamal rollback <version>`, `moe-kamal app remove` (stops and deletes only `moe-*` containers and our proxy routes).
+Other commands: `moe-kamal app details`, `moe-kamal app logs -f`, `moe-kamal rollback <version>`, `moe-kamal app remove` (stops and deletes only `moe-*` containers and our proxy routes). Plain `remove` is refused because it also tries the shared proxy.
 
 ## What a deploy touches on the server
 - Pulls `ghcr.io/seattlecyclist/moe:<sha>` and starts `moe-web-<sha>` on the existing `kamal` network.
