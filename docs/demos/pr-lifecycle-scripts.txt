@@ -1,5 +1,5 @@
 # Demo: scripted PR lifecycle (terminal transcript)
-# branch claude/project-thread-bf6imu @ b49dd28
+# branch claude/project-thread-bf6imu @ 8615aff
 
 $ scripts/verify.sh --static --body <body without a demo line>   # negative case
 
