@@ -16,6 +16,7 @@ mod keys;
 mod normalize;
 mod openbao;
 mod pg;
+pub mod server;
 mod store;
 mod vault;
 

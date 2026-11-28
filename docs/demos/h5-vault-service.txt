@@ -1,0 +1,34 @@
+# H5 pii-vault HTTP service demo (terminal transcript, 2026-11-28)
+# Dev server: cargo run -p mandate-pii-vault --example serve_local (in-memory keys; production uses OpenBao + Postgres)
+# Tokens below are dev placeholders from the example, not secrets.
+
+$ curl /healthz
+{"ok":true}
+
+$ curl /v1/email/store  (no token)
+{"error":"unauthorized"} [401]
+
+$ curl /v1/email/store  (api token)
+{"index":"4d536f5826db802275663be16a0828a3e2097892def483ff81dd51ed10cfeb6a"} [200]
+
+$ curl /v1/email/find   (api token)
+{"player":"p1"} [200]
+
+$ curl /v1/email/get    (social token: social-gateway may not read emails)
+{"error":"forbidden"} [403]
+
+$ curl /v1/social/store (social token)
+{"ok":true} [200]
+
+$ curl /v1/email/get    (player id injection)
+{"error":"player id"} [400]
+
+$ curl /v1/email/get    (5 KB body)
+{"error":"too large"} [413]
+
+$ curl /v1/forget       (api token)
+{"deleted":2} [200]
+
+$ curl /v1/email/get    (after forget)
+{"email":null} [200]
+
