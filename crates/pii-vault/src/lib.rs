@@ -15,6 +15,7 @@ mod error;
 mod keys;
 mod normalize;
 mod openbao;
+mod pg;
 mod store;
 mod vault;
 
@@ -22,5 +23,6 @@ pub use error::VaultError;
 pub use keys::{BlindIndex, DataKey, KeyService, LocalKeyService, WrappedKey};
 pub use normalize::normalize_email;
 pub use openbao::{OpenBaoConfig, OpenBaoKeyService};
+pub use pg::PgStore;
 pub use store::{Field, MemoryStore, Record, RecordStore};
 pub use vault::Vault;

@@ -25,6 +25,16 @@ impl Field {
             Field::SocialToken(p) => format!("social:{p}"),
         }
     }
+
+    /// Inverse of [`Field::name`].
+    pub fn parse(name: &str) -> Option<Self> {
+        match name {
+            "email" => Some(Field::Email),
+            _ => name
+                .strip_prefix("social:")
+                .map(|p| Field::SocialToken(p.into())),
+        }
+    }
 }
 
 /// One encrypted record as stored. Holds nothing usable without the key service.
