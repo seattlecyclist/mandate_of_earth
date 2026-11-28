@@ -45,9 +45,9 @@ Nightly, outside the PR path: `cargo-fuzz` on every target for 15 minutes each (
 | `structured_roundtrip` | Well-formed shared values built from fuzz bytes | enforced |
 | charter / directive parser | Player-written persona charter | pending (C) |
 | moment answer schema | Agent answers to moments | pending (C) |
-| signed match log | Replay files and uploaded logs | pending (E) |
-| adapter input | usaciv-family map data | pending (B) |
-| engine inputs | Season orders fed to the executor | pending (A) |
+| signed match log | Replay files and uploaded logs. Unsigned replay is covered by `engine_session`, signatures by E | partial (E) |
+| `adapter_edition` | usaciv-family map data (#36 open) | enforced |
+| `engine_session` | Engine inputs (map, charters, policies, moment inputs, offers, steps) and log replay, through the browser JSON API | enforced |
 | MCP requests | JSON-RPC from MCP clients | pending (F) |
 
 To add one: write a `fn(&[u8])` in `fuzz/src/targets.rs`, register it in `TARGETS`, add `fuzz/libfuzzer/fuzz_targets/<name>.rs` with its `[[bin]]`, seed `fuzz/corpus/<name>/`, and add it to the nightly matrix. The smoke test fails if a registered target has no cargo-fuzz binary.

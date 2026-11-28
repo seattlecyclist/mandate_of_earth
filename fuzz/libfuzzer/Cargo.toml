@@ -56,3 +56,10 @@ path = "fuzz_targets/adapter_edition.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "engine_session"
+path = "fuzz_targets/engine_session.rs"
+test = false
+doc = false
+bench = false
