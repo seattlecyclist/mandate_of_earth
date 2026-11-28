@@ -1,0 +1,11 @@
+# Demo: engine_session fuzz target
+# branch claude/project-thread-vqmywe @ 7352770
+
+$ cargo test -q -p mandate-fuzz --test smoke 2>&1 | grep 'test result'
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ just fuzz engine_session 30 2>&1 | grep -E 'INITED|DONE|^Done|panicked'
+#608	INITED cov: 4407 ft: 12785 corp: 493/173Kb exec/s: 86 rss: 462Mb
+#3964	DONE   cov: 4454 ft: 12991 corp: 549/196Kb lim: 908 exec/s: 127 rss: 471Mb
+Done 3964 runs in 31 second(s)
