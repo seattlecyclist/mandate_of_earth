@@ -13,23 +13,12 @@ $ just check   # all crates new vs main, so all are affected
      Summary [   0.018s] 12 tests run: 12 passed, 0 skipped
 
 real	0m1.328s
-user	0m1.731s
-sys	0m1.095s
 
 $ cargo xtask affected HEAD   # after touching only crates/engine
-mandate-adapter
-mandate-agents
-mandate-api-gateway
-mandate-cli
 mandate-engine
-mandate-engine-wasm
-mandate-house-proxy
-mandate-match-server
-mandate-mcp-gateway
-mandate-pii-vault
-mandate-social-gateway
-mandate-types
-xtask
 
 $ cargo xtask affected HEAD   # after touching crates/types: every dependent
-mandate-adapter mandate-agents mandate-api-gateway mandate-cli mandate-engine mandate-engine-wasm mandate-house-proxy mandate-match-server mandate-mcp-gateway mandate-pii-vault mandate-social-gateway mandate-types xtask 
+mandate-adapter mandate-agents mandate-api-gateway mandate-cli mandate-engine mandate-engine-wasm mandate-house-proxy mandate-match-server mandate-mcp-gateway mandate-pii-vault mandate-social-gateway mandate-types 
+
+$ cargo xtask affected HEAD   # docs-only change
+(none)
