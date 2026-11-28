@@ -124,6 +124,7 @@ mod tests {
             &port("nolicence"),
             &Options {
                 allow_unlicensed: true,
+                ..Default::default()
             },
         )
         .unwrap();
@@ -181,7 +182,19 @@ mod tests {
             "disasters.json",
             r#"{"noaa":{"years":[2000,2019],"states":{"AA":{"count":{"drought":10,"flooding":5,"severe_storm":15,"tropical_cyclone":5,"wildfire":0}}}}}"#,
         );
-        w("infrastructure.json", r#"{"ports":[{"state":"AA"}]}"#);
+        // Cells 4..=9 belong to AA (owner 0), 6,7 and 10 to BB. AA has three links, BB one.
+        w(
+            "infrastructure.json",
+            r#"{"ports":[{"state":"AA"}],"roads":[[4,5,0,"I-1"],[5,8,1,null]],"rail":[[8,9,0]]}"#,
+        );
+        w(
+            "trade.json",
+            r#"{"zones":[{"id":"z1","states":["AA"]},{"id":"z2","states":["BB"]}],"routes":[{"a":"z1","b":"z2","value_musd":900.0,"dist_km":150.0},{"a":"z2","b":"z1","value_musd":100.0,"dist_km":160.0},{"a":"z1","b":"z1","value_musd":5.0,"dist_km":1.0}]}"#,
+        );
+        w(
+            "states.json",
+            r#"[{"abbr":"AA","name":"Alpha","population":3000000,"gdp":300000000000,"median_income":90000,"unemployment":0.03,"rent_burden":0.2,"jobs":{"agriculture":100}},{"abbr":"BB","name":"Beta","population":1000000,"gdp":null,"median_income":50000,"unemployment":0.06,"rent_burden":0.3,"jobs":{"agriculture":null}},{"abbr":"CC","name":"G","population":1,"gdp":1,"jobs":{}}]"#,
+        );
         w(
             "resources.json",
             r#"{"types":[{"id":"nuclear","category":"energy"},{"id":"mine","category":"other"}],"items":[{"type":"nuclear","state":"BB"},{"type":"mine","state":"AA"}]}"#,
@@ -226,7 +239,11 @@ mod tests {
         )
         .unwrap();
         let m = load_edition(&d, &port("tiny"), &Options::default()).unwrap();
-        assert_eq!(m.map.regions[0].hazard_annual, [0.0, 0.0, 0.3, 0.0, 0.0]);
+        assert_eq!(
+            m.map.regions[0].hazard_annual,
+            [0.5, 0.2, 0.3, 0.0, 0.333],
+            "explicit quake merges with derived others"
+        );
         assert_eq!(m.map.regions[0].hub_sites, [HubKind::Park]);
     }
 
@@ -246,7 +263,7 @@ mod tests {
         };
         let m = load_edition(Path::new(&dir), &p, &Options::default()).unwrap();
         assert_eq!(m.map.regions.len(), 27);
-        assert_eq!(m.meta.readiness, Readiness::Silver);
+        assert_eq!(m.meta.readiness, Readiness::Gold);
         assert!(m.map.regions.iter().all(|r| r.neighbors.len() <= 10));
     }
 
@@ -265,7 +282,7 @@ mod tests {
         };
         let m = load_edition(Path::new(&dir), &p, &Options::default()).unwrap();
         assert_eq!(m.map.regions.len(), 48); // DC has no hexes
-        assert_eq!(m.meta.readiness, Readiness::Silver);
+        assert_eq!(m.meta.readiness, Readiness::Gold);
         assert!(m
             .map
             .regions

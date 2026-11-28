@@ -1,0 +1,37 @@
+$ cargo fmt --all -- --check && cargo clippy -p mandate-adapter --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.89s
+
+$ MANDATE_US_DIR=<earthciv us> MANDATE_BR_DIR=<terra-a-vista> cargo test -p mandate-adapter -- --include-ignored
+test tests::borders_come_from_hex_adjacency ... ok
+test tests::derives_hazards_and_hubs_from_edition_files ... ok
+test tests::attribution_is_deduped_and_output_is_deterministic ... ok
+test tests::engine_can_read_what_we_write ... ok
+test tests::grades_rise_with_real_columns ... ok
+test tests::fallbacks_are_listed_and_grade_is_bronze ... ok
+test tests::links_to_unknown_regions_are_dropped ... ok
+test tests::loads_regions_hexes_and_drops_empty ... ok
+test tests::real_columns_map_to_engine_units ... ok
+test tests::missing_population_is_an_error ... ok
+test tests::unlicensed_port_is_refused_unless_dev_override ... ok
+test tests::mandate_json_overrides_derived ... ok
+test tests::real_us_edition ... ok
+test tests::real_brazil_edition ... ok
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+$ python3 -I crates/adapter/tools/usgs_quakes.py   # USGS ComCat M>=5.5, 1980-2024
+USGS ComCat, M>=5.5, 1980-2024
+{'CA': 0.531, 'ID': 0.082, 'ME': 0.022, 'MT': 0.043, 'NV': 0.182, 'OK': 0.043, 'OR': 0.062, 'TX': 0.022, 'UT': 0.043, 'VA': 0.022, 'WA': 0.043, 'WY': 0.022}
+
+$ adapt <us edition> us ports.json --supplement data/fixtures/supplements/us
+48 regions | readiness gold | freight links 30 | notes []
+  us-ca hazards= [0.082, 0.118, 0.531, 0.297, 0.237] infra= 1.99 wellbeing= 31.0 fallbacks= []
+  us-ny hazards= [0.587, 0.1, 0.0, 0.0, 0.082] infra= 3.13 wellbeing= 31.0 fallbacks= []
+ first link: {'a': 'us-al', 'b': 'us-ms', 'distance_km': 301.0, 'freight': 25529.9}
+
+$ adapt <br edition> terra-a-vista ports.json  
+27 regions | readiness gold | freight links 31 | notes []
+  br-rj hazards= [0.0, 0.38, 0.0, 0.0, 0.032] infra= 3.9 wellbeing= 56.0 fallbacks= []
+  br-sp hazards= [0.0, 0.08, 0.0, 0.0, 0.0] infra= 4.29 wellbeing= 77.0 fallbacks= []
+ first link: {'a': 'br-am', 'b': 'br-sp', 'distance_km': 2698.0, 'freight': 768520.0}

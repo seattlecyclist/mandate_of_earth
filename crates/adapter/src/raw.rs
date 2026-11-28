@@ -38,6 +38,9 @@ pub struct StateRow {
     pub name: String,
     pub population: Option<f64>,
     pub gdp: Option<f64>,
+    pub median_income: Option<f64>,
+    pub unemployment: Option<f64>,
+    pub rent_burden: Option<f64>,
     #[serde(default)]
     pub jobs: BTreeMap<String, Option<f64>>,
 }
@@ -96,4 +99,24 @@ pub struct Port {
     pub license: Option<String>,
     pub repo: String,
     pub author: Option<String>,
+}
+
+impl ExtraRegion {
+    /// `over` wins field by field; hazards merge per hazard name.
+    pub fn overlaid_with(&self, over: ExtraRegion) -> ExtraRegion {
+        let hazards = match (&self.hazards, over.hazards) {
+            (Some(a), Some(b)) => Some(a.iter().map(|(k, v)| (k.clone(), *v)).chain(b).collect()),
+            (a, b) => b.or_else(|| a.clone()),
+        };
+        ExtraRegion {
+            hazards,
+            hub_sites: over.hub_sites.or_else(|| self.hub_sites.clone()),
+            wellbeing: over.wellbeing.or(self.wellbeing),
+            infrastructure: over.infrastructure.or(self.infrastructure),
+            military_base: over.military_base.or(self.military_base),
+            port: over.port.or(self.port),
+            culture_sites: over.culture_sites.or(self.culture_sites),
+            universities: over.universities.or(self.universities),
+        }
+    }
 }
