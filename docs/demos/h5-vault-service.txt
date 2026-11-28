@@ -1,4 +1,5 @@
 # H5 pii-vault HTTP service demo (terminal transcript, 2026-11-28)
+# branch claude/project-thread-4ru8c4 @ 6aae2a3
 # Dev server: cargo run -p mandate-pii-vault --example serve_local (in-memory keys; production uses OpenBao + Postgres)
 # Tokens below are dev placeholders from the example, not secrets.
 
