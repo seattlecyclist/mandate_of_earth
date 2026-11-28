@@ -1,0 +1,23 @@
+# Demo: Board shell
+# branch claude/project-thread-308pkv @ 84e7be7
+
+$ ls web/site/board web/site/board/data/us
+web/site/board:
+EARTHCIV-LICENSE.txt
+board.js
+data
+index.html
+js
+match-source.js
+
+web/site/board/data/us:
+cities.json
+edition.json
+nation.json
+resources.json
+text.json
+world.json
+
+
+$ node --check web/site/board/board.js 2>&1 || true; grep -c . web/site/board/match-source.js
+22
