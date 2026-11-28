@@ -1,5 +1,5 @@
 # Demo: gtm-install
-# branch claude/project-thread-rozq58 @ d13a1fb
+# branch claude/seo-gtm @ ceb25eb
 
 $ grep -n 'analytics' web/site/index.html
 12:<script src="/js/analytics.js"></script>
