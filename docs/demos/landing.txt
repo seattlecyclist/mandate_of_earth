@@ -1,5 +1,5 @@
 # Demo: Landing page
-# branch claude/project-thread-308pkv @ 75e3d09
+# branch claude/project-thread-308pkv @ 23551df
 
 $ ls -R web/site | head -20
 web/site:
