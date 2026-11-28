@@ -374,3 +374,65 @@ mod anthropic {
         ));
     }
 }
+
+mod https {
+    use super::*;
+    use mandate_house_proxy::anthropic::{AnthropicBackend, Transport};
+    use mandate_house_proxy::https::HttpsTransport;
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+
+    /// One-shot HTTP stub: returns `status` and `body`, and hands back the raw request it saw.
+    fn stub(status: u16, body: &'static str) -> (String, std::thread::JoinHandle<String>) {
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/v1/messages", l.local_addr().unwrap());
+        let h = std::thread::spawn(move || {
+            let (mut s, _) = l.accept().unwrap();
+            let mut buf = vec![0u8; 16384];
+            let n = s.read(&mut buf).unwrap();
+            let resp = format!("HTTP/1.1 {status} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}", body.len());
+            s.write_all(resp.as_bytes()).unwrap();
+            String::from_utf8_lossy(&buf[..n]).into_owned()
+        });
+        (url, h)
+    }
+
+    fn key() -> ApiKey {
+        std::env::set_var("MOE_TEST_KEY_HTTPS", "test-key-123");
+        ApiKey::from_env("MOE_TEST_KEY_HTTPS").unwrap()
+    }
+
+    #[test]
+    fn sends_auth_headers_and_returns_the_body() {
+        let (url, seen) = stub(200, r#"{"ok":1}"#);
+        let t = HttpsTransport::with_endpoint(key(), &url);
+        assert_eq!(t.post("{}").unwrap(), r#"{"ok":1}"#);
+        let req = seen.join().unwrap().to_ascii_lowercase();
+        assert!(
+            req.contains("x-api-key: test-key-123")
+                && req.contains("anthropic-version: 2023-06-01")
+        );
+    }
+
+    #[test]
+    fn non_200_is_an_error_without_leaking_the_key() {
+        let (url, _h) = stub(429, r#"{"error":"rate"}"#);
+        let e = HttpsTransport::with_endpoint(key(), &url)
+            .post("{}")
+            .unwrap_err();
+        assert_eq!(e.0, "http status 429");
+        assert!(!format!("{:?}", HttpsTransport::with_endpoint(key(), &url)).contains("test-key"));
+        // A dead endpoint also errors cleanly, so the proxy falls back to scripted.
+        let t = HttpsTransport::with_endpoint(key(), "http://127.0.0.1:1/");
+        let p = HouseProxy::new(Config::default(), Arc::new(AnthropicBackend::new(t)));
+        let mut r = req("m", Bucket::HouseSeats);
+        r.prompt = r#"{"system":"s","user":"u","tool":{"name":"t"}}"#.into();
+        assert!(matches!(
+            p.call(&r),
+            Outcome::Scripted {
+                reason: Denied::BackendError,
+                ..
+            }
+        ));
+    }
+}
