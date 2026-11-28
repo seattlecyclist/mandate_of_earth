@@ -12,3 +12,4 @@ node_modules/
 /fuzz/libfuzzer/corpus
 /fuzz/libfuzzer/artifacts
 /fuzz/libfuzzer/coverage
+__pycache__/

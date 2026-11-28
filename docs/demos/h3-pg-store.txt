@@ -1,0 +1,55 @@
+# H3 pii-vault Postgres store demo (terminal transcript, 2026-11-28)
+# Local Postgres 16 throwaway database. CI skips these two tests until it has a Postgres service.
+
+$ MOE_PII_TEST_DATABASE_URL=postgres://…/pii_test cargo test -p mandate-pii-vault -- --test-threads=1
+test envelope::tests::aad_is_unambiguous ... ok
+test envelope::tests::round_trip_and_tamper_detection ... ok
+test keys::tests::blind_index_is_keyed_and_stable ... ok
+test keys::tests::other_kek_cannot_unwrap ... ok
+test keys::tests::secrets_are_redacted_in_debug ... ok
+test keys::tests::wrap_round_trips_and_differs_each_time ... ok
+test normalize::tests::canonicalises_case_and_space ... ok
+test normalize::tests::rejects_bad_shapes ... ok
+test openbao::tests::blind_index_is_stable ... ok
+test openbao::tests::data_keys_round_trip_through_transit ... ok
+test openbao::tests::refuses_non_internal_addresses_and_bad_names ... ok
+test openbao::tests::token_renews ... ok
+test openbao::tests::unreachable_server_is_an_error ... ok
+test openbao::tests::whole_vault_works_over_openbao ... ok
+test openbao::tests::wrong_token_is_refused_without_leaking_it ... ok
+test pg::tests::database_holds_no_plaintext ... ok
+test pg::tests::vault_over_postgres ... ok
+test vault::tests::duplicate_email_is_refused_but_owner_may_reset ... ok
+test vault::tests::email_round_trip_and_lookup ... ok
+test vault::tests::forget_player_shreds_everything ... ok
+test vault::tests::social_tokens_round_trip_and_validate_platform ... ok
+test vault::tests::stored_bytes_hold_no_plaintext ... ok
+test vault::tests::swapped_rows_do_not_decrypt ... ok
+test vault::tests::trait_errors_do_not_leak_email ... ok
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+# Leave one sealed row behind and look at it the way an attacker with a DB dump would:
+$ psql pii_test -c "select player, field, length(blind_index) ix, left(wrapped_key,20) wrapped, encode(substr(sealed,1,16),'hex') sealed from pii_records"
+  player  | field | ix |       wrapped        |              sealed              
+----------+-------+----+----------------------+----------------------------------
+ pg-carol | email | 32 | local:v1:171a8fe34fd | 0157aa913fd9aadcdb7a6ed980e88c22
+(1 row)
+
+$ psql pii_test -c "\d pii_records"
+                       Table "public.pii_records"
+   Column    |           Type           | Collation | Nullable | Default 
+-------------+--------------------------+-----------+----------+---------
+ player      | text                     |           | not null | 
+ field       | text                     |           | not null | 
+ blind_index | bytea                    |           |          | 
+ wrapped_key | text                     |           | not null | 
+ sealed      | bytea                    |           | not null | 
+ updated_at  | timestamp with time zone |           | not null | now()
+Indexes:
+    "pii_records_pkey" PRIMARY KEY, btree (player, field)
+    "pii_records_blind_index" UNIQUE, btree (field, blind_index) WHERE blind_index IS NOT NULL
+Check constraints:
+    "pii_records_blind_index_check" CHECK (blind_index IS NULL OR length(blind_index) = 32)
+
+$ just check
+exit 0

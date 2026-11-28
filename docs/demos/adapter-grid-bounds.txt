@@ -1,0 +1,16 @@
+Regression tests for issue #36: hostile grid sizes (overflowing cols*rows, over the cap, zero) and owner/relief mismatches return Error::Invalid.
+
+$ cargo test -p mandate-adapter hostile owner_index
+test tests::owner_index_past_the_state_list_is_rejected ... ok
+test tests::hostile_grids_are_rejected_not_panicked_on ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+$ real editions still load (US gold, Brazil gold)
+test tests::real_us_edition ... ok
+test tests::real_brazil_edition ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.06s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.45s

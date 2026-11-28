@@ -1,0 +1,8 @@
+{
+  "reviewer_by_author": { "opus": "claude-fable-5-2", "default": "claude-opus-5-5" },
+  "security_model": "claude-opus-5-5",
+  "sensitive_paths": ["crates/api-gateway/", "crates/pii-vault/", "crates/house-proxy/", "deploy/openbao/", ".github/workflows/"],
+  "skip_paths_only": ["docs/", "README.md", "LICENSE"],
+  "max_diff_chars": 120000,
+  "max_passes": 2
+}

@@ -1,0 +1,23 @@
+name: Gate
+# One required check for branch protection. Edit REQUIRED to add or remove a gate.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled, ready_for_review]
+concurrency:
+  group: gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  checks: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for the required gates on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REQUIRED: check,gitleaks,pr-demo,security,gates
+        run: scripts/gate-wait.sh "${{ github.event.pull_request.head.sha }}" 1500

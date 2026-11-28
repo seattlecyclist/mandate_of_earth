@@ -1,0 +1,107 @@
+//! Messages-API backend: builds the request body, parses the reply, and leaves the HTTPS call to a
+//! [`Transport`]. The transport holds the [`crate::ApiKey`]; this layer never sees it.
+//!
+//! The agents crate sends a JSON request string (`call`, `system`, `user`, `tool`, `max_output`).
+//! `system` goes out as a cached block, `user` as the message, and `tool` as the only tool with
+//! `tool_choice` forcing it, so output is schema-shaped. The tool call's `input` is returned as text.
+
+use serde::Deserialize;
+use serde_json::{json, Value};
+
+use crate::backend::{Backend, BackendError, Response, Usage};
+use crate::config::Model;
+
+/// Sends a JSON body to the Messages API and returns the JSON reply. Implementations add the
+/// auth and version headers and must not log the body or key.
+pub trait Transport: Send + Sync {
+    /// POST `body`, returning the response body on HTTP 200 and an error otherwise.
+    fn post(&self, body: &str) -> Result<String, BackendError>;
+}
+
+impl<T: Transport + ?Sized> Transport for std::sync::Arc<T> {
+    fn post(&self, body: &str) -> Result<String, BackendError> {
+        (**self).post(body)
+    }
+}
+
+/// Request as encoded by the agents crate.
+#[derive(Debug, Deserialize)]
+pub struct AgentCall {
+    /// System text (rules and persona prefix); cached.
+    pub system: String,
+    /// Per-moment text (untrusted text already fenced).
+    pub user: String,
+    /// Forced tool: `name`, `description`, `input_schema`.
+    pub tool: Value,
+}
+
+/// Model ids sent to the API, indexed Haiku, Sonnet, Opus.
+pub const MODEL_IDS: [&str; 3] = ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"];
+
+/// Backend over a [`Transport`].
+pub struct AnthropicBackend<T: Transport> {
+    transport: T,
+}
+
+impl<T: Transport> AnthropicBackend<T> {
+    /// Wrap a transport.
+    pub fn new(transport: T) -> Self {
+        Self { transport }
+    }
+}
+
+/// Build the request body for a call.
+pub fn build_body(model: Model, call: &AgentCall, max_out: u32) -> Result<String, BackendError> {
+    let name = call
+        .tool
+        .get("name")
+        .and_then(Value::as_str)
+        .ok_or_else(|| BackendError("tool has no name".into()))?;
+    let body = json!({
+        "model": MODEL_IDS[model as usize],
+        "max_tokens": max_out,
+        "system": [{"type": "text", "text": call.system, "cache_control": {"type": "ephemeral"}}],
+        "messages": [{"role": "user", "content": call.user}],
+        "tools": [call.tool],
+        "tool_choice": {"type": "tool", "name": name},
+    });
+    Ok(body.to_string())
+}
+
+/// Parse a Messages-API reply into text and usage. Fails when the forced tool call is missing.
+pub fn parse_response(reply: &str) -> Result<Response, BackendError> {
+    let v: Value =
+        serde_json::from_str(reply).map_err(|_| BackendError("reply is not JSON".into()))?;
+    let input = v
+        .get("content")
+        .and_then(Value::as_array)
+        .and_then(|blocks| {
+            blocks
+                .iter()
+                .find(|b| b.get("type").and_then(Value::as_str) == Some("tool_use"))
+        })
+        .and_then(|b| b.get("input"))
+        .ok_or_else(|| BackendError("reply has no tool call".into()))?;
+    let n = |k: &str| {
+        v.pointer(&format!("/usage/{k}"))
+            .and_then(Value::as_u64)
+            .unwrap_or(0)
+    };
+    Ok(Response {
+        text: input.to_string(),
+        usage: Usage {
+            input: n("input_tokens"),
+            output: n("output_tokens"),
+            cache_read: n("cache_read_input_tokens"),
+            cache_write: n("cache_creation_input_tokens"),
+        },
+    })
+}
+
+impl<T: Transport> Backend for AnthropicBackend<T> {
+    fn call(&self, model: Model, prompt: &str, max_out: u32) -> Result<Response, BackendError> {
+        let call: AgentCall = serde_json::from_str(prompt)
+            .map_err(|_| BackendError("prompt is not an agent request".into()))?;
+        parse_response(&self.transport.post(&build_body(model, &call, max_out)?)?)
+    }
+}
