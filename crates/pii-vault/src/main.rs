@@ -3,6 +3,7 @@
 //! `OPENBAO_TOKEN`, `DATABASE_URL`, `PII_VAULT_CALLERS` (`role:token` lines), each
 //! secret also as a `<NAME>_FILE` secret file, which wins; `MOE_LISTEN` or `PORT`.
 
+use mandate_pii_vault::tls::TlsFiles;
 use mandate_pii_vault::{server, OpenBaoConfig, OpenBaoKeyService, PgStore, Vault};
 use std::time::Duration;
 
@@ -19,6 +20,10 @@ fn main() {
         .unwrap_or_else(|e| fail("token renewal (is OpenBao unsealed?)", e));
     let store = PgStore::from_env().unwrap_or_else(|e| fail("database", e));
     let vault = Vault::new(keys, store);
+    // MOE_TLS_* set: listen over mTLS (clients need a cert from the private CA).
+    let tls = TlsFiles::from_env()
+        .and_then(|t| t.map(|t| t.server_config()).transpose())
+        .unwrap_or_else(|e| fail("tls", e));
     if std::env::args().nth(1).as_deref() == Some("rewrap") {
         // After `bao write -f transit/keys/pii-kek/rotate`: move every stored key to the new version.
         let n = vault.rewrap_all(500).unwrap_or_else(|e| fail("rewrap", e));
@@ -44,6 +49,6 @@ fn main() {
             }
         });
         eprintln!("pii-vault: listening on {addr}");
-        server::serve(&addr, &vault, &callers).unwrap_or_else(|e| fail("listen", e));
+        server::serve(&addr, &vault, &callers, tls).unwrap_or_else(|e| fail("listen", e));
     });
 }
