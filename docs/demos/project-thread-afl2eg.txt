@@ -1,12 +1,12 @@
 # Demo: project-thread-afl2eg
-# branch claude/project-thread-afl2eg @ 3e95cd1
+# branch claude/project-thread-afl2eg @ d777b3d
 
 $ git diff --stat origin/main...HEAD | tail -5
- crates/api-gateway/README.md    |  14 +++
- crates/api-gateway/src/lib.rs   |  29 ++++-
- crates/api-gateway/src/sse.rs   | 136 ++++++++++++++++++++++++
- crates/api-gateway/tests/sse.rs | 228 ++++++++++++++++++++++++++++++++++++++++
- 6 files changed, 405 insertions(+), 4 deletions(-)
+ crates/api-gateway/README.md        |   4 +-
+ crates/api-gateway/src/lib.rs       |  35 ++++-
+ crates/api-gateway/src/passkey.rs   | 258 ++++++++++++++++++++++++++++++++++++
+ crates/api-gateway/tests/passkey.rs | 249 ++++++++++++++++++++++++++++++++++
+ 6 files changed, 778 insertions(+), 9 deletions(-)
 
 
 $ scripts/verify.sh --skip demo
@@ -21,12 +21,12 @@ ownership      PASS  0
 paused         SKIP  0
 scope          PASS  0
 secrets        SKIP  0
-selftest       PASS  0
+selftest       PASS  1
 size           FAIL  0
 unsafe         PASS  0
 
 ── size failed ──
-changed lines: 408 (limit 400)
+changed lines: 548 (limit 400)
 FAIL: PR too large. Split it, or add 'Size-override: <reason>' to the body.
 
 total <t>s  ->  FAILED
