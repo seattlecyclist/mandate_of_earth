@@ -1,0 +1,25 @@
+# Demo: O2: house persona seats
+# branch claude/project-thread-bdt5ji @ 83c2aae
+
+$ target/debug/moe run --seed 2 --seats industrialist,steward,connector,opportunist
+seed 2, 40 seasons, hash 73707b317514fc88
+no early victory: placings by score
+wars 1, offers 37, accepted 30
+1. bloc 3 score 53.15
+2. bloc 2 score 43.39
+3. bloc 0 score 40.27
+4. bloc 1 score 21.40
+
+
+$ target/debug/moe run --seed 4 --seats opportunist,baseline,baseline,baseline --log /tmp/p.json
+seed 4, 38 seasons, hash d8ca5cc8ce850a7f
+bloc 1 wins by Ascendancy in season 38
+wars 1, offers 9, accepted 0
+1. bloc 1 score 44.96
+2. bloc 3 score 41.46
+3. bloc 0 score 39.44
+4. bloc 2 score 37.80
+
+
+$ target/debug/moe verify /tmp/p.json --map grid:10x8:7
+ok: 38 seasons replayed, hash d8ca5cc8ce850a7f

@@ -2,7 +2,7 @@
 
 use crate::seats::{self, Seat};
 use crate::{maps, Res};
-use mandate_engine::{replay, Match, MatchLog, Tuning};
+use mandate_engine::{replay, Match, MatchLog, MomentInput, Tuning};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -52,6 +52,16 @@ fn tuning(a: &Args) -> Res<Arc<Tuning>> {
     }
 }
 
+/// Wars declared, offers made and offers accepted in a log.
+pub fn activity(log: &MatchLog) -> (usize, usize, usize) {
+    let count = |f: fn(&MomentInput) -> bool| log.inputs.iter().filter(|i| f(&i.input)).count();
+    (
+        count(|i| matches!(i, MomentInput::DeclareWar { .. })),
+        count(|i| matches!(i, MomentInput::Offer { .. })),
+        count(|i| matches!(i, MomentInput::Answer { accept: true, .. })),
+    )
+}
+
 /// `moe run --map M --seed N --seats a,b,c,d [--tuning T.json] [--log out.json]`
 pub fn run(a: &Args) -> Res<String> {
     let map = maps::load(a.get("map").unwrap_or("grid:10x8:7"))?;
@@ -80,6 +90,8 @@ pub fn run(a: &Args) -> Res<String> {
         }
         None => out += "no early victory: placings by score\n",
     }
+    let (wars, offers, accepted) = activity(m.log());
+    out += &format!("wars {wars}, offers {offers}, accepted {accepted}\n");
     for s in m.standings() {
         out += &format!(
             "{}. bloc {} score {:.2}\n",

@@ -1138,6 +1138,7 @@ dependencies = [
 name = "mandate-cli"
 version = "0.0.0"
 dependencies = [
+ "mandate-agents",
  "mandate-engine",
  "mandate-types",
  "serde",
