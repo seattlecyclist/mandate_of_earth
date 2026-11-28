@@ -1,2 +1,3 @@
 # Crates allowed to use unsafe Rust, one repo-relative directory per line.
 # Adding a line needs a security review (CODEOWNERS). The spec allows at most one.
+crates/engine-wasm
