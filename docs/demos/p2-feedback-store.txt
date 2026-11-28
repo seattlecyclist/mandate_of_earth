@@ -1,0 +1,15 @@
+# Demo: P2 feedback store
+# branch claude/p2-feedback-store @ 0360073
+
+$ cargo test -p mandate-feedback 2>&1 | grep -E "^test |test result"
+test store::tests::caps_and_filter_refuse ... ok
+test store::tests::forget_deletes_everything_of_the_player ... ok
+test filter::tests::control_chars_refused ... ok
+test store::tests::duplicate_within_an_hour_merges_and_is_free ... ok
+test store::tests::held_expires_and_is_capped ... ok
+test store::tests::refused_without_consent_then_saved_after ... ok
+test store::tests::held_report_is_saved_when_consent_page_approves ... ok
+test store::tests::status_updates_reach_the_reporter_only ... ok
+test store::tests::ten_a_day_and_three_per_match ... ok
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
