@@ -1,5 +1,5 @@
 # Demo: independent AI review (fixture model output, no tokens spent)
-# branch claude/pipeline-ai-review @ 177d18f
+# branch claude/pipeline-ai-review @ 9a4c621
 
 $ unit tests: pass 1 -> re-check -> hard stop
 ok
