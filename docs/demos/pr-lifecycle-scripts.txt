@@ -1,5 +1,5 @@
 # Demo: scripted PR lifecycle (terminal transcript)
-$ scripts/verify.sh --static --body body-with-no-demo.md   # negative case
+$ scripts/verify.sh --static --body <body without a demo line>   # negative case
 
 GATE           RESULT SECS
 demo           FAIL  0
@@ -19,7 +19,7 @@ $ scripts/verify.sh --rust
 
 GATE           RESULT SECS
 clippy         PASS  0
-fmt            PASS  0
+fmt            PASS  1
 test           PASS  0
 
 total 1s  ->  ALL GATES PASSED
