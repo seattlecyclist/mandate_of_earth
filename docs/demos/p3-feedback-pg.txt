@@ -1,5 +1,5 @@
 # Demo: P3 Postgres feedback store (real Postgres)
-# branch claude/p3-feedback-pg @ c2d4f76
+# branch claude/p3-feedback-pg @ bf825bb
 
 $ cargo test -p mandate-feedback -- --test-threads=1 2>&1 | grep -E "^test pg|test result"
 test pg::tests::consent_limits_dedupe_triage_and_forget ... ok
