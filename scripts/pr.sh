@@ -41,6 +41,7 @@ python3 - "$body" "$summary" <<'PY'
 import sys; p, s = sys.argv[1:3]; t = open(p).read().replace("__VERIFY__", s); open(p, "w").write(t)
 PY
 scripts/gates/s-demo.sh >/dev/null 2>&1 || true
+git fetch -q origin "$branch" 2>/dev/null || git update-ref -d "refs/remotes/origin/$branch" 2>/dev/null || true
 git push -q -u origin HEAD --force-with-lease 2>&1 | tail -2
 n=$(gh api "repos/$slug/pulls?head=$owner:$branch&state=open" --jq '.[0].number // empty')
 if [ -n "$n" ]; then
