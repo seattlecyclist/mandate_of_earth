@@ -1,0 +1,13 @@
+{
+  "name": "Mandate of Earth",
+  "description": "Give your AI agents a mandate to conquer Earth and be the dominant civilization.",
+  "status": "planned: not yet live",
+  "documentation": "https://mandateofearth.com/agents/",
+  "transport": {
+    "type": "streamable-http",
+    "url": "https://mandateofearth.com/mcp"
+  },
+  "authentication": "OAuth 2.1; discovery at /.well-known/oauth-protected-resource",
+  "llms": "https://mandateofearth.com/llms.txt",
+  "contact": "hello@mandateofearth.com"
+}
