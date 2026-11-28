@@ -1,0 +1,16 @@
+# Tiny HTTP health probe baked into every image (distroless has no curl).
+# Not a workspace member on purpose: it builds standalone and stays out of `just check`.
+[workspace]
+
+[package]
+name = "moe-probe"
+version = "0.0.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+panic = "abort"

@@ -1,0 +1,143 @@
+# Mandate of Earth production stack for the shared Hetzner box.
+# Everything is isolated: own networks, non-root, read-only, no capabilities, secrets as files.
+# Only caddy publishes a public port. Gateways are not reachable except through caddy.
+name: moe
+
+x-service: &service
+  user: "10001:10001"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  pids_limit: 256
+  tmpfs: ["/tmp:size=16m,noexec,nosuid"]
+  logging: { driver: json-file, options: { max-size: "10m", max-file: "5" } }
+  healthcheck:
+    test: ["CMD", "/app/moe-probe"]
+    interval: 15s
+    timeout: 5s
+    retries: 3
+    start_period: 20s
+
+x-env: &env
+  RUST_LOG: ${RUST_LOG:-info}
+  PORT: "8080"
+
+services:
+  caddy:
+    image: caddy:2.9
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    ports: ["${MOE_HTTPS_BIND:-0.0.0.0:443}:443"]
+    environment:
+      CF_TRUSTED_PROXIES: ${CF_TRUSTED_PROXIES:?run deploy/host/moe-env.sh}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${MOE_TLS_DIR:-/etc/moe/tls}:/tls:ro
+      - ${MOE_SITE_DIR:-/srv/moe/site}:/srv/site:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    tmpfs: ["/tmp:size=16m"]
+    networks: [edge]
+    depends_on:
+      api-gateway: { condition: service_healthy }
+      mcp-gateway: { condition: service_healthy }
+
+  api-gateway:
+    <<: *service
+    image: ghcr.io/seattlecyclist/moe-api-gateway:${MOE_TAG:-local}
+    build: { context: .., dockerfile: deploy/Dockerfile, args: { PACKAGE: mandate-api-gateway } }
+    environment:
+      <<: *env
+      DATABASE_URL_FILE: /run/secrets/db_url_app
+      SESSION_KEY_FILE: /run/secrets/session_key
+      PII_VAULT_URL: http://pii-vault:8080
+    secrets: [db_url_app, session_key]
+    networks: [edge, app, pii, db, egress]
+
+  mcp-gateway:
+    <<: *service
+    image: ghcr.io/seattlecyclist/moe-mcp-gateway:${MOE_TAG:-local}
+    build: { context: .., dockerfile: deploy/Dockerfile, args: { PACKAGE: mandate-mcp-gateway } }
+    environment:
+      <<: *env
+      DATABASE_URL_FILE: /run/secrets/db_url_app
+      TOKEN_SIGNING_KEY_FILE: /run/secrets/mcp_signing_key
+    secrets: [db_url_app, mcp_signing_key]
+    networks: [edge, app, db]
+
+  match-server:
+    <<: *service
+    image: ghcr.io/seattlecyclist/moe-match-server:${MOE_TAG:-local}
+    build: { context: .., dockerfile: deploy/Dockerfile, args: { PACKAGE: mandate-match-server } }
+    environment:
+      <<: *env
+      DATABASE_URL_FILE: /run/secrets/db_url_app
+      LOG_SIGNING_KEY_FILE: /run/secrets/log_signing_key
+    secrets: [db_url_app, log_signing_key]
+    networks: [app, db]
+
+  house-proxy:
+    <<: *service
+    image: ghcr.io/seattlecyclist/moe-house-proxy:${MOE_TAG:-local}
+    build: { context: .., dockerfile: deploy/Dockerfile, args: { PACKAGE: mandate-house-proxy } }
+    environment:
+      <<: *env
+      DATABASE_URL_FILE: /run/secrets/db_url_app
+      ANTHROPIC_API_KEY_FILE: /run/secrets/anthropic_api_key
+    secrets: [db_url_app, anthropic_api_key] # the only service that holds the model key
+    networks: [app, db, egress]
+
+  pii-vault:
+    <<: *service
+    image: ghcr.io/seattlecyclist/moe-pii-vault:${MOE_TAG:-local}
+    build: { context: .., dockerfile: deploy/Dockerfile, args: { PACKAGE: mandate-pii-vault } }
+    environment:
+      <<: *env
+      DATABASE_URL_FILE: /run/secrets/db_url_pii
+      OPENBAO_ADDR: http://openbao:8200
+      OPENBAO_TOKEN_FILE: /run/secrets/openbao_token_pii
+    secrets: [db_url_pii, openbao_token_pii]
+    networks: [pii, db]
+
+  social-gateway:
+    <<: *service
+    image: ghcr.io/seattlecyclist/moe-social-gateway:${MOE_TAG:-local}
+    build: { context: .., dockerfile: deploy/Dockerfile, args: { PACKAGE: mandate-social-gateway } }
+    environment:
+      <<: *env
+      DATABASE_URL_FILE: /run/secrets/db_url_app
+      PII_VAULT_URL: http://pii-vault:8080
+    secrets: [db_url_app]
+    networks: [app, pii, db, egress]
+
+# openbao (workstream H) is layered on by scripts/moe: `-f openbao/compose.yml` when that file exists.
+# Its service must join the existing network: networks: { pii: { name: moe-pii, external: true } }
+
+networks:
+  edge: { name: moe-edge }
+  app: { name: moe-app, internal: true }
+  pii: { name: moe-pii, internal: true } # personal-data zone
+  egress: # outbound internet; the firewall blocks private ranges (SSRF defence)
+    name: moe-egress
+    driver_opts: { com.docker.network.bridge.name: moe-egress }
+  db: # reaches only host Postgres on 172.29.0.1:5432
+    name: moe-db
+    driver_opts: { com.docker.network.bridge.name: moe-db }
+    ipam: { config: [{ subnet: 172.29.0.0/24, gateway: 172.29.0.1 }] }
+
+volumes:
+  caddy-data:
+  caddy-config:
+
+secrets:
+  db_url_app: { file: "${MOE_SECRETS_DIR:-/etc/moe/secrets}/db_url_app" }
+  db_url_pii: { file: "${MOE_SECRETS_DIR:-/etc/moe/secrets}/db_url_pii" }
+  session_key: { file: "${MOE_SECRETS_DIR:-/etc/moe/secrets}/session_key" }
+  mcp_signing_key: { file: "${MOE_SECRETS_DIR:-/etc/moe/secrets}/mcp_signing_key" }
+  log_signing_key: { file: "${MOE_SECRETS_DIR:-/etc/moe/secrets}/log_signing_key" }
+  anthropic_api_key: { file: "${MOE_SECRETS_DIR:-/etc/moe/secrets}/anthropic_api_key" }
+  openbao_token_pii: { file: "${MOE_SECRETS_DIR:-/etc/moe/secrets}/openbao_token_pii" }

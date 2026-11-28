@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Wrapper around docker compose for the production stack. Usage: moe up|down|ps|logs|deploy <tag>|rollback
+set -euo pipefail
+here="$(cd "$(dirname "$0")/.." && pwd)"
+[ -f /etc/moe/moe.env ] && set -a && . /etc/moe/moe.env && set +a   # non-secret settings only
+export CF_TRUSTED_PROXIES="${CF_TRUSTED_PROXIES:-$("$here/caddy/proxies.sh")}"
+files=(-f "$here/compose.yml")
+[ -f "$here/openbao/compose.yml" ] && files+=(-f "$here/openbao/compose.yml")
+dc() { docker compose "${files[@]}" "$@"; }
+state=/var/lib/moe/last-good-tag
+case "${1:-}" in
+  deploy) # moe deploy <tag>: pull that image tag, restart, wait for healthy, else roll back
+    tag="${2:?usage: moe deploy <tag>}"; prev="$(cat "$state" 2>/dev/null || echo local)"
+    if MOE_TAG="$tag" dc pull --ignore-buildable 2>/dev/null; MOE_TAG="$tag" dc up -d --wait --wait-timeout 120; then
+      mkdir -p "$(dirname "$state")"; echo "$tag" > "$state"; echo "deployed $tag"
+    else
+      echo "deploy of $tag failed, rolling back to $prev" >&2
+      MOE_TAG="$prev" dc up -d --wait --wait-timeout 120 || true; exit 1
+    fi ;;
+  rollback) MOE_TAG="$(cat "$state")" dc up -d --wait ;;
+  build) dc build "${@:2}" ;;
+  *) dc "$@" ;;
+esac
