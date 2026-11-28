@@ -9,3 +9,4 @@
 //! changes an outcome.
 
 pub mod bridge;
+pub mod log;
