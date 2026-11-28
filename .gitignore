@@ -1,0 +1,10 @@
+/target
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+secrets/
+node_modules/
+.DS_Store

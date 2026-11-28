@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Blocks commits that contain secrets. Install with `just hooks`.
+if command -v gitleaks >/dev/null; then
+  gitleaks protect --staged --config .gitleaks.toml --redact || { echo "gitleaks: secret found, commit blocked"; exit 1; }
+else
+  echo "warning: gitleaks not installed, skipping secret scan (CI will still scan)"
+fi

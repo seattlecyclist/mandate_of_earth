@@ -1,0 +1,18 @@
+//! Shared contracts for Mandate of Earth.
+//!
+//! Every type that crosses a crate boundary lives here, together with a mock
+//! of each service trait (see [`mocks`]). Changes are additive and small, so
+//! parallel workstreams can rebase onto them easily.
+
+pub mod error;
+pub mod ids;
+pub mod match_state;
+pub mod mocks;
+pub mod services;
+
+pub use error::{Error, Result};
+pub use ids::{MatchId, PlayerId, SeatId, TerritoryId};
+pub use match_state::{Event, MatchState, Moment, MomentKind, Offer, Season, SeatKind};
+
+/// Wire protocol version shared by engine, servers and clients.
+pub const PROTOCOL_VERSION: &str = "0.1";
