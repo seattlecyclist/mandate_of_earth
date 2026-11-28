@@ -1,3 +1,5 @@
+//! End-to-end checks of the `moe` commands.
+
 use mandate_cli::cmd::{self, Args};
 
 fn args(s: &[&str]) -> Args {
