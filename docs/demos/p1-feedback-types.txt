@@ -1,0 +1,17 @@
+# Demo: P1 feedback contract
+# branch claude/p1-feedback-types @ 2415c5e
+
+$ git diff --stat origin/main...HEAD | tail -6
+ crates/types/src/feedback.rs | 157 +++++++++++++++++++++++++++++++++++++++++++
+ crates/types/src/ids.rs      |   2 +
+ crates/types/src/lib.rs      |   7 +-
+ crates/types/src/mocks.rs    |  99 ++++++++++++++++++++++++++-
+ crates/types/src/services.rs |  35 +++++++++-
+ 5 files changed, 296 insertions(+), 4 deletions(-)
+
+
+$ cargo test -p mandate-types 2>&1 | grep -E "feedback|test result"
+test feedback::tests::caps_count_characters ... ok
+test mocks::tests::feedback_needs_consent_once ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
