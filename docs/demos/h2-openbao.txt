@@ -5,7 +5,7 @@
 $ cargo test -p mandate-pii-vault openbao -- --test-threads=1
 test openbao::tests::blind_index_is_stable ... ok
 test openbao::tests::data_keys_round_trip_through_transit ... ok
-test openbao::tests::refuses_plain_http_off_loopback_and_bad_names ... ok
+test openbao::tests::refuses_non_internal_addresses_and_bad_names ... ok
 test openbao::tests::token_renews ... ok
 test openbao::tests::unreachable_server_is_an_error ... ok
 test openbao::tests::whole_vault_works_over_openbao ... ok
