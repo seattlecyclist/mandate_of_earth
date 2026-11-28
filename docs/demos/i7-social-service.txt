@@ -1,0 +1,9 @@
+# Demo: I7: social service ties asks, approval and posting together
+# branch claude/project-thread-eok3hi @ d3e1c2a
+
+$ cargo test -p mandate-social-gateway -- service 2>&1 | grep -E '^test |test result'
+test service::tests::draft_alone_posts_nothing_and_limits_apply ... ok
+test service::tests::approve_rejects_smuggled_links_and_two_rejections_pause ... ok
+test service::tests::full_flow_posts_exactly_the_approved_text ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in <t>
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>

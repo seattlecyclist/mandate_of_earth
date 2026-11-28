@@ -34,14 +34,14 @@ impl PlatformClient for MockPlatform {
 /// The only way the game posts for a player: approval token, then the vault's
 /// OAuth token, then the platform client. Implements [`SocialPoster`].
 pub struct Gateway {
-    approvals: Approvals,
+    approvals: Arc<Approvals>,
     vault: Arc<dyn PiiVault + Send + Sync>,
     clients: HashMap<String, Arc<dyn PlatformClient>>,
 }
 
 impl Gateway {
     /// Build with no platforms; add them with [`Gateway::with_platform`].
-    pub fn new(approvals: Approvals, vault: Arc<dyn PiiVault + Send + Sync>) -> Self {
+    pub fn new(approvals: Arc<Approvals>, vault: Arc<dyn PiiVault + Send + Sync>) -> Self {
         Self {
             approvals,
             vault,
@@ -115,7 +115,7 @@ mod tests {
         let store = Arc::new(MemoryGrants::default());
         let mock = Arc::new(MockPlatform::default());
         let gw = Gateway::new(
-            Approvals::new(store.clone(), clock.clone()),
+            Arc::new(Approvals::new(store.clone(), clock.clone())),
             Arc::new(OneToken),
         )
         .with_platform("bluesky", mock.clone())

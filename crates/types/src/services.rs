@@ -1,18 +1,52 @@
 //! Service traits. Each has a mock in [`crate::mocks`] so workstreams build in parallel.
 
 use crate::{
-    Event, FeedbackConsent, FeedbackContext, FeedbackId, FeedbackReceipt, FeedbackReport,
-    FeedbackUpdate, MatchId, MatchState, Moment, PlayerId, Result, SeatId,
+    Error, Event, FeedbackConsent, FeedbackContext, FeedbackId, FeedbackReceipt, FeedbackReport,
+    FeedbackUpdate, JoinRequest, MatchId, MatchState, Moment, MomentView, PlayerId, Result,
+    RoomInfo, SeatId, Ticket,
 };
 
-/// Runs matches; implemented by `match-server`.
+/// Runs matches; implemented by `match-server`. Every method is non-blocking.
+///
+/// Seat methods trust the `seat` argument, so callers must resolve it from the signed-in
+/// player with [`MatchService::seat_of`] and never take it from agent input.
 pub trait MatchService {
     /// Current public state.
     fn state(&self, id: &MatchId) -> Result<MatchState>;
-    /// Answer an open moment for a seat.
+    /// Answer an open moment for a seat: `moment` is the one from [`MatchService::moment`] and
+    /// `answer` the tool input JSON for its kind. `Invalid` when no such moment is open or the
+    /// seat already answered it; `Limit` when the answer is too large.
     fn answer(&self, id: &MatchId, seat: &SeatId, moment: &Moment, answer: &str) -> Result<()>;
-    /// Events after a cursor, for MCP events and SSE.
+    /// Events from `cursor` (the count of events already seen), for MCP events and SSE.
     fn events_since(&self, id: &MatchId, cursor: u64) -> Result<Vec<Event>>;
+    /// Rooms open for joining, soonest first.
+    fn rooms(&self) -> Result<Vec<RoomInfo>> {
+        Err(Error::NotFound("rooms".into()))
+    }
+    /// Take a seat in the country's next room. One seat per player per room.
+    fn join(&self, player: &PlayerId, req: &JoinRequest) -> Result<Ticket> {
+        let _ = (player, req);
+        Err(Error::NotFound("rooms".into()))
+    }
+    /// The seat a player holds in a match, if any.
+    fn seat_of(&self, id: &MatchId, player: &PlayerId) -> Result<Option<SeatId>> {
+        let _ = (id, player);
+        Ok(None)
+    }
+    /// The seat's open moment, if one is open now.
+    fn moment(&self, id: &MatchId, seat: &SeatId) -> Result<Option<MomentView>> {
+        let _ = (id, seat);
+        Ok(None)
+    }
+    /// The player's one-line directive (up to 140 characters) for the seat's next or open moment.
+    fn directive(&self, id: &MatchId, seat: &SeatId, text: &str) -> Result<()> {
+        let _ = (id, seat, text);
+        Err(Error::NotFound("directive".into()))
+    }
+    /// The signed match log as JSON, once the match has ended.
+    fn replay(&self, id: &MatchId) -> Result<String> {
+        Err(Error::NotFound(id.0.clone()))
+    }
 }
 
 /// Model calls for house seats; implemented by `house-proxy`.

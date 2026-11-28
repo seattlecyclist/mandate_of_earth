@@ -13,3 +13,4 @@ mandate-types.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
+ureq = { version = "3", default-features = false, features = ["rustls"] }

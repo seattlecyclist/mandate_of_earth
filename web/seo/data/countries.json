@@ -1,0 +1,576 @@
+{
+ "source": "EarthCiv community map list (MIT), checked 2026-11-27",
+ "countries": [
+  {
+   "code": "AR",
+   "name": "Argentina",
+   "region": "Americas",
+   "maps": [
+    {
+     "name": "Argentina (argenciv)",
+     "author": "hernaezTlon",
+     "repo": "hernaezTlon/argenciv"
+    }
+   ]
+  },
+  {
+   "code": "BR",
+   "name": "Brazil",
+   "region": "Americas",
+   "maps": [
+    {
+     "name": "Brasil — Terra à Vista",
+     "author": "ciro-maciel",
+     "repo": "ciro-maciel/terra-a-vista"
+    },
+    {
+     "name": "Brasil — Terra Brasilis",
+     "author": "letsdata",
+     "repo": "letsdata/terra-brasilis"
+    }
+   ]
+  },
+  {
+   "code": "CA",
+   "name": "Canada",
+   "region": "Americas",
+   "maps": [
+    {
+     "name": "Canada",
+     "author": "manpreetsgarha",
+     "repo": "earthciv/earthciv"
+    },
+    {
+     "name": "Canada (canciv)",
+     "author": "suhailkhalid",
+     "repo": "suhailkhalid/canciv"
+    },
+    {
+     "name": "Canada Civ (shawnpang)",
+     "author": "shawnpang",
+     "repo": "shawnpang/canada-civ"
+    }
+   ]
+  },
+  {
+   "code": "CL",
+   "name": "Chile",
+   "region": "Americas",
+   "maps": [
+    {
+     "name": "Chile (chileciv)",
+     "author": "RodrigoBotello1",
+     "repo": "RodrigoBotello1/chileciv"
+    }
+   ]
+  },
+  {
+   "code": "CN",
+   "name": "China",
+   "region": "Asia",
+   "maps": [
+    {
+     "name": "九州 · Jiuzhou Civ (China)",
+     "author": "keshaoqin",
+     "repo": "keshaoqin/jiuzhou-civ"
+    },
+    {
+     "name": "中华文明地图 (chinacivmap)",
+     "author": "wanghao2025100-oss",
+     "repo": "wanghao2025100-oss/chinacivmap"
+    },
+    {
+     "name": "chinaciv (MengtingWan)",
+     "author": "MengtingWan",
+     "repo": "MengtingWan/mengtingwan.github.io"
+    },
+    {
+     "name": "文明中国 (chinaciv)",
+     "author": "threeaus",
+     "repo": "threeaus/chinaciv"
+    },
+    {
+     "name": "青绿九州 (cnciv)",
+     "author": "losingle",
+     "repo": "losingle/cnciv"
+    }
+   ]
+  },
+  {
+   "code": "DK",
+   "name": "Denmark",
+   "region": "Europe",
+   "maps": [
+    {
+     "name": "Danmark (dkciv)",
+     "author": "mutwil",
+     "repo": "mutwil/dkciv"
+    }
+   ]
+  },
+  {
+   "code": "FR",
+   "name": "France",
+   "region": "Europe",
+   "maps": [
+    {
+     "name": "FranceCiv",
+     "author": "Mathieu Astruc"
+    },
+    {
+     "name": "frciv (DocteurWu)",
+     "author": "DocteurWu",
+     "repo": "DocteurWu/frciv"
+    },
+    {
+     "name": "franceciv (arthurpham)",
+     "author": "arthurpham",
+     "repo": "arthurpham/franceciv"
+    },
+    {
+     "name": "France 2027",
+     "author": "nicobonsi",
+     "repo": "nicobonsi/france2027"
+    },
+    {
+     "name": "frciv (dgirard)",
+     "author": "dgirard",
+     "repo": "dgirard/frciv"
+    }
+   ]
+  },
+  {
+   "code": "DE",
+   "name": "Germany",
+   "region": "Europe",
+   "maps": [
+    {
+     "name": "Deutschland (deciv)",
+     "author": "wdenk",
+     "repo": "wdenk/deciv"
+    }
+   ]
+  },
+  {
+   "code": "HU",
+   "name": "Hungary",
+   "region": "Europe",
+   "maps": [
+    {
+     "name": "Hungary (magyarciv)",
+     "author": "tamasPetki",
+     "repo": "tamasPetki/magyarciv"
+    }
+   ]
+  },
+  {
+   "code": "IN",
+   "name": "India",
+   "region": "Asia",
+   "maps": [
+    {
+     "name": "India Civ",
+     "author": "0xAnto",
+     "repo": "0xAnto/india-civ"
+    },
+    {
+     "name": "indiaciv (kairon007)",
+     "author": "kairon007",
+     "repo": "kairon007/indiaciv"
+    },
+    {
+     "name": "Bharat Hex Atlas",
+     "author": "amishra95",
+     "repo": "amishra95/bharat-hex-atlas"
+    }
+   ]
+  },
+  {
+   "code": "ID",
+   "name": "Indonesia",
+   "region": "Asia",
+   "maps": [
+    {
+     "name": "Nusantara (Indonesia)",
+     "author": "taiyoo",
+     "repo": "taiyoo/id-civilization"
+    }
+   ]
+  },
+  {
+   "code": "IR",
+   "name": "Iran",
+   "region": "Middle East",
+   "maps": [
+    {
+     "name": "Iran (iran-civ)",
+     "author": "kianodd",
+     "repo": "kianodd/iran-civ"
+    },
+    {
+     "name": "iranciv (zanganeh)",
+     "author": "zanganeh",
+     "repo": "zanganeh/iranciv"
+    }
+   ]
+  },
+  {
+   "code": "IT",
+   "name": "Italy",
+   "region": "Europe",
+   "maps": [
+    {
+     "name": "ItalyCiv",
+     "author": "linker81",
+     "repo": "linker81/italyciv"
+    },
+    {
+     "name": "italyciv-ko (Korean)",
+     "author": "sigco3111",
+     "repo": "sigco3111/italyciv-ko"
+    },
+    {
+     "name": "italiaciv (MacroReds)",
+     "author": "MacroReds",
+     "repo": "MacroReds/italiaciv"
+    }
+   ]
+  },
+  {
+   "code": "JP",
+   "name": "Japan",
+   "region": "Asia",
+   "maps": [
+    {
+     "name": "NIPPONCIV · 日本文明",
+     "author": "datashowme-me",
+     "repo": "datashowme-me/NIPPONCIV"
+    }
+   ]
+  },
+  {
+   "code": "KZ",
+   "name": "Kazakhstan",
+   "region": "Asia",
+   "maps": [
+    {
+     "name": "The Great Steppe (Kazakhstan)",
+     "author": "dkarbayev",
+     "repo": "dkarbayev/civ"
+    }
+   ]
+  },
+  {
+   "code": "MY",
+   "name": "Malaysia",
+   "region": "Asia",
+   "maps": [
+    {
+     "name": "Malaysia",
+     "author": "MyCiv",
+     "repo": "earthciv/earthciv"
+    }
+   ]
+  },
+  {
+   "code": "ME",
+   "name": "Montenegro",
+   "region": "Europe",
+   "maps": [
+    {
+     "name": "CG Civ (Crna Gora)",
+     "author": "radovansusic / Schule",
+     "repo": "radovansusic/cg-civ"
+    }
+   ]
+  },
+  {
+   "code": "NP",
+   "name": "Nepal",
+   "region": "Asia",
+   "maps": [
+    {
+     "name": "Nepal (nepalciv)",
+     "author": "Sumpy1",
+     "repo": "Sumpy1/nepalciv"
+    }
+   ]
+  },
+  {
+   "code": "OM",
+   "name": "Oman",
+   "region": "Middle East",
+   "maps": [
+    {
+     "name": "Oman (omn-civ)",
+     "author": "jarektkaczyk",
+     "repo": "jarektkaczyk/omn-civ"
+    }
+   ]
+  },
+  {
+   "code": "PK",
+   "name": "Pakistan",
+   "region": "Asia",
+   "maps": [
+    {
+     "name": "Pakistan as a strategy game",
+     "author": "hammadtq",
+     "repo": "hammadtq/pakistanciv"
+    }
+   ]
+  },
+  {
+   "code": "PE",
+   "name": "Peru",
+   "region": "Americas",
+   "maps": [
+    {
+     "name": "PerúCiv",
+     "author": "carlosbalarezo-spec",
+     "repo": "carlosbalarezo-spec/peruciv"
+    }
+   ]
+  },
+  {
+   "code": "PH",
+   "name": "Philippines",
+   "region": "Asia",
+   "maps": [
+    {
+     "name": "Philippines (rpciv)",
+     "author": "IntuitionMachine",
+     "repo": "IntuitionMachine/rpciv"
+    }
+   ]
+  },
+  {
+   "code": "PL",
+   "name": "Poland",
+   "region": "Europe",
+   "maps": [
+    {
+     "name": "Polska (pol-civ)",
+     "author": "jarektkaczyk",
+     "repo": "jarektkaczyk/pol-civ"
+    }
+   ]
+  },
+  {
+   "code": "QA",
+   "name": "Qatar",
+   "region": "Middle East",
+   "maps": [
+    {
+     "name": "Qatar (qat-civ)",
+     "author": "jarektkaczyk",
+     "repo": "jarektkaczyk/qat-civ"
+    }
+   ]
+  },
+  {
+   "code": "RU",
+   "name": "Russia",
+   "region": "Europe",
+   "maps": [
+    {
+     "name": "Russia (rusciv)",
+     "author": "alexisakov",
+     "repo": "alexisakov/kybernetikalanding"
+    }
+   ]
+  },
+  {
+   "code": "SA",
+   "name": "Saudi Arabia",
+   "region": "Middle East",
+   "maps": [
+    {
+     "name": "Saudi Arabia (sau-civ)",
+     "author": "jarektkaczyk",
+     "repo": "jarektkaczyk/sau-civ"
+    }
+   ]
+  },
+  {
+   "code": "RS",
+   "name": "Serbia",
+   "region": "Europe",
+   "maps": [
+    {
+     "name": "Serbia (serbiaciv)",
+     "author": "acailic",
+     "repo": "acailic/serbiaciv"
+    }
+   ]
+  },
+  {
+   "code": "SG",
+   "name": "Singapore",
+   "region": "Asia",
+   "maps": [
+    {
+     "name": "Singapore (mutwil/sgciv)",
+     "author": "mutwil",
+     "repo": "mutwil/sgciv"
+    },
+    {
+     "name": "Singapore (bitvct/sgciv)",
+     "author": "bitvct",
+     "repo": "bitvct/sgciv"
+    }
+   ]
+  },
+  {
+   "code": "KR",
+   "name": "South Korea",
+   "region": "Asia",
+   "maps": [
+    {
+     "name": "한국문명 (KoreaHexMap)",
+     "author": "JungKHyun",
+     "repo": "JungKHyun/KoreaHexMap"
+    },
+    {
+     "name": "KoreaCiv",
+     "author": "JAE-HUN-CHO",
+     "repo": "JAE-HUN-CHO/KoreaCiv"
+    }
+   ]
+  },
+  {
+   "code": "ES",
+   "name": "Spain",
+   "region": "Europe",
+   "maps": [
+    {
+     "name": "SpainCiv (DjinnFoundry)",
+     "author": "DjinnFoundry",
+     "repo": "DjinnFoundry/spainciv"
+    },
+    {
+     "name": "España Strategy Map",
+     "author": "jdt77",
+     "repo": "jdt77/espana-strategy-map"
+    },
+    {
+     "name": "SpainCiv (jokin)",
+     "author": "jokin",
+     "repo": "jokin/spainciv"
+    }
+   ]
+  },
+  {
+   "code": "CH",
+   "name": "Switzerland",
+   "region": "Europe",
+   "maps": [
+    {
+     "name": "Switzerland (swissciv)",
+     "author": "rotwurstesser",
+     "repo": "rotwurstesser/swissciv"
+    }
+   ]
+  },
+  {
+   "code": "TW",
+   "name": "Taiwan",
+   "region": "Asia",
+   "maps": [
+    {
+     "name": "TaiwanCiv (i-am-alvin)",
+     "author": "i-am-alvin",
+     "repo": "i-am-alvin/taiwanciv"
+    },
+    {
+     "name": "Taiwan (twciv)",
+     "author": "chuanyuj",
+     "repo": "chuanyuj/twciv"
+    }
+   ]
+  },
+  {
+   "code": "TH",
+   "name": "Thailand",
+   "region": "Asia",
+   "maps": [
+    {
+     "name": "Thailand (thaiciv)",
+     "author": "anusornc",
+     "repo": "anusornc/thaiciv"
+    }
+   ]
+  },
+  {
+   "code": "TR",
+   "name": "Turkey",
+   "region": "Europe",
+   "maps": [
+    {
+     "name": "Türkiye (turco.land)",
+     "author": "MaiStudioCO",
+     "repo": "MaiStudioCO/turco.land"
+    }
+   ]
+  },
+  {
+   "code": "AE",
+   "name": "United Arab Emirates",
+   "region": "Middle East",
+   "maps": [
+    {
+     "name": "The Emirates (are-civ)",
+     "author": "jarektkaczyk",
+     "repo": "jarektkaczyk/are-civ"
+    }
+   ]
+  },
+  {
+   "code": "US",
+   "name": "United States",
+   "region": "Americas",
+   "maps": [
+    {
+     "name": "United States",
+     "author": "Andrej Karpathy",
+     "repo": "earthciv/earthciv"
+    },
+    {
+     "name": "usaciv (Original)",
+     "author": "Andrej Karpathy"
+    },
+    {
+     "name": "usaciv + Game Modes",
+     "author": "poro",
+     "repo": "poro/usaciv"
+    },
+    {
+     "name": "Terra Americana",
+     "author": "kenshin-ai-101",
+     "repo": "kenshin-ai-101/UsaCIV"
+    },
+    {
+     "name": "usaciv 汉化版",
+     "author": "JerryYangAI",
+     "repo": "JerryYangAI/civ-web-game"
+    }
+   ]
+  },
+  {
+   "code": "VN",
+   "name": "Vietnam",
+   "region": "Asia",
+   "maps": [
+    {
+     "name": "Việt Nam (vnm-civ)",
+     "author": "jarektkaczyk",
+     "repo": "jarektkaczyk/vnm-civ"
+    },
+    {
+     "name": "Vietnam Civilization",
+     "author": "thongdnbi"
+    }
+   ]
+  }
+ ]
+}

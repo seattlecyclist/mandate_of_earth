@@ -1,0 +1,10 @@
+# Demo: seo-index
+# branch claude/seo-index-wiring @ ff29ba1
+
+$ git diff origin/main --stat -- web/site/index.html
+ web/site/index.html | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+
+
+$ grep -c 'canonical\|ld+json\|/agents/' web/site/index.html
+3
