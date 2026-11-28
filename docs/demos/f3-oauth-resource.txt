@@ -1,9 +1,9 @@
 # Demo: F3: OAuth 2.1 resource server for the connector
-# branch claude/project-thread-227x4d @ 913e7d5
+# branch claude/project-thread-227x4d @ 378db2a
 
 $ cargo test -p mandate-mcp-gateway --test auth 2>&1 | grep -E "^test "
-test jwks_and_metadata ... ok
 test middleware_challenges_without_a_token ... ok
+test jwks_and_metadata ... ok
 test good_token_names_the_player ... ok
 test bad_tokens_are_refused ... ok
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
