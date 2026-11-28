@@ -1,5 +1,5 @@
 # Demo: Unsafe gate: reviewed per-file exceptions
-# branch claude/project-thread-vqmywe @ 5359655
+# branch claude/project-thread-vqmywe @ 9f6ea93
 
 $ bash /tmp/claude-0/-home-user/5446693f-c0c3-5eee-a174-ed3b37c47d7c/scratchpad/unsafedemo.sh
 -- clean tree
