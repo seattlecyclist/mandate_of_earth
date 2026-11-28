@@ -303,6 +303,60 @@ mod tests {
         );
     }
 
+    /// The committed maps (`data/maps`, built by `tools/build_maps.sh`) must load as engine `MapData`
+    /// and be internally consistent: what `moe balance --maps` relies on.
+    #[test]
+    fn committed_maps_are_valid_map_data() {
+        for (name, regions) in [("us", 48), ("brazil", 27)] {
+            let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/maps");
+            let m: mandate_types::MapData =
+                serde_json::from_slice(&std::fs::read(dir.join(format!("{name}.json"))).unwrap())
+                    .unwrap();
+            let meta: MapMeta = serde_json::from_slice(
+                &std::fs::read(dir.join(format!("{name}.meta.json"))).unwrap(),
+            )
+            .unwrap();
+            assert_eq!(m.regions.len(), regions, "{name}");
+            assert_eq!(
+                (meta.readiness, meta.licence.redistributable),
+                (Readiness::Gold, true),
+                "{name}"
+            );
+            assert!(!meta.attribution.is_empty(), "{name} credits its data");
+            let ids: std::collections::BTreeSet<_> = m.regions.iter().map(|r| &r.id).collect();
+            assert!(
+                !m.links.is_empty()
+                    && m.links
+                        .iter()
+                        .all(|l| ids.contains(&l.a) && ids.contains(&l.b)),
+                "{name} links"
+            );
+            for r in &m.regions {
+                assert!(
+                    (r.sectors.iter().sum::<f64>() - 1.0).abs() < 1e-9,
+                    "{}",
+                    r.id.0
+                );
+                assert!(
+                    r.population > 0.0 && r.output > 0.0 && (1.0..=1.8).contains(&r.terrain),
+                    "{}",
+                    r.id.0
+                );
+                assert!(
+                    r.neighbors.iter().all(|n| ids.contains(n)),
+                    "{} neighbours",
+                    r.id.0
+                );
+                assert!(
+                    r.fallbacks.is_empty(),
+                    "{} has fallbacks {:?}",
+                    r.id.0,
+                    r.fallbacks
+                );
+            }
+        }
+    }
+
     /// Brazil (`ciro-maciel/terra-a-vista`, MIT) load test:
     /// `MANDATE_BR_DIR=<repo>/web/data cargo test -p mandate-adapter -- --ignored`.
     #[test]

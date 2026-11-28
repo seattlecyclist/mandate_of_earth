@@ -1,4 +1,6 @@
-//! `adapt <edition-dir> <port-id> <ports.json> [--allow-unlicensed] [--supplement <dir>]`: print the game map as JSON.
+//! `adapt <edition-dir> <port-id> <ports.json> [--allow-unlicensed] [--supplement <dir>] [--out <prefix>]`:
+//! print the game map as JSON, or with `--out` write `<prefix>.json` (the engine's `MapData`, what
+//! `moe balance --maps` loads) and `<prefix>.meta.json` (attribution, licence, grade; no hex lists).
 
 use mandate_adapter::{load_edition, Options};
 use std::path::Path;
@@ -32,7 +34,24 @@ fn main() {
             .map(std::path::PathBuf::from),
     };
     match load_edition(Path::new(&a[0]), &port, &opts) {
-        Ok(m) => println!("{}", serde_json::to_string_pretty(&m).unwrap()),
+        Ok(mut m) => match a
+            .iter()
+            .position(|x| x == "--out")
+            .and_then(|i| a.get(i + 1))
+        {
+            None => println!("{}", serde_json::to_string_pretty(&m).unwrap()),
+            Some(prefix) => {
+                m.meta.hexes.clear();
+                let write = |suffix: &str, json: String| {
+                    let path = format!("{prefix}{suffix}");
+                    std::fs::write(&path, json + "\n")
+                        .unwrap_or_else(|e| panic!("write {path}: {e}"));
+                    eprintln!("wrote {path}");
+                };
+                write(".json", serde_json::to_string_pretty(&m.map).unwrap());
+                write(".meta.json", serde_json::to_string_pretty(&m.meta).unwrap());
+            }
+        },
         Err(e) => {
             eprintln!("error: {e}");
             std::process::exit(1);

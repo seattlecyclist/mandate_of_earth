@@ -1,0 +1,3 @@
+us: earthciv/earthciv@0dba6d6fa1d249a51fbb0ccefcfa5333c5c8cc97
+brazil: ciro-maciel/terra-a-vista@4978ee49511994a1a65320ac37a89a023b742474
+quakes: USGS ComCat via crates/adapter/tools/usgs_quakes.py
