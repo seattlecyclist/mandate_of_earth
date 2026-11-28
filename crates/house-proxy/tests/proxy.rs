@@ -517,3 +517,170 @@ mod prod {
         let _ = std::fs::remove_file(path);
     }
 }
+
+mod operator {
+    use super::*;
+    use mandate_house_proxy::operator::{handle, is_internal, serve, OperatorConfig};
+    use std::io::{Read, Write};
+    use std::net::TcpStream;
+
+    const TOKEN: &str = "0123456789abcdef0123456789abcdef-op";
+
+    fn cfg(tag: &str) -> OperatorConfig {
+        let path = std::env::temp_dir().join(format!("moe-op-{}-{tag}", std::process::id()));
+        std::fs::write(&path, format!("{TOKEN}\n")).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+        }
+        OperatorConfig::new("127.0.0.1:0".parse().unwrap(), &path).unwrap()
+    }
+
+    #[test]
+    fn status_and_kill_need_the_token() {
+        let (p, _, _) = proxy(Config::default());
+        p.call(&req("m", Bucket::HouseSeats));
+        let c = cfg("a");
+        assert_eq!(handle(&p, &c, "GET", "/operator/status", None, b"").0, 401);
+        assert_eq!(
+            handle(&p, &c, "GET", "/operator/status", Some("wrong"), b"").0,
+            401
+        );
+        let (code, body) = handle(&p, &c, "GET", "/operator/status", Some(TOKEN), b"");
+        let v: serde_json::Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(code, 200);
+        assert_eq!(v["kill_switch"], false);
+        assert_eq!(v["buckets"].as_array().unwrap().len(), 4);
+        assert!(v["fund_remaining_micros"].as_u64().unwrap() < 100 * USD);
+        assert!(v["day_spend_micros"].as_u64().unwrap() > 0);
+        assert!(!body.contains(TOKEN));
+
+        assert_eq!(
+            handle(
+                &p,
+                &c,
+                "POST",
+                "/operator/kill",
+                Some("wrong"),
+                br#"{"on":true}"#
+            )
+            .0,
+            401
+        );
+        assert!(!p.ledger().kill_switch());
+        let (code, body) = handle(
+            &p,
+            &c,
+            "POST",
+            "/operator/kill",
+            Some(TOKEN),
+            br#"{"on":true}"#,
+        );
+        assert_eq!(code, 200);
+        assert!(p.ledger().kill_switch() && body.contains(r#""kill_switch":true"#));
+        assert!(matches!(
+            p.call(&req("m", Bucket::HouseSeats)),
+            Outcome::Scripted {
+                reason: Denied::KillSwitch,
+                ..
+            }
+        ));
+        handle(
+            &p,
+            &c,
+            "POST",
+            "/operator/kill",
+            Some(TOKEN),
+            br#"{"on":false}"#,
+        );
+        assert!(!p.ledger().kill_switch());
+    }
+
+    #[test]
+    fn bad_requests_are_rejected() {
+        let (p, _, _) = proxy(Config::default());
+        let c = cfg("b");
+        for body in [
+            &b"nope"[..],
+            br#"{"on":"yes"}"#,
+            br#"{"on":true,"x":1}"#,
+            b"",
+        ] {
+            assert_eq!(
+                handle(&p, &c, "POST", "/operator/kill", Some(TOKEN), body).0,
+                400
+            );
+        }
+        assert_eq!(
+            handle(&p, &c, "DELETE", "/operator/kill", Some(TOKEN), b"").0,
+            404
+        );
+        assert_eq!(
+            handle(&p, &c, "GET", "/operator/kill", Some(TOKEN), b"").0,
+            405
+        );
+        assert_eq!(handle(&p, &c, "GET", "/other", Some(TOKEN), b"").0, 404);
+    }
+
+    #[test]
+    fn config_refuses_public_addresses_short_tokens_and_open_files() {
+        let dir = std::env::temp_dir();
+        let good = dir.join(format!("moe-op-{}-good", std::process::id()));
+        std::fs::write(&good, TOKEN).unwrap();
+        assert!(OperatorConfig::new("8.8.8.8:7390".parse().unwrap(), &good).is_err());
+        assert!(OperatorConfig::new("0.0.0.0:7390".parse().unwrap(), &good).is_err());
+        assert!(is_internal("10.1.2.3".parse().unwrap()) && is_internal("::1".parse().unwrap()));
+        assert!(!is_internal("93.184.216.34".parse().unwrap()));
+        let short = dir.join(format!("moe-op-{}-short", std::process::id()));
+        std::fs::write(&short, "short").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&short, std::fs::Permissions::from_mode(0o600)).unwrap();
+            std::fs::set_permissions(&good, std::fs::Permissions::from_mode(0o644)).unwrap();
+            assert!(
+                OperatorConfig::new("127.0.0.1:0".parse().unwrap(), &good).is_err(),
+                "world-readable"
+            );
+        }
+        assert!(
+            OperatorConfig::new("127.0.0.1:0".parse().unwrap(), &short).is_err(),
+            "short token"
+        );
+        assert!(
+            OperatorConfig::new("127.0.0.1:0".parse().unwrap(), &dir.join("absent-token")).is_err()
+        );
+    }
+
+    fn http(addr: std::net::SocketAddr, raw: &str) -> String {
+        let mut s = TcpStream::connect(addr).unwrap();
+        s.write_all(raw.as_bytes()).unwrap();
+        let mut out = String::new();
+        s.read_to_string(&mut out).unwrap();
+        out
+    }
+
+    #[test]
+    fn serves_over_a_real_socket() {
+        let (p, _, _) = proxy(Config::default());
+        let srv = serve(p.clone(), cfg("c")).unwrap();
+        let a = srv.local_addr();
+        assert!(
+            http(a, "GET /operator/status HTTP/1.1\r\nhost: x\r\n\r\n").starts_with("HTTP/1.1 401")
+        );
+        let ok = http(
+            a,
+            &format!("GET /operator/status HTTP/1.1\r\nAuthorization: Bearer {TOKEN}\r\n\r\n"),
+        );
+        assert!(ok.starts_with("HTTP/1.1 200") && ok.contains("fund_remaining_micros"));
+        let body = r#"{"on":true}"#;
+        let kill = http(
+            a,
+            &format!("POST /operator/kill HTTP/1.1\r\nAuthorization: Bearer {TOKEN}\r\nContent-Length: {}\r\n\r\n{body}", body.len()),
+        );
+        assert!(kill.starts_with("HTTP/1.1 200") && p.ledger().kill_switch());
+        let big = http(a, &format!("POST /operator/kill HTTP/1.1\r\nAuthorization: Bearer {TOKEN}\r\nContent-Length: 99999\r\n\r\n"));
+        assert!(big.starts_with("HTTP/1.1 413"));
+    }
+}

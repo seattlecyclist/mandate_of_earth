@@ -14,6 +14,7 @@ pub mod backend;
 pub mod config;
 pub mod https;
 pub mod ledger;
+pub mod operator;
 pub mod prod;
 pub mod scripted;
 
