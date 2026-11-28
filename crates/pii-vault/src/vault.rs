@@ -124,6 +124,33 @@ impl<K: KeyService, S: RecordStore> PiiVault for Vault<K, S> {
     fn find_by_email(&self, email: &str) -> mandate_types::Result<Option<PlayerId>> {
         Ok(self.owner_of_email(email)?)
     }
+
+    fn email_of(&self, player: &PlayerId) -> mandate_types::Result<Option<String>> {
+        Ok(Vault::email_of(self, player)?.map(|e| e.to_string()))
+    }
+
+    fn store_social_token(
+        &self,
+        player: &PlayerId,
+        platform: &str,
+        token: &str,
+    ) -> mandate_types::Result<()> {
+        Ok(self.set_social_token(player, platform, token.as_bytes())?)
+    }
+
+    fn social_token(
+        &self,
+        player: &PlayerId,
+        platform: &str,
+    ) -> mandate_types::Result<Option<String>> {
+        Vault::social_token(self, player, platform)?
+            .map(|t| String::from_utf8(t.to_vec()).map_err(|_| VaultError::Decrypt.into()))
+            .transpose()
+    }
+
+    fn forget_player(&self, player: &PlayerId) -> mandate_types::Result<u64> {
+        Ok(Vault::forget_player(self, player)? as u64)
+    }
 }
 
 #[cfg(test)]
@@ -230,5 +257,20 @@ mod tests {
         let err = v.store_email(&p("bob"), "a@x.com").unwrap_err();
         assert!(!err.to_string().contains("a@x.com"));
         assert_eq!(v.find_by_email("a@x.com").unwrap(), Some(p("alice")));
+    }
+
+    #[test]
+    fn trait_surface_round_trips() {
+        let v = vault();
+        let d: &dyn PiiVault = &v;
+        d.store_email(&p("alice"), "a@x.com").unwrap();
+        d.store_social_token(&p("alice"), "bluesky", "tok").unwrap();
+        assert_eq!(d.email_of(&p("alice")).unwrap().as_deref(), Some("a@x.com"));
+        assert_eq!(
+            d.social_token(&p("alice"), "bluesky").unwrap().as_deref(),
+            Some("tok")
+        );
+        assert_eq!(d.forget_player(&p("alice")).unwrap(), 2);
+        assert_eq!(d.email_of(&p("alice")).unwrap(), None);
     }
 }

@@ -24,6 +24,14 @@ pub trait PiiVault {
     fn store_email(&self, player: &PlayerId, email: &str) -> Result<String>;
     /// Look up a player by email blind index.
     fn find_by_email(&self, email: &str) -> Result<Option<PlayerId>>;
+    /// Decrypt a player's email, only for sending verification or recovery mail.
+    fn email_of(&self, player: &PlayerId) -> Result<Option<String>>;
+    /// Store a social platform OAuth token (platform is lowercase, like `"bluesky"`).
+    fn store_social_token(&self, player: &PlayerId, platform: &str, token: &str) -> Result<()>;
+    /// Decrypt a social platform OAuth token.
+    fn social_token(&self, player: &PlayerId, platform: &str) -> Result<Option<String>>;
+    /// Crypto-shred every personal record of a player; returns how many went.
+    fn forget_player(&self, player: &PlayerId) -> Result<u64>;
 }
 
 /// Social posting; implemented by `social-gateway`. Requires an approval token.

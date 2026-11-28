@@ -45,6 +45,18 @@ impl PiiVault for MockVault {
     fn find_by_email(&self, _: &str) -> Result<Option<PlayerId>> {
         Ok(None)
     }
+    fn email_of(&self, _: &PlayerId) -> Result<Option<String>> {
+        Ok(None)
+    }
+    fn store_social_token(&self, _: &PlayerId, _: &str, _: &str) -> Result<()> {
+        Ok(())
+    }
+    fn social_token(&self, _: &PlayerId, _: &str) -> Result<Option<String>> {
+        Ok(None)
+    }
+    fn forget_player(&self, _: &PlayerId) -> Result<u64> {
+        Ok(0)
+    }
 }
 
 /// Mock poster that only accepts the token `"ok"`.
