@@ -14,3 +14,19 @@ Public HTTP edge (axum). Treats every request as hostile.
 
 Writes need an allow-listed `Origin` and `application/json`. Secrets are stored only as SHA-256 hashes.
 Not yet built: real mailer, Postgres store.
+
+## Server
+
+`cargo run -p mandate-api-gateway --release`, configured only by environment variables:
+
+| Variable | Meaning |
+|---|---|
+| `PII_VAULT_URL`, `PII_VAULT_TOKEN_FILE` | pii-vault service and this caller's token file (required) |
+| `MAIL_API_KEY_FILE`, `MAIL_FROM` | Resend API key file and sender, e.g. `Mandate of Earth <hello@mandateofearth.com>` (required) |
+| `GATEWAY_SITE_URL` | Base of sign-in links (default `https://mandateofearth.com`) |
+| `GATEWAY_ALLOWED_ORIGINS` | Comma list of origins allowed to write (default the site) |
+| `GATEWAY_RP_ID` | WebAuthn relying-party id (default `mandateofearth.com`) |
+| `GATEWAY_CLIENT_IP_HEADER` | Header the trusted proxy sets to the real client IP; leave unset to use the socket address |
+| `GATEWAY_BIND` | Listen address (default `0.0.0.0:8080`) |
+
+Two async workers, at most 8 blocking threads. Stops cleanly on SIGTERM.
