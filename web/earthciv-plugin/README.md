@@ -15,7 +15,7 @@ It is a bonus for discovery. The game does not depend on it.
 
 That is all. If mandateofearth.com has no map for the edition, the button never appears. The extension makes two
 GET requests when an edition loads (the map JSON) and when Play is first opened (the engine `.wasm`), both to
-`https://mandateofearth.com` (`?moe=<url>` points it elsewhere for development). No cookies, nothing about the
+`https://mandateofearth.com` (`?moe=<origin>` points it elsewhere on localhost only, for development). No cookies, nothing about the
 visitor is sent, and nothing is written to the page's storage.
 
 ## Files
