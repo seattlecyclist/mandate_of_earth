@@ -734,6 +734,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mandate-feedback"
+version = "0.0.0"
+dependencies = [
+ "getrandom 0.3.4",
+ "mandate-types",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "mandate-house-proxy"
 version = "0.0.0"
 dependencies = [
