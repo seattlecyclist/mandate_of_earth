@@ -37,7 +37,6 @@ struct AuthRequest {
 }
 
 /// What a one-time authorization code stands for.
-#[allow(dead_code)] // read by the token endpoint (next change)
 pub(crate) struct Code {
     pub player: PlayerId,
     pub client_id: String,
@@ -70,7 +69,6 @@ impl Codes {
     }
 
     /// Single use, whether or not the code turns out to be valid.
-    #[allow(dead_code)] // consumed by the token endpoint
     pub(crate) fn take(&self, secret: &str, now: u64) -> Option<Code> {
         let c = self
             .0
@@ -224,7 +222,6 @@ pub(crate) async fn consent(
 }
 
 /// PKCE S256: base64url(sha256(verifier)) must equal the challenge sent at authorize time.
-#[allow(dead_code)] // used by the token endpoint
 pub(crate) fn pkce_ok(verifier: &str, challenge: &str) -> bool {
     let v_ok = (43..=128).contains(&verifier.len())
         && verifier

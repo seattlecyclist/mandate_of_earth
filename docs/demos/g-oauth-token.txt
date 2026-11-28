@@ -1,0 +1,10 @@
+$ cargo test -p mandate-api-gateway --test token
+test bad_verifier_redirect_client_or_expired_code_are_refused_and_the_code_is_spent ... ok
+test refresh_checks_client_scope_and_lifetime ... ok
+test code_exchange_yields_a_verifiable_access_token_and_a_refresh_token ... ok
+test malformed_token_requests ... ok
+test refresh_rotates_and_reuse_revokes_the_whole_family ... ok
+test replaying_a_code_revokes_the_tokens_it_produced ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+$ cargo deny --locked check
+advisories ok, bans ok, licenses ok, sources ok
