@@ -24,8 +24,13 @@ if [ -z "$demo" ]; then
   if [ -z "$demo" ] && [ -x scripts/demo.sh ]; then demo=$(scripts/demo.sh --auto) && git add -A docs/demos && git commit -q -m "Add demo transcript" ; fi
   [ -n "$demo" ] || die "no demo: pass -d <link|docs/demos/file> (see scripts/demo.sh)"
 fi
-# Body from the template, filled deterministically.
+# Body from the template, filled deterministically. Keep attribution lines an existing PR already has.
 body=$OUT/pr-body.md
+n=$(gh api "repos/$slug/pulls?head=$owner:$branch&state=open" --jq '.[0].number // empty' 2>/dev/null || true)
+if [ -n "$n" ] && [ -z "${PR_BODY_PREFIX:-}" ]; then
+  gh api "repos/$slug/pulls/$n" --jq '.body // ""' | awk '/^<!-- claude-projects-attribution/ {p=1} p && NR<=2 {print}' > "$OUT/prefix.md"
+  [ -s "$OUT/prefix.md" ] && export PR_BODY_PREFIX=$OUT/prefix.md
+fi
 { [ -n "${PR_BODY_PREFIX:-}" ] && cat "$PR_BODY_PREFIX" && echo
   echo "## What changed"; git log --reverse --format='- %s' "$BASE"..HEAD
   echo; git diff --stat "$BASE"...HEAD | tail -1
