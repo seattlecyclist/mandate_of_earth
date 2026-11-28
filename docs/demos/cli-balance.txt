@@ -1,0 +1,89 @@
+# Demo: O3: moe balance
+# branch claude/project-thread-bdt5ji @ 031872f
+
+$ target/debug/moe balance --matches 300 --maps grid:10x8:7,grid:20x15:3
+# Balance report
+
+300 matches on 2 map(s), mean length 33.7 seasons.
+
+## How matches end
+
+| Path | Share | Flag |
+|---|---|---|
+| Ascendancy | 56.7% | DOMINANT |
+| Concord | 19.0% |  |
+| Renown | 17.3% |  |
+| Score | 7.0% |  |
+| Dominion | 0.0% | nearly unreachable |
+| Prosperity | 0.0% | nearly unreachable |
+
+## Seats
+
+Fair win rate with 4 blocs is 25%.
+
+| Seat | Matches | Wins | Mean place | Mean score | Flag |
+... (4 lines trimmed) ...
+| scholar | 240 | 48.8% | 2.00 | 32.0 | too strong |
+| steward | 240 | 8.3% | 2.90 | 29.3 | too weak |
+
+## Starting position
+
+| Starting output rank | Win rate | Mean place | Flag |
+|---|---|---|---|
+| 1 | 35.3% | 2.16 |  |
+| 2 | 30.0% | 2.36 |  |
+| 3 | 23.0% | 2.55 |  |
+| 4 | 11.7% | 2.92 |  |
+
+## Maps
+
+| Map | Matches | Mean score | Score spread | Mean length | Wars per match |
+|---|---|---|---|---|---|
+| grid:10x8:7 | 150 | 37.4 | 10.4 | 35.0 | 1.03 |
+| grid:20x15:3 | 150 | 24.9 | 9.0 | 32.4 | 0.69 |
+
+Deals accepted per match: 25.2.
+
+
+$ target/debug/moe balance --matches 300 --maps grid:10x8:7,grid:20x15:3 --set stage_cost=0.46
+# Balance report
+
+300 matches on 2 map(s), mean length 34.9 seasons.
+
+## How matches end
+
+| Path | Share | Flag |
+|---|---|---|
+| Ascendancy | 19.0% |  |
+| Concord | 19.0% |  |
+| Renown | 17.7% |  |
+| Score | 44.3% |  |
+| Dominion | 0.0% | nearly unreachable |
+| Prosperity | 0.0% | nearly unreachable |
+
+## Seats
+
+Fair win rate with 4 blocs is 25%.
+
+| Seat | Matches | Wins | Mean place | Mean score | Flag |
+... (4 lines trimmed) ...
+| scholar | 240 | 22.5% | 2.43 | 33.2 |  |
+| steward | 240 | 11.2% | 2.81 | 30.0 | too weak |
+
+## Starting position
+
+| Starting output rank | Win rate | Mean place | Flag |
+|---|---|---|---|
+| 1 | 37.7% | 2.12 | start decides |
+| 2 | 28.3% | 2.36 |  |
+| 3 | 23.0% | 2.53 |  |
+| 4 | 11.0% | 3.00 |  |
+
+## Maps
+
+| Map | Matches | Mean score | Score spread | Mean length | Wars per match |
+|---|---|---|---|---|---|
+| grid:10x8:7 | 150 | 38.3 | 10.9 | 36.1 | 1.03 |
+| grid:20x15:3 | 150 | 26.0 | 10.2 | 33.8 | 0.69 |
+
+Deals accepted per match: 25.2.

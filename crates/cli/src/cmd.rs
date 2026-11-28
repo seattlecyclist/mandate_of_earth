@@ -1,6 +1,7 @@
 //! The commands: `run` and `verify`.
 
 use crate::seats::{self, Seat};
+use crate::{balance, report};
 use crate::{maps, Res};
 use mandate_engine::{replay, Match, MatchLog, MomentInput, Tuning};
 use std::collections::HashMap;
@@ -41,15 +42,46 @@ impl Args {
     }
 }
 
+/// Constants that are whole numbers, not fixed point, in [`Tuning`].
+const WHOLE: [&str; 5] = [
+    "seasons",
+    "unrest_seasons",
+    "renown_from",
+    "prosperity_seasons",
+    "assembly_season",
+];
+
+/// Default constants, then `--tuning file.json`, then `--set name=value,name=value`
+/// (plain decimals; fixed-point scaling is done here).
 fn tuning(a: &Args) -> Res<Arc<Tuning>> {
-    match a.get("tuning") {
-        None => Ok(Arc::new(Tuning::default())),
+    let mut v = match a.get("tuning") {
+        None => serde_json::to_value(Tuning::default()).map_err(|e| e.to_string())?,
         Some(p) => {
             let text = std::fs::read_to_string(p).map_err(|e| format!("read {p}: {e}"))?;
-            let t = serde_json::from_str(&text).map_err(|e| format!("parse {p}: {e}"))?;
-            Ok(Arc::new(t))
+            serde_json::from_str(&text).map_err(|e| format!("parse {p}: {e}"))?
         }
+    };
+    let base = serde_json::to_value(Tuning::default()).map_err(|e| e.to_string())?;
+    for kv in a.get("set").into_iter().flat_map(|s| s.split(',')) {
+        let (k, x) = kv
+            .split_once('=')
+            .ok_or(format!("--set wants name=value, got {kv:?}"))?;
+        let x: f64 = x
+            .parse()
+            .map_err(|_| format!("--set {k}: bad number {x:?}"))?;
+        if base.get(k).is_none_or(|b| !b.is_number()) {
+            return Err(format!("--set: no scalar constant {k:?}"));
+        }
+        let raw = if WHOLE.contains(&k) {
+            x.round()
+        } else {
+            (x * (1u64 << 20) as f64).round()
+        };
+        v[k] = serde_json::json!(raw as i64);
     }
+    serde_json::from_value(v)
+        .map(Arc::new)
+        .map_err(|e| e.to_string())
 }
 
 /// Wars declared, offers made and offers accepted in a log.
@@ -101,6 +133,38 @@ pub fn run(a: &Args) -> Res<String> {
         );
     }
     Ok(out)
+}
+
+/// `moe balance --maps M1,M2 --matches N --pool a,b,c --blocs 4 [--seed S] [--tuning T.json] [--json out.json]`
+pub fn balance(a: &Args) -> Res<String> {
+    let names: Vec<String> = a
+        .get("maps")
+        .unwrap_or("grid:10x8:7")
+        .split(',')
+        .map(String::from)
+        .collect();
+    let maps = names
+        .iter()
+        .map(|n| maps::load(n).map(|m| (n.clone(), m)))
+        .collect::<Res<Vec<_>>>()?;
+    let pool = Seat::parse_list(
+        a.get("pool")
+            .unwrap_or("industrialist,steward,connector,opportunist,scholar"),
+    )?;
+    let o = balance::Opts {
+        maps,
+        pool,
+        blocs: a.num("blocs", 4usize)?,
+        matches: a.num("matches", 200u64)?,
+        seed0: a.num("seed", 1u64)?,
+        tuning: tuning(a)?,
+    };
+    let rows = balance::simulate(&o)?;
+    if let Some(p) = a.get("json") {
+        let json = serde_json::to_string(&rows).map_err(|e| e.to_string())?;
+        std::fs::write(p, json).map_err(|e| format!("write {p}: {e}"))?;
+    }
+    Ok(report::render(&rows, &names))
 }
 
 /// `moe verify LOG.json --map M [--tuning T.json]`: replay a log and check every season's hash.
