@@ -1,0 +1,1 @@
+$ cargo test -p mandate-api-gateway   # terminal transcript (annotated-terminal-demo-video skill not available)

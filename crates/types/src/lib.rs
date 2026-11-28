@@ -6,12 +6,20 @@
 
 pub mod error;
 pub mod ids;
+<<<<<<< HEAD
+=======
+pub mod map;
+>>>>>>> origin/main
 pub mod match_state;
 pub mod mocks;
 pub mod services;
 
 pub use error::{Error, Result};
 pub use ids::{MatchId, PlayerId, SeatId, TerritoryId};
+<<<<<<< HEAD
+=======
+pub use map::{Hazard, HubKind, LinkData, MapData, RegionData, Sector, HAZARDS, SECTORS};
+>>>>>>> origin/main
 pub use match_state::{Event, MatchState, Moment, MomentKind, Offer, Season, SeatKind};
 
 /// Wire protocol version shared by engine, servers and clients.
