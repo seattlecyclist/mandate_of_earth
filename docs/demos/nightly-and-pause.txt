@@ -1,0 +1,23 @@
+# Demo: Nightly checks, golden guard, paused workstreams
+# branch claude/pipeline-nightly @ 6f7cd63
+
+$ echo x >> crates/engine/tests/golden/grid10x8-seed1.json; OFFLINE=1 scripts/gates/s-golden.sh; git checkout crates
+golden files changed:
+crates/engine/tests/golden/grid10x8-seed1.json
+FAIL: add 'Golden-update: <reason>' to the PR body (the reviewer checks the reason).
+Updated 1 path from the index
+
+
+$ scripts/gates/s-paused.py; echo "exit $?"
+no GitHub context: skipped
+exit 77
+
+
+$ scripts/nightly/run.sh fuzz; echo "exit $?"
+no fuzz/ yet
+exit 77
+
+
+$ scripts/nightly/run.sh e2e; echo "exit $?"
+no e2e match script yet (owned by ws:cli)
+exit 77
