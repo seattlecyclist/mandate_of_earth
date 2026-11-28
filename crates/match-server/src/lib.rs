@@ -10,3 +10,4 @@
 
 pub mod bridge;
 pub mod log;
+pub mod rooms;
