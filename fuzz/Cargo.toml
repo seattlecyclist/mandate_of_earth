@@ -13,4 +13,5 @@ workspace = true
 mandate-types.workspace = true
 serde = { workspace = true }
 serde_json.workspace = true
+mandate-adapter = { path = "../crates/adapter" }
 arbitrary = "1.4"

@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [moment_json, offer_json, event_json, match_state_json, structured_roundtrip]
+        target: [moment_json, offer_json, event_json, match_state_json, structured_roundtrip, adapter_edition]
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@nightly

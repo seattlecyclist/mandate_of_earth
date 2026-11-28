@@ -49,3 +49,10 @@ path = "fuzz_targets/structured_roundtrip.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "adapter_edition"
+path = "fuzz_targets/adapter_edition.rs"
+test = false
+doc = false
+bench = false

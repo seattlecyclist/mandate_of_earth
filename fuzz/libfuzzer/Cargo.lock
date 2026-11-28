@@ -76,10 +76,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "mandate-adapter"
+version = "0.0.0"
+dependencies = [
+ "mandate-types",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mandate-fuzz"
 version = "0.0.0"
 dependencies = [
  "arbitrary",
+ "mandate-adapter",
  "mandate-types",
  "serde",
  "serde_json",
