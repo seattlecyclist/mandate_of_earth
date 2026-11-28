@@ -167,6 +167,28 @@ pub fn balance(a: &Args) -> Res<String> {
     Ok(report::render(&rows, &names))
 }
 
+/// `moe house status|kill on|off [--url U] [--token-file F]` (token file default `$MOE_OPERATOR_TOKEN_FILE`).
+pub fn house(a: &Args) -> Res<String> {
+    let t = crate::house::Target {
+        url: a
+            .get("url")
+            .unwrap_or("http://127.0.0.1:7390")
+            .trim_end_matches('/')
+            .to_string(),
+        token_file: a
+            .get("token-file")
+            .map(String::from)
+            .or_else(|| std::env::var("MOE_OPERATOR_TOKEN_FILE").ok())
+            .ok_or("--token-file or MOE_OPERATOR_TOKEN_FILE is required")?,
+    };
+    match a.pos.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        ["status"] => crate::house::status(&t),
+        ["kill", "on"] => crate::house::kill(&t, true),
+        ["kill", "off"] => crate::house::kill(&t, false),
+        _ => Err("usage: moe house status | kill on|off".into()),
+    }
+}
+
 /// `moe verify LOG.json --map M [--tuning T.json]`: replay a log and check every season's hash.
 pub fn verify(a: &Args) -> Res<String> {
     let p = a.pos.first().ok_or("usage: moe verify LOG.json --map M")?;

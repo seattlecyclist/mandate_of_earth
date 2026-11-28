@@ -6,6 +6,7 @@
 
 pub mod balance;
 pub mod cmd;
+pub mod house;
 pub mod maps;
 pub mod persona;
 pub mod report;
