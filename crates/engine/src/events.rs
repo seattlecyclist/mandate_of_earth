@@ -50,6 +50,27 @@ pub enum SeasonEvent {
         defence: Fx,
         won: bool,
     },
+    /// War declared.
+    WarDeclared { bloc: u8, target: u8 },
+    /// An offer was made at a moment.
+    OfferMade {
+        id: u32,
+        from: u8,
+        to: u8,
+        offer: crate::diplomacy::Offer,
+    },
+    /// An offer was answered; `applied` is false if accepted terms could no longer be met.
+    OfferAnswered {
+        id: u32,
+        accepted: bool,
+        applied: bool,
+    },
+    /// A bloc left a pact early.
+    PactBroken { bloc: u8, pact: u32 },
+    /// Treasury moved between blocs (aid or tribute).
+    Payment { from: u8, to: u8, amount: Fx },
+    /// A region changed hands by treaty.
+    Ceded { region: u16, from: u8, to: u8 },
     /// A hazard hit.
     Shock {
         region: u16,

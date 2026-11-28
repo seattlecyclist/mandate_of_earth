@@ -92,6 +92,12 @@ pub struct State {
     pub blocs: Vec<BlocState>,
     /// Corridors built during play: `(a, b, bitmask of blocs that share it)`.
     pub built: Vec<(u16, u16, u8)>,
+    /// Standing pacts.
+    pub pacts: Vec<crate::diplomacy::Pact>,
+    /// Offers awaiting an answer in the current moment.
+    pub pending: Vec<crate::diplomacy::Pending>,
+    /// Next offer or pact id.
+    pub next_id: u32,
 }
 
 impl State {
@@ -148,7 +154,20 @@ impl State {
             regions,
             blocs,
             built: Vec::new(),
+            pacts: Vec::new(),
+            pending: Vec::new(),
+            next_id: 1,
         };
+        // Standing forces: two units in each capital, one at each real base.
+        for (i, r) in map.regions.iter().enumerate() {
+            if r.military_base {
+                s.regions[i].forces = Fx::ONE;
+            }
+        }
+        for b in 0..n {
+            let c = s.blocs[b].capital as usize;
+            s.regions[c].forces += Fx::int(2);
+        }
         s.refresh_access(map);
         s
     }
@@ -256,6 +275,7 @@ impl State {
             );
             b.policy.hash_into(&mut h);
         }
+        crate::diplomacy::hash_into(self, &mut h);
         for &(a, b, m) in &self.built {
             h.u64((a as u64) << 32 | (b as u64) << 16 | m as u64);
         }
