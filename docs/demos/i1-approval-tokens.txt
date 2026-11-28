@@ -1,0 +1,11 @@
+# Demo: I1: single-use approval tokens
+# branch claude/project-thread-eok3hi @ e2f4865
+
+$ cargo test -p mandate-social-gateway approval 2>&1 | grep -E "^test |test result"
+test approval::tests::changed_text_voids_and_burns ... ok
+test approval::tests::exact_text_works_once ... ok
+test approval::tests::expires_after_fifteen_minutes ... ok
+test approval::tests::tokens_are_unique ... ok
+test approval::tests::unknown_token_and_empty_text_rejected ... ok
+test approval::tests::bound_to_player_and_platform ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>

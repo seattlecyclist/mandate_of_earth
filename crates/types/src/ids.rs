@@ -20,3 +20,5 @@ id!(/// A seat in a match: a player's agent or a house agent.
     SeatId);
 id!(/// A real-world territory on the map, such as an ISO country or a US state.
     TerritoryId);
+id!(/// A feedback report saved by the feedback store.
+    FeedbackId);
