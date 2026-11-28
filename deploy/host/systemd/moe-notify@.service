@@ -1,0 +1,5 @@
+[Unit]
+Description=Alert that %i failed
+[Service]
+Type=oneshot
+ExecStart=/opt/moe/deploy/host/notify.sh "systemd unit %i failed"

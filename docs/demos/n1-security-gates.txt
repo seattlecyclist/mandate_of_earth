@@ -1,0 +1,22 @@
+# Demo: security gates (workstream N, PR 1). Terminal transcript; recorded in a cloud session.
+
+$ just security   # clean tree: both gates pass
+scripts/security/unsafe-gate.sh
+unsafe-gate: ok (13 crates forbid unsafe)
+cargo deny --locked check
+advisories ok, bans ok, licenses ok, sources ok
+
+$ # simulate a crate that opts out of workspace lints and one that relaxes unsafe_code
+$ sed -i "/^\[lints\]/,+1d" crates/engine/Cargo.toml; echo "#![allow(unsafe_code)]" >> crates/agents/src/lib.rs
+$ scripts/security/unsafe-gate.sh
+unsafe-gate: relaxing unsafe_code is not allowed:
+crates/agents/src/lib.rs:10:#![allow(unsafe_code)]
+unsafe-gate: crates/engine/Cargo.toml must contain [lints] workspace = true
+(exit 1)
+
+$ # simulate pulling in OpenSSL (banned: we use rustls)
+$ echo openssl-sys = "0.9" >> crates/engine/Cargo.toml && cargo deny check bans
+error[banned]: crate 'openssl-sys = 0.9.118' is explicitly banned
+44 │     { name = "openssl-sys" },
+   ├ openssl-sys v0.9.118
+bans FAILED

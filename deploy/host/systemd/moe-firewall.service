@@ -1,0 +1,11 @@
+[Unit]
+Description=Mandate of Earth firewall table (additive)
+Before=moe.service
+After=network-pre.target
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/moe/deploy/host/firewall.sh apply --quiet
+ExecStop=/opt/moe/deploy/host/firewall.sh remove
+[Install]
+WantedBy=multi-user.target

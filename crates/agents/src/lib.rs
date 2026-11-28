@@ -1,9 +1,21 @@
-//! Workstream crate `agents`. Empty scaffold: see .github/OWNERSHIP.md.
+//! Agent side of Mandate of Earth (workstream C).
+//!
+//! At each AI moment a seat's agent makes two structured calls (spec §12):
+//! *propose* and *respond*. This crate defines what those calls return
+//! ([`moment`]), the tool definitions they are made through ([`tools`]), how
+//! replies are checked and turned into fixed-point engine input
+//! ([`validate`]), and how untrusted text is fenced before it reaches a model
+//! ([`fence`]).
+//!
+//! Nothing here calls a model or the network. House model calls go through
+//! `house-proxy`; tests use mocks and recorded replies only.
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn links_against_types() {
-        assert!(!mandate_types::PROTOCOL_VERSION.is_empty());
-    }
-}
+pub mod fence;
+pub mod moment;
+pub mod sample;
+pub mod tools;
+pub mod validate;
+
+pub use fence::{clean, fence, FENCE_RULE};
+pub use moment::{MomentContext, ProposeOutput, RespondOutput, ValidPropose, ValidRespond};
+pub use validate::{validate_propose, validate_respond, Issue};

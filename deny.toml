@@ -1,0 +1,54 @@
+# cargo-deny policy for Mandate of Earth (workstream N owns this file).
+# Run locally with `just deny`. CI runs it on every PR and on main.
+# The advisories check reads the RustSec database, the same one cargo-audit uses.
+
+[graph]
+all-features = true
+
+[advisories]
+# Every vulnerability fails the build. Unmaintained and unsound crates also fail
+# when they are in our own graph. Ignores need an issue link and an expiry note.
+version = 2
+yanked = "deny"
+unmaintained = "workspace"
+ignore = []
+
+[licenses]
+version = 2
+confidence-threshold = 0.9
+unused-allowed-license = "allow"
+# Permissive licenses only, so the MIT repo stays easy to reuse.
+allow = [
+    "MIT",
+    "MIT-0",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+    "CC0-1.0",
+]
+private = { ignore = true }
+
+[bans]
+# Duplicate versions are reported but don't block; wildcard versions do.
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+highlight = "all"
+deny = [
+    # OpenSSL stays out of the graph: use rustls. Smaller C attack surface.
+    { name = "openssl-sys" },
+    { name = "openssl" },
+]
+
+[sources]
+# Crates come from crates.io only. A git or other-registry dependency needs a
+# reviewed entry here.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

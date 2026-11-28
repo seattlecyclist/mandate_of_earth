@@ -1,0 +1,24 @@
+# Demo: house-proxy (workstream D), terminal transcript
+# No terminal-demo skill exists in seattlecyclist/skills yet, so this is the committed transcript fallback. `just` is not installed in the cloud box; these are the steps `just check` runs.
+
+$ cargo fmt --all -- --check && cargo clippy -p mandate-house-proxy --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.04s
+
+$ cargo test -p mandate-house-proxy
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test api_key_never_prints ... ok
+test backend_failure_falls_back_and_charges_nothing ... ok
+test bucket_and_total_caps_are_enforced ... ok
+test concurrent_calls_respect_the_cap ... ok
+test daily_cap_falls_back_then_resets_next_day ... ok
+test headliner_costs_more_than_haiku_and_cache_hits_are_reported ... ok
+test house_model_trait_adapter_returns_zero_cost_when_scripted ... ok
+test kill_switch_forces_scripted_and_makes_no_backend_call ... ok
+test model_call_is_metered_per_match_and_bucket ... ok
+test oversized_prompt_is_refused ... ok
+test per_match_cap ... ok
+test snapshot_survives_restart ... ok
+test spend_never_exceeds_the_total_even_across_many_calls ... ok
+test starter_matches_are_limited_per_account ... ok
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

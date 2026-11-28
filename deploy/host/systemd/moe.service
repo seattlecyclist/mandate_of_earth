@@ -1,0 +1,11 @@
+[Unit]
+Description=Mandate of Earth stack
+Requires=docker.service
+After=docker.service network-online.target moe-firewall.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/moe/deploy/scripts/moe up -d --wait
+ExecStop=/opt/moe/deploy/scripts/moe down
+[Install]
+WantedBy=multi-user.target

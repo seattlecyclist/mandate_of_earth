@@ -1,0 +1,47 @@
+$ deploy/tests/check.sh   # now also validates the firewall ruleset, Cloudflare dry run and systemd units
+
+deploy checks passed
+
+real	0m0.172s
+user	0m0.095s
+sys	0m0.024s
+
+$ deploy/host/firewall.sh print | head -12
+table inet moe {
+  set cf4 { type ipv4_addr; flags interval; elements = { 173.245.48.0/20, 103.21.244.0/22, 103.22.200.0/22, 10
+  set cf6 { type ipv6_addr; flags interval; elements = { 2400:cb00::/32, 2606:4700::/32, 2803:f800::/32, 2405:
+  chain input {
+    type filter hook input priority -10; policy accept;
+    iifname "moe-db" tcp dport != 5432 ct state new drop
+    iifname "moe-egress" ct state new drop
+    tcp dport { 80, 443 } ip saddr != @cf4 ip saddr != 127.0.0.0/8 drop
+    tcp dport { 80, 443 } ip6 saddr != @cf6 ip6 saddr != ::1 meta nfproto ipv6 drop
+  }
+  chain forward {
+    type filter hook forward priority -10; policy accept;
+    iifname "moe-egress" ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 100.64.0.0/10 }
+  }
+
+$ nft -c -f <(firewall.sh print)   # syntax check by nftables itself
+valid
+
+$ CLOUDFLARE_API_TOKEN=x MOE_ORIGIN_IPV4=203.0.113.9 deploy/cloudflare/apply.sh   # dry run
+DRY GET /zones?name=mandateofearth.com 
+DRY GET /zones/DRYRUN/dns_records?type=A&name=mandateofearth.com 
+DRY POST /zones/DRYRUN/dns_records {"type":"A","name":"mandateofearth.com","content":"203.0.113.9","proxied":true,"ttl":
+DRY GET /zones/DRYRUN/dns_records?type=A&name=www.mandateofearth.com 
+DRY POST /zones/DRYRUN/dns_records {"type":"A","name":"www.mandateofearth.com","content":"203.0.113.9","proxied":true,"t
+DRY PATCH /zones/DRYRUN/settings/ssl {"value":"strict"}
+DRY PATCH /zones/DRYRUN/settings/min_tls_version {"value":"1.2"}
+DRY PATCH /zones/DRYRUN/settings/tls_1_3 {"value":"on"}
+DRY PATCH /zones/DRYRUN/settings/always_use_https {"value":"on"}
+DRY PATCH /zones/DRYRUN/settings/automatic_https_rewrites {"value":"on"}
+DRY PATCH /zones/DRYRUN/settings/security_level {"value":"medium"}
+DRY PATCH /zones/DRYRUN/settings/browser_check {"value":"on"}
+DRY PATCH /zones/DRYRUN/origin_tls_client_auth/settings {"enabled":true}
+DRY PUT /zones/DRYRUN/rulesets/phases/http_request_firewall_custom/entrypoint {"rules":[{"description":"moe-block-scanne
+DRY PUT /zones/DRYRUN/rulesets/phases/http_ratelimit/entrypoint {"rules":[{"description":"moe-ratelimit-api","action":"b
+dry run only; re-run with --go
+
+$ age round trip as used by backup.sh / restore-test.sh
+hello

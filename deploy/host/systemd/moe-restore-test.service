@@ -1,0 +1,7 @@
+[Unit]
+Description=Mandate of Earth monthly restore test
+OnFailure=moe-notify@%n.service
+[Service]
+Type=oneshot
+ExecStart=/opt/moe/deploy/host/restore-test.sh
+Nice=10

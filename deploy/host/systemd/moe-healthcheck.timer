@@ -1,0 +1,7 @@
+[Unit]
+Description=Minutely health check
+[Timer]
+OnCalendar=minutely
+Persistent=true
+[Install]
+WantedBy=timers.target

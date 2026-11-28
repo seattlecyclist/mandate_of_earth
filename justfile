@@ -24,6 +24,11 @@ check-all:
     cargo clippy --workspace --all-targets -- -D warnings
     if command -v cargo-nextest >/dev/null; then cargo nextest run --workspace --no-tests=pass; else cargo test --workspace; fi
 
+# Security gates: no unsafe Rust, then cargo-deny (advisories, licenses, bans, sources).
+security:
+    scripts/security/unsafe-gate.sh
+    cargo deny --locked check
+
 # Scan the working tree and history for secrets.
 secrets:
     gitleaks detect --config .gitleaks.toml --redact -v
