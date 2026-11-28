@@ -10,3 +10,9 @@ workspace = true
 
 [dependencies]
 mandate-types.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[[bin]]
+name = "adapt"
+path = "src/bin/adapt.rs"

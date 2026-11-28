@@ -1,0 +1,3 @@
+{"regions":{"AA":{"hazards":{"storm":0.02,"flood":0.07,"quake":0.0,"fire":0.01,"drought":0.12},"hub_sites":["port","campus"],"wellbeing":61,"infrastructure":3.5,"port":true,"universities":4,"military_base":true},
+            "BB":{"hazards":{"flood":0.04},"hub_sites":["plant"],"wellbeing":55,"infrastructure":2.5}},
+ "links":[{"a":"ty-aa","b":"ty-bb","distance_km":120,"freight":5000},{"a":"ty-aa","b":"zz-none","distance_km":1}]}

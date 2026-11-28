@@ -1,0 +1,2 @@
+{"ports":[{"id":"tiny","name":"Tinyland","countries":["TY"],"license":"MIT","repo":"example/tinyland","author":"fixture"},
+          {"id":"nolicence","name":"Nolicence","countries":["NL"],"license":null,"repo":"example/nolicence","author":"fixture"}]}
