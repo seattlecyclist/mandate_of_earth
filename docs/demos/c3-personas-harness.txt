@@ -1,0 +1,90 @@
+$ cargo test -p mandate-agents
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+$ cargo run -p mandate-agents --example personas_demo
+== scripted personas as seat red, season 10 (no model call)
+The Industrialist (leans Prosperity)
+  weights invest=450 link=250 fortify=100 found=150 care=50 military=0
+  offer to blue: CorridorPact { a: TerritoryId("us-tx-houston"), b: TerritoryId("us-la-lafayette"), split_permille: 600 }
+  says: We'll pay 60% to link Houston with Lafayette. Steel moves faster than talk.
+  answers m3-blue-1: accept=true "Agreed."
+  source=Scripted(FundEmpty) cost=0 micro-dollars issues=0
+The Steward (leans Concord)
+  weights invest=200 link=100 fortify=300 found=0 care=350 military=50
+  offer to gold: AidTransfer { share_permille: 50, when: AfterShock }
+  offer to blue: BorderTruce { seasons: 5 }
+  says: Whoever the next storm hits, we will help rebuild. Our borders are calm.
+  answers m3-blue-1: accept=false "Not this time."
+  source=Scripted(FundEmpty) cost=0 micro-dollars issues=0
+The Connector (leans Renown)
+  weights invest=250 link=350 fortify=100 found=100 care=200 military=0
+  offer to green: FundCoalition { project: "link", seasons: 4 }
+  offer to gold: FundCoalition { project: "link", seasons: 4 }
+  says: Everyone's invited: shared links, shared grants, shared crowds.
+  answers m3-blue-1: accept=true "Agreed."
+  source=Scripted(FundEmpty) cost=0 micro-dollars issues=0
+The Opportunist (leans Dominion)
+  weights invest=350 link=150 fortify=100 found=100 care=50 military=250
+  offer to green: BorderTruce { seasons: 4 }
+  says: green, let's keep our border quiet. Friends, for now.
+  answers m3-blue-1: accept=true "Of course. What are friends for?"
+  source=Scripted(FundEmpty) cost=0 micro-dollars issues=0
+The Scholar (leans Ascendancy)
+  weights invest=400 link=150 fortify=150 found=100 care=200 military=0
+  offer to green: FundCoalition { project: "hub", seasons: 5 }
+  offer to blue: BorderTruce { seasons: 6 }
+  says: Research is the only frontier worth crossing. We'd rather not be distracted.
+  answers m3-blue-1: accept=true "Agreed."
+  source=Scripted(FundEmpty) cost=0 micro-dollars issues=0
+== scripted personas as seat red, season 20 (no model call)
+The Industrialist (leans Prosperity)
+  weights invest=450 link=250 fortify=100 found=150 care=50 military=0
+  offer to blue: CorridorPact { a: TerritoryId("us-tx-houston"), b: TerritoryId("us-la-lafayette"), split_permille: 600 }
+  says: We'll pay 60% to link Houston with Lafayette. Steel moves faster than talk.
+  answers m3-blue-1: accept=true "Agreed."
+  source=Scripted(FundEmpty) cost=0 micro-dollars issues=0
+The Steward (leans Concord)
+  weights invest=200 link=100 fortify=300 found=0 care=350 military=50
+  offer to gold: AidTransfer { share_permille: 50, when: AfterShock }
+  offer to blue: BorderTruce { seasons: 5 }
+  says: Whoever the next storm hits, we will help rebuild. Our borders are calm.
+  answers m3-blue-1: accept=false "Not this time."
+  source=Scripted(FundEmpty) cost=0 micro-dollars issues=0
+The Connector (leans Renown)
+  weights invest=250 link=350 fortify=100 found=100 care=200 military=0
+  offer to green: FundCoalition { project: "link", seasons: 4 }
+  offer to gold: FundCoalition { project: "link", seasons: 4 }
+  says: Everyone's invited: shared links, shared grants, shared crowds.
+  answers m3-blue-1: accept=true "Agreed."
+  source=Scripted(FundEmpty) cost=0 micro-dollars issues=0
+The Opportunist (leans Dominion)
+  weights invest=200 link=100 fortify=100 found=50 care=50 military=500
+  DECLARES WAR on [SeatId("green")], pushes [Push { from: TerritoryId("us-tx-houston"), to: TerritoryId("us-tx-austin") }]
+  offer to green: Tribute { share_permille: 50, seasons: 4, direction: Demand }
+  offer to blue: BorderTruce { seasons: 3 }
+  says: green was never going to hold Austin. Pay, and the marching stops.
+  answers m3-blue-1: accept=true "Of course. What are friends for?"
+  source=Scripted(FundEmpty) cost=0 micro-dollars issues=0
+The Scholar (leans Ascendancy)
+  weights invest=400 link=150 fortify=150 found=100 care=200 military=0
+  offer to green: FundCoalition { project: "hub", seasons: 5 }
+  offer to blue: BorderTruce { seasons: 6 }
+  says: Research is the only frontier worth crossing. We'd rather not be distracted.
+  answers m3-blue-1: accept=true "Agreed."
+  source=Scripted(FundEmpty) cost=0 micro-dollars issues=0
+== harness: Industrialist house seat on Haiku, recorded model replies
+  weights invest=450 link=200 fortify=200 found=50 care=100 military=0
+  offer to blue: CorridorPact { a: TerritoryId("us-tx-houston"), b: TerritoryId("us-la-lafayette"), split_permille: 500 }
+  says: The Gulf corridor gets built this decade, with partners or without.
+  answers m3-blue-1: accept=true "Deal, but keep the coast clear."
+  source=Model cost=700 micro-dollars issues=1
+== harness: same seat, house proxy refuses (daily cap)
+  weights invest=450 link=250 fortify=100 found=150 care=50 military=0
+  offer to blue: CorridorPact { a: TerritoryId("us-tx-houston"), b: TerritoryId("us-la-lafayette"), split_permille: 600 }
+  says: We'll pay 60% to link Houston with Lafayette. Steel moves faster than talk.
+  answers m3-blue-1: accept=true "Agreed."
+  source=Scripted(FundEmpty) cost=0 micro-dollars issues=0
