@@ -60,3 +60,20 @@ class Flow(unittest.TestCase):
         st = {"pass": 1, "head": "H1", "resp": "z", "blocking": [], "escalated": False, "followups": 0}
         rc, calls, _ = self.run_main(st, "", {"findings": []})
         self.assertEqual((rc, len(calls)), (0, 0))
+
+
+class Api(unittest.TestCase):
+    def test_skips_non_text_blocks_and_survives_errors(self):
+        import io, json as j, urllib.request as u, os
+        os.environ["ANTHROPIC_API_KEY"] = "k"
+        body = j.dumps({"content": [{"type": "thinking", "thinking": "..."}, {"type": "text", "text": 'ok {"findings": []}'}]}).encode()
+        old = u.urlopen; u.urlopen = lambda *a, **k: io.BytesIO(body)
+        try: self.assertEqual(r.call_model("m", "s", "u"), {"findings": []})
+        finally: u.urlopen = old
+        def boom(*a, **k): raise r.urllib.error.URLError("down")
+        u.urlopen = boom
+        real_main = r.main
+        try:
+            r.main = lambda: r.call_model("m", "s", "u")
+            self.assertEqual(r.safe_main(), 0)
+        finally: u.urlopen = old; r.main = real_main
