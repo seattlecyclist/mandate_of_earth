@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@master
-        with: { toolchain: "1.97.0", components: "rustfmt,clippy,llvm-tools-preview" }
+        with: { toolchain: "1.97.0", components: "rustfmt,clippy,llvm-tools-preview", targets: "wasm32-unknown-unknown" }
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@v2
         with: { tool: "just,cargo-nextest,cargo-mutants,cargo-llvm-cov,cargo-fuzz" }
