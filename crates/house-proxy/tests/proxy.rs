@@ -273,7 +273,7 @@ fn concurrent_calls_respect_the_cap() {
 }
 
 #[test]
-fn house_model_trait_adapter_returns_zero_cost_when_scripted() {
+fn house_model_trait_adapter_returns_limit_error_when_refused() {
     let (p, _, _) = proxy(Config::default());
     let seat = p.for_seat(
         MatchId::new("m"),
@@ -284,8 +284,10 @@ fn house_model_trait_adapter_returns_zero_cost_when_scripted() {
     let (text, cost) = seat.complete("hello").unwrap();
     assert!(!text.is_empty() && cost > 0);
     p.ledger().set_kill_switch(true);
-    let (text, cost) = seat.complete("hello").unwrap();
-    assert!(text.contains("Hawk") && cost == 0);
+    assert!(matches!(
+        seat.complete("hello"),
+        Err(mandate_types::Error::Limit(_))
+    ));
 }
 
 #[test]
@@ -294,4 +296,81 @@ fn api_key_never_prints() {
     let k = ApiKey::from_env("MOE_TEST_KEY_X").unwrap();
     assert!(!format!("{k:?}").contains("secret"));
     assert!(ApiKey::from_env("MOE_TEST_KEY_MISSING").is_err());
+}
+
+mod anthropic {
+    use super::*;
+    use mandate_house_proxy::anthropic::{
+        build_body, parse_response, AgentCall, AnthropicBackend, Transport,
+    };
+    use mandate_house_proxy::backend::BackendError;
+    use std::sync::Mutex;
+
+    const CALL: &str = r#"{"call":"propose","system":"rules","user":"moment","max_output":300,
+        "tool":{"name":"submit","description":"d","input_schema":{"type":"object"}}}"#;
+    const REPLY: &str = r#"{"content":[{"type":"text","text":"hi"},{"type":"tool_use","name":"submit","input":{"stance":"hold"}}],
+        "usage":{"input_tokens":12,"output_tokens":34,"cache_read_input_tokens":560,"cache_creation_input_tokens":7}}"#;
+
+    struct Fake(Mutex<Vec<String>>, &'static str);
+    impl Transport for Fake {
+        fn post(&self, body: &str) -> Result<String, BackendError> {
+            self.0.lock().unwrap().push(body.to_owned());
+            Ok(self.1.to_owned())
+        }
+    }
+
+    #[test]
+    fn body_caches_system_and_forces_the_tool() {
+        let call: AgentCall = serde_json::from_str(CALL).unwrap();
+        let b: serde_json::Value =
+            serde_json::from_str(&build_body(Model::Sonnet, &call, 256).unwrap()).unwrap();
+        assert_eq!(b["model"], "claude-sonnet-5-5");
+        assert_eq!(b["max_tokens"], 256);
+        assert_eq!(b["system"][0]["cache_control"]["type"], "ephemeral");
+        assert_eq!(b["tool_choice"]["name"], "submit");
+        assert_eq!(b["messages"][0]["content"], "moment");
+    }
+
+    #[test]
+    fn reply_gives_tool_input_and_usage() {
+        let r = parse_response(REPLY).unwrap();
+        assert_eq!(r.text, r#"{"stance":"hold"}"#);
+        assert_eq!(
+            (
+                r.usage.input,
+                r.usage.output,
+                r.usage.cache_read,
+                r.usage.cache_write
+            ),
+            (12, 34, 560, 7)
+        );
+        assert!(parse_response(r#"{"content":[{"type":"text","text":"x"}]}"#).is_err());
+        assert!(parse_response("not json").is_err());
+    }
+
+    #[test]
+    fn proxy_runs_end_to_end_over_a_fake_transport() {
+        let fake = Arc::new(Fake(Mutex::new(vec![]), REPLY));
+        let p = HouseProxy::new(
+            Config::default(),
+            Arc::new(AnthropicBackend::new(fake.clone())),
+        );
+        let mut r = req("m", Bucket::HouseSeats);
+        r.prompt = CALL.to_owned();
+        let Outcome::Model { text, cost_micros } = p.call(&r) else {
+            panic!("expected model")
+        };
+        assert_eq!(text, r#"{"stance":"hold"}"#);
+        assert!(cost_micros > 0);
+        assert_eq!(fake.0.lock().unwrap().len(), 1);
+        // A prompt that is not an agent request is a backend error, so it falls back and costs nothing.
+        r.prompt = "plain text".into();
+        assert!(matches!(
+            p.call(&r),
+            Outcome::Scripted {
+                reason: Denied::BackendError,
+                ..
+            }
+        ));
+    }
 }

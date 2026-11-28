@@ -9,6 +9,7 @@
 //!
 //! Tests use [`backend::MockBackend`]; no real key belongs in the repo or CI.
 
+pub mod anthropic;
 pub mod backend;
 pub mod config;
 pub mod ledger;
@@ -175,7 +176,7 @@ impl HouseProxy {
     }
 }
 
-/// [`HouseModel`] for one seat. Scripted fallbacks come back with cost 0.
+/// [`HouseModel`] for one seat. A refused call returns `Err(Error::Limit)`.
 #[derive(Debug, Clone)]
 pub struct SeatModel {
     proxy: HouseProxy,
@@ -196,9 +197,12 @@ impl HouseModel for SeatModel {
             max_output_tokens: self.proxy.cfg.max_output_tokens,
             account: None,
         });
-        Ok(match out {
-            Outcome::Model { text, cost_micros } => (text, cost_micros),
-            Outcome::Scripted { text, .. } => (text, 0),
-        })
+        match out {
+            Outcome::Model { text, cost_micros } => Ok((text, cost_micros)),
+            // The agents harness then plays the seat's full scripted persona with real match context.
+            Outcome::Scripted { reason, .. } => {
+                Err(mandate_types::Error::Limit(reason.to_string()))
+            }
+        }
     }
 }

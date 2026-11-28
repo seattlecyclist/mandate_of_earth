@@ -1,0 +1,23 @@
+# Demo: house-proxy Messages-API layer (terminal transcript)
+
+$ cargo test -p mandate-house-proxy
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test anthropic::body_caches_system_and_forces_the_tool ... ok
+test backend_failure_falls_back_and_charges_nothing ... ok
+test api_key_never_prints ... ok
+test bucket_and_total_caps_are_enforced ... ok
+test anthropic::reply_gives_tool_input_and_usage ... ok
+test anthropic::proxy_runs_end_to_end_over_a_fake_transport ... ok
+test daily_cap_falls_back_then_resets_next_day ... ok
+test headliner_costs_more_than_haiku_and_cache_hits_are_reported ... ok
+test house_model_trait_adapter_returns_limit_error_when_refused ... ok
+test model_call_is_metered_per_match_and_bucket ... ok
+test kill_switch_forces_scripted_and_makes_no_backend_call ... ok
+test oversized_prompt_is_refused ... ok
+test per_match_cap ... ok
+test snapshot_survives_restart ... ok
+test starter_matches_are_limited_per_account ... ok
+test spend_never_exceeds_the_total_even_across_many_calls ... ok
+test concurrent_calls_respect_the_cap ... ok
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
