@@ -1,0 +1,10 @@
+# Demo: EarthCiv Play extension: a US match on the real EarthCiv map, played by the wasm engine
+# branch claude/project-thread-qg7snn @ 2d597a5
+
+$ NODE_PATH=$(npm root -g) node web/earthciv-plugin/dev/smoke.cjs http://localhost:8765 docs/demos
+Play button present in the EarthCiv top bar
+War Room opened; url hash: #lens=moe-holder-1&at=3584,1412,-0.46&play=1
+season 0: {"season":"0","hash":"245657718a2ad4b3","legend":["You","House 1","House 2","House 3"]}
+final: {"season":"18","hash":"e55d745096bcf344","legend":["You","House 1","House 2","House 3"]}
+result: House 1 won by Dominion (conquest) in season 18.
+page errors: none
