@@ -1,5 +1,5 @@
 # Demo: engine-wasm: the engine as a 500 KB WebAssembly module
-# branch claude/project-thread-qg7snn @ 387fc18
+# branch claude/project-thread-qg7snn @ 6388ec6
 
 $ cargo test -q -p mandate-engine-wasm 2>&1 | grep -E "^test |test result: ok. [1-9]"
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
