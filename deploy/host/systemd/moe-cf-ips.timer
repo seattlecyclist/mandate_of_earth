@@ -1,0 +1,8 @@
+[Unit]
+Description=Weekly Cloudflare ranges
+[Timer]
+OnCalendar=Sun *-*-* 05:00:00
+Persistent=true
+RandomizedDelaySec=900
+[Install]
+WantedBy=timers.target

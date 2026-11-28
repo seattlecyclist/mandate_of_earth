@@ -1,0 +1,7 @@
+[Unit]
+Description=Mandate of Earth encrypted Postgres backup
+OnFailure=moe-notify@%n.service
+[Service]
+Type=oneshot
+ExecStart=/opt/moe/deploy/host/backup.sh
+Nice=10
