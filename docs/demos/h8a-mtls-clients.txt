@@ -1,0 +1,46 @@
+# H8a mTLS-ready clients demo (terminal transcript, 2026-11-28)
+# branch claude/project-thread-4ru8c4 @ f8e3264
+# Both clients (OpenBao, HttpVault) now share one ureq 3 agent wrapper; existing tests pass unchanged.
+# The mTLS handshake tests arrive in the next PR with the test CA.
+
+$ cargo test -p mandate-pii-vault openbao client -- --test-threads=1
+test openbao::tests::blind_index_is_stable ... ok
+test openbao::tests::data_keys_round_trip_through_transit ... ok
+test openbao::tests::refuses_non_internal_addresses_and_bad_names ... ok
+test openbao::tests::rewrap_goes_through_transit ... ok
+test openbao::tests::token_renews ... ok
+test openbao::tests::unreachable_server_is_an_error ... ok
+test openbao::tests::whole_vault_works_over_openbao ... ok
+test openbao::tests::wrong_token_is_refused_without_leaking_it ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test client::tests::errors_map_to_shared_types ... ok
+test client::tests::full_round_trip_over_http ... ok
+test client::tests::refuses_external_addresses_and_short_tokens ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+$ cargo tree -p mandate-pii-vault -e normal | grep -E "webpki-roots|rustls |ring "
+ring v0.17.14
+ring v0.17.14 (*)
+rustls v0.23.46
+rustls v0.23.46 (*)
+(no webpki-roots: only the private CA is trusted)
+
+$ just verify
+GATE           RESULT SECS
+clippy         PASS  0
+fmt            PASS  0
+test           PASS  1
+demo           SKIP  0
+deny           PASS  1
+golden         PASS  0
+ownership      PASS  0
+paused         SKIP  0
+scope          PASS  0
+secrets        SKIP  0
+selftest       PASS  1
+size           PASS  0
+unsafe         PASS  0
+
+total 3s  ->  ALL GATES PASSED
