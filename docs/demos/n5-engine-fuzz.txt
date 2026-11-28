@@ -1,5 +1,5 @@
 # Demo: engine_session fuzz target
-# branch claude/project-thread-vqmywe @ 7352770
+# branch claude/project-thread-vqmywe @ 105ff50
 
 $ cargo test -q -p mandate-fuzz --test smoke 2>&1 | grep 'test result'
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
