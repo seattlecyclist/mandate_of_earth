@@ -1,5 +1,5 @@
 # H8a mTLS-ready clients demo (terminal transcript, 2026-11-28)
-# branch claude/project-thread-4ru8c4 @ f8e3264
+# branch claude/project-thread-4ru8c4 @ 40934ad
 # Both clients (OpenBao, HttpVault) now share one ureq 3 agent wrapper; existing tests pass unchanged.
 # The mTLS handshake tests arrive in the next PR with the test CA.
 
