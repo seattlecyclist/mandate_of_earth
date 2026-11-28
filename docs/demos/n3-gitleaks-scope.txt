@@ -1,5 +1,5 @@
 # Demo: Secret scan scope: PR vs main vs nightly
-# branch claude/project-thread-vqmywe @ 0b4cf4b
+# branch claude/project-thread-vqmywe @ 17760fc
 
 $ bash /tmp/claude-0/-home-user/5446693f-c0c3-5eee-a174-ed3b37c47d7c/scratchpad/leakdemo.sh
 PR scan (merge-base..HEAD):
