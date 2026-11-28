@@ -1,0 +1,403 @@
+//! The match actor (spec §3, §4, §12): one tokio task per live match. It plays
+//! routine seasons deterministically and, when the engine says moments are
+//! due, runs two rounds:
+//!
+//! 1. **Propose**: every due seat sets policy, makes offers, posts a statement
+//!    and may declare war, all at once and blind to each other.
+//! 2. **Respond**: every seat that received offers answers them.
+//!
+//! Player seats get a window (30 s live); house seats run on blocking threads
+//! with their own deadline. A seat that does not answer in time keeps its
+//! policy and declines every offer. Inputs reach the engine only when the
+//! window closes, in seat order, so speed never changes an outcome. At the end
+//! the log is signed and kept for replay.
+
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use mandate_agents::harness::{self, Source};
+use mandate_agents::moment::{MomentContext, ValidPropose, ValidRespond};
+use mandate_agents::persona::Persona;
+use mandate_agents::prompt::Digest;
+use mandate_engine::{Charter, Due, Map, Match, Pledge, SeasonEvent, Tuning};
+use mandate_types::services::HouseModel;
+use mandate_types::{Event, MatchState, Moment, MomentKind, Result, Season, SeatId, SeatKind};
+use tokio::time::{sleep, sleep_until, timeout_at, Instant};
+
+use crate::bridge::{self, seat};
+use crate::digest::digest;
+use crate::house::{self, House};
+use crate::live::{Answer, Handle, Open};
+use crate::log::{MomentRecord, Record, SeatRecord, Signer};
+use crate::rooms::{Occupant, Started};
+
+/// How long things take.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Pace {
+    /// Pause after each season, for watchers.
+    pub season: Duration,
+    /// A player seat's moment window.
+    pub player: Duration,
+    /// A house seat's deadline for its model call.
+    pub house: Duration,
+}
+
+impl Pace {
+    /// Live rooms: about five minutes a match.
+    pub const LIVE: Pace = Pace {
+        season: Duration::from_secs(4),
+        player: Duration::from_secs(30),
+        house: Duration::from_secs(15),
+    };
+}
+
+enum Ctl {
+    Player,
+    House(Persona, Arc<Mutex<harness::Seat>>),
+}
+
+/// Everything a match needs to start.
+pub struct Setup {
+    /// The room that started.
+    pub started: Started,
+    /// Its map.
+    pub map: Arc<Map>,
+    /// Rules constants.
+    pub tuning: Arc<Tuning>,
+    /// House model calls.
+    pub house: Arc<dyn House>,
+    /// Log signer.
+    pub signer: Arc<Signer>,
+    /// Timings.
+    pub pace: Pace,
+}
+
+fn pledge(key: &str) -> Option<Pledge> {
+    match key {
+        "keep_every_pact" => Some(Pledge::KeepEveryPact),
+        "never_declare_war" => Some(Pledge::NeverDeclareWar),
+        _ => key
+            .strip_prefix("no_region_below_W")
+            .and_then(|w| w.parse::<u8>().ok())
+            .map(|wellbeing| Pledge::NoRegionBelow { wellbeing }),
+    }
+}
+
+struct Actor {
+    m: Match,
+    h: Handle,
+    ctl: Vec<Ctl>,
+    setup: Setup,
+    statements: BTreeMap<SeatId, String>,
+    recent: Vec<SeasonEvent>,
+    moments: Vec<MomentRecord>,
+}
+
+/// Start a match on the current tokio runtime and return its handle.
+pub fn spawn(setup: Setup) -> Result<Handle> {
+    let st = &setup.started;
+    let mut m = Match::new(
+        setup.map.clone(),
+        setup.tuning.clone(),
+        st.seed,
+        st.seats.len(),
+    )?;
+    let mut ctl = Vec::new();
+    let mut players = BTreeMap::new();
+    for (b, o) in st.seats.iter().enumerate() {
+        ctl.push(match o {
+            Occupant::Player(p, c) => {
+                players.insert(p.clone(), seat(b));
+                if let Some(c) = c {
+                    let pledges = c.pledges.iter().filter_map(|k| pledge(k)).collect();
+                    m.set_charter(
+                        b,
+                        Charter {
+                            pledges,
+                            risk: c.risk,
+                        },
+                    )?;
+                }
+                Ctl::Player
+            }
+            Occupant::House(p) => Ctl::House(*p, Arc::new(Mutex::new(house::seat(*p)))),
+        });
+    }
+    let h = Handle::new(snapshot(&m, &st.id, &ctl), players);
+    h.lock()
+        .push(Event::MatchStarting(st.id.clone(), st.starts_at));
+    let actor = Actor {
+        m,
+        h: h.clone(),
+        ctl,
+        setup,
+        statements: BTreeMap::new(),
+        recent: Vec::new(),
+        moments: Vec::new(),
+    };
+    tokio::spawn(actor.run());
+    Ok(h)
+}
+
+fn snapshot(m: &Match, id: &mandate_types::MatchId, ctl: &[Ctl]) -> MatchState {
+    let n = ctl.len();
+    MatchState {
+        id: id.clone(),
+        season: Season(m.state().season),
+        seats: ctl
+            .iter()
+            .enumerate()
+            .map(|(b, c)| {
+                (
+                    seat(b),
+                    if matches!(c, Ctl::Player) {
+                        SeatKind::PlayerMcp
+                    } else {
+                        SeatKind::House
+                    },
+                )
+            })
+            .collect(),
+        owners: m
+            .state()
+            .regions
+            .iter()
+            .enumerate()
+            .map(|(i, r)| {
+                (
+                    m.map().regions[i].id.clone(),
+                    ((r.owner as usize) < n).then(|| seat(r.owner as usize)),
+                )
+            })
+            .collect(),
+    }
+}
+
+type Played = (usize, Option<Answer>, &'static str, u64);
+
+impl Actor {
+    async fn run(mut self) {
+        let id = self.h.id();
+        let mut k = 0;
+        while !self.m.is_over() {
+            let due = self.m.moments_due().to_vec();
+            if !due.is_empty() {
+                k += 1;
+                self.moment(k, &due).await;
+            }
+            let season = self.m.state().season + 1;
+            self.h
+                .lock()
+                .push(Event::SeasonStarted(id.clone(), Season(season)));
+            let before: Vec<u8> = self.m.state().regions.iter().map(|r| r.owner).collect();
+            let Ok(ev) = self.m.step() else { break };
+            self.recent.extend(ev);
+            let cut = self.recent.len().saturating_sub(256);
+            self.recent.drain(..cut);
+            let snap = snapshot(&self.m, &id, &self.ctl);
+            {
+                let mut l = self.h.lock();
+                for (i, r) in self.m.state().regions.iter().enumerate() {
+                    if r.owner != before[i] {
+                        l.push(Event::TerritoryChanged(
+                            id.clone(),
+                            snap.owners[i].0.clone(),
+                            snap.owners[i].1.clone(),
+                        ));
+                    }
+                }
+                l.state = snap;
+            }
+            sleep(self.setup.pace.season).await;
+        }
+        self.finish();
+    }
+
+    async fn moment(&mut self, k: u32, due: &[(u8, Due)]) {
+        let why: BTreeMap<usize, Due> = due.iter().map(|(b, d)| (*b as usize, *d)).collect();
+        let id = format!("m{k}");
+        for (b, a, source, cost) in self.round(MomentKind::Propose, &id, &why).await {
+            let p = match a {
+                Some(Answer::Propose(p)) => *p,
+                _ => ValidPropose {
+                    policy: None,
+                    offers: vec![],
+                    statement: String::new(),
+                    reason: String::new(),
+                },
+            };
+            bridge::apply_propose(&mut self.m, b, &p);
+            if !p.statement.is_empty() {
+                self.statements.insert(seat(b), p.statement.clone());
+                let mid = self.h.id();
+                self.h
+                    .lock()
+                    .push(Event::Statement(mid, seat(b), p.statement.clone()));
+            }
+            self.moments.push(MomentRecord {
+                season: self.m.state().season,
+                seat: seat(b),
+                source: source.into(),
+                statement: p.statement,
+                cost_micros: cost,
+            });
+        }
+        let s = self.m.state();
+        let offered: BTreeMap<usize, Due> = (0..s.blocs.len())
+            .filter(|&b| s.blocs[b].alive && s.pending.iter().any(|p| p.to as usize == b))
+            .map(|b| (b, why.get(&b).copied().unwrap_or(Due::Scheduled)))
+            .collect();
+        if offered.is_empty() {
+            return;
+        }
+        for (b, a, _, _) in self.round(MomentKind::Respond, &id, &offered).await {
+            if let Some(Answer::Respond(r)) = a {
+                bridge::apply_respond(&mut self.m, b, &r);
+            }
+        }
+    }
+
+    /// Open one round for `blocs`, wait for answers or deadlines, and return
+    /// what each seat decided, in seat order.
+    async fn round(
+        &mut self,
+        kind: MomentKind,
+        id: &str,
+        blocs: &BTreeMap<usize, Due>,
+    ) -> Vec<Played> {
+        let pace = self.setup.pace;
+        let (start, mid) = (Instant::now(), self.h.id());
+        let mut tasks = Vec::new();
+        for (&b, &due) in blocs {
+            let ctx = bridge::context(&self.m, b, id);
+            let directive = self.h.lock().directives.remove(&seat(b));
+            let d = digest(&self.m, b, due, &self.statements, &self.recent, directive);
+            match &self.ctl[b] {
+                Ctl::Player => {
+                    let moment = Moment {
+                        match_id: mid.clone(),
+                        seat: seat(b),
+                        season: Season(self.m.state().season),
+                        kind,
+                        deadline_secs: pace.player.as_secs() as u32,
+                    };
+                    let view = serde_json::json!({ "context": ctx, "digest": d }).to_string();
+                    let mut l = self.h.lock();
+                    l.push(Event::MomentOpened(moment.clone()));
+                    l.open.insert(
+                        seat(b),
+                        Open {
+                            moment,
+                            ctx,
+                            view,
+                            closes: start + pace.player,
+                            answer: None,
+                        },
+                    );
+                }
+                Ctl::House(p, s) => {
+                    let model = self.setup.house.model(&mid, &seat(b), *p);
+                    let fund = self.setup.house.fund_left();
+                    let s = s.clone();
+                    tasks.push((
+                        b,
+                        tokio::task::spawn_blocking(move || play(kind, &s, model, &ctx, &d, fund)),
+                    ));
+                }
+            }
+        }
+        self.wait_players(start + pace.player).await;
+        let mut out: BTreeMap<usize, Played> = BTreeMap::new();
+        for (b, t) in tasks {
+            let r = match timeout_at(start + pace.house, t).await {
+                Ok(Ok((a, src, cost))) => (b, Some(a), src, cost),
+                _ => (b, None, "deadline", 0),
+            };
+            out.insert(b, r);
+        }
+        let mut l = self.h.lock();
+        for &b in blocs.keys() {
+            if let Some(o) = l.open.remove(&seat(b)) {
+                let src = if o.answer.is_some() {
+                    "player"
+                } else {
+                    "deadline"
+                };
+                out.insert(b, (b, o.answer, src, 0));
+            }
+            l.push(Event::MomentClosed(mid.clone(), seat(b)));
+        }
+        out.into_values().collect()
+    }
+
+    async fn wait_players(&self, deadline: Instant) {
+        loop {
+            let notified = self.h.answered.notified();
+            if self.h.lock().open.values().all(|o| o.answer.is_some()) {
+                return;
+            }
+            tokio::select! {
+                _ = notified => {}
+                _ = sleep_until(deadline) => return,
+            }
+        }
+    }
+
+    fn finish(self) {
+        let st = &self.setup.started;
+        let seats = self
+            .ctl
+            .iter()
+            .enumerate()
+            .map(|(b, c)| SeatRecord {
+                seat: seat(b),
+                kind: if matches!(c, Ctl::Player) {
+                    SeatKind::PlayerMcp
+                } else {
+                    SeatKind::House
+                },
+                persona: match c {
+                    Ctl::House(p, _) => Some(p.key().into()),
+                    Ctl::Player => None,
+                },
+            })
+            .collect();
+        let record = Record {
+            match_id: st.id.clone(),
+            country: st.country.clone(),
+            started_at: st.starts_at,
+            seats,
+            moments: self.moments,
+            engine: self.m.log().clone(),
+        };
+        let log = serde_json::to_string(&self.setup.signer.sign(&record)).expect("serialises");
+        let mut l = self.h.lock();
+        l.state = snapshot(&self.m, &st.id, &self.ctl);
+        l.log = Some(log);
+        l.push(Event::MatchEnded(st.id.clone()));
+    }
+}
+
+fn play(
+    kind: MomentKind,
+    s: &Mutex<harness::Seat>,
+    model: Option<Box<dyn HouseModel + Send>>,
+    ctx: &MomentContext,
+    d: &Digest,
+    fund: u64,
+) -> (Answer, &'static str, u64) {
+    let mut s = s.lock().unwrap_or_else(|e| e.into_inner());
+    let model = model.as_deref().map(|m| m as &dyn HouseModel);
+    if kind == MomentKind::Respond {
+        let r: ValidRespond = house::respond(&mut s, model, ctx, d, fund);
+        return (Answer::Respond(r), "model", 0);
+    }
+    let r = house::propose(&mut s, model, ctx, d, fund);
+    let src = match r.source {
+        Source::Model => "model",
+        Source::Scripted(_) => "scripted",
+        Source::Failed => "failed",
+    };
+    (Answer::Propose(Box::new(r.propose)), src, r.cost_micros)
+}

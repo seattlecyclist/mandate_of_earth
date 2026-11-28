@@ -58,3 +58,31 @@ fn house_personas_deal_and_fight_and_their_logs_verify() {
     let v = cmd::verify(&args(&[p, "--map", "grid:10x8:7"])).unwrap();
     assert!(v.starts_with("ok:"), "{v}");
 }
+
+#[test]
+fn balance_report_is_deterministic_and_covers_every_section() {
+    let a = args(&["--matches", "20", "--maps", "grid:8x6:1,grid:10x8:7"]);
+    let one = cmd::balance(&a).unwrap();
+    assert_eq!(one, cmd::balance(&a).unwrap());
+    for h in [
+        "## How matches end",
+        "## Seats",
+        "## Starting position",
+        "## Maps",
+    ] {
+        assert!(one.contains(h), "missing {h}");
+    }
+    assert!(cmd::balance(&args(&["--pool", "nobody"])).is_err());
+    assert!(cmd::balance(&args(&["--blocs", "1"])).is_err());
+}
+
+#[test]
+fn set_changes_constants_in_plain_units() {
+    let base = cmd::run(&args(&["--seed", "9"])).unwrap();
+    let same = cmd::run(&args(&["--seed", "9", "--set", "tax=0.08"])).unwrap();
+    let more = cmd::run(&args(&["--seed", "9", "--set", "tax=0.2,seasons=10"])).unwrap();
+    assert_eq!(base, same);
+    assert!(more.starts_with("seed 9, 10 seasons"), "{more}");
+    assert!(cmd::run(&args(&["--set", "nope=1"])).is_err());
+    assert!(cmd::run(&args(&["--set", "tax"])).is_err());
+}

@@ -1,0 +1,5 @@
+# Demo: E7: match actor with propose and respond rounds, deadlines, fallbacks and a signed end
+# branch claude/project-thread-xd46xf @ 2f78d24
+
+$ cargo test -q -p mandate-match-server --test actor 2>&1 | grep -E 'result'
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
