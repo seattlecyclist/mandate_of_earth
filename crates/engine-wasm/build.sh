@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Build the engine for the browser: crates/engine-wasm/dist/mandate_engine.wasm (under 500 KB).
-# Usage: crates/engine-wasm/build.sh [out-dir]   (default dist/ next to this script)
+# Build the engine for the browser: crates/engine-wasm/dist/mandate_engine.wasm (about 500 KB).
+# Usage: crates/engine-wasm/build.sh [out-dir]   (default dist/)
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
