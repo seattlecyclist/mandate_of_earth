@@ -1,24 +1,31 @@
-# Demo: fuzz harness, smoke tests and threat model (workstream N, PR 2). Terminal transcript from a cloud session.
+# Demo: fuzz harness, smoke tests, adapter target and threat model (workstream N, PR 2). Terminal transcript.
+# branch claude/project-thread-vqmywe @ 5c7b49f
 
-$ cargo xtask affected   # what just check will test on this branch
-mandate-adapter mandate-agents mandate-api-gateway mandate-cli mandate-engine mandate-engine-wasm mandate-fuzz mandate-house-proxy mandate-match-server mandate-mcp-gateway mandate-pii-vault mandate-social-gateway mandate-types xtask 
-
-$ time cargo test -p mandate-fuzz --test smoke   # the per-PR fuzz smoke test (stable)
+$ time cargo test -p mandate-fuzz --test smoke   # per-PR fuzz smoke test, stable, 6 targets
 running 3 tests
 ...
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.33s
 
-real	0m0.822s
+real	0m1.403s
 
-$ just fuzz match_state_json 20   # long run on nightly; CI does 15 min per target each night
-#3	INITED cov: 461 ft: 485 corp: 2/5108b exec/s: 0 rss: 35Mb
-#1170478	DONE   cov: 1518 ft: 4094 corp: 1484/92Kb lim: 5001 exec/s: 55737 rss: 485Mb
-Done 1170478 runs in 21 second(s)
+$ just fuzz match_state_json 20   # long run on nightly; CI runs 15 min per target each night
+#1499	INITED cov: 1536 ft: 4109 corp: 1229/76Kb exec/s: 0 rss: 66Mb
+#1377734	DONE   cov: 1645 ft: 4704 corp: 1459/129Kb lim: 5001 exec/s: 65606 rss: 423Mb
+Done 1377734 runs in 21 second(s)
 
-$ # a regression: a target that panics on some input is caught by the smoke test
-$ # (planted: offer_json panics on any input containing "null")
-$ cargo test -p mandate-fuzz --test smoke
-target offer_json panicked on seed 0: [34, 100, 101, 97, 100, 108, 105, 110, 101, 95, 115, 101, 99, 115, 34, 110, 117, 108, 108, 147, 28, 34, 111, 119, 110, 101
+$ just fuzz adapter_edition 30   # third-party map data through the real adapter
+#1074	INITED cov: 3327 ft: 5516 corp: 872/29Kb exec/s: 1074 rss: 72Mb
+#28564	DONE   cov: 3428 ft: 5823 corp: 1044/36Kb lim: 129 exec/s: 921 rss: 320Mb
+Done 28564 runs in 31 second(s)
+
+$ # a hostile world.json with a huge grid (reproducer, filed as #36 for the adapter thread)
+$ cargo +nightly fuzz run --fuzz-dir fuzz/libfuzzer adapter_edition overflow.bin
+thread '<unnamed>' (27673) panicked at crates/adapter/src/build.rs:145:29:
+attempt to multiply with overflow
+   2: core::panicking::panic_const::panic_const_mul_overflow
+
+$ # regression check: plant a panic in offer_json and the smoke test catches it on the first seed
+target offer_json panicked on seed 0: [34, 100, 101, 97, 100, 108, 105, 110, 101, 95, 115, 101, 99, 115, 34, 110, 117, 1
 test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
 
 $ just security
