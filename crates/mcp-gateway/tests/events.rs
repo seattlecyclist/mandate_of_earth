@@ -66,8 +66,8 @@ async fn connect(player: &str) -> RunningService<RoleClient, ()> {
     ().serve(c).await.unwrap()
 }
 
-async fn custom(
-    c: &RunningService<RoleClient, ()>,
+async fn custom<S: rmcp::Service<RoleClient>>(
+    c: &RunningService<RoleClient, S>,
     method: &str,
     params: Value,
 ) -> std::result::Result<Value, String> {
@@ -227,4 +227,77 @@ async fn listen_notifies_when_my_moment_opens() {
         .unwrap();
     let v = serde_json::to_value(&n).unwrap();
     assert_eq!(v["params"]["uri"], "match://us-1/seat", "{v}");
+}
+
+/// A client that hands every custom notification to the test.
+#[derive(Clone)]
+struct Inbox(tokio::sync::mpsc::UnboundedSender<Value>);
+
+impl rmcp::ClientHandler for Inbox {
+    async fn on_custom_notification(
+        &self,
+        n: rmcp::model::CustomNotification,
+        _: rmcp::service::NotificationContext<RoleClient>,
+    ) {
+        if n.method == "notifications/events/event" {
+            let _ = self.0.send(n.params.unwrap_or_default());
+        }
+    }
+}
+
+async fn next(rx: &mut tokio::sync::mpsc::UnboundedReceiver<Value>) -> Value {
+    tokio::time::timeout(std::time::Duration::from_secs(5), rx.recv())
+        .await
+        .unwrap()
+        .unwrap()
+}
+
+#[tokio::test]
+async fn stream_sends_my_events_until_cancelled() {
+    let svc = Arc::new(Growing(1.into()));
+    let (s, c) = tokio::io::duplex(64 * 1024);
+    let server = MoeServer::new()
+        .with_matches(svc.clone())
+        .with_dev_player(PlayerId::new("p1"));
+    tokio::spawn(async move {
+        if let Ok(r) = server.serve(s).await {
+            let _ = r.waiting().await;
+        }
+    });
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    let c = Inbox(tx).serve(c).await.unwrap();
+    let open = || {
+        ClientRequest::CustomRequest(CustomRequest::new(
+            "events/stream",
+            Some(json!({"match_id": "us-1"})),
+        ))
+    };
+    let opts = rmcp::service::PeerRequestOptions::no_options;
+    let h = c.send_cancellable_request(open(), opts()).await.unwrap();
+    let first = next(&mut rx).await;
+    assert_eq!(first["type"], "match.moment");
+    assert_eq!(first["cursor"], 1);
+    // A later event arrives on the same open request.
+    svc.0.store(2, std::sync::atomic::Ordering::SeqCst);
+    assert_eq!(next(&mut rx).await["eventId"], "us-1:1");
+
+    // Four streams per player at most; the fifth is refused.
+    let mut held = Vec::new();
+    for _ in 0..3 {
+        held.push(c.send_cancellable_request(open(), opts()).await.unwrap());
+    }
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    let refused = custom(&c, "events/stream", json!({"match_id": "us-1"})).await;
+    assert!(refused.unwrap_err().contains("at most 4"));
+
+    h.cancel(None).await.unwrap();
+    for h in held {
+        h.cancel(None).await.unwrap();
+    }
+    // Cancelling frees the slots.
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    while rx.try_recv().is_ok() {}
+    let h = c.send_cancellable_request(open(), opts()).await.unwrap();
+    assert_eq!(next(&mut rx).await["type"], "match.moment");
+    h.cancel(None).await.unwrap();
 }

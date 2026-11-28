@@ -36,6 +36,7 @@ pub struct MoeServer {
     pub(crate) matches: Arc<dyn MatchService + Send + Sync>,
     consent: Arc<Consent>,
     pub(crate) dev_player: Option<PlayerId>,
+    pub(crate) streams: Arc<crate::events::StreamSlots>,
 }
 
 impl Default for MoeServer {
@@ -72,6 +73,7 @@ impl MoeServer {
             matches: Arc::new(MockMatch),
             consent: Arc::new(Consent::new(&random_key()).expect("32-byte key")),
             dev_player: None,
+            streams: Arc::default(),
         }
     }
 
