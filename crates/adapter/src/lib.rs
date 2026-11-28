@@ -247,6 +247,62 @@ mod tests {
         assert_eq!(m.map.regions[0].hub_sites, [HubKind::Park]);
     }
 
+    fn world_dir(world: &str) -> PathBuf {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static N: AtomicU32 = AtomicU32::new(0);
+        let d = std::env::temp_dir().join(format!(
+            "adapter-hostile-{}-{}",
+            std::process::id(),
+            N.fetch_add(1, Ordering::Relaxed)
+        ));
+        std::fs::create_dir_all(&d).unwrap();
+        for f in ["states.json", "nation.json"] {
+            std::fs::copy(fixture().join(f), d.join(f)).unwrap();
+        }
+        std::fs::write(d.join("world.json"), world).unwrap();
+        d
+    }
+
+    #[test]
+    fn hostile_grids_are_rejected_not_panicked_on() {
+        let big = usize::MAX / 2 + 2; // cols * 2 wraps to 0 in release builds
+        for (grid, why) in [
+            (
+                format!(r#"{{"cols":{big},"rows":2}}"#),
+                "overflowing product",
+            ),
+            (
+                r#"{"cols":4096,"rows":4096}"#.to_string(),
+                "over the cell cap",
+            ),
+            (r#"{"cols":0,"rows":5}"#.to_string(), "zero side"),
+            (
+                r#"{"cols":1000000,"rows":1}"#.to_string(),
+                "side over the cap",
+            ),
+        ] {
+            let w = format!(r#"{{"grid":{grid},"owner":[],"states":[]}}"#);
+            let e = load_edition(&world_dir(&w), &port("tiny"), &Options::default()).unwrap_err();
+            assert!(
+                matches!(e, mandate_types::Error::Invalid(_)),
+                "{why}: {e:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn owner_index_past_the_state_list_is_rejected() {
+        let w = r#"{"grid":{"cols":2,"rows":1},"owner":[0,7],"states":[{"abbr":"AA"}]}"#;
+        let e = load_edition(&world_dir(w), &port("tiny"), &Options::default()).unwrap_err();
+        assert!(matches!(e, mandate_types::Error::Invalid(m) if m.contains("missing state")));
+        let w =
+            r#"{"grid":{"cols":2,"rows":1},"owner":[0,0],"relief":[1],"states":[{"abbr":"AA"}]}"#;
+        assert!(
+            load_edition(&world_dir(w), &port("tiny"), &Options::default()).is_err(),
+            "relief length"
+        );
+    }
+
     /// Brazil (`ciro-maciel/terra-a-vista`, MIT) load test:
     /// `MANDATE_BR_DIR=<repo>/web/data cargo test -p mandate-adapter -- --ignored`.
     #[test]
