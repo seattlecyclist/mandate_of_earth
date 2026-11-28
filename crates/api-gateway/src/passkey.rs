@@ -63,10 +63,14 @@ impl Passkeys {
         if g.challenges.len() >= CAP {
             g.keep_challenges(|exp| exp > now);
             if g.challenges.len() >= CAP {
-                let mut exps: Vec<u64> = g.challenges.values().map(|c| c.0).collect();
-                exps.sort_unstable();
-                let cutoff = exps[exps.len() / 10];
-                g.keep_challenges(|exp| exp > cutoff);
+                // Still full of live challenges: drop exactly the oldest tenth (ties broken arbitrarily).
+                let mut by_age: Vec<(u64, String)> =
+                    g.challenges.iter().map(|(k, v)| (v.0, k.clone())).collect();
+                by_age.sort_unstable();
+                for (_, k) in by_age.into_iter().take(CAP / 10) {
+                    g.challenges.remove(&k);
+                }
+                g.keep_challenges(|_| true);
             }
         }
         if g.per_prefix.get(&ip).copied().unwrap_or(0) >= MAX_CHALLENGES_PER_PREFIX {

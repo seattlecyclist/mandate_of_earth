@@ -130,7 +130,7 @@ impl AppState {
             vault,
             mailer,
             store: Store::new(100_000),
-            limiter: RateLimiter::new(200_000),
+            limiter: RateLimiter::new(1 << 16),
             clock,
             matches: None,
             streams: Default::default(),
