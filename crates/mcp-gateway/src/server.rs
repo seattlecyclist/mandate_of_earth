@@ -11,9 +11,10 @@ use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::tool::{InputResponses, RequestState};
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{
-    CallToolResponse, CallToolResult, ElicitResult, InputRequiredResult, ContentBlock, GetPromptResult, Implementation, ListResourcesResult,
-    PaginatedRequestParams, PromptMessage, ReadResourceRequestParams, ReadResourceResponse,
-    ReadResourceResult, Resource, ResourceContents, Role, ServerCapabilities, ServerConfig,
+    CallToolResponse, CallToolResult, ContentBlock, ElicitResult, GetPromptResult, Implementation,
+    InputRequiredResult, ListResourcesResult, PaginatedRequestParams, PromptMessage,
+    ReadResourceRequestParams, ReadResourceResponse, ReadResourceResult, Resource,
+    ResourceContents, Role, ServerCapabilities, ServerConfig,
 };
 use rmcp::service::RequestContext;
 use rmcp::{prompt, prompt_handler, prompt_router, tool, tool_handler, tool_router};
@@ -142,7 +143,10 @@ fn report_context(ctx: &RequestContext<RoleServer>, r: &FeedbackReport) -> Feedb
         client_version: client.map(|c| c.version).unwrap_or_default(),
         engine_version: mandate_types::PROTOCOL_VERSION.to_owned(),
         rules_version: RULES_VERSION.to_owned(),
-        match_log: r.match_id.as_ref().map(|m| format!("charter://matches/{}/log", m.0)),
+        match_log: r
+            .match_id
+            .as_ref()
+            .map(|m| format!("charter://matches/{}/log", m.0)),
     }
 }
 
@@ -165,7 +169,12 @@ impl MoeServer {
     /// Send a bug report, balance complaint, rules question or idea.
     #[tool(
         description = "Send Mandate of Earth a bug report, balance complaint, confusing rule, idea or abuse report. Reports are triaged and may be fixed; you get a feedback.updated event when the status changes. The first time, your player is asked to approve sending feedback. If they reject it, don't call this again this session. Limits: 10 a day, 3 per match. Never include personal data.",
-        annotations(title = "Report an issue or feedback", read_only_hint = false, destructive_hint = false, open_world_hint = false)
+        annotations(
+            title = "Report an issue or feedback",
+            read_only_hint = false,
+            destructive_hint = false,
+            open_world_hint = false
+        )
     )]
     async fn report_feedback(
         &self,
@@ -187,7 +196,9 @@ impl MoeServer {
         let rctx = report_context(&ctx, &report);
         let p = player.clone();
         match self.store(move |s| s.consent(&p)).await {
-            Ok(mandate_types::FeedbackConsent::Granted) => return self.save(player, report, rctx).await,
+            Ok(mandate_types::FeedbackConsent::Granted) => {
+                return self.save(player, report, rctx).await
+            }
             Ok(_) => {}
             Err(e) => return fail(format!("Feedback not saved: {e}")),
         }
@@ -200,7 +211,9 @@ impl MoeServer {
             if !bound {
                 return fail("The consent answer expired or does not match this report. Call report_feedback again.");
             }
-            return self.decide(player, report, rctx, feedback::approved(&answer)).await;
+            return self
+                .decide(player, report, rctx, feedback::approved(&answer))
+                .await;
         }
         let form = ctx
             .client_capabilities()
@@ -209,14 +222,23 @@ impl MoeServer {
         if form {
             if feedback::mrtr(ctx.protocol_version().as_ref()) {
                 let state = self.consent.seal(&player, &report);
-                return InputRequiredResult::new(Some(feedback::input_requests(&report)), Some(state)).into();
+                return InputRequiredResult::new(
+                    Some(feedback::input_requests(&report)),
+                    Some(state),
+                )
+                .into();
             }
             let asked = ctx
                 .peer
-                .create_elicitation_with_timeout(feedback::consent_request(&report), Some(ELICIT_TIMEOUT))
+                .create_elicitation_with_timeout(
+                    feedback::consent_request(&report),
+                    Some(ELICIT_TIMEOUT),
+                )
                 .await;
             if let Ok(answer) = asked {
-                return self.decide(player, report, rctx, feedback::approved(&answer)).await;
+                return self
+                    .decide(player, report, rctx, feedback::approved(&answer))
+                    .await;
             }
         }
         match self.store(move |s| s.hold_for_consent(&player, report, rctx)).await {

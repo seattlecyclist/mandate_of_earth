@@ -99,7 +99,8 @@ pub fn consent_message(r: &FeedbackReport) -> String {
 pub fn consent_request(r: &FeedbackReport) -> ElicitRequestParams {
     let schema = ElicitationSchema::builder()
         .required_bool_with("approve", |b| {
-            b.title("Send this feedback to Mandate of Earth").with_default(true)
+            b.title("Send this feedback to Mandate of Earth")
+                .with_default(true)
         })
         .build()
         .expect("the required property is declared");
@@ -142,7 +143,10 @@ impl Consent {
     /// With a secret key of at least 32 bytes, shared by every gateway instance.
     pub fn new(key: &[u8]) -> Result<Self, String> {
         let codec = RequestStateCodec::try_new(key.to_vec()).map_err(|e| e.to_string())?;
-        Ok(Self { codec, rejected: Mutex::new(HashMap::new()) })
+        Ok(Self {
+            codec,
+            rejected: Mutex::new(HashMap::new()),
+        })
     }
 
     fn binding(player: &PlayerId, r: &FeedbackReport) -> Vec<u8> {
@@ -159,7 +163,9 @@ impl Consent {
 
     /// True when `state` was sealed by us for this player and this report, unexpired.
     pub fn verify(&self, state: &str, player: &PlayerId, r: &FeedbackReport) -> bool {
-        self.codec.open_with(state, &Self::binding(player, r)).is_ok()
+        self.codec
+            .open_with(state, &Self::binding(player, r))
+            .is_ok()
     }
 
     /// Remember that the player said no.
@@ -171,7 +177,9 @@ impl Consent {
 
     /// True while a rejection is fresh; the agent must not ask again.
     pub fn recently_rejected(&self, player: &PlayerId) -> bool {
-        let Ok(mut m) = self.rejected.lock() else { return true };
+        let Ok(mut m) = self.rejected.lock() else {
+            return true;
+        };
         m.retain(|_, t| t.elapsed() < REJECT_COOLDOWN);
         m.contains_key(player)
     }
