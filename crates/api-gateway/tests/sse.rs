@@ -44,10 +44,6 @@ async fn setup() -> (axum::Router, String) {
 
 async fn setup_with(cfg: Config) -> (axum::Router, String) {
     let outbox = Arc::new(Outbox::default());
-    let cfg = Config {
-        sse_poll_ms: 10,
-        ..Config::default()
-    };
     let st = AppState::new(cfg, Arc::new(MockVault), outbox.clone()).with_matches(Arc::new(Fake));
     let app = router(Arc::new(st));
     let post = |p: &str, b: String| {
