@@ -55,6 +55,9 @@ name = "mandate-house-proxy"
 version = "0.0.0"
 dependencies = [
  "mandate-types",
+ "serde",
+ "serde_json",
+ "thiserror",
 ]
 
 [[package]]
