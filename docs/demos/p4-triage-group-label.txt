@@ -1,0 +1,11 @@
+# Demo: P4 triage grouping and labels
+# branch claude/p4-triage-group-label @ 43ba53a
+
+$ cargo test -p mandate-triage 2>&1 | grep -E "^test |test result"
+test label::tests::prompt_fences_untrusted_text ... ok
+test group::tests::grouping_is_transitive_and_deterministic ... ok
+test label::tests::rules_pick_area_and_severity ... ok
+test group::tests::near_duplicates_group_and_others_do_not ... ok
+test label::tests::model_reply_is_parsed_strictly ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>

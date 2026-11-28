@@ -796,6 +796,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mandate-triage"
+version = "0.0.0"
+dependencies = [
+ "mandate-feedback",
+ "mandate-types",
+]
+
+[[package]]
 name = "mandate-types"
 version = "0.0.0"
 dependencies = [
