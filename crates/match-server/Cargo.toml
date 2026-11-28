@@ -10,3 +10,7 @@ workspace = true
 
 [dependencies]
 mandate-types.workspace = true
+mandate-engine = { path = "../engine" }
+mandate-agents = { path = "../agents" }
+serde.workspace = true
+serde_json.workspace = true
