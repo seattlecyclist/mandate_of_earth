@@ -1,0 +1,215 @@
+//! The match server: the lobby, every live and recently ended match, and the
+//! [`MatchService`] the gateways call. All service calls are non-blocking.
+//!
+//! Memory stays bounded: at most `max_live` matches run at once (rooms with
+//! no players are the first to be skipped), and only the newest `keep_ended`
+//! ended matches stay in memory for replays.
+
+use std::collections::{BTreeMap, VecDeque};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use mandate_engine::{Map, Tuning};
+use mandate_social_gateway::invite::SeatAllocator;
+use mandate_types::services::MatchService;
+use mandate_types::{
+    Error, Event, JoinRequest, MatchId, MatchState, Moment, MomentView, PlayerId, Result, RoomInfo,
+    SeatId, Ticket,
+};
+
+use crate::actor::{spawn, Pace, Setup};
+use crate::house::House;
+use crate::live::Handle;
+use crate::log::Signer;
+use crate::rooms::{Lobby, Occupant, RoomConfig};
+
+/// Server limits and timings.
+#[derive(Debug, Clone)]
+pub struct Config {
+    /// Rooms.
+    pub rooms: RoomConfig,
+    /// Match timings.
+    pub pace: Pace,
+    /// Most matches running at once.
+    pub max_live: usize,
+    /// Ended matches kept in memory for replays.
+    pub keep_ended: usize,
+    /// Run rooms nobody joined, with house seats only. Off by default: they
+    /// spend house fund with nobody playing.
+    pub run_empty: bool,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Config {
+            rooms: RoomConfig::default(),
+            pace: Pace::LIVE,
+            max_live: 1_000,
+            keep_ended: 500,
+            run_empty: false,
+        }
+    }
+}
+
+struct Inner {
+    cfg: Config,
+    maps: BTreeMap<String, Arc<Map>>,
+    tuning: Arc<Tuning>,
+    house: Arc<dyn House>,
+    signer: Arc<Signer>,
+    lobby: Mutex<Lobby>,
+    matches: Mutex<BTreeMap<MatchId, Handle>>,
+    ended: Mutex<VecDeque<MatchId>>,
+}
+
+/// The server. Cheap to clone.
+#[derive(Clone)]
+pub struct MatchServer(Arc<Inner>);
+
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Unix seconds now.
+pub fn now() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+fn os_seed() -> u64 {
+    let mut b = [0u8; 8];
+    getrandom::getrandom(&mut b).expect("OS randomness");
+    u64::from_le_bytes(b)
+}
+
+impl MatchServer {
+    /// A server for `maps` (country id to map). Rooms open for every country in
+    /// `cfg.rooms.countries` that has a map.
+    pub fn new(
+        mut cfg: Config,
+        maps: BTreeMap<String, Arc<Map>>,
+        tuning: Arc<Tuning>,
+        house: Arc<dyn House>,
+        signer: Arc<Signer>,
+    ) -> MatchServer {
+        cfg.rooms.countries.retain(|c| maps.contains_key(c));
+        MatchServer(Arc::new(Inner {
+            lobby: Mutex::new(Lobby::new(cfg.rooms.clone())),
+            cfg,
+            maps,
+            tuning,
+            house,
+            signer,
+            matches: Mutex::new(BTreeMap::new()),
+            ended: Mutex::new(VecDeque::new()),
+        }))
+    }
+
+    /// Start every room whose time has come and drop the oldest ended matches.
+    /// Call about once a second on a tokio runtime. Returns the matches started.
+    pub fn tick(&self, now: u64) -> Vec<MatchId> {
+        let s = &self.0;
+        self.retire();
+        let started = lock(&s.lobby).tick(now, os_seed);
+        let mut out = Vec::new();
+        for st in started {
+            let players = st.seats.iter().any(|o| matches!(o, Occupant::Player(..)));
+            let live = lock(&s.matches).len() - lock(&s.ended).len();
+            if live >= s.cfg.max_live || (!players && !s.cfg.run_empty) {
+                continue;
+            }
+            let Some(map) = s.maps.get(&st.country).cloned() else {
+                continue;
+            };
+            let id = st.id.clone();
+            let setup = Setup {
+                started: st,
+                map,
+                tuning: s.tuning.clone(),
+                house: s.house.clone(),
+                signer: s.signer.clone(),
+                pace: s.cfg.pace,
+            };
+            if let Ok(h) = spawn(setup) {
+                lock(&s.matches).insert(id.clone(), h);
+                out.push(id);
+            }
+        }
+        out
+    }
+
+    fn retire(&self) {
+        let s = &self.0;
+        let mut matches = lock(&s.matches);
+        let mut ended = lock(&s.ended);
+        for (id, h) in matches.iter() {
+            if h.lock().log.is_some() && !ended.contains(id) {
+                ended.push_back(id.clone());
+            }
+        }
+        while ended.len() > s.cfg.keep_ended {
+            if let Some(id) = ended.pop_front() {
+                matches.remove(&id);
+            }
+        }
+    }
+
+    /// Tick forever, once a second.
+    pub async fn run(self) {
+        loop {
+            self.tick(now());
+            tokio::time::sleep(Duration::from_secs(1)).await;
+        }
+    }
+
+    fn handle(&self, id: &MatchId) -> Result<Handle> {
+        lock(&self.0.matches)
+            .get(id)
+            .cloned()
+            .ok_or_else(|| Error::NotFound("match".into()))
+    }
+}
+
+impl MatchService for MatchServer {
+    fn state(&self, id: &MatchId) -> Result<MatchState> {
+        Ok(self.handle(id)?.state())
+    }
+    fn answer(&self, id: &MatchId, seat: &SeatId, moment: &Moment, answer: &str) -> Result<()> {
+        self.handle(id)?.answer(seat, moment, answer)
+    }
+    fn events_since(&self, id: &MatchId, cursor: u64) -> Result<Vec<Event>> {
+        Ok(self.handle(id)?.events_since(cursor))
+    }
+    fn rooms(&self) -> Result<Vec<RoomInfo>> {
+        Ok(lock(&self.0.lobby).rooms())
+    }
+    fn join(&self, player: &PlayerId, req: &JoinRequest) -> Result<Ticket> {
+        lock(&self.0.lobby).join(player, req)
+    }
+    fn seat_of(&self, id: &MatchId, player: &PlayerId) -> Result<Option<SeatId>> {
+        match self.handle(id) {
+            Ok(h) => Ok(h.seat_of(player)),
+            Err(_) => Ok(lock(&self.0.lobby).seat_of(id, player)),
+        }
+    }
+    fn moment(&self, id: &MatchId, seat: &SeatId) -> Result<Option<MomentView>> {
+        Ok(self.handle(id)?.moment(seat))
+    }
+    fn directive(&self, id: &MatchId, seat: &SeatId, text: &str) -> Result<()> {
+        self.handle(id)?.directive(seat, text)
+    }
+    fn replay(&self, id: &MatchId) -> Result<String> {
+        self.handle(id)?.replay()
+    }
+}
+
+impl SeatAllocator for MatchServer {
+    fn seat_guest(&self, room: &str, guest: &PlayerId) -> Result<Option<SeatId>> {
+        Ok(lock(&self.0.lobby).seat_guest(room, guest))
+    }
+    fn next_room(&self, inviter: &PlayerId) -> Result<Option<String>> {
+        Ok(lock(&self.0.lobby).next_room(inviter))
+    }
+}
