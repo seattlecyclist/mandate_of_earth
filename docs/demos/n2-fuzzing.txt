@@ -1,5 +1,5 @@
 # Demo: fuzz harness, smoke tests, adapter target and threat model (workstream N, PR 2). Terminal transcript.
-# branch claude/project-thread-vqmywe @ edf409b (recorded at 5c7b49f; since then only main was merged in, and the fuzz code is unchanged)
+# branch claude/project-thread-vqmywe @ e3c7daa (recorded at 5c7b49f; since then only main was merged in, and the fuzz code is unchanged)
 
 $ time cargo test -p mandate-fuzz --test smoke   # per-PR fuzz smoke test, stable, 6 targets
 running 3 tests
