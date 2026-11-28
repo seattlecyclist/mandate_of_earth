@@ -1,5 +1,5 @@
 # Demo: Demo freshness and gate re-run fixes
-# branch claude/pipeline-fixes @ befbde2
+# branch claude/pipeline-fixes @ 367b55a
 
 $ scripts/tests/demo-fresh.sh
 demo freshness ok
