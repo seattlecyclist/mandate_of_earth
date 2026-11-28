@@ -1,0 +1,23 @@
+# Demo: P6 triage job: private reports in, sanitized issue out
+# branch claude/p6-triage-export @ 2297202
+
+$ bash /tmp/demo_e2e.sh 2>&1
+--- triage output (public issue drafts only):
+triage: 2 group(s)
+{"body":"Reported by 3 player(s) through the in-game feedback tool (3 report(s)).\n\nEngine `e1`, rules `r1`.\n\nReport text (from a player's agent, unverified):\n\n```text\nsee [removed]\n```\n","labels":["feedback","diplomacy","idea"],"title":"Add a ceasefire offer with tribute, mail me at [removed]"}
+--- statuses and what dave's agent hears:
+    id    | status  
+----------+---------
+ fb-alice | triaged
+ fb-bob   | triaged
+ fb-carol | triaged
+ fb-dave  | triaged
+(4 rows)
+
+ player | cursor | status  |             note              
+--------+--------+---------+-------------------------------
+ alice  |      1 | triaged | queued for the public tracker
+ bob    |      1 | triaged | 
+ carol  |      1 | triaged | 
+ dave   |      1 | triaged | 
+(4 rows)
