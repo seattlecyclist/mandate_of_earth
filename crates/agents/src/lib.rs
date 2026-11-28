@@ -5,13 +5,17 @@
 //! ([`moment`]), the tool definitions they are made through ([`tools`]), how
 //! replies are checked and turned into fixed-point engine input
 //! ([`validate`]), and how untrusted text is fenced before it reaches a model
-//! ([`fence`]).
+//! ([`fence`]), how the two prompts are built with a cacheable stable prefix
+//! ([`prompt`]), and the token budget that keeps matches affordable
+//! ([`budget`]).
 //!
 //! Nothing here calls a model or the network. House model calls go through
 //! `house-proxy`; tests use mocks and recorded replies only.
 
+pub mod budget;
 pub mod fence;
 pub mod moment;
+pub mod prompt;
 pub mod sample;
 pub mod tools;
 pub mod validate;
