@@ -35,6 +35,14 @@ impl MatchService for Fake {
 }
 
 async fn setup() -> (axum::Router, String) {
+    setup_with(Config {
+        sse_poll_ms: 10,
+        ..Config::default()
+    })
+    .await
+}
+
+async fn setup_with(cfg: Config) -> (axum::Router, String) {
     let outbox = Arc::new(Outbox::default());
     let cfg = Config {
         sse_poll_ms: 10,
@@ -164,42 +172,12 @@ async fn rejects_anonymous_bad_ids_bad_cursors_and_unknown_matches() {
 
 #[tokio::test]
 async fn caps_open_streams_per_player_and_frees_slots() {
-    let cfg = Config {
+    let (app, c) = setup_with(Config {
         sse_poll_ms: 10,
         sse_per_player: 2,
         ..Config::default()
-    };
-    let outbox = Arc::new(Outbox::default());
-    let app = router(Arc::new(
-        AppState::new(cfg, Arc::new(MockVault), outbox.clone()).with_matches(Arc::new(Fake)),
-    ));
-    let post = |p: &str, b: String| {
-        Request::post(p)
-            .header(header::ORIGIN, ORIGIN)
-            .header(header::CONTENT_TYPE, "application/json")
-            .body(Body::from(b))
-            .unwrap()
-    };
-    app.clone()
-        .oneshot(post(
-            "/v1/auth/request",
-            r#"{"email":"a@example.com"}"#.into(),
-        ))
-        .await
-        .unwrap();
-    let token = outbox.0.lock().unwrap()[0].1.clone();
-    let res = app
-        .clone()
-        .oneshot(post("/v1/auth/verify", format!(r#"{{"token":"{token}"}}"#)))
-        .await
-        .unwrap();
-    let c = res.headers()[header::SET_COOKIE]
-        .to_str()
-        .unwrap()
-        .split(';')
-        .next()
-        .unwrap()
-        .to_string();
+    })
+    .await;
     // Cursor 3 is past the end, so these streams stay open.
     let a = app
         .clone()
