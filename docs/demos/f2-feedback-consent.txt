@@ -1,7 +1,12 @@
 # Demo: F2: report_feedback with first-time consent
-# branch claude/project-thread-227x4d @ 257ced1
+# branch claude/project-thread-227x4d @ 1aa75dc
 
-$ cargo test -q -p mandate-mcp-gateway --test feedback -- --nocapture 2>&1 | grep -E "^test |test result"
+$ cargo test -p mandate-mcp-gateway --test feedback 2>&1 | grep -E "^test "
+test caps_are_enforced ... ok
+test no_elicitation_gets_consent_link ... ok
+test approve_once_then_straight_through ... ok
+test modern_clients_get_input_required_bound_to_the_report ... ok
+test reject_discards_and_stops_retries ... ok
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
 
 
