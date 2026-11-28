@@ -1,5 +1,5 @@
 # Demo: P2 feedback store
-# branch claude/p2-feedback-store @ 0360073
+# branch claude/p2-feedback-store @ 48e92e3
 
 $ cargo test -p mandate-feedback 2>&1 | grep -E "^test |test result"
 test store::tests::caps_and_filter_refuse ... ok
