@@ -1,6 +1,5 @@
 //! Operator control surface: status and kill switch over a tiny HTTP listener that only binds to
 //! loopback or private addresses and needs a bearer token read from a file the operator owns.
-//!
 //! `GET /operator/status` and `POST /operator/kill` with `{"on": true|false}`. Disabled unless
 //! `MOE_OPERATOR_TOKEN_FILE` is set. The token is never logged or echoed.
 
@@ -32,14 +31,6 @@ pub struct OperatorConfig {
     /// Where to listen; must be loopback or private.
     pub addr: SocketAddr,
     token: Vec<u8>,
-}
-
-impl std::fmt::Debug for OperatorConfig {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("OperatorConfig")
-            .field("addr", &self.addr)
-            .finish_non_exhaustive()
-    }
 }
 
 /// True for loopback and private-network addresses, the only ones the listener accepts.
@@ -130,7 +121,7 @@ pub fn handle(
     bearer: Option<&str>,
     body: &[u8],
 ) -> (u16, String) {
-    let err = |c: u16, m: &str| (c, json!({"error": m}).to_string());
+    let err = |c: u16, m: &str| (c, json!({ "error": m }).to_string());
     if !bearer.is_some_and(|t| ct_eq(t.as_bytes(), &cfg.token)) {
         return err(401, "unauthorized");
     }
@@ -143,7 +134,6 @@ pub fn handle(
             }
             Err(_) => err(400, "body must be {\"on\": true|false}"),
         },
-        ("GET" | "POST", "/operator/status" | "/operator/kill") => err(405, "method not allowed"),
         _ => err(404, "not found"),
     }
 }
@@ -235,15 +225,7 @@ fn serve_one(mut s: TcpStream, p: &HouseProxy, cfg: &OperatorConfig) -> std::io:
 }
 
 fn reply(s: &mut TcpStream, code: u16, body: &str) -> std::io::Result<()> {
-    let text = match code {
-        200 => "OK",
-        400 => "Bad Request",
-        401 => "Unauthorized",
-        404 => "Not Found",
-        405 => "Method Not Allowed",
-        413 => "Payload Too Large",
-        _ => "Error",
-    };
+    let text = if code == 200 { "OK" } else { "Error" };
     write!(
         s,
         "HTTP/1.1 {code} {text}\r\ncontent-type: application/json\r\ncache-control: no-store\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
