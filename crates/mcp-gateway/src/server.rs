@@ -1,16 +1,27 @@
 //! The MCP handler: tools, resources and prompts.
 
+use std::sync::Arc;
+use std::time::Duration;
+
+use mandate_types::mocks::MockFeedback;
+use mandate_types::services::FeedbackStore;
+use mandate_types::{FeedbackContext, FeedbackReport, PlayerId};
 use rmcp::handler::server::router::prompt::PromptRouter;
 use rmcp::handler::server::router::tool::ToolRouter;
+use rmcp::handler::server::tool::{InputResponses, RequestState};
+use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{
-    CallToolResult, ContentBlock, GetPromptResult, Implementation, ListResourcesResult,
-    PaginatedRequestParams, PromptMessage, ReadResourceRequestParams, ReadResourceResponse,
-    ReadResourceResult, Resource, ResourceContents, Role, ServerCapabilities, ServerConfig,
+    CallToolResponse, CallToolResult, ContentBlock, ElicitResult, GetPromptResult, Implementation,
+    InputRequiredResult, ListResourcesResult, PaginatedRequestParams, PromptMessage,
+    ReadResourceRequestParams, ReadResourceResponse, ReadResourceResult, Resource,
+    ResourceContents, Role, ServerCapabilities, ServerConfig,
 };
 use rmcp::service::RequestContext;
 use rmcp::{prompt, prompt_handler, prompt_router, tool, tool_handler, tool_router};
 use rmcp::{ErrorData as McpError, RoleServer, ServerHandler};
 
+use crate::feedback::{self, Consent, FeedbackArgs, CONSENT_KEY};
+use crate::identity::player_of;
 use crate::onboarding::{rules_document, INSTRUCTIONS, RULES_URI, RULES_VERSION};
 
 /// The Mandate of Earth MCP server.
@@ -18,6 +29,9 @@ use crate::onboarding::{rules_document, INSTRUCTIONS, RULES_URI, RULES_VERSION};
 pub struct MoeServer {
     tool_router: ToolRouter<Self>,
     prompt_router: PromptRouter<Self>,
+    feedback: Arc<dyn FeedbackStore + Send + Sync>,
+    consent: Arc<Consent>,
+    dev_player: Option<PlayerId>,
 }
 
 impl Default for MoeServer {
@@ -26,13 +40,113 @@ impl Default for MoeServer {
     }
 }
 
+/// How long an older client may take to answer the consent form.
+const ELICIT_TIMEOUT: Duration = Duration::from_secs(300);
+
+fn text(t: impl Into<String>) -> CallToolResponse {
+    CallToolResult::success(vec![ContentBlock::text(t)]).into()
+}
+
+fn fail(t: impl Into<String>) -> CallToolResponse {
+    CallToolResult::error(vec![ContentBlock::text(t)]).into()
+}
+
+fn random_key() -> Vec<u8> {
+    let mut k = vec![0u8; 32];
+    getrandom::fill(&mut k).expect("system randomness");
+    k
+}
+
 impl MoeServer {
-    /// A server with every tool and prompt registered.
+    /// A server with every tool and prompt, an in-memory feedback store and a
+    /// per-process state key. Unauthenticated calls to player tools are refused.
     pub fn new() -> Self {
         Self {
             tool_router: Self::tool_router(),
             prompt_router: Self::prompt_router(),
+            feedback: Arc::new(MockFeedback::default()),
+            consent: Arc::new(Consent::new(&random_key()).expect("32-byte key")),
+            dev_player: None,
         }
+    }
+
+    /// Use this feedback store.
+    pub fn with_feedback(mut self, store: Arc<dyn FeedbackStore + Send + Sync>) -> Self {
+        self.feedback = store;
+        self
+    }
+
+    /// Seal consent state with this key (32+ bytes, the same on every instance).
+    pub fn with_state_key(mut self, key: &[u8]) -> Result<Self, String> {
+        self.consent = Arc::new(Consent::new(key)?);
+        Ok(self)
+    }
+
+    /// Treat unauthenticated callers as this player. Stdio and tests only.
+    pub fn with_dev_player(mut self, player: PlayerId) -> Self {
+        self.dev_player = Some(player);
+        self
+    }
+
+    async fn store<T: Send + 'static>(
+        &self,
+        f: impl FnOnce(&(dyn FeedbackStore + Send + Sync)) -> mandate_types::Result<T> + Send + 'static,
+    ) -> mandate_types::Result<T> {
+        let s = self.feedback.clone();
+        tokio::task::spawn_blocking(move || f(s.as_ref()))
+            .await
+            .map_err(|e| mandate_types::Error::Internal(e.to_string()))?
+    }
+
+    async fn save(
+        &self,
+        player: PlayerId,
+        report: FeedbackReport,
+        ctx: FeedbackContext,
+    ) -> CallToolResponse {
+        match self.store(move |s| s.submit(&player, report, ctx)).await {
+            Ok(r) if r.merged => text(format!(
+                "Thanks. This matched a report sent in the last hour, so it was merged into {}.",
+                r.id.0
+            )),
+            Ok(r) => text(format!(
+                "Thanks, feedback saved as {}. You'll get a feedback.updated event when it is triaged.",
+                r.id.0
+            )),
+            Err(e) => fail(format!("Feedback not saved: {e}")),
+        }
+    }
+
+    async fn decide(
+        &self,
+        player: PlayerId,
+        report: FeedbackReport,
+        ctx: FeedbackContext,
+        approved: bool,
+    ) -> CallToolResponse {
+        if !approved {
+            self.consent.reject(&player);
+            return fail("Your player declined to send feedback, so the report was discarded. Do not call report_feedback again this session.");
+        }
+        let p = player.clone();
+        if let Err(e) = self.store(move |s| s.set_consent(&p, true)).await {
+            return fail(format!("Feedback not saved: {e}"));
+        }
+        self.save(player, report, ctx).await
+    }
+}
+
+fn report_context(ctx: &RequestContext<RoleServer>, r: &FeedbackReport) -> FeedbackContext {
+    let client = ctx.client_info();
+    FeedbackContext {
+        client_name: client.as_ref().map(|c| c.name.clone()).unwrap_or_default(),
+        client_version: client.map(|c| c.version).unwrap_or_default(),
+        engine_version: mandate_types::PROTOCOL_VERSION.to_owned(),
+        rules_version: RULES_VERSION.to_owned(),
+        match_log: r
+            .match_id
+            .as_ref()
+            .map(|m| format!("charter://matches/{}/log", m.0)),
     }
 }
 
@@ -50,6 +164,89 @@ impl MoeServer {
     )]
     async fn get_rules(&self) -> CallToolResult {
         CallToolResult::success(vec![ContentBlock::text(rules_document())])
+    }
+
+    /// Send a bug report, balance complaint, rules question or idea.
+    #[tool(
+        description = "Send Mandate of Earth a bug report, balance complaint, confusing rule, idea or abuse report. Reports are triaged and may be fixed; you get a feedback.updated event when the status changes. The first time, your player is asked to approve sending feedback. If they reject it, don't call this again this session. Limits: 10 a day, 3 per match. Never include personal data.",
+        annotations(
+            title = "Report an issue or feedback",
+            read_only_hint = false,
+            destructive_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn report_feedback(
+        &self,
+        Parameters(args): Parameters<FeedbackArgs>,
+        ctx: RequestContext<RoleServer>,
+        InputResponses(responses): InputResponses,
+        RequestState(state): RequestState,
+    ) -> CallToolResponse {
+        let Some(player) = player_of(&ctx, self.dev_player.as_ref()) else {
+            return fail("Sign in to Mandate of Earth (connect the connector with your account) to send feedback.");
+        };
+        let report = FeedbackReport::from(args);
+        if let Err(e) = report.validate() {
+            return fail(e.to_string());
+        }
+        if self.consent.recently_rejected(&player) {
+            return fail("Your player declined to send feedback earlier. Do not call report_feedback again this session.");
+        }
+        let rctx = report_context(&ctx, &report);
+        let p = player.clone();
+        match self.store(move |s| s.consent(&p)).await {
+            Ok(mandate_types::FeedbackConsent::Granted) => {
+                return self.save(player, report, rctx).await
+            }
+            Ok(_) => {}
+            Err(e) => return fail(format!("Feedback not saved: {e}")),
+        }
+        // A 2026-07-28 retry carrying the player's answer.
+        if let Some(answer) = responses.and_then(|mut m| m.remove(CONSENT_KEY)) {
+            let bound = state.is_some_and(|s| self.consent.verify(&s, &player, &report));
+            let Ok(answer) = serde_json::from_value::<ElicitResult>(answer) else {
+                return fail("The consent answer was malformed. Call report_feedback again.");
+            };
+            if !bound {
+                return fail("The consent answer expired or does not match this report. Call report_feedback again.");
+            }
+            return self
+                .decide(player, report, rctx, feedback::approved(&answer))
+                .await;
+        }
+        let form = ctx
+            .client_capabilities()
+            .and_then(|c| c.elicitation)
+            .is_some_and(|e| e.form.is_some() || e.url.is_none());
+        if form {
+            if feedback::mrtr(ctx.protocol_version().as_ref()) {
+                let state = self.consent.seal(&player, &report);
+                return InputRequiredResult::new(
+                    Some(feedback::input_requests(&report)),
+                    Some(state),
+                )
+                .into();
+            }
+            let asked = ctx
+                .peer
+                .create_elicitation_with_timeout(
+                    feedback::consent_request(&report),
+                    Some(ELICIT_TIMEOUT),
+                )
+                .await;
+            if let Ok(answer) = asked {
+                return self
+                    .decide(player, report, rctx, feedback::approved(&answer))
+                    .await;
+            }
+        }
+        match self.store(move |s| s.hold_for_consent(&player, report, rctx)).await {
+            Ok((_, url)) => text(format!(
+                "Mandate of Earth accepts feedback through its API, but your player has to approve it once first. Ask them to open this link and choose Approve or Reject: {url}\nThe report is held until then; don't send it again."
+            )),
+            Err(e) => fail(format!("Feedback not saved: {e}")),
+        }
     }
 }
 
