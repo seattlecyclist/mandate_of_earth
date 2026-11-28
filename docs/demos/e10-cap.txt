@@ -1,0 +1,5 @@
+# Demo: E10: rooms with players always start at the live cap
+# branch claude/project-thread-xd46xf @ cd155a6
+
+$ cargo test -q -p mandate-match-server --test server 2>&1 | grep -E 'result'
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
