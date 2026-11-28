@@ -1,0 +1,26 @@
+# Demo: fuzz harness, smoke tests and threat model (workstream N, PR 2). Terminal transcript from a cloud session.
+
+$ cargo xtask affected   # what just check will test on this branch
+mandate-adapter mandate-agents mandate-api-gateway mandate-cli mandate-engine mandate-engine-wasm mandate-fuzz mandate-house-proxy mandate-match-server mandate-mcp-gateway mandate-pii-vault mandate-social-gateway mandate-types xtask 
+
+$ time cargo test -p mandate-fuzz --test smoke   # the per-PR fuzz smoke test (stable)
+running 3 tests
+...
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+real	0m0.822s
+
+$ just fuzz match_state_json 20   # long run on nightly; CI does 15 min per target each night
+#3	INITED cov: 461 ft: 485 corp: 2/5108b exec/s: 0 rss: 35Mb
+#1170478	DONE   cov: 1518 ft: 4094 corp: 1484/92Kb lim: 5001 exec/s: 55737 rss: 485Mb
+Done 1170478 runs in 21 second(s)
+
+$ # a regression: a target that panics on some input is caught by the smoke test
+$ # (planted: offer_json panics on any input containing "null")
+$ cargo test -p mandate-fuzz --test smoke
+target offer_json panicked on seed 0: [34, 100, 101, 97, 100, 108, 105, 110, 101, 95, 115, 101, 99, 115, 34, 110, 117, 108, 108, 147, 28, 34, 111, 119, 110, 101
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+$ just security
+unsafe-gate: ok (14 crates forbid unsafe)
+advisories ok, bans ok, licenses ok, sources ok
