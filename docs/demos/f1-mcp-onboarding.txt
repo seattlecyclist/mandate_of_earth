@@ -1,5 +1,5 @@
 # Demo: F1: MCP server, connect instructions, rules, how_to_play
-# branch claude/project-thread-227x4d @ 3a92a57
+# branch f1 @ d814100
 
 $ cargo test -q -p mandate-mcp-gateway 2>&1 | grep -E "^test |test result"
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
@@ -47,7 +47,7 @@ Found a bug, a confusing rule, a balance problem or have an idea? Call report_fe
 == prompt how_to_play: 1 message(s), Some("How to play Mandate of Earth")
 
 
-$ cargo build -q -p mandate-mcp-gateway --bin mandate-mcp && (target/debug/mandate-mcp & echo $! > /tmp/mcp.pid; sleep 1; curl -s -X POST http://127.0.0.1:8790/mcp -H content-type:application/json -H accept:application/json,text/event-stream -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"curl\",\"version\":\"1\"}}}" | grep -o "\"serverInfo\":{[^}]*}"; echo "Host header evil.example ->" $(curl -s -o /dev/null -w "%{http_code}" -X POST http://127.0.0.1:8790/mcp -H "Host: evil.example" -d "{}"); kill $(cat /tmp/mcp.pid))
+$ cargo build -q -p mandate-mcp-gateway --bin mandate-mcp && (MOE_MCP_DEV=1 target/debug/mandate-mcp target/debug/mandate-mcp & echo $! > /tmp/mcp.pid; sleep 1; curl -s -X POST http://127.0.0.1:8790/mcp -H content-type:application/json -H accept:application/json,text/event-stream -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"curl\",\"version\":\"1\"}}}" | grep -o "\"serverInfo\":{[^}]*}"; echo "Host header evil.example ->" $(curl -s -o /dev/null -w "%{http_code}" -X POST http://127.0.0.1:8790/mcp -H "Host: evil.example" -d "{}"); kill $(cat /tmp/mcp.pid))
 "serverInfo":{"name":"mandate-of-earth","title":"Mandate of Earth","version":"0.0.0","websiteUrl":"https://mandateofearth.com"}
 Host header evil.example -> 403
 mandate-mcp listening on http://127.0.0.1:8790/mcp
