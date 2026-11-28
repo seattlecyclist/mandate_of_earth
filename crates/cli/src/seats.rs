@@ -75,8 +75,8 @@ pub fn play(m: &mut Match, seats: &[Seat]) -> Res<()> {
         for &b in &due {
             seats[b as usize].propose(m, b as usize)?;
         }
-        for b in 0..seats.len() {
-            seats[b].respond(m, b)?;
+        for (b, seat) in seats.iter().enumerate() {
+            seat.respond(m, b)?;
         }
         if m.step().is_err() {
             return Ok(());
