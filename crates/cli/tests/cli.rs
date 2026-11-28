@@ -39,3 +39,22 @@ fn bad_input_is_a_message_not_a_panic() {
     assert!(cmd::run(&args(&["--seed", "x"])).is_err());
     assert!(Args::parse(&["--seed".to_string()]).is_err());
 }
+
+#[test]
+fn house_personas_deal_and_fight_and_their_logs_verify() {
+    let log = std::env::temp_dir().join("moe-test-houses.json");
+    let p = log.to_str().unwrap();
+    let out = cmd::run(&args(&[
+        "--seed",
+        "2",
+        "--seats",
+        "industrialist,steward,connector,opportunist",
+        "--log",
+        p,
+    ]))
+    .unwrap();
+    let line = out.lines().find(|l| l.starts_with("wars")).unwrap();
+    assert!(!line.contains("offers 0,"), "{line}");
+    let v = cmd::verify(&args(&[p, "--map", "grid:10x8:7"])).unwrap();
+    assert!(v.starts_with("ok:"), "{v}");
+}

@@ -6,6 +6,7 @@
 
 pub mod cmd;
 pub mod maps;
+pub mod persona;
 pub mod seats;
 
 /// Result type of every command: the error is a one-line message for the user.
