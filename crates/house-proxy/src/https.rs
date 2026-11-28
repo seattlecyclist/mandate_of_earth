@@ -15,6 +15,7 @@ pub struct HttpsTransport {
     key: ApiKey,
     endpoint: String,
     agent: ureq::Agent,
+    backoff: Duration,
 }
 
 impl std::fmt::Debug for HttpsTransport {
@@ -42,12 +43,37 @@ impl HttpsTransport {
             key,
             endpoint: endpoint.to_owned(),
             agent,
+            backoff: Duration::from_millis(500),
         }
     }
 }
 
 impl Transport for HttpsTransport {
+    /// Tries up to three times, backing off on rate limits, server errors and connection failures.
     fn post(&self, body: &str) -> Result<String, BackendError> {
+        let mut last = BackendError("no attempt".into());
+        for attempt in 0..3u32 {
+            if attempt > 0 {
+                std::thread::sleep(self.backoff * attempt);
+            }
+            match self.post_once(body) {
+                Ok(t) => return Ok(t),
+                Err((e, retry)) if retry => last = e,
+                Err((e, _)) => return Err(e),
+            }
+        }
+        Err(last)
+    }
+}
+
+impl HttpsTransport {
+    /// Shorten the retry wait (tests).
+    pub fn with_backoff(mut self, d: Duration) -> Self {
+        self.backoff = d;
+        self
+    }
+
+    fn post_once(&self, body: &str) -> Result<String, (BackendError, bool)> {
         let mut resp = self
             .agent
             .post(&self.endpoint)
@@ -56,14 +82,22 @@ impl Transport for HttpsTransport {
             .header("content-type", "application/json")
             .send(body)
             // Transport errors can echo request details; keep only the kind.
-            .map_err(|e| BackendError(format!("request failed: {}", error_kind(&e))))?;
+            .map_err(|e| {
+                (
+                    BackendError(format!("request failed: {}", error_kind(&e))),
+                    true,
+                )
+            })?;
         let status = resp.status().as_u16();
         if status != 200 {
-            return Err(BackendError(format!("http status {status}")));
+            return Err((
+                BackendError(format!("http status {status}")),
+                status == 429 || status >= 500,
+            ));
         }
         resp.body_mut()
             .read_to_string()
-            .map_err(|_| BackendError("could not read reply".into()))
+            .map_err(|_| (BackendError("could not read reply".into()), false))
     }
 }
 

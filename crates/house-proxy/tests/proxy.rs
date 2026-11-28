@@ -414,13 +414,52 @@ mod https {
         );
     }
 
+    /// Serves `statuses` in order, one connection each; returns the number served.
+    fn seq_stub(statuses: Vec<u16>) -> (String, std::thread::JoinHandle<usize>) {
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/v1/messages", l.local_addr().unwrap());
+        let h = std::thread::spawn(move || {
+            for (i, st) in statuses.iter().enumerate() {
+                let (mut s, _) = l.accept().unwrap();
+                let mut buf = vec![0u8; 16384];
+                let _ = s.read(&mut buf).unwrap();
+                let body = if *st == 200 { r#"{"ok":1}"# } else { "{}" };
+                let resp = format!(
+                    "HTTP/1.1 {st} X\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                s.write_all(resp.as_bytes()).unwrap();
+                if i + 1 == statuses.len() {
+                    return statuses.len();
+                }
+            }
+            0
+        });
+        (url, h)
+    }
+
+    #[test]
+    fn retries_rate_limits_then_succeeds_but_not_client_errors() {
+        let (url, served) = seq_stub(vec![429, 503, 200]);
+        let t = HttpsTransport::with_endpoint(key(), &url)
+            .with_backoff(std::time::Duration::from_millis(1));
+        assert_eq!(t.post("{}").unwrap(), r#"{"ok":1}"#);
+        assert_eq!(served.join().unwrap(), 3);
+        // A 400 is final: exactly one connection is used.
+        let (url, served) = seq_stub(vec![400]);
+        let t = HttpsTransport::with_endpoint(key(), &url)
+            .with_backoff(std::time::Duration::from_millis(1));
+        assert_eq!(t.post("{}").unwrap_err().0, "http status 400");
+        assert_eq!(served.join().unwrap(), 1);
+    }
+
     #[test]
     fn non_200_is_an_error_without_leaking_the_key() {
-        let (url, _h) = stub(429, r#"{"error":"rate"}"#);
+        let (url, _h) = stub(401, r#"{"error":"auth"}"#);
         let e = HttpsTransport::with_endpoint(key(), &url)
             .post("{}")
             .unwrap_err();
-        assert_eq!(e.0, "http status 429");
+        assert_eq!(e.0, "http status 401");
         assert!(!format!("{:?}", HttpsTransport::with_endpoint(key(), &url)).contains("test-key"));
         // A dead endpoint also errors cleanly, so the proxy falls back to scripted.
         let t = HttpsTransport::with_endpoint(key(), "http://127.0.0.1:1/");
@@ -434,5 +473,47 @@ mod https {
                 ..
             }
         ));
+    }
+}
+
+mod prod {
+    use super::*;
+    use mandate_house_proxy::prod::{load_snapshot, save_snapshot};
+
+    fn tmp(name: &str) -> std::path::PathBuf {
+        std::env::temp_dir().join(format!("moe-house-{}-{name}", std::process::id()))
+    }
+
+    #[test]
+    fn ledger_file_round_trips_and_missing_is_none() {
+        let path = tmp("ledger.json");
+        assert!(load_snapshot(&tmp("absent.json")).unwrap().is_none());
+        let (p, _, _) = proxy(Config::default());
+        p.call(&req("m", Bucket::HouseSeats));
+        save_snapshot(&p.ledger().snapshot(), &path).unwrap();
+        let (p2, _, _) = proxy(Config::default());
+        let p2 = p2.restore(load_snapshot(&path).unwrap().unwrap());
+        assert_eq!(
+            p2.ledger().report().total_spent,
+            p.ledger().report().total_spent
+        );
+        std::fs::write(&path, "not json").unwrap();
+        assert!(load_snapshot(&path).is_err());
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn persisting_proxy_saves_after_each_billed_call() {
+        let path = tmp("auto.json");
+        let (p, _, _) = proxy(Config::default());
+        let p = p.persist_to(path.clone());
+        p.call(&req("m", Bucket::HouseSeats));
+        let saved = load_snapshot(&path).unwrap().unwrap();
+        let (p2, _, _) = proxy(Config::default());
+        assert_eq!(
+            p2.restore(saved).ledger().report().total_spent,
+            p.ledger().report().total_spent
+        );
+        let _ = std::fs::remove_file(path);
     }
 }
