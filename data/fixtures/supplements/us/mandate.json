@@ -1,0 +1,65 @@
+{
+ "regions": {
+  "CA": {
+   "hazards": {
+    "quake": 0.531
+   }
+  },
+  "ID": {
+   "hazards": {
+    "quake": 0.082
+   }
+  },
+  "ME": {
+   "hazards": {
+    "quake": 0.022
+   }
+  },
+  "MT": {
+   "hazards": {
+    "quake": 0.043
+   }
+  },
+  "NV": {
+   "hazards": {
+    "quake": 0.182
+   }
+  },
+  "OK": {
+   "hazards": {
+    "quake": 0.043
+   }
+  },
+  "OR": {
+   "hazards": {
+    "quake": 0.062
+   }
+  },
+  "TX": {
+   "hazards": {
+    "quake": 0.022
+   }
+  },
+  "UT": {
+   "hazards": {
+    "quake": 0.043
+   }
+  },
+  "VA": {
+   "hazards": {
+    "quake": 0.022
+   }
+  },
+  "WA": {
+   "hazards": {
+    "quake": 0.043
+   }
+  },
+  "WY": {
+   "hazards": {
+    "quake": 0.022
+   }
+  }
+ },
+ "source": "USGS ComCat, M>=5.5, 1980-2024"
+}

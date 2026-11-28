@@ -145,14 +145,20 @@ fn wrong_token_is_refused_without_leaking_it() {
 }
 
 #[test]
-fn refuses_plain_http_off_loopback_and_bad_names() {
-    assert!(
-        OpenBaoKeyService::new(OpenBaoConfig::new("http://bao.example.com:8200", "t")).is_err()
-    );
-    assert!(
-        OpenBaoKeyService::new(OpenBaoConfig::new("https://bao.example.com:8200", "t")).is_ok()
-    );
-    let mut cfg = OpenBaoConfig::new("https://bao.example.com", "t");
+fn refuses_non_internal_addresses_and_bad_names() {
+    let ok = |a: &str| OpenBaoKeyService::new(OpenBaoConfig::new(a, "t")).is_ok();
+    assert!(ok("http://openbao:8200"));
+    assert!(ok("http://127.0.0.1:8200"));
+    for bad in [
+        "http://bao.example.com:8200",
+        "https://bao.example.com:8200",
+        "http://10.0.0.5:8200",
+        "http://user@evil.com:8200",
+        "ftp://openbao",
+    ] {
+        assert!(!ok(bad), "{bad}");
+    }
+    let mut cfg = OpenBaoConfig::new("http://openbao:8200", "t");
     cfg.kek_key = "../sys".into();
     assert!(OpenBaoKeyService::new(cfg).is_err());
 }

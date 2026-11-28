@@ -1,4 +1,4 @@
-//! `adapt <edition-dir> <port-id> <ports.json> [--allow-unlicensed]`: print the game map as JSON.
+//! `adapt <edition-dir> <port-id> <ports.json> [--allow-unlicensed] [--supplement <dir>]`: print the game map as JSON.
 
 use mandate_adapter::{load_edition, Options};
 use std::path::Path;
@@ -25,6 +25,11 @@ fn main() {
     let port = serde_json::from_value(entry).expect("port entry");
     let opts = Options {
         allow_unlicensed: a.iter().any(|x| x == "--allow-unlicensed"),
+        supplement: a
+            .iter()
+            .position(|x| x == "--supplement")
+            .and_then(|i| a.get(i + 1))
+            .map(std::path::PathBuf::from),
     };
     match load_edition(Path::new(&a[0]), &port, &opts) {
         Ok(m) => println!("{}", serde_json::to_string_pretty(&m).unwrap()),
