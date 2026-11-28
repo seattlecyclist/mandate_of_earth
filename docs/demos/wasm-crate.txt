@@ -1,0 +1,17 @@
+# Demo: engine-wasm: the engine as a 500 KB WebAssembly module
+# branch claude/project-thread-qg7snn @ 66d89ad
+
+$ cargo test -q -p mandate-engine-wasm 2>&1 | grep -E "^test |test result: ok. [1-9]"
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ crates/engine-wasm/build.sh /tmp/moe/dist 2>&1 | tail -3
+total 524
+-rw-r--r-- 1 root root   2869 Nov 28 23:32 mandate-engine.js
+-rwxr-xr-x 1 root root 531714 Nov 28 23:32 mandate_engine.wasm
+
+
+$ node -e 'import("./crates/engine-wasm/js/mandate-engine.js").then(async m=>{const e=await m.MandateEngine.load("/tmp/moe/dist/mandate_engine.wasm");console.log(e.version());try{e.step()}catch(x){console.log("error reply:",x.message)}})'
+{ engine: '0.0.0', log_version: 1, protocol: '0.1' }
+error reply: no match: call new_match first
