@@ -1,0 +1,13 @@
+# Demo: I3: share links and ask limits
+# branch claude/project-thread-eok3hi @ f068936
+
+$ cargo test -p mandate-social-gateway -- share policy 2>&1 | grep -E "^test |test result"
+test policy::tests::one_per_match_three_per_week ... ok
+test policy::tests::opt_outs ... ok
+test share::tests::every_listed_platform_has_a_target ... ok
+test share::tests::text_cannot_break_out_of_the_query ... ok
+test share::tests::url_networks_and_copy ... ok
+test share::tests::encodes_reserved_and_unicode ... ok
+test policy::tests::two_rejections_pause_a_week_and_approval_resets ... ok
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in <t>
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
