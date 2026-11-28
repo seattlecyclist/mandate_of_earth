@@ -3,8 +3,9 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use mandate_types::mocks::MockFeedback;
+use mandate_types::mocks::{MockFeedback, MockMatch};
 use mandate_types::services::FeedbackStore;
+use mandate_types::services::MatchService;
 use mandate_types::{FeedbackContext, FeedbackReport, PlayerId};
 use rmcp::handler::server::router::prompt::PromptRouter;
 use rmcp::handler::server::router::tool::ToolRouter;
@@ -30,8 +31,9 @@ pub struct MoeServer {
     tool_router: ToolRouter<Self>,
     prompt_router: PromptRouter<Self>,
     feedback: Arc<dyn FeedbackStore + Send + Sync>,
+    pub(crate) matches: Arc<dyn MatchService + Send + Sync>,
     consent: Arc<Consent>,
-    dev_player: Option<PlayerId>,
+    pub(crate) dev_player: Option<PlayerId>,
 }
 
 impl Default for MoeServer {
@@ -62,9 +64,10 @@ impl MoeServer {
     /// per-process state key. Unauthenticated calls to player tools are refused.
     pub fn new() -> Self {
         Self {
-            tool_router: Self::tool_router(),
+            tool_router: Self::tool_router() + Self::game_router(),
             prompt_router: Self::prompt_router(),
             feedback: Arc::new(MockFeedback::default()),
+            matches: Arc::new(MockMatch),
             consent: Arc::new(Consent::new(&random_key()).expect("32-byte key")),
             dev_player: None,
         }
@@ -73,6 +76,12 @@ impl MoeServer {
     /// Use this feedback store.
     pub fn with_feedback(mut self, store: Arc<dyn FeedbackStore + Send + Sync>) -> Self {
         self.feedback = store;
+        self
+    }
+
+    /// Use this match service.
+    pub fn with_matches(mut self, matches: Arc<dyn MatchService + Send + Sync>) -> Self {
+        self.matches = matches;
         self
     }
 

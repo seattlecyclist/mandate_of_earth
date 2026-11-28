@@ -6,6 +6,7 @@
 
 pub mod auth;
 pub mod feedback;
+pub mod game;
 pub mod identity;
 pub mod onboarding;
 pub mod server;
