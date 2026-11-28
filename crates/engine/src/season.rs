@@ -6,6 +6,7 @@ use crate::events::SeasonEvent;
 use crate::executor;
 use crate::fixed::Fx;
 use crate::map::Map;
+use crate::military;
 use crate::policy::BidStyle;
 use crate::rng::{Rng, Stream};
 use crate::state::State;
@@ -23,14 +24,16 @@ pub fn step(map: &Map, t: &Tuning, seed: u64, s: &mut State) -> Vec<SeasonEvent>
         r.loss = Fx::ZERO;
     }
     income(t, s);
+    military::upkeep(t, s);
     fund_round(map, s, &mut ev);
     // Rotate who acts first, so no seat always gets first pick.
     for k in 0..n {
-        executor::run(map, t, s, (k + season as usize) % n, &mut ev);
+        executor::run(map, t, seed, s, (k + season as usize) % n, &mut ev);
     }
     shocks(map, t, seed, season, s, &mut ev);
     growth(map, t, s, &start_output);
     migrate(map, t, s);
+    military::settle(s);
     s.refresh_access(map);
     for b in 0..n {
         s.blocs[b].alive = s.regions.iter().any(|r| r.owner as usize == b);

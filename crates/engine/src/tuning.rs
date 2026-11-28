@@ -43,6 +43,32 @@ pub struct Tuning {
     pub care_wb: Fx,
     /// Extra pull on neighbours' residents from `care()` at a border.
     pub care_pull: Fx,
+    /// Forces raised per √(million residents), before the Making bonus.
+    pub raise_forces: Fx,
+    /// Cost of `raise()` as a share of the region's output.
+    pub raise_cost: Fx,
+    /// Upkeep per unit of force per season, as a share of the bloc's mean region output.
+    pub upkeep: Fx,
+    /// Cost of `garrison()` as a share of the region's output.
+    pub garrison_cost: Fx,
+    /// Attack must exceed this multiple of defence (times the 0.9 to 1.1 roll).
+    pub assault_margin: Fx,
+    /// Combat bonus per Frontier stage.
+    pub tech_bonus: Fx,
+    /// Defence bonus per garrison level.
+    pub garrison_bonus: Fx,
+    /// Defence multiplier in a bloc's capital.
+    pub capital_defence: Fx,
+    /// Militia per √(million residents) defending a region with no forces.
+    pub militia: Fx,
+    /// Share of each side's forces lost, scaled by the other side's relative strength.
+    pub combat_losses: Fx,
+    /// Wellbeing lost by a conquered region.
+    pub conquest_wellbeing: Fx,
+    /// Share of a conquered region's residents who flee to the old owner's neighbours.
+    pub conquest_flee: Fx,
+    /// Seasons of unrest after a conquest.
+    pub unrest_seasons: u8,
 }
 
 impl Default for Tuning {
@@ -70,6 +96,19 @@ impl Default for Tuning {
             migration: Fx::ratio(4, 1000),
             care_wb: Fx::int(3),
             care_pull: Fx::int(5),
+            raise_forces: Fx::ONE,
+            raise_cost: Fx::ratio(1, 100),
+            upkeep: Fx::ratio(5, 1000),
+            garrison_cost: Fx::ratio(3, 1000),
+            assault_margin: Fx::ratio(12, 10),
+            tech_bonus: Fx::ratio(1, 10),
+            garrison_bonus: Fx::ratio(2, 10),
+            capital_defence: Fx::int(2),
+            militia: Fx::ONE,
+            combat_losses: Fx::ratio(1, 2),
+            conquest_wellbeing: Fx::int(10),
+            conquest_flee: Fx::ratio(1, 10),
+            unrest_seasons: 4,
         }
     }
 }
