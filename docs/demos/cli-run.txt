@@ -1,0 +1,23 @@
+# Demo: O1: moe run and moe verify
+# branch claude/project-thread-bdt5ji @ 7b1b5b9
+
+$ cargo build -q -p mandate-cli
+
+
+
+$ target/debug/moe run --seed 3 --log /tmp/demo-log.json
+seed 3, 38 seasons, hash 5b112d324943d331
+bloc 3 wins by Ascendancy in season 38
+1. bloc 3 score 41.07
+2. bloc 1 score 45.95
+3. bloc 0 score 39.01
+4. bloc 2 score 33.64
+
+
+$ target/debug/moe verify /tmp/demo-log.json --map grid:10x8:7
+ok: 38 seasons replayed, hash 5b112d324943d331
+
+
+$ target/debug/moe verify /tmp/demo-log.json --map grid:9x8:7
+moe: invalid input: map or tuning differs from the log
+[exit 1]

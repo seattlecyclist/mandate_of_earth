@@ -877,7 +877,10 @@ dependencies = [
 name = "mandate-cli"
 version = "0.0.0"
 dependencies = [
+ "mandate-engine",
  "mandate-types",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
