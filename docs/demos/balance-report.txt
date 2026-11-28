@@ -1,0 +1,68 @@
+# Demo: Balance report 1
+# branch claude/project-thread-bdt5ji @ 182b2b1
+
+$ balance/run.sh 300
+# Balance report
+
+300 matches on 3 map(s), mean length 33.3 seasons.
+
+## How matches end
+
+| Path | Share | Flag |
+|---|---|---|
+| Ascendancy | 50.7% | DOMINANT |
+| Concord | 23.3% |  |
+| Prosperity | 0.3% | nearly unreachable |
+| Renown | 17.7% |  |
+| Score | 8.0% |  |
+| Dominion | 0.0% | nearly unreachable |
+
+## Seats
+
+Fair win rate with 4 blocs is 25%.
+
+| Seat | Matches | Wins | Mean place | Mean score | Flag |
+... (5 lines trimmed) ...
+| steward | 240 | 9.2% | 2.86 | 28.9 | too weak |
+
+## Starting position
+
+| Starting output rank | Win rate | Mean place | Flag |
+|---|---|---|---|
+| 1 | 37.0% | 2.14 |  |
+| 2 | 25.7% | 2.51 |  |
+| 3 | 26.0% | 2.42 |  |
+| 4 | 11.3% | 2.92 |  |
+
+## Maps
+
+| Map | Matches | Mean score | Score spread | Mean length | Wars per match |
+|---|---|---|---|---|---|
+| grid:10x8:7 | 100 | 37.4 | 10.1 | 34.9 | 1.06 |
+| grid:20x15:3 | 100 | 24.1 | 9.2 | 31.3 | 0.59 |
+| grid:6x5:11 | 100 | 31.4 | 13.5 | 33.7 | 1.07 |
+
+Deals accepted per match: 25.6.
+
+
+$ head -20 balance/REPORT.md
+# Balance report 1 (2026-11-28)
+
+Engine at main after PR 69 (victory paths and scoring). 3000 scripted matches per row, 4 blocs, seats rotated through the five house personas, on three synthetic grid maps (30, 80 and 300 regions). **No real map yet** (issue 120), so treat the numbers as directional. Reproduce: `balance/run.sh 3000`, with `--set name=value,...` to try constants.
+
+## What the baseline shows
+
+| Question | Result | Verdict |
+|---|---|---|
+| Does one path dominate? | Ascendancy ends 51% of matches; Concord 25%, Renown 16%, Score 8%, Prosperity 0.2%, Dominion 0% | Ascendancy dominates; Prosperity and Dominion are unreachable |
+| Does a seat's start decide it? | Richest start wins 40%, 2nd 26%, 3rd 21%, poorest 14% (fair is 25%) | Moderate snowball, 1.6x fair for the richest |
+| Do personas win fairly? | Scholar 46%, Connector 42%, Opportunist 22%, Steward 9%, Industrialist 5% (each appears in 80% of matches; fair is 25%) | Two too strong, two too weak (Steward, Industrialist) |
+| Are scores comparable across country size? | Mean score 37 (80 regions), 31 (30 regions), 25 (300 regions); spread 10, 14, 9 | Large maps score about a third lower |
+| Does war work? | Opportunist declares 1 war per match; wars 0.7 to 1.2 per match; Dominion 0% | Conquest almost never completes on grids |
+
+The 2-bloc case is broken for two paths: with `baseline` seats, Dominion ends 35% of matches at season 1 (a seed's partition already gives one bloc 60% of regions) and Prosperity 65% (one of two blocs always holds half the output). The starting partition should not count toward Dominion.
+
+## Tuning proposals for the engine (each tested with `--set`, 1500 to 2000 matches)
+
+1. **`stage_cost` 0.40 to 0.46.** Ascendancy is a cliff: 0.40 gives 51%, 0.45 gives 27%, 0.50 gives 5%, 0.55 gives 0.5%, 0.60 gives 0%. At 0.46 it ends 20% of matches, Score takes 39%, Scholar falls to 27% and Opportunist rises to 34%. Pick 0.46 and re-check on real maps, since research scales with Know output.
+2. **Prosperity: `prosperity_share` 0.5 to 0.4 and `prosperity_seasons` 4 to 3** gives 5.5% (0.4 alone gives 2.3%). Exclude 2-bloc matches from the path or require 3 or more blocs.
