@@ -66,8 +66,14 @@ async fn rig() -> Rig {
     Rig {
         app,
         cookie,
-        key: SigningKey::random(&mut p256::elliptic_curve::rand_core::OsRng),
+        key: new_key(),
     }
+}
+
+fn new_key() -> SigningKey {
+    let mut b = [0u8; 32];
+    getrandom::fill(&mut b).unwrap();
+    SigningKey::from_slice(&b).unwrap()
 }
 
 fn client_data(ty: &str, challenge: &str, origin: &str) -> Vec<u8> {
@@ -84,7 +90,7 @@ fn auth_data(flags: u8, count: u32, cred: Option<(&[u8], &SigningKey)>) -> Vec<u
         d.extend([0u8; 16]);
         d.extend((id.len() as u16).to_be_bytes());
         d.extend(id);
-        let pt = key.verifying_key().to_encoded_point(false);
+        let pt = key.verifying_key().to_sec1_point(false);
         let cose = ciborium::Value::Map(vec![
             (1.into(), 2.into()),
             (3.into(), (-7).into()),
@@ -191,7 +197,7 @@ async fn registration_rejects_wrong_origin_missing_uv_and_anonymous() {
 async fn assertion_rejects_forgery_replay_and_counter_rollback() {
     let r = rig().await;
     register(&r, 0x45, ORIGIN).await;
-    let other = SigningKey::random(&mut p256::elliptic_curve::rand_core::OsRng);
+    let other = new_key();
     assert_eq!(
         assertion(&r, 1, 0x05, &other).await.0,
         StatusCode::UNAUTHORIZED
