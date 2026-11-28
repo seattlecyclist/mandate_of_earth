@@ -1,0 +1,27 @@
+# H2 pii-vault OpenBao key service demo (terminal transcript, 2026-11-28)
+# Tests run the real HTTP client against an in-process imitation of the OpenBao transit API.
+# A run against a real OpenBao server happens at first deploy (deploy/openbao/README.md).
+
+$ cargo test -p mandate-pii-vault openbao -- --test-threads=1
+test openbao::tests::blind_index_is_stable ... ok
+test openbao::tests::data_keys_round_trip_through_transit ... ok
+test openbao::tests::refuses_plain_http_off_loopback_and_bad_names ... ok
+test openbao::tests::token_renews ... ok
+test openbao::tests::unreachable_server_is_an_error ... ok
+test openbao::tests::whole_vault_works_over_openbao ... ok
+test openbao::tests::wrong_token_is_refused_without_leaking_it ... ok
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.01s
+
+$ cat deploy/openbao/pii-vault.hcl
+# Policy for the pii-vault service token. It can create, unwrap and rewrap data
+# keys and compute blind indexes. It cannot read, export, rotate or delete keys.
+path "transit/datakey/plaintext/pii-kek" { capabilities = ["update"] }
+path "transit/decrypt/pii-kek"           { capabilities = ["update"] }
+path "transit/rewrap/pii-kek"            { capabilities = ["update"] }
+path "transit/hmac/pii-blind-index/*"    { capabilities = ["update"] }
+
+$ bash -n deploy/openbao/bootstrap.sh && echo syntax ok
+syntax ok
+
+$ just check
+exit 0
