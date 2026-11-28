@@ -1,0 +1,20 @@
+# Demo: Terminal demo recorder
+# branch claude/pipeline-demo-recorder @ 0f6f41f
+
+$ scripts/demo.sh -n sample -t Sample "echo hello" "echo done in 0.5s"
+docs/demos/sample.txt
+
+
+$ cat docs/demos/sample.txt
+# Demo: Sample
+# branch claude/pipeline-demo-recorder @ 0f6f41f
+
+$ echo hello
+hello
+
+
+$ echo done in <t>
+done in <t>
+
+
+$ rm docs/demos/sample.*
