@@ -1,0 +1,246 @@
+//! Dynamic match state. Everything here is hashed after each season.
+
+use crate::fixed::Fx;
+use crate::hash::StateHasher;
+use crate::map::Map;
+use crate::policy::Policy;
+use mandate_types::{HAZARDS, SECTORS};
+
+/// A region's changing values.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RegionState {
+    /// Owning bloc index.
+    pub owner: u8,
+    /// Residents.
+    pub population: Fx,
+    /// Output per season.
+    pub output: Fx,
+    /// Wellbeing, 0 to 100.
+    pub wellbeing: Fx,
+    /// Infrastructure, 0 to 5.
+    pub infrastructure: Fx,
+    /// Capital still paying back, per sector.
+    pub capital: [Fx; SECTORS],
+    /// Resilience per hazard, 1 to 5.
+    pub resilience: [Fx; HAZARDS],
+    /// Gravity-model access.
+    pub access: Fx,
+    /// Founded hubs (bitmask of `HubKind`).
+    pub hubs: u8,
+    /// Owner's forces stationed here.
+    pub forces: Fx,
+    /// Garrison level, 0 to 5.
+    pub garrison: u8,
+    /// Seasons of unrest left after a conquest.
+    pub unrest: u8,
+    /// This season's care pull on neighbours (reset each season).
+    pub care_pull: Fx,
+    /// This season's shock loss (reset each season).
+    pub loss: Fx,
+}
+
+/// Public record of deals.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Record {
+    /// Pacts kept to term.
+    pub kept: u16,
+    /// Pacts broken.
+    pub broken: u16,
+}
+
+/// A bloc's changing values.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BlocState {
+    /// Treasury.
+    pub treasury: Fx,
+    /// Current capital region.
+    pub capital: u16,
+    /// Original capital region (Dominion counts these).
+    pub home_capital: u16,
+    /// Policy the executor plays.
+    pub policy: Policy,
+    /// Still holds at least one region.
+    pub alive: bool,
+    /// Frontier research points toward the next stage.
+    pub research: Fx,
+    /// Frontier stages completed, 0 to 5 (tech level in combat).
+    pub stages: u8,
+    /// Accumulated Renown.
+    pub renown: Fx,
+    /// Consecutive seasons with at least half the map's output.
+    pub prosperity_streak: u8,
+    /// Shock losses actually taken.
+    pub losses_taken: Fx,
+    /// Shock losses that would have been taken with no defences.
+    pub losses_undefended: Fx,
+    /// Net residents gained by migration.
+    pub migrants_in: Fx,
+    /// Public deal record.
+    pub record: Record,
+}
+
+/// Whole match state.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct State {
+    /// Seasons completed so far (0 before the first).
+    pub season: u32,
+    /// Regions, indexed like the map.
+    pub regions: Vec<RegionState>,
+    /// Blocs, indexed by seat order.
+    pub blocs: Vec<BlocState>,
+    /// Corridors built during play: `(a, b, bitmask of blocs that share it)`.
+    pub built: Vec<(u16, u16, u8)>,
+}
+
+impl State {
+    /// Opening state for a map and bloc assignment.
+    pub fn new(map: &Map, owners: &[u8], n: usize) -> State {
+        let regions: Vec<RegionState> = map
+            .regions
+            .iter()
+            .zip(owners)
+            .map(|(r, &o)| RegionState {
+                owner: o,
+                population: r.population,
+                output: r.output,
+                wellbeing: r.wellbeing,
+                infrastructure: r.infrastructure,
+                capital: [Fx::ZERO; SECTORS],
+                resilience: [Fx::ONE; HAZARDS],
+                access: Fx::ZERO,
+                hubs: 0,
+                forces: Fx::ZERO,
+                garrison: if r.military_base { 2 } else { 0 },
+                unrest: 0,
+                care_pull: Fx::ZERO,
+                loss: Fx::ZERO,
+            })
+            .collect();
+        let blocs = (0..n)
+            .map(|b| {
+                // Capital: the bloc region with the largest city; ties go to the lowest index.
+                let cap = (0..map.len())
+                    .filter(|&i| owners[i] as usize == b)
+                    .max_by_key(|&i| (map.regions[i].largest_city, std::cmp::Reverse(i)))
+                    .unwrap_or(0) as u16;
+                BlocState {
+                    treasury: Fx::ZERO,
+                    capital: cap,
+                    home_capital: cap,
+                    policy: Policy::default(),
+                    alive: true,
+                    research: Fx::ZERO,
+                    stages: 0,
+                    renown: Fx::ZERO,
+                    prosperity_streak: 0,
+                    losses_taken: Fx::ZERO,
+                    losses_undefended: Fx::ZERO,
+                    migrants_in: Fx::ZERO,
+                    record: Record::default(),
+                }
+            })
+            .collect();
+        let mut s = State {
+            season: 0,
+            regions,
+            blocs,
+            built: Vec::new(),
+        };
+        s.refresh_access(map);
+        s
+    }
+
+    /// Recompute gravity-model access `A_i = Σ Y_j / d^1.5` over corridors.
+    /// Static corridors from data count for everyone; built ones only for their owners.
+    pub fn refresh_access(&mut self, map: &Map) {
+        for r in &mut self.regions {
+            r.access = Fx::ZERO;
+        }
+        for c in &map.corridors {
+            let (a, b) = (c.a as usize, c.b as usize);
+            let ya = self.regions[a].output;
+            let yb = self.regions[b].output;
+            self.regions[a].access += yb / c.dist_pow;
+            self.regions[b].access += ya / c.dist_pow;
+        }
+        for &(a, b, _) in &self.built {
+            let (a, b) = (a as usize, b as usize);
+            let ya = self.regions[a].output;
+            let yb = self.regions[b].output;
+            self.regions[a].access += yb;
+            self.regions[b].access += ya;
+        }
+    }
+
+    /// Total output of a bloc.
+    pub fn bloc_output(&self, b: usize) -> Fx {
+        self.regions
+            .iter()
+            .filter(|r| r.owner as usize == b)
+            .map(|r| r.output)
+            .sum()
+    }
+
+    /// Total population of a bloc.
+    pub fn bloc_population(&self, b: usize) -> Fx {
+        self.regions
+            .iter()
+            .filter(|r| r.owner as usize == b)
+            .map(|r| r.population)
+            .sum()
+    }
+
+    /// Hash of everything that affects later seasons.
+    pub fn hash(&self) -> u64 {
+        let mut h = StateHasher::default();
+        h.u64(self.season as u64);
+        for r in &self.regions {
+            h.u64(
+                r.owner as u64
+                    | (r.hubs as u64) << 8
+                    | (r.garrison as u64) << 16
+                    | (r.unrest as u64) << 24,
+            );
+            for v in [
+                r.population,
+                r.output,
+                r.wellbeing,
+                r.infrastructure,
+                r.access,
+                r.forces,
+            ] {
+                h.fx(v);
+            }
+            h.fxs(&r.capital);
+            h.fxs(&r.resilience);
+        }
+        for b in &self.blocs {
+            h.u64(
+                b.capital as u64
+                    | (b.home_capital as u64) << 16
+                    | (b.alive as u64) << 32
+                    | (b.stages as u64) << 40,
+            );
+            for v in [
+                b.treasury,
+                b.research,
+                b.renown,
+                b.losses_taken,
+                b.losses_undefended,
+                b.migrants_in,
+            ] {
+                h.fx(v);
+            }
+            h.u64(
+                b.prosperity_streak as u64
+                    | (b.record.kept as u64) << 8
+                    | (b.record.broken as u64) << 24,
+            );
+            b.policy.hash_into(&mut h);
+        }
+        for &(a, b, m) in &self.built {
+            h.u64((a as u64) << 32 | (b as u64) << 16 | m as u64);
+        }
+        h.finish()
+    }
+}
