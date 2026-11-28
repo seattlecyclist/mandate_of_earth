@@ -1,0 +1,5 @@
+# Demo: E3: signed match logs
+# branch claude/project-thread-xd46xf @ ab21645
+
+$ cargo test -q -p mandate-match-server --test log 2>&1 | grep -E 'test |result'
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
