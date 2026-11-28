@@ -1,9 +1,10 @@
 # deploy/
 
-Packaging for the shared Hetzner box. Nothing here is run by CI against a real server, and no secret is ever stored in git.
+Packaging for the shared Hetzner box. **Deploys use Kamal: see `kamal/README.md`.** The Compose, Caddy and firewall pieces below predate that and are not used on the shared server. Nothing here is run by CI against a real server, and no secret is ever stored in git.
 
 | Path | What |
 |---|---|
+| `kamal/` | Kamal config, secrets commands and the landing page image; run with `scripts/moe-kamal` |
 | `Dockerfile` | One multi-stage build for every Rust service (`--build-arg PACKAGE=mandate-<crate>`), distroless, non-root, plus `moe-probe` for health checks |
 | `compose.yml` | The stack: caddy edge, 6 services, 5 isolated networks, file-based secrets, everything hardened |
 | `caddy/` | Edge proxy config; only Cloudflare can connect (mTLS authenticated origin pulls) |

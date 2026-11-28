@@ -740,6 +740,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mandate-feedback"
+version = "0.0.0"
+dependencies = [
+ "getrandom 0.3.4",
+ "mandate-types",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "mandate-fuzz"
 version = "0.0.0"
 dependencies = [
@@ -801,6 +810,14 @@ dependencies = [
  "getrandom 0.2.17",
  "mandate-types",
  "sha2 0.10.9",
+]
+
+[[package]]
+name = "mandate-triage"
+version = "0.0.0"
+dependencies = [
+ "mandate-feedback",
+ "mandate-types",
 ]
 
 [[package]]

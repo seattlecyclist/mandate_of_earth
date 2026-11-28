@@ -1,0 +1,16 @@
+# Demo: P5 triage pass and sanitized drafts
+# branch claude/p5-triage-run-export @ 282d9e4
+
+$ cargo test -p mandate-triage 2>&1 | grep -E "^test |test result"
+test label::tests::prompt_fences_untrusted_text ... ok
+test group::tests::near_duplicates_group_and_others_do_not ... ok
+test label::tests::rules_pick_area_and_severity ... ok
+test group::tests::grouping_is_transitive_and_deterministic ... ok
+test label::tests::model_reply_is_parsed_strictly ... ok
+test run::tests::idea_from_three_players_is_published ... ok
+test sanitize::tests::draft_has_no_ids_and_fences_text ... ok
+test run::tests::reproduced_bug_is_published_and_players_are_told ... ok
+test sanitize::tests::scrub_removes_personal_and_secret_looking_text ... ok
+test run::tests::unreproduced_bug_and_lone_idea_stay_private ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>

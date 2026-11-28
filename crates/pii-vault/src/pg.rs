@@ -137,6 +137,52 @@ impl RecordStore for PgStore {
             self.with(|c| c.execute("DELETE FROM pii_records WHERE player = $1", &[&player.0]))?;
         Ok(n as usize)
     }
+
+    fn list_wrapped(
+        &self,
+        after: Option<&(PlayerId, String)>,
+        limit: usize,
+    ) -> Result<Vec<(PlayerId, Field, WrappedKey)>, VaultError> {
+        let (p, f) = after.map_or((String::new(), String::new()), |(p, f)| {
+            (p.0.clone(), f.clone())
+        });
+        let first = after.is_none();
+        let rows = self.with(|c| {
+            c.query(
+                "SELECT player, field, wrapped_key FROM pii_records
+                 WHERE $1 OR (player COLLATE \"C\", field COLLATE \"C\") > ($2, $3)
+                 ORDER BY player COLLATE \"C\", field COLLATE \"C\" LIMIT $4",
+                &[&first, &p, &f, &(limit as i64)],
+            )
+        })?;
+        rows.iter()
+            .map(|r| {
+                let field: String = r.get(1);
+                Ok((
+                    PlayerId::new(r.get::<_, String>(0)),
+                    Field::parse(&field).ok_or(VaultError::Store("unknown field".into()))?,
+                    WrappedKey(r.get(2)),
+                ))
+            })
+            .collect()
+    }
+
+    fn swap_wrapped(
+        &self,
+        player: &PlayerId,
+        field: &Field,
+        old: &WrappedKey,
+        new: WrappedKey,
+    ) -> Result<bool, VaultError> {
+        let n = self.with(|c| {
+            c.execute(
+                "UPDATE pii_records SET wrapped_key = $4, updated_at = now()
+                 WHERE player = $1 AND field = $2 AND wrapped_key = $3",
+                &[&player.0, &field.name(), &old.0, &new.0],
+            )
+        })?;
+        Ok(n == 1)
+    }
 }
 
 #[cfg(test)]
@@ -177,6 +223,8 @@ mod tests {
         v.set_email(&a, "a2@x.com").unwrap();
         assert_eq!(v.owner_of_email("a@x.com").unwrap(), None);
         assert_eq!(&v.social_token(&a, "bluesky").unwrap().unwrap()[..], b"tok");
+        assert_eq!(v.rewrap_all(1).unwrap(), 2);
+        assert_eq!(v.email_of(&a).unwrap().unwrap().as_str(), "a2@x.com");
         assert_eq!(v.forget_player(&a).unwrap(), 2);
         assert_eq!(v.email_of(&a).unwrap(), None);
     }

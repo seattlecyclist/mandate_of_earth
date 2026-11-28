@@ -5,7 +5,9 @@
 use crate::events::SeasonEvent;
 use crate::fixed::Fx;
 use crate::map::{hub_bit, Map};
-use crate::policy::{ActionKind, KINDS};
+use crate::military;
+use crate::policy::KINDS;
+use crate::rng::{Rng, Stream};
 use crate::state::State;
 use crate::tuning::Tuning;
 use mandate_types::{Hazard, HubKind, Sector, HAZARDS, SECTORS};
@@ -111,7 +113,11 @@ impl Ctx<'_> {
 
     fn linked(&self, s: &State, a: u16, b: u16) -> bool {
         let (a, b) = (a.min(b), a.max(b));
-        self.map.corridors.iter().any(|c| c.a == a && c.b == b)
+        // Corridors are sorted by (a, b) at load.
+        self.map
+            .corridors
+            .binary_search_by_key(&(a, b), |c| (c.a, c.b))
+            .is_ok()
             || s.built.iter().any(|&(x, y, _)| x == a && y == b)
     }
 
@@ -281,7 +287,7 @@ impl Ctx<'_> {
 }
 
 /// Play one bloc's policy for one season.
-pub fn run(map: &Map, t: &Tuning, s: &mut State, b: usize, ev: &mut Vec<SeasonEvent>) {
+pub fn run(map: &Map, t: &Tuning, seed: u64, s: &mut State, b: usize, ev: &mut Vec<SeasonEvent>) {
     if !s.blocs[b].alive || s.blocs[b].policy.is_idle() {
         return;
     }
@@ -297,8 +303,8 @@ pub fn run(map: &Map, t: &Tuning, s: &mut State, b: usize, ev: &mut Vec<SeasonEv
     };
     let mut credit: [Fx; KINDS] = weights.map(|w| w * Fx::int(ap));
     let mut done = [0usize; KINDS];
-    // Military actions arrive with the war rules; until then that credit is unused.
-    credit[ActionKind::Military as usize] = Fx::ZERO;
+    let mut rng = Rng::stream(seed ^ b as u64, s.season + 1, Stream::Combat);
+    let act = military::Act { map, t, b, floor };
     while ap > 0 {
         let Some(k) = (0..KINDS)
             .filter(|&k| credit[k].is_pos() && AP_COST[k] <= ap)
@@ -306,18 +312,18 @@ pub fn run(map: &Map, t: &Tuning, s: &mut State, b: usize, ev: &mut Vec<SeasonEv
         else {
             break;
         };
-        let ok = match k {
-            0 => ctx.invest(s, done[k], ap, ev),
-            1 => ctx.link(s, ev),
-            2 => ctx.fortify(s, ev),
-            3 => ctx.found(s, ev),
-            4 => ctx.care(s, ev),
-            _ => false,
+        let used = match k {
+            0 => AP_COST[k] * i64::from(ctx.invest(s, done[k], ap, ev)),
+            1 => AP_COST[k] * i64::from(ctx.link(s, ev)),
+            2 => AP_COST[k] * i64::from(ctx.fortify(s, ev)),
+            3 => AP_COST[k] * i64::from(ctx.found(s, ev)),
+            4 => AP_COST[k] * i64::from(ctx.care(s, ev)),
+            _ => act.step(s, ap, &mut rng, ev),
         };
-        if ok {
-            credit[k] -= Fx::int(AP_COST[k]);
+        if used > 0 {
+            credit[k] -= Fx::int(used);
             done[k] += 1;
-            ap -= AP_COST[k];
+            ap -= used;
         } else {
             credit[k] = Fx::ZERO;
         }

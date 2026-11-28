@@ -1,0 +1,10 @@
+# Demo: I4: drafts may carry only the invite link and no mentions
+# branch claude/project-thread-eok3hi @ 98e9840
+
+$ cargo test -p mandate-social-gateway -- draft 2>&1 | grep -E '^test |test result'
+test draft::tests::agent_line_cannot_smuggle_a_link ... ok
+test draft::tests::composed_draft_validates ... ok
+test draft::tests::length_and_filter ... ok
+test draft::tests::rejects_extra_links_mentions_and_missing_link ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in <t>
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>

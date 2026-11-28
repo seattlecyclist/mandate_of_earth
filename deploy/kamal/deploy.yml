@@ -1,0 +1,53 @@
+# Kamal 2 deploy for Mike's shared Hetzner server, beside his other Kamal apps.
+# Run it only through deploy/scripts/moe-kamal: it loads the host from an
+# untracked file and refuses commands that would touch the shared kamal-proxy.
+# The server's address is never written here (public repo).
+<%
+  host = ENV.fetch("MOE_HOST")
+  hosts = ENV.fetch("MOE_PROXY_HOSTS", "mandateofearth.com,www.mandateofearth.com").split(",").map(&:strip)
+%>
+service: moe
+minimum_version: 2.12.0
+
+image: <%= ENV.fetch("MOE_IMAGE", "seattlecyclist/moe") %>
+
+ssh:
+  user: <%= ENV.fetch("MOE_SSH_USER", "kamal") %>
+
+secrets_path: deploy/kamal/secrets
+
+servers:
+  web:
+    hosts:
+      - <%= host %>
+    options:
+      memory: <%= ENV.fetch("MOE_WEB_MEMORY", "64m") %>
+      read-only: true
+      cap-drop: ALL
+      security-opt: no-new-privileges:true
+      tmpfs: /tmp:size=16m,noexec,nosuid
+
+proxy:
+  hosts:
+<% hosts.each do |proxy_host| %>
+    - <%= proxy_host %>
+<% end %>
+  app_port: 8080
+  ssl: true
+  healthcheck:
+    path: /healthz
+    interval: 3
+    timeout: 5
+
+registry:
+  server: ghcr.io
+  username: <%= ENV.fetch("MOE_REGISTRY_USER", "seattlecyclist") %>
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+# Built from a clean clone of the committed HEAD, so only pushed work ships.
+builder:
+  arch: amd64
+  dockerfile: deploy/kamal/site/Dockerfile
+
+retain_containers: 3
