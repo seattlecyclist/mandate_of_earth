@@ -1,0 +1,12 @@
+[package]
+name = "mandate-api-gateway"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+mandate-types.workspace = true

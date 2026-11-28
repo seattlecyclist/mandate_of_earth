@@ -1,0 +1,24 @@
+$ just check   # all crates new vs main, so all are affected
+        PASS [   0.005s] ( 3/12) mandate-api-gateway tests::links_against_types
+        PASS [   0.007s] ( 4/12) mandate-adapter tests::links_against_types
+        PASS [   0.004s] ( 5/12) mandate-engine-wasm tests::links_against_types
+        PASS [   0.007s] ( 6/12) mandate-match-server tests::links_against_types
+        PASS [   0.007s] ( 7/12) mandate-house-proxy tests::links_against_types
+        PASS [   0.006s] ( 8/12) mandate-mcp-gateway tests::links_against_types
+        PASS [   0.005s] ( 9/12) mandate-pii-vault tests::links_against_types
+        PASS [   0.004s] (10/12) mandate-types mocks::tests::social_requires_token
+        PASS [   0.005s] (11/12) mandate-social-gateway tests::links_against_types
+        PASS [   0.004s] (12/12) mandate-types mocks::tests::state_roundtrips_json
+────────────
+     Summary [   0.018s] 12 tests run: 12 passed, 0 skipped
+
+real	0m1.328s
+
+$ cargo xtask affected HEAD   # after touching only crates/engine
+mandate-engine
+
+$ cargo xtask affected HEAD   # after touching crates/types: every dependent
+mandate-adapter mandate-agents mandate-api-gateway mandate-cli mandate-engine mandate-engine-wasm mandate-house-proxy mandate-match-server mandate-mcp-gateway mandate-pii-vault mandate-social-gateway mandate-types 
+
+$ cargo xtask affected HEAD   # docs-only change
+(none)

@@ -1,0 +1,14 @@
+title = "mandate_of_earth gitleaks"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "moe-private-key-block"
+description = "PEM private key"
+regex = '''-----BEGIN (RSA |EC |OPENSSH |)PRIVATE KEY-----'''
+tags = ["key"]
+
+[allowlist]
+description = "placeholders only"
+paths = ['''\.env\.example$''']
