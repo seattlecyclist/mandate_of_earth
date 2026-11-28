@@ -6,6 +6,8 @@
 
 pub mod approval;
 pub mod clock;
+pub mod platform;
 
 pub use approval::{Approvals, Grant, GrantStore, MemoryGrants, APPROVAL_TTL_SECS};
 pub use clock::{Clock, ManualClock, SystemClock};
+pub use platform::{Gateway, MockPlatform, PlatformClient};
