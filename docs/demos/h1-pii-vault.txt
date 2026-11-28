@@ -1,0 +1,36 @@
+# H1 pii-vault demo (terminal transcript, 2026-11-28)
+# No /annotated-terminal-demo-video skill exists in seattlecyclist/skills yet, so this is a plain transcript.
+
+$ cargo run -q -p mandate-pii-vault --example vault_demo
+1. Store Alice's email ' Alice@Example.com '
+   blind index: 1f7af677df4612648dc1e201fd202d001666b86662c2df1a6ad0a20d7ce21204
+2. What an attacker sees in the PII database row:
+   wrapped data key: local:v1:56ec82ecd278145f5f5e35990120089…
+   sealed email (46 bytes): 01405ae3a75ba848445e7e6c176d1c5c2b0c6f569a160f63…
+   contains 'alice'? false
+3. Lookup by email (no decryption): Some(PlayerId("player-alice"))
+4. Decrypt for recovery mail: alice@example.com
+5. Bob tries the same email: already registered to another player
+6. Attacker swaps Bob's row onto Alice: decryption failed
+7. Forget Bob (crypto-shred): 2 records destroyed
+   Bob's email now: None, lookup: None
+
+$ cargo test -q -p mandate-pii-vault -- --test-threads=1
+test envelope::tests::aad_is_unambiguous ... ok
+test envelope::tests::round_trip_and_tamper_detection ... ok
+test keys::tests::blind_index_is_keyed_and_stable ... ok
+test keys::tests::other_kek_cannot_unwrap ... ok
+test keys::tests::secrets_are_redacted_in_debug ... ok
+test keys::tests::wrap_round_trips_and_differs_each_time ... ok
+test normalize::tests::canonicalises_case_and_space ... ok
+test normalize::tests::rejects_bad_shapes ... ok
+test vault::tests::duplicate_email_is_refused_but_owner_may_reset ... ok
+test vault::tests::email_round_trip_and_lookup ... ok
+test vault::tests::forget_player_shreds_everything ... ok
+test vault::tests::social_tokens_round_trip_and_validate_platform ... ok
+test vault::tests::stored_bytes_hold_no_plaintext ... ok
+test vault::tests::swapped_rows_do_not_decrypt ... ok
+test vault::tests::trait_errors_do_not_leak_email ... ok
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+$ just check  (exit 0; affected list includes every crate because Cargo.lock changed)
