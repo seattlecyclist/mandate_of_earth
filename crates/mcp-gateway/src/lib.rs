@@ -5,6 +5,7 @@
 //! `mandate-mcp` binary serves it over Streamable HTTP or stdio.
 
 pub mod auth;
+pub mod events;
 pub mod feedback;
 pub mod game;
 pub mod identity;

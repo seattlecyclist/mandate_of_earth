@@ -1,0 +1,10 @@
+# Demo: F5: MCP events, match resources and subscriptions
+# branch claude/project-thread-227x4d @ ab33943
+
+$ cargo test -p mandate-mcp-gateway --test events 2>&1 | grep -E "^test "
+test catalog_and_capability ... ok
+test seat_resource_and_templates ... ok
+test poll_returns_only_my_moment_and_resumes ... ok
+test strangers_get_no_seat_events ... ok
+test listen_notifies_when_my_moment_opens ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>

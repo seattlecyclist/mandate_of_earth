@@ -12,15 +12,17 @@ use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::tool::{InputResponses, RequestState};
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{
-    CallToolResponse, CallToolResult, ContentBlock, ElicitResult, GetPromptResult, Implementation,
-    InputRequiredResult, ListResourcesResult, PaginatedRequestParams, PromptMessage,
-    ReadResourceRequestParams, ReadResourceResponse, ReadResourceResult, Resource,
-    ResourceContents, Role, ServerCapabilities, ServerConfig,
+    CallToolResponse, CallToolResult, ContentBlock, CustomRequest, CustomResult, ElicitResult,
+    GetPromptResult, Implementation, InputRequiredResult, ListResourceTemplatesResult,
+    ListResourcesResult, PaginatedRequestParams, PromptMessage, ReadResourceRequestParams,
+    ReadResourceResponse, ReadResourceResult, Resource, ResourceContents, ResourceTemplate, Role,
+    ServerCapabilities, ServerConfig, SubscriptionFilter,
 };
-use rmcp::service::RequestContext;
+use rmcp::service::{RequestContext, SubscriptionContext};
 use rmcp::{prompt, prompt_handler, prompt_router, tool, tool_handler, tool_router};
 use rmcp::{ErrorData as McpError, RoleServer, ServerHandler};
 
+use crate::events;
 use crate::feedback::{self, Consent, FeedbackArgs, CONSENT_KEY};
 use crate::identity::player_of;
 use crate::onboarding::{rules_document, INSTRUCTIONS, RULES_URI, RULES_VERSION};
@@ -30,7 +32,7 @@ use crate::onboarding::{rules_document, INSTRUCTIONS, RULES_URI, RULES_VERSION};
 pub struct MoeServer {
     tool_router: ToolRouter<Self>,
     prompt_router: PromptRouter<Self>,
-    feedback: Arc<dyn FeedbackStore + Send + Sync>,
+    pub(crate) feedback: Arc<dyn FeedbackStore + Send + Sync>,
     pub(crate) matches: Arc<dyn MatchService + Send + Sync>,
     consent: Arc<Consent>,
     pub(crate) dev_player: Option<PlayerId>,
@@ -294,19 +296,20 @@ fn rules_resource() -> Resource {
 #[prompt_handler(router = self.prompt_router)]
 impl ServerHandler for MoeServer {
     fn get_info(&self) -> ServerConfig {
-        ServerConfig::new(
-            ServerCapabilities::builder()
-                .enable_tools()
-                .enable_prompts()
-                .enable_resources()
-                .build(),
-        )
-        .with_server_info(
-            Implementation::new("mandate-of-earth", env!("CARGO_PKG_VERSION"))
-                .with_title("Mandate of Earth")
-                .with_website_url("https://mandateofearth.com"),
-        )
-        .with_instructions(INSTRUCTIONS)
+        let mut caps = ServerCapabilities::builder()
+            .enable_tools()
+            .enable_prompts()
+            .enable_resources()
+            .enable_resources_subscribe()
+            .build();
+        caps.extensions = Some([(events::EXTENSION.to_owned(), Default::default())].into());
+        ServerConfig::new(caps)
+            .with_server_info(
+                Implementation::new("mandate-of-earth", env!("CARGO_PKG_VERSION"))
+                    .with_title("Mandate of Earth")
+                    .with_website_url("https://mandateofearth.com"),
+            )
+            .with_instructions(INSTRUCTIONS)
     }
 
     async fn list_resources(
@@ -317,13 +320,69 @@ impl ServerHandler for MoeServer {
         Ok(ListResourcesResult::with_all_items(vec![rules_resource()]))
     }
 
+    async fn list_resource_templates(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<ListResourceTemplatesResult, McpError> {
+        let t = |uri: &str, name: &str, d: &str| {
+            ResourceTemplate::new(uri, name)
+                .with_description(d)
+                .with_mime_type("application/json")
+        };
+        Ok(ListResourceTemplatesResult::with_all_items(vec![
+            t(
+                "charter://matches/{id}/state",
+                "match-state",
+                "Public state of a match; updated after each season.",
+            ),
+            t(
+                "match://{id}/seat",
+                "seat",
+                "Your seat's open moment; updated when a moment opens for you.",
+            ),
+        ]))
+    }
+
+    fn accepted_subscription_filter(
+        &self,
+        requested: &SubscriptionFilter,
+    ) -> Option<SubscriptionFilter> {
+        let uris: Vec<String> = requested
+            .resource_subscriptions
+            .iter()
+            .flatten()
+            .filter(|u| events::parse_uri(u).is_some())
+            .take(8)
+            .cloned()
+            .collect();
+        let mut f = SubscriptionFilter::new();
+        f.resource_subscriptions = Some(uris);
+        Some(f)
+    }
+
+    async fn listen(&self, context: SubscriptionContext) -> Result<(), McpError> {
+        self.listen_matches(context).await
+    }
+
+    async fn on_custom_request(
+        &self,
+        request: CustomRequest,
+        context: RequestContext<RoleServer>,
+    ) -> Result<CustomResult, McpError> {
+        self.events_request(request, context).await
+    }
+
     async fn read_resource(
         &self,
         request: ReadResourceRequestParams,
-        _context: RequestContext<RoleServer>,
+        context: RequestContext<RoleServer>,
     ) -> Result<ReadResourceResponse, McpError> {
         if request.uri != RULES_URI {
-            return Err(McpError::resource_not_found("unknown resource", None));
+            return Ok(self
+                .read_match_resource(&request.uri, &context)
+                .await?
+                .into());
         }
         Ok(ReadResourceResult::new(vec![
             ResourceContents::text(rules_document(), RULES_URI).with_mime_type("text/markdown")
