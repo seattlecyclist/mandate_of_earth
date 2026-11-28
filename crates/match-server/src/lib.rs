@@ -15,3 +15,4 @@ pub mod house;
 pub mod live;
 pub mod log;
 pub mod rooms;
+pub mod server;

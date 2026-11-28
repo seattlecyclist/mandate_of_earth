@@ -1203,9 +1203,11 @@ name = "mandate-match-server"
 version = "0.0.0"
 dependencies = [
  "ed25519-dalek",
+ "getrandom 0.2.17",
  "mandate-agents",
  "mandate-engine",
  "mandate-house-proxy",
+ "mandate-social-gateway",
  "mandate-types",
  "serde",
  "serde_json",
