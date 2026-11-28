@@ -1,0 +1,32 @@
+name: AI review
+# Independent review by a different model, high/critical only, one pass plus one re-check (hard stop).
+# Needs the ANTHROPIC_API_KEY repo secret; without it the job passes with a notice.
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, edited, labeled, unlabeled]
+concurrency:
+  group: ai-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+  checks: read
+jobs:
+  ai-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.event.pull_request.base.sha }}" }   # trusted code from the base branch, never the PR's own scripts
+      - name: Review
+        if: github.event.pull_request.draft != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          # Deterministic gate results so far, as model input.
+          gh api repos/$GITHUB_REPOSITORY/commits/${{ github.event.pull_request.head.sha }}/check-runs --jq \
+            '[.check_runs[]|select(.status=="completed")|{key:.name,value:{result:.conclusion}}]|from_entries' > "$RUNNER_TEMP/report.json" || echo '{}' > "$RUNNER_TEMP/report.json"
+          python3 scripts/ai-review/review.py --pr ${{ github.event.pull_request.number }} --report "$RUNNER_TEMP/report.json"
