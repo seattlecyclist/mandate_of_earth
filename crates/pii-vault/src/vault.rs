@@ -114,6 +114,27 @@ impl<K: KeyService, S: RecordStore> Vault<K, S> {
         self.read(player, &Field::SocialToken(platform.into()))
     }
 
+    /// Re-wrap every stored data key under the newest KEK version, in batches.
+    /// Run after rotating the KEK; safe to re-run and to run while serving,
+    /// because each swap only applies if the record was not rewritten meanwhile.
+    /// Returns how many keys were re-wrapped.
+    pub fn rewrap_all(&self, batch: usize) -> Result<usize, VaultError> {
+        let (mut after, mut done) = (None, 0);
+        loop {
+            let page = self.store.list_wrapped(after.as_ref(), batch.max(1))?;
+            let Some((p, f, _)) = page.last() else {
+                return Ok(done);
+            };
+            after = Some((p.clone(), f.name()));
+            for (player, field, old) in page {
+                let new = self.keys.rewrap_data_key(&old)?;
+                if self.store.swap_wrapped(&player, &field, &old, new)? {
+                    done += 1;
+                }
+            }
+        }
+    }
+
     /// Crypto-shred a player: delete every record and its wrapped data key.
     /// Returns how many records were destroyed.
     pub fn forget_player(&self, player: &PlayerId) -> Result<usize, VaultError> {
@@ -262,6 +283,57 @@ mod tests {
         let err = v.store_email(&p("bob"), "a@x.com").unwrap_err();
         assert!(!err.to_string().contains("a@x.com"));
         assert_eq!(v.find_by_email("a@x.com").unwrap(), Some(p("alice")));
+    }
+
+    #[test]
+    fn rewrap_all_keeps_every_record_readable() {
+        let v = vault();
+        for i in 0..7 {
+            v.set_email(&p(&format!("p{i}")), &format!("u{i}@x.com"))
+                .unwrap();
+        }
+        v.set_social_token(&p("p3"), "bluesky", b"tok").unwrap();
+        let before = v
+            .store
+            .get(&p("p3"), &Field::Email)
+            .unwrap()
+            .unwrap()
+            .wrapped_key;
+        assert_eq!(v.rewrap_all(3).unwrap(), 8);
+        let after = v
+            .store
+            .get(&p("p3"), &Field::Email)
+            .unwrap()
+            .unwrap()
+            .wrapped_key;
+        assert_ne!(before, after);
+        for i in 0..7 {
+            let e = v.email_of(&p(&format!("p{i}"))).unwrap().unwrap();
+            assert_eq!(e.as_str(), format!("u{i}@x.com"));
+        }
+        assert_eq!(
+            &v.social_token(&p("p3"), "bluesky").unwrap().unwrap()[..],
+            b"tok"
+        );
+    }
+
+    #[test]
+    fn swap_does_not_clobber_a_concurrent_write() {
+        let v = vault();
+        v.set_email(&p("a"), "a@x.com").unwrap();
+        let stale = v
+            .store
+            .get(&p("a"), &Field::Email)
+            .unwrap()
+            .unwrap()
+            .wrapped_key;
+        v.set_email(&p("a"), "b@x.com").unwrap(); // new data key written meanwhile
+        let swapped = v
+            .store
+            .swap_wrapped(&p("a"), &Field::Email, &stale, stale.clone())
+            .unwrap();
+        assert!(!swapped);
+        assert_eq!(v.email_of(&p("a")).unwrap().unwrap().as_str(), "b@x.com");
     }
 
     #[test]
