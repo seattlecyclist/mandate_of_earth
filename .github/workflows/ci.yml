@@ -28,6 +28,18 @@ jobs:
       - name: just check-all (main)
         if: github.event_name == 'push'
         run: just check-all
+  # Security gates (workstream N): no unsafe Rust, and cargo-deny for RustSec
+  # advisories (same database as cargo-audit), licenses, banned crates and sources.
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: taiki-e/install-action@v2
+        with: { tool: "cargo-deny" }
+      - name: unsafe gate
+        run: scripts/security/unsafe-gate.sh
+      - name: cargo deny
+        run: cargo deny --locked check
   gitleaks:
     runs-on: ubuntu-latest
     steps:
