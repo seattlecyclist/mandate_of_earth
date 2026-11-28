@@ -1,0 +1,12 @@
+# Demo: F4: game tools over MCP
+# branch claude/project-thread-227x4d @ 32fd6ce
+
+$ cargo test -p mandate-mcp-gateway --test game 2>&1 | grep -E "^test "
+test every_spec_tool_is_listed_with_schemas ... ok
+test player_tools_need_a_signed_in_player ... ok
+test a_moment_from_room_to_answer ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ cargo run -q -p mandate-mcp-gateway --example connect 2>&1 | grep -E "^== tools"
+== tools: ["answer_offers", "create_civilization", "get_moment", "get_replay", "get_rules", "get_world", "join_room", "list_countries", "report_feedback", "save_charter", "submit_moment"]
