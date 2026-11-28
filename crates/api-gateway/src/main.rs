@@ -1,6 +1,7 @@
 //! Gateway server. Configured only from environment variables (see the table in README.md).
 
 use mandate_api_gateway::mailer::ResendMailer;
+use mandate_api_gateway::oauth::OAuth;
 use mandate_api_gateway::{router, serve, AppState, Config};
 use mandate_pii_vault::HttpVault;
 use std::sync::Arc;
@@ -33,7 +34,16 @@ fn run() -> Result<(), String> {
         &var("MAIL_FROM")?,
         &site,
     )?;
-    let state = AppState::new(cfg, Arc::new(vault), Arc::new(mailer));
+    let mut state = AppState::new(cfg, Arc::new(vault), Arc::new(mailer));
+    // The OAuth server for the MCP connector is on only when a signing key is provided.
+    if std::env::var("OAUTH_SIGNING_KEY_FILE").is_ok() {
+        let audience = var("OAUTH_AUDIENCE").unwrap_or_else(|_| format!("{site}/mcp"));
+        state = state.with_oauth(OAuth::from_seed_text(
+            &secret_file("OAUTH_SIGNING_KEY_FILE")?,
+            &site,
+            &audience,
+        )?);
+    }
 
     // Two workers keep the footprint small on the shared server.
     let rt = tokio::runtime::Builder::new_multi_thread()

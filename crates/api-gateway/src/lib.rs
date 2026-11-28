@@ -4,6 +4,7 @@
 //! trusted `Origin`, secrets are stored only as hashes, and responses never reveal whether an email has an account.
 
 pub mod mailer;
+pub mod oauth;
 mod passkey;
 pub mod ratelimit;
 mod sse;
@@ -101,6 +102,7 @@ pub struct AppState {
     matches: Option<Arc<dyn MatchService + Send + Sync>>,
     streams: sse::Streams,
     passkeys: passkey::Passkeys,
+    oauth: Option<Arc<oauth::OAuth>>,
 }
 
 impl AppState {
@@ -135,7 +137,14 @@ impl AppState {
             matches: None,
             streams: Default::default(),
             passkeys: Default::default(),
+            oauth: None,
         }
+    }
+
+    /// Turn on the OAuth authorization server for the MCP connector.
+    pub fn with_oauth(mut self, o: oauth::OAuth) -> Self {
+        self.oauth = Some(Arc::new(o));
+        self
     }
 
     /// Attach the match service that feeds `/v1/matches/{id}/events`.
@@ -191,6 +200,12 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/v1/auth/verify", post(auth_verify))
         .route("/v1/auth/logout", post(auth_logout))
         .route("/v1/me", get(me))
+        .route(
+            "/.well-known/oauth-authorization-server",
+            get(oauth::metadata),
+        )
+        .route("/.well-known/jwks.json", get(oauth::jwks))
+        .route("/oauth/register", post(oauth::register))
         .route("/v1/passkeys/register/begin", post(passkey::register_begin))
         .route(
             "/v1/passkeys/register/finish",
@@ -244,7 +259,9 @@ async fn guard(State(st): State<Arc<AppState>>, mut req: Request, next: Next) ->
     if let Err(e) = limited(&st, format!("ip:{ip}"), st.cfg.ip_per_minute, 60) {
         return e.into_response();
     }
-    if !matches!(*req.method(), Method::GET | Method::HEAD | Method::OPTIONS) {
+    // `/oauth/*` is called server to server (no cookies, so nothing for a forged cross-site request to ride on).
+    let cookieless = req.uri().path().starts_with("/oauth/");
+    if !cookieless && !matches!(*req.method(), Method::GET | Method::HEAD | Method::OPTIONS) {
         let ok = req
             .headers()
             .get(header::ORIGIN)

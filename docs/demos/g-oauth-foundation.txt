@@ -1,0 +1,10 @@
+$ cargo test -p mandate-api-gateway --test oauth
+test access_tokens_follow_rfc_9068_and_expire ... ok
+test disabled_without_a_signing_key ... ok
+test publishes_metadata_and_a_key_set ... ok
+test registers_a_client_and_the_id_cannot_be_forged_or_altered ... ok
+test rejects_unsafe_registrations ... ok
+test registration_is_rate_limited ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+$ cargo deny --locked check
+advisories ok, bans ok, licenses ok, sources ok

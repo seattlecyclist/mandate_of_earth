@@ -30,3 +30,9 @@ Not yet built: real mailer, Postgres store.
 | `GATEWAY_BIND` | Listen address (default `0.0.0.0:8080`) |
 
 Two async workers, at most 8 blocking threads. Stops cleanly on SIGTERM.
+
+## OAuth server for the MCP connector
+
+Enabled when `OAUTH_SIGNING_KEY_FILE` names a file holding the Ed25519 seed (32 bytes, base64url). `OAUTH_AUDIENCE` defaults to `<site>/mcp`.
+`GET /.well-known/oauth-authorization-server`, `GET /.well-known/jwks.json`, `POST /oauth/register` (stateless signed client ids).
+Access tokens are RFC 9068 `at+jwt`, EdDSA, 15 minutes. The proxy must route `/oauth/*` and `/.well-known/oauth-authorization-server` and `/.well-known/jwks.json` on the site host to the gateway.
