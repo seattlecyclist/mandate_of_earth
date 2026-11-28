@@ -5,6 +5,7 @@
 //! input always yields byte-identical JSON.
 
 mod build;
+mod derive;
 mod model;
 mod raw;
 mod readiness;
@@ -169,6 +170,86 @@ mod tests {
         assert!(matches!(e, mandate_types::Error::Invalid(_)));
     }
 
+    fn derived_dir() -> PathBuf {
+        let d = std::env::temp_dir().join(format!("adapter-derive-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        for f in ["world.json", "states.json", "nation.json", "cities.json"] {
+            std::fs::copy(fixture().join(f), d.join(f)).unwrap();
+        }
+        let w = |n: &str, c: &str| std::fs::write(d.join(n), c).unwrap();
+        w(
+            "disasters.json",
+            r#"{"noaa":{"years":[2000,2019],"states":{"AA":{"count":{"drought":10,"flooding":5,"severe_storm":15,"tropical_cyclone":5,"wildfire":0}}}}}"#,
+        );
+        w("infrastructure.json", r#"{"ports":[{"state":"AA"}]}"#);
+        w(
+            "resources.json",
+            r#"{"types":[{"id":"nuclear","category":"energy"},{"id":"mine","category":"other"}],"items":[{"type":"nuclear","state":"BB"},{"type":"mine","state":"AA"}]}"#,
+        );
+        w(
+            "wonders.json",
+            r#"{"wonders":[{"state":"AA","kind":"university"},{"state":"AA","kind":"natural"},{"state":"BB","kind":"landmark"}]}"#,
+        );
+        w(
+            "military.json",
+            r#"{"installations":[{"state":"BB","status":"act"},{"state":"AA","status":"closed"}]}"#,
+        );
+        d
+    }
+
+    #[test]
+    fn derives_hazards_and_hubs_from_edition_files() {
+        let m = load_edition(&derived_dir(), &port("tiny"), &Options::default()).unwrap();
+        let (a, b) = (&m.map.regions[0], &m.map.regions[1]);
+        // 20 years: storm 20 events -> rate 1 -> 0.5; flood 5 -> 0.25 -> 0.2; drought 10 -> 0.5 -> 0.333
+        assert_eq!(a.hazard_annual, [0.5, 0.2, 0.0, 0.0, 0.333]);
+        assert_eq!(b.hazard_annual, [0.0; 5], "no events listed means none");
+        assert_eq!(a.hub_sites, [HubKind::Port, HubKind::Campus, HubKind::Park]);
+        assert_eq!(
+            (a.port, a.universities, a.culture_sites, a.military_base),
+            (true, 1, 1, false)
+        );
+        assert_eq!(b.hub_sites, [HubKind::Plant]);
+        assert!(b.military_base && b.culture_sites == 1);
+        assert!(!b
+            .fallbacks
+            .iter()
+            .any(|f| f == "hazards" || f == "hub_sites"));
+    }
+
+    #[test]
+    fn mandate_json_overrides_derived() {
+        let d = derived_dir();
+        std::fs::write(
+            d.join("mandate.json"),
+            r#"{"regions":{"AA":{"hazards":{"quake":0.3},"hub_sites":["park"]}}}"#,
+        )
+        .unwrap();
+        let m = load_edition(&d, &port("tiny"), &Options::default()).unwrap();
+        assert_eq!(m.map.regions[0].hazard_annual, [0.0, 0.0, 0.3, 0.0, 0.0]);
+        assert_eq!(m.map.regions[0].hub_sites, [HubKind::Park]);
+    }
+
+    /// Brazil (`ciro-maciel/terra-a-vista`, MIT) load test:
+    /// `MANDATE_BR_DIR=<repo>/web/data cargo test -p mandate-adapter -- --ignored`.
+    #[test]
+    #[ignore]
+    fn real_brazil_edition() {
+        let dir = std::env::var("MANDATE_BR_DIR").expect("MANDATE_BR_DIR");
+        let p = Port {
+            id: "terra-a-vista".into(),
+            name: "Brasil".into(),
+            countries: vec!["BR".into()],
+            license: Some("MIT".into()),
+            repo: "ciro-maciel/terra-a-vista".into(),
+            author: Some("ciro-maciel".into()),
+        };
+        let m = load_edition(Path::new(&dir), &p, &Options::default()).unwrap();
+        assert_eq!(m.map.regions.len(), 27);
+        assert_eq!(m.meta.readiness, Readiness::Silver);
+        assert!(m.map.regions.iter().all(|r| r.neighbors.len() <= 10));
+    }
+
     /// Real-data smoke test: `MANDATE_US_DIR=<earthciv web/data/us> cargo test -p mandate-adapter -- --ignored`.
     #[test]
     #[ignore]
@@ -184,6 +265,7 @@ mod tests {
         };
         let m = load_edition(Path::new(&dir), &p, &Options::default()).unwrap();
         assert_eq!(m.map.regions.len(), 48); // DC has no hexes
+        assert_eq!(m.meta.readiness, Readiness::Silver);
         assert!(m
             .map
             .regions
