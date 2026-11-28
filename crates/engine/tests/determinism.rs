@@ -75,8 +75,10 @@ fn replay_detects_a_tampered_log() {
     log.inputs[3].bloc = (log.inputs[3].bloc + 1) % 4;
     assert!(replay(map(), tuning(), &log).is_err());
 
-    let mut other = Tuning::default();
-    other.tax = mandate_engine::Fx::ratio(9, 100);
+    let other = Tuning {
+        tax: mandate_engine::Fx::ratio(9, 100),
+        ..Tuning::default()
+    };
     assert!(replay(map(), Arc::new(other), m.log()).is_err());
 }
 
