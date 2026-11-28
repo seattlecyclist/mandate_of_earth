@@ -1,5 +1,5 @@
 # Demo: E1: MatchService contract
-# branch claude/project-thread-xd46xf @ c17224e
+# branch claude/project-thread-xd46xf @ b475321
 
 $ git diff --stat origin/main...HEAD -- crates/types
  crates/types/src/lib.rs         |  5 +++-
