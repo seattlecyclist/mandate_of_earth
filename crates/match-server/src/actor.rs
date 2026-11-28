@@ -20,7 +20,7 @@ use mandate_agents::harness::{self, Source};
 use mandate_agents::moment::{MomentContext, ValidPropose, ValidRespond};
 use mandate_agents::persona::Persona;
 use mandate_agents::prompt::Digest;
-use mandate_engine::{Charter, Due, Map, Match, Pledge, SeasonEvent, Tuning};
+use mandate_engine::{Charter, Due, Map, Match, MatchLog, Pledge, SeasonEvent, Tuning};
 use mandate_types::services::HouseModel;
 use mandate_types::{Event, MatchState, Moment, MomentKind, Result, Season, SeatId, SeatKind};
 use tokio::time::{sleep, sleep_until, timeout_at, Instant};
@@ -58,6 +58,7 @@ enum Ctl {
 }
 
 /// Everything a match needs to start.
+#[derive(Clone)]
 pub struct Setup {
     /// The room that started.
     pub started: Started,
@@ -92,10 +93,24 @@ struct Actor {
     statements: BTreeMap<SeatId, String>,
     recent: Vec<SeasonEvent>,
     moments: Vec<MomentRecord>,
+    k: u32,
+    ck: Arc<Mutex<Checkpoint>>,
 }
 
-/// Start a match on the current tokio runtime and return its handle.
-pub fn spawn(setup: Setup) -> Result<Handle> {
+/// Times a crashed match is rebuilt from its last season before it is ended.
+pub const MAX_RESTARTS: u32 = 3;
+
+/// What survives a crash: the state at the end of the last season.
+#[derive(Debug, Clone, Default)]
+struct Checkpoint {
+    log: Option<MatchLog>,
+    moments: Vec<MomentRecord>,
+    statements: BTreeMap<SeatId, String>,
+    k: u32,
+}
+
+/// Rebuild a match by replaying its own engine log. Pure and deterministic.
+fn restore(setup: &Setup, log: &MatchLog) -> Result<Match> {
     let st = &setup.started;
     let mut m = Match::new(
         setup.map.clone(),
@@ -103,13 +118,32 @@ pub fn spawn(setup: Setup) -> Result<Handle> {
         st.seed,
         st.seats.len(),
     )?;
+    let mut inputs = log.inputs.iter().peekable();
+    for season in 0..log.hashes.len() as u32 {
+        while let Some(li) = inputs.next_if(|li| li.season == season) {
+            m.apply(li.bloc as usize, li.input.clone())?;
+        }
+        m.step()?;
+    }
+    Ok(m)
+}
+
+fn build(setup: &Setup, h: &Handle, ck: &Checkpoint) -> Result<Actor> {
+    let st = &setup.started;
+    let mut m = match &ck.log {
+        Some(log) => restore(setup, log)?,
+        None => Match::new(
+            setup.map.clone(),
+            setup.tuning.clone(),
+            st.seed,
+            st.seats.len(),
+        )?,
+    };
     let mut ctl = Vec::new();
-    let mut players = BTreeMap::new();
     for (b, o) in st.seats.iter().enumerate() {
         ctl.push(match o {
-            Occupant::Player(p, c) => {
-                players.insert(p.clone(), seat(b));
-                if let Some(c) = c {
+            Occupant::Player(_, c) => {
+                if let (Some(c), None) = (c, &ck.log) {
                     let pledges = c.pledges.iter().filter_map(|k| pledge(k)).collect();
                     m.set_charter(
                         b,
@@ -124,20 +158,73 @@ pub fn spawn(setup: Setup) -> Result<Handle> {
             Occupant::House(p) => Ctl::House(*p, Arc::new(Mutex::new(house::seat(*p)))),
         });
     }
-    let h = Handle::new(snapshot(&m, &st.id, &ctl), players);
-    h.lock()
-        .push(Event::MatchStarting(st.id.clone(), st.starts_at));
-    let actor = Actor {
+    Ok(Actor {
         m,
         h: h.clone(),
         ctl,
-        setup,
-        statements: BTreeMap::new(),
+        setup: setup.clone(),
+        statements: ck.statements.clone(),
         recent: Vec::new(),
-        moments: Vec::new(),
-    };
-    tokio::spawn(actor.run());
+        moments: ck.moments.clone(),
+        k: ck.k,
+        ck: Arc::new(Mutex::new(ck.clone())),
+    })
+}
+
+/// Start a match on the current tokio runtime and return its handle. A
+/// supervisor rebuilds the match from its last season if the actor panics.
+pub fn spawn(setup: Setup) -> Result<Handle> {
+    let st = &setup.started;
+    let players = st
+        .seats
+        .iter()
+        .enumerate()
+        .filter_map(|(b, o)| match o {
+            Occupant::Player(p, _) => Some((p.clone(), seat(b))),
+            Occupant::House(_) => None,
+        })
+        .collect();
+    let blank = Handle::new(
+        MatchState {
+            id: st.id.clone(),
+            season: Season(0),
+            seats: vec![],
+            owners: vec![],
+        },
+        players,
+    );
+    let actor = build(&setup, &blank, &Checkpoint::default())?;
+    let h = blank;
+    h.lock().state = snapshot(&actor.m, &st.id, &actor.ctl);
+    h.lock()
+        .push(Event::MatchStarting(st.id.clone(), st.starts_at));
+    tokio::spawn(supervise(setup, h.clone(), actor));
     Ok(h)
+}
+
+async fn supervise(setup: Setup, h: Handle, mut actor: Actor) {
+    let mut restarts = 0;
+    loop {
+        let ck = actor.ck.clone();
+        match tokio::spawn(actor.run()).await {
+            Ok(()) => return,
+            Err(_) => {
+                h.lock().open.clear();
+                let saved = ck.lock().unwrap_or_else(|e| e.into_inner()).clone();
+                restarts += 1;
+                let Ok(next) = build(&setup, &h, &saved) else {
+                    h.lock().push(Event::MatchEnded(setup.started.id.clone()));
+                    return;
+                };
+                if restarts > MAX_RESTARTS {
+                    // Give up and end the match with the log so far, so nobody waits forever.
+                    next.finish();
+                    return;
+                }
+                actor = next;
+            }
+        }
+    }
 }
 
 fn snapshot(m: &Match, id: &mandate_types::MatchId, ctl: &[Ctl]) -> MatchState {
@@ -179,12 +266,11 @@ type Played = (usize, Option<Answer>, &'static str, u64);
 impl Actor {
     async fn run(mut self) {
         let id = self.h.id();
-        let mut k = 0;
         while !self.m.is_over() {
             let due = self.m.moments_due().to_vec();
             if !due.is_empty() {
-                k += 1;
-                self.moment(k, &due).await;
+                self.k += 1;
+                self.moment(self.k, &due).await;
             }
             let season = self.m.state().season + 1;
             self.h
@@ -209,6 +295,12 @@ impl Actor {
                 }
                 l.state = snap;
             }
+            *self.ck.lock().unwrap_or_else(|e| e.into_inner()) = Checkpoint {
+                log: Some(self.m.log().clone()),
+                moments: self.moments.clone(),
+                statements: self.statements.clone(),
+                k: self.k,
+            };
             sleep(self.setup.pace.season).await;
         }
         self.finish();
