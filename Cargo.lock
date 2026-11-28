@@ -1209,6 +1209,8 @@ name = "mandate-mcp-gateway"
 version = "0.0.0"
 dependencies = [
  "axum",
+ "base64 0.22.1",
+ "ed25519-dalek",
  "getrandom 0.3.4",
  "http",
  "mandate-types",
@@ -1217,6 +1219,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
+ "tower",
 ]
 
 [[package]]

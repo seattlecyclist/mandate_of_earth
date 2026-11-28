@@ -1,0 +1,4 @@
+# Test value, not a credential: a deliberately forged bearer token in the F3 demo
+# command (commit 913e7d5). The transcript was re-recorded without it; this keeps
+# the old commit from failing full-history scans.
+913e7d5f8d2ccdb51a2e16c5d2f6153e24c2e4bc:docs/demos/f3-oauth-resource.txt:curl-auth-header:17
