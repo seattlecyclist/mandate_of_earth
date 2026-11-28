@@ -10,8 +10,11 @@ workspace = true
 
 [dependencies]
 mandate-types.workspace = true
+mandate-pii-vault = { path = "../pii-vault" }
+zeroize = "1"
+ureq = { version = "2", default-features = false, features = ["json", "tls"] }
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "json"] }
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "signal"] }
 tower-http = { version = "0.6", features = ["set-header", "timeout"] }
 serde.workspace = true
 serde_json.workspace = true
