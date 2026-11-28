@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # One command from finished work to an auto-merging PR. No AI tokens needed.
-#   scripts/pr.sh -t "B: adapter loads maps" [-c 12] [-d <demo url|docs/demos/x.txt>] [-s <size override reason>] [--draft] [--no-verify]
+#   scripts/pr.sh -t "B: adapter loads maps" [-c 12 | -p 12] [-d <demo url|docs/demos/x.txt>] [-s <size override reason>] [--draft] [--no-verify]
 # Steps: commit leftovers -> rebase on main (Cargo.lock auto-resolved) -> verify gates -> demo ->
 #        push -> open (or update) PR from the template -> assignee -> auto-merge.
 # PR_BODY_PREFIX=<file> prepends a file (e.g. attribution lines) to the body.
 source "$(dirname "$0")/lib.sh"
-title=""; closes=""; demo=""; draft=false; verify=1; sizeov=""
+title=""; closes=""; part=""; demo=""; draft=false; verify=1; sizeov=""
 while [ $# -gt 0 ]; do case $1 in
-  -t) title=$2; shift ;; -c) closes=$2; shift ;; -d) demo=$2; shift ;; -s) sizeov=$2; shift ;;
+  -t) title=$2; shift ;; -c) closes=$2; shift ;; -p) part=$2; shift ;; -d) demo=$2; shift ;; -s) sizeov=$2; shift ;;
   --draft) draft=true ;; --no-verify) verify=0 ;; *) die "unknown arg $1" ;;
 esac; shift; done
 branch=$(git rev-parse --abbrev-ref HEAD); [ "$branch" != main ] || die "on main; create a branch first"
@@ -36,7 +36,7 @@ fi
   echo; git diff --stat "$BASE"...HEAD | tail -1
   echo; echo "## How it was tested"; echo '`scripts/verify.sh` (same gates as CI):'; echo '```'; echo '__VERIFY__'; echo '```'
   echo; echo "## Demo (required)"; echo "Demo: $demo"
-  echo; echo "${closes:+Closes #$closes}"; [ -n "$sizeov" ] && echo && echo "Size-override: $sizeov"; true; } > "$body"
+  echo; echo "${closes:+Closes #$closes}${part:+Part of #$part}"; [ -n "$sizeov" ] && echo && echo "Size-override: $sizeov"; true; } > "$body"
 if [ $verify = 1 ]; then
   scripts/verify.sh --skip demo --body "$body" | tee "$OUT/verify.out" | tail -20 || die "gates failed; fix and re-run scripts/pr.sh"
   [ "${PIPESTATUS[0]}" = 0 ] || die "gates failed; fix and re-run scripts/pr.sh"
