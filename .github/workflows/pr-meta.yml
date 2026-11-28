@@ -27,17 +27,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - uses: dtolnay/rust-toolchain@master
-        with: { toolchain: "1.97.0" }
-      - uses: Swatinem/rust-cache@v2
-      - uses: taiki-e/install-action@v2
-        with: { tool: "cargo-deny" }
       - name: Fetch the live PR body and labels
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           pr=repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
           gh api $pr --jq '.body // ""' > "$RUNNER_TEMP/body.md"
           echo "PR_LABELS=$(gh api $pr --jq '[.labels[].name]|join(",")')" >> "$GITHUB_ENV"
-      - name: Ownership, size, unsafe, scope, dependency policy
+      - name: Ownership, size, unsafe, scope (licences and advisories run in the security job)
         env: { BASE: "origin/${{ github.base_ref }}" }
-        run: scripts/verify.sh --static --skip demo,secrets --body "$RUNNER_TEMP/body.md"
+        run: scripts/verify.sh --static --skip demo,secrets,deny --body "$RUNNER_TEMP/body.md"
