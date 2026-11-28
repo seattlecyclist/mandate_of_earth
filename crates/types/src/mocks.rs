@@ -3,7 +3,8 @@
 use crate::services::{FeedbackStore, HouseModel, MatchService, PiiVault, SocialPoster};
 use crate::{
     Error, Event, FeedbackConsent, FeedbackContext, FeedbackId, FeedbackReceipt, FeedbackReport,
-    FeedbackUpdate, MatchId, MatchState, Moment, PlayerId, Result, Season, SeatId,
+    FeedbackUpdate, JoinRequest, MatchId, MatchState, Moment, MomentKind, MomentView, PlayerId,
+    Result, RoomInfo, Season, SeatId, Ticket,
 };
 
 /// Mock match service returning a fixed one-seat state.
@@ -19,11 +20,55 @@ impl MatchService for MockMatch {
             owners: vec![],
         })
     }
-    fn answer(&self, _: &MatchId, _: &SeatId, _: &Moment, _: &str) -> Result<()> {
-        Ok(())
+    fn answer(&self, id: &MatchId, seat: &SeatId, moment: &Moment, _: &str) -> Result<()> {
+        match self.moment(id, seat)? {
+            Some(v) if v.moment.kind == moment.kind => Ok(()),
+            _ => Err(Error::Invalid("no such moment open".into())),
+        }
     }
     fn events_since(&self, id: &MatchId, _: u64) -> Result<Vec<Event>> {
         Ok(vec![Event::SeasonStarted(id.clone(), Season(1))])
+    }
+    fn rooms(&self) -> Result<Vec<RoomInfo>> {
+        Ok(vec![RoomInfo {
+            match_id: MatchId::new("us-1"),
+            country: "us".into(),
+            starts_at: 1_800_000_000,
+            seats: 4,
+            players: 0,
+        }])
+    }
+    fn join(&self, _: &PlayerId, req: &JoinRequest) -> Result<Ticket> {
+        if req.country != "us" {
+            return Err(Error::NotFound(req.country.clone()));
+        }
+        Ok(Ticket {
+            match_id: MatchId::new("us-1"),
+            seat: SeatId::new("red"),
+            starts_at: 1_800_000_000,
+        })
+    }
+    fn seat_of(&self, _: &MatchId, _: &PlayerId) -> Result<Option<SeatId>> {
+        Ok(Some(SeatId::new("red")))
+    }
+    /// Seat `red` always has a propose moment open.
+    fn moment(&self, id: &MatchId, seat: &SeatId) -> Result<Option<MomentView>> {
+        Ok((seat.0 == "red").then(|| MomentView {
+            moment: Moment {
+                match_id: id.clone(),
+                seat: seat.clone(),
+                season: Season(10),
+                kind: MomentKind::Propose,
+                deadline_secs: 30,
+            },
+            context: r#"{"context":{},"digest":{}}"#.into(),
+        }))
+    }
+    fn directive(&self, _: &MatchId, _: &SeatId, text: &str) -> Result<()> {
+        if text.chars().count() > 140 {
+            return Err(Error::Invalid("directive over 140 characters".into()));
+        }
+        Ok(())
     }
 }
 
@@ -151,6 +196,21 @@ mod tests {
         let p = PlayerId::new("p");
         assert!(MockSocial.post(&p, "x", "hi", "bad").is_err());
         assert!(MockSocial.post(&p, "x", "hi", "ok").is_ok());
+    }
+
+    #[test]
+    fn mock_match_answers_only_open_moment() {
+        let (m, id, red) = (MockMatch, MatchId::new("us-1"), SeatId::new("red"));
+        let open = m.moment(&id, &red).unwrap().unwrap().moment;
+        assert!(m.answer(&id, &red, &open, "{}").is_ok());
+        let respond = Moment {
+            kind: MomentKind::Respond,
+            ..open.clone()
+        };
+        assert!(m.answer(&id, &red, &respond, "{}").is_err());
+        assert!(m.moment(&id, &SeatId::new("blue")).unwrap().is_none());
+        assert_eq!(m.rooms().unwrap()[0].seats, 4);
+        assert!(m.replay(&id).is_err());
     }
 
     #[test]

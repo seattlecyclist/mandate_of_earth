@@ -19,7 +19,10 @@ pub use feedback::{
 };
 pub use ids::{FeedbackId, MatchId, PlayerId, SeatId, TerritoryId};
 pub use map::{Hazard, HubKind, LinkData, MapData, RegionData, Sector, HAZARDS, SECTORS};
-pub use match_state::{Event, MatchState, Moment, MomentKind, Offer, Season, SeatKind};
+pub use match_state::{
+    Event, JoinRequest, MatchState, Moment, MomentKind, MomentView, Offer, RoomInfo, Season,
+    SeatKind, Ticket,
+};
 
 /// Wire protocol version shared by engine, servers and clients.
 pub const PROTOCOL_VERSION: &str = "0.1";

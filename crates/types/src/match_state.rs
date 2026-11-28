@@ -43,6 +43,12 @@ pub enum MomentKind {
     Campaign,
     /// Public statement.
     Statement,
+    /// First call of every AI moment: policy, offers, statement and war. The answer is the
+    /// `submit_moment` tool input as JSON.
+    Propose,
+    /// Second call, only for seats that received offers in the propose round: the
+    /// `answer_offers` tool input as JSON.
+    Respond,
 }
 
 /// A decision point presented to one seat, with a deadline in seconds.
@@ -82,4 +88,62 @@ pub enum Event {
     TerritoryChanged(MatchId, TerritoryId, Option<SeatId>),
     /// The match ended.
     MatchEnded(MatchId),
+    /// A room's match starts at this unix time (seconds); sent about 60 seconds before.
+    MatchStarting(MatchId, u64),
+    /// A seat's moment window closed (answered, or the deadline passed and the fallback played).
+    MomentClosed(MatchId, SeatId),
+    /// A seat's public statement. Untrusted player text, length-capped and cleaned: render as
+    /// text, never as HTML, and fence it before it reaches a model.
+    Statement(MatchId, SeatId, String),
+}
+
+/// A room open for joining: one upcoming match on one country map.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct RoomInfo {
+    /// The match this room becomes.
+    pub match_id: MatchId,
+    /// Country map id, such as `us`.
+    pub country: String,
+    /// Start time, unix seconds. The match starts on time; house agents fill empty seats.
+    pub starts_at: u64,
+    /// Seats in the match (4).
+    pub seats: u8,
+    /// Seats already taken by players.
+    pub players: u8,
+}
+
+/// A player's request to take a seat in a country's next room. All text is untrusted.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct JoinRequest {
+    /// Country map id.
+    pub country: String,
+    /// Public civilization name (cleaned and capped by the server).
+    pub civ: String,
+    /// Charter brief (capped and fenced by the server).
+    pub charter: String,
+    /// Up to three pledge keys, such as `keep_every_pact`.
+    pub pledges: Vec<String>,
+    /// Risk dial, 1 (cautious) to 5 (bold).
+    pub risk: u8,
+}
+
+/// A seat reserved by [`JoinRequest`].
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Ticket {
+    /// Match.
+    pub match_id: MatchId,
+    /// The seat the player's agent plays.
+    pub seat: SeatId,
+    /// Start time, unix seconds.
+    pub starts_at: u64,
+}
+
+/// An open moment for one seat, as `get_moment` returns it.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct MomentView {
+    /// The moment; `deadline_secs` is the time left when this view was made.
+    pub moment: Moment,
+    /// The seat's situation as JSON: `{"context": MomentContext, "digest": Digest}` from the
+    /// agents crate. Rival text inside is already fenced as untrusted.
+    pub context: String,
 }
