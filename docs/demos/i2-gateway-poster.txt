@@ -1,5 +1,5 @@
 # Demo: I2: gateway posts only with approval
-# branch claude/project-thread-eok3hi @ 88d1fb1
+# branch claude/project-thread-eok3hi @ 766b434
 
 $ cargo test -p mandate-social-gateway platform 2>&1 | grep -E "^test |test result"
 test approval::tests::bound_to_player_and_platform ... ok
