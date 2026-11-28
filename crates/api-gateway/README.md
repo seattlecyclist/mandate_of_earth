@@ -36,3 +36,5 @@ Two async workers, at most 8 blocking threads. Stops cleanly on SIGTERM.
 Enabled when `OAUTH_SIGNING_KEY_FILE` names a file holding the Ed25519 seed (32 bytes, base64url). `OAUTH_AUDIENCE` defaults to `<site>/mcp`.
 `GET /.well-known/oauth-authorization-server`, `GET /.well-known/jwks.json`, `POST /oauth/register` (stateless signed client ids).
 Access tokens are RFC 9068 `at+jwt`, EdDSA, 15 minutes. The proxy must route `/oauth/*` and `/.well-known/oauth-authorization-server` and `/.well-known/jwks.json` on the site host to the gateway.
+
+Authorization flow: the connector sends the browser to `GET /oauth/authorize` (PKCE S256 required, redirect URI must match the registered one exactly). The gateway validates it, signs it and redirects to `<site>/oauth/consent?request=...`. That site page (signed in, same site) calls `GET /v1/oauth/request?request=...` to show the client name, scope and redirect host, then `POST /v1/oauth/consent {request, approve}`, and navigates the browser to the `redirect` URL it gets back (code, state, iss). The `/oauth/token` endpoint follows in the next change.

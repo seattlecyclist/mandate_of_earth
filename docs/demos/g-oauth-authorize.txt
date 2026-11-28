@@ -1,0 +1,12 @@
+$ cargo test -p mandate-api-gateway --test authz
+test bad_requests_are_shown_not_redirected ... ok
+test authorize_then_approve_returns_a_code_to_the_registered_redirect ... ok
+test denial_redirects_with_access_denied_and_no_code ... ok
+test consent_needs_a_session_and_origin_and_a_genuine_unexpired_request ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+$ cargo test -p mandate-api-gateway authz::   # PKCE RFC 7636 vector, single-use codes
+test authz::tests::pkce_matches_the_rfc_7636_vector_and_rejects_others ... ok
+test authz::tests::codes_are_single_use_and_expire ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+$ cargo deny --locked check
+advisories ok, bans ok, licenses ok, sources ok

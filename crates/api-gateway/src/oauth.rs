@@ -126,23 +126,38 @@ impl OAuth {
         ok.then_some(claims)
     }
 
+    /// Sign `v` under a context label into `base64url(json).base64url(signature)`.
+    pub(crate) fn seal<T: Serialize>(&self, ctx: &[u8], v: &T) -> String {
+        let payload = B64.encode(serde_json::to_vec(v).unwrap_or_default());
+        let sig = self.key.sign(&[ctx, payload.as_bytes()].concat());
+        format!("{payload}.{}", B64.encode(sig.to_bytes()))
+    }
+
+    /// Inverse of [`seal`](Self::seal); `None` unless this server signed it under the same context.
+    pub(crate) fn open<T: serde::de::DeserializeOwned>(&self, ctx: &[u8], s: &str) -> Option<T> {
+        let (payload, sig) = s.split_once('.')?;
+        let sig = Signature::from_slice(&B64.decode(sig).ok()?).ok()?;
+        let vk: VerifyingKey = self.key.verifying_key();
+        vk.verify(&[ctx, payload.as_bytes()].concat(), &sig).ok()?;
+        serde_json::from_slice(&B64.decode(payload).ok()?).ok()
+    }
+
     /// Sign a client record into an opaque client id.
     pub fn issue_client_id(&self, c: &Client) -> String {
-        let payload = B64.encode(serde_json::to_vec(c).unwrap_or_default());
-        let sig = self
-            .key
-            .sign(&[CLIENT_CONTEXT, payload.as_bytes()].concat());
-        format!("{payload}.{}", B64.encode(sig.to_bytes()))
+        self.seal(CLIENT_CONTEXT, c)
     }
 
     /// Recover a client from its id, or `None` if it was not issued by this server.
     pub fn verify_client_id(&self, id: &str) -> Option<Client> {
-        let (payload, sig) = id.split_once('.')?;
-        let sig = Signature::from_slice(&B64.decode(sig).ok()?).ok()?;
-        let vk: VerifyingKey = self.key.verifying_key();
-        vk.verify(&[CLIENT_CONTEXT, payload.as_bytes()].concat(), &sig)
-            .ok()?;
-        serde_json::from_slice(&B64.decode(payload).ok()?).ok()
+        self.open(CLIENT_CONTEXT, id)
+    }
+
+    pub(crate) fn issuer(&self) -> &str {
+        &self.issuer
+    }
+
+    pub(crate) fn audience(&self) -> &str {
+        &self.audience
     }
 }
 
@@ -172,7 +187,7 @@ fn redirect_uri_ok(u: &str) -> bool {
     }
 }
 
-fn oauth(st: &AppState) -> Result<&Arc<OAuth>, ApiError> {
+pub(crate) fn oauth(st: &AppState) -> Result<&Arc<OAuth>, ApiError> {
     st.oauth
         .as_ref()
         .ok_or(ApiError(StatusCode::NOT_FOUND, "not_found", None))

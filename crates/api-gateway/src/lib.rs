@@ -3,6 +3,7 @@
 //! Every request is treated as hostile: bodies are size-capped and strictly parsed, state-changing calls need a
 //! trusted `Origin`, secrets are stored only as hashes, and responses never reveal whether an email has an account.
 
+mod authz;
 pub mod mailer;
 pub mod oauth;
 mod passkey;
@@ -103,6 +104,7 @@ pub struct AppState {
     streams: sse::Streams,
     passkeys: passkey::Passkeys,
     oauth: Option<Arc<oauth::OAuth>>,
+    codes: authz::Codes,
 }
 
 impl AppState {
@@ -138,6 +140,7 @@ impl AppState {
             streams: Default::default(),
             passkeys: Default::default(),
             oauth: None,
+            codes: Default::default(),
         }
     }
 
@@ -206,6 +209,9 @@ pub fn router(state: Arc<AppState>) -> Router {
         )
         .route("/.well-known/jwks.json", get(oauth::jwks))
         .route("/oauth/register", post(oauth::register))
+        .route("/oauth/authorize", get(authz::authorize))
+        .route("/v1/oauth/request", get(authz::request_info))
+        .route("/v1/oauth/consent", post(authz::consent))
         .route("/v1/passkeys/register/begin", post(passkey::register_begin))
         .route(
             "/v1/passkeys/register/finish",
