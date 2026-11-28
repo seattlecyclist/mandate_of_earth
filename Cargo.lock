@@ -765,7 +765,10 @@ dependencies = [
 name = "mandate-social-gateway"
 version = "0.0.0"
 dependencies = [
+ "base64",
+ "getrandom 0.2.17",
  "mandate-types",
+ "sha2 0.10.9",
 ]
 
 [[package]]

@@ -10,3 +10,6 @@ workspace = true
 
 [dependencies]
 mandate-types.workspace = true
+sha2 = "0.10"
+getrandom = "0.2"
+base64 = "0.22"
