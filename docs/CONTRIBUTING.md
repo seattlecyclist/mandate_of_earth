@@ -8,7 +8,7 @@ The repo is public. **Never commit secrets**: keys live in OpenBao and on the se
 3. Inner loop: `scripts/test.sh -p <crate>` (one crate, seconds). Before pushing: `scripts/test.sh` (fmt, clippy, affected tests).
 4. `scripts/verify.sh` runs every deterministic gate exactly as CI does (ownership, size <= 400 lines, no unsafe, scope, deny, secrets, fmt, clippy, tests) and prints one table; failures show only the failing tail.
 5. `scripts/pr.sh -t "X: title" -c <issue> [-d <demo>]` rebases on main, verifies, opens or updates the PR from the template, assigns it and turns on squash auto-merge. `just pr`, `just verify`, `just test`, `just sync` are the same scripts.
-6. Every PR needs a **Demo** line: `/annotated-demo-video` for UI, `/annotated-terminal-demo-video` or a `docs/demos/` transcript for back-end and CLI. Edit the PR body and the demo check re-runs by itself.
+6. Every PR needs a **Demo** line. Back-end and CLI: `scripts/demo.sh -n name "cmd" ...` records real commands to `docs/demos/name.txt` and `.html` (pr.sh does this for you). A UI or a demo worth a video: `/annotated-demo-video`, or `scripts/demo.sh --video spec.json out/` for terminal output as an annotated MP4. Edit the PR body and the demo check re-runs by itself.
 7. Auto-merge lands the PR when CI is green. No approval wait. When `main` moves run `scripts/sync.sh`. Fix failing checks yourself. Never skip or weaken determinism or security tests.
 
 ## Shared contracts

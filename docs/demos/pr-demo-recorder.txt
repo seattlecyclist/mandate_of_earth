@@ -1,0 +1,14 @@
+# Demo: Terminal demo recorder
+# branch claude/pipeline-demo-recorder @ 5685612
+
+$ scripts/demo.sh -n sample -t Sample "echo hello" "echo ok in 0.5s"; cat docs/demos/sample.txt; rm docs/demos/sample.*
+docs/demos/sample.txt
+# Demo: Sample
+# branch claude/pipeline-demo-recorder @ 5685612
+
+$ echo hello
+hello
+
+
+$ echo ok in <t>
+ok in <t>
