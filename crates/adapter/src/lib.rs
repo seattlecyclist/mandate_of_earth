@@ -155,10 +155,27 @@ mod tests {
         assert!((back.regions[1].output - tiny().map.regions[1].output).abs() < 1e-6);
     }
 
+    /// A fresh, empty scratch dir: unique per call (pid, counter, time) and cleared first, so a
+    /// reused pid, a parallel test or a leftover from an earlier run can never share its files.
+    fn scratch(tag: &str) -> PathBuf {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static N: AtomicU32 = AtomicU32::new(0);
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos());
+        let d = std::env::temp_dir().join(format!(
+            "adapter-{tag}-{}-{}-{nanos}",
+            std::process::id(),
+            N.fetch_add(1, Ordering::Relaxed)
+        ));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
     #[test]
     fn missing_population_is_an_error() {
-        let d = std::env::temp_dir().join(format!("adapter-nopop-{}", std::process::id()));
-        std::fs::create_dir_all(&d).unwrap();
+        let d = scratch("nopop");
         for f in ["world.json", "nation.json"] {
             std::fs::copy(fixture().join(f), d.join(f)).unwrap();
         }
@@ -172,8 +189,7 @@ mod tests {
     }
 
     fn derived_dir() -> PathBuf {
-        let d = std::env::temp_dir().join(format!("adapter-derive-{}", std::process::id()));
-        std::fs::create_dir_all(&d).unwrap();
+        let d = scratch("derive");
         for f in ["world.json", "states.json", "nation.json", "cities.json"] {
             std::fs::copy(fixture().join(f), d.join(f)).unwrap();
         }
@@ -248,14 +264,7 @@ mod tests {
     }
 
     fn world_dir(world: &str) -> PathBuf {
-        use std::sync::atomic::{AtomicU32, Ordering};
-        static N: AtomicU32 = AtomicU32::new(0);
-        let d = std::env::temp_dir().join(format!(
-            "adapter-hostile-{}-{}",
-            std::process::id(),
-            N.fetch_add(1, Ordering::Relaxed)
-        ));
-        std::fs::create_dir_all(&d).unwrap();
+        let d = scratch("hostile");
         for f in ["states.json", "nation.json"] {
             std::fs::copy(fixture().join(f), d.join(f)).unwrap();
         }
