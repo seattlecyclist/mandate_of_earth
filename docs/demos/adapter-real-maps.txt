@@ -1,0 +1,27 @@
+$ crates/adapter/tools/build_maps.sh   # pinned earthciv + terra-a-vista commits, USGS quake supplement
+wrote data/maps/us.json
+wrote data/maps/us.meta.json
+wrote data/maps/brazil.json
+wrote data/maps/brazil.meta.json
+
+$ ls -la data/maps
+-rw-r--r-- 1 root root   198 Nov 28 23:53 SOURCES.txt
+-rw-r--r-- 1 root root 30536 Nov 28 23:53 brazil.json
+-rw-r--r-- 1 root root  6715 Nov 28 23:53 brazil.meta.json
+-rw-r--r-- 1 root root 52494 Nov 28 23:53 us.json
+-rw-r--r-- 1 root root  6043 Nov 28 23:53 us.meta.json
+
+$ cargo test -p mandate-adapter committed_maps
+test tests::committed_maps_are_valid_map_data ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+$ moe balance --maps data/maps/us.json,data/maps/brazil.json --matches 4   # head
+# Balance report
+
+4 matches on 2 map(s), mean length 31.5 seasons.
+
+## How matches end
+
+| Path | Share | Flag |
+|---|---|---|

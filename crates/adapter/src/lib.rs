@@ -155,10 +155,27 @@ mod tests {
         assert!((back.regions[1].output - tiny().map.regions[1].output).abs() < 1e-6);
     }
 
+    /// A fresh, empty scratch dir: unique per call (pid, counter, time) and cleared first, so a
+    /// reused pid, a parallel test or a leftover from an earlier run can never share its files.
+    fn scratch(tag: &str) -> PathBuf {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static N: AtomicU32 = AtomicU32::new(0);
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos());
+        let d = std::env::temp_dir().join(format!(
+            "adapter-{tag}-{}-{}-{nanos}",
+            std::process::id(),
+            N.fetch_add(1, Ordering::Relaxed)
+        ));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
     #[test]
     fn missing_population_is_an_error() {
-        let d = std::env::temp_dir().join(format!("adapter-nopop-{}", std::process::id()));
-        std::fs::create_dir_all(&d).unwrap();
+        let d = scratch("nopop");
         for f in ["world.json", "nation.json"] {
             std::fs::copy(fixture().join(f), d.join(f)).unwrap();
         }
@@ -172,8 +189,7 @@ mod tests {
     }
 
     fn derived_dir() -> PathBuf {
-        let d = std::env::temp_dir().join(format!("adapter-derive-{}", std::process::id()));
-        std::fs::create_dir_all(&d).unwrap();
+        let d = scratch("derive");
         for f in ["world.json", "states.json", "nation.json", "cities.json"] {
             std::fs::copy(fixture().join(f), d.join(f)).unwrap();
         }
@@ -248,14 +264,7 @@ mod tests {
     }
 
     fn world_dir(world: &str) -> PathBuf {
-        use std::sync::atomic::{AtomicU32, Ordering};
-        static N: AtomicU32 = AtomicU32::new(0);
-        let d = std::env::temp_dir().join(format!(
-            "adapter-hostile-{}-{}",
-            std::process::id(),
-            N.fetch_add(1, Ordering::Relaxed)
-        ));
-        std::fs::create_dir_all(&d).unwrap();
+        let d = scratch("hostile");
         for f in ["states.json", "nation.json"] {
             std::fs::copy(fixture().join(f), d.join(f)).unwrap();
         }
@@ -301,6 +310,60 @@ mod tests {
             load_edition(&world_dir(w), &port("tiny"), &Options::default()).is_err(),
             "relief length"
         );
+    }
+
+    /// The committed maps (`data/maps`, built by `tools/build_maps.sh`) must load as engine `MapData`
+    /// and be internally consistent: what `moe balance --maps` relies on.
+    #[test]
+    fn committed_maps_are_valid_map_data() {
+        for (name, regions) in [("us", 48), ("brazil", 27)] {
+            let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/maps");
+            let m: mandate_types::MapData =
+                serde_json::from_slice(&std::fs::read(dir.join(format!("{name}.json"))).unwrap())
+                    .unwrap();
+            let meta: MapMeta = serde_json::from_slice(
+                &std::fs::read(dir.join(format!("{name}.meta.json"))).unwrap(),
+            )
+            .unwrap();
+            assert_eq!(m.regions.len(), regions, "{name}");
+            assert_eq!(
+                (meta.readiness, meta.licence.redistributable),
+                (Readiness::Gold, true),
+                "{name}"
+            );
+            assert!(!meta.attribution.is_empty(), "{name} credits its data");
+            let ids: std::collections::BTreeSet<_> = m.regions.iter().map(|r| &r.id).collect();
+            assert!(
+                !m.links.is_empty()
+                    && m.links
+                        .iter()
+                        .all(|l| ids.contains(&l.a) && ids.contains(&l.b)),
+                "{name} links"
+            );
+            for r in &m.regions {
+                assert!(
+                    (r.sectors.iter().sum::<f64>() - 1.0).abs() < 1e-9,
+                    "{}",
+                    r.id.0
+                );
+                assert!(
+                    r.population > 0.0 && r.output > 0.0 && (1.0..=1.8).contains(&r.terrain),
+                    "{}",
+                    r.id.0
+                );
+                assert!(
+                    r.neighbors.iter().all(|n| ids.contains(n)),
+                    "{} neighbours",
+                    r.id.0
+                );
+                assert!(
+                    r.fallbacks.is_empty(),
+                    "{} has fallbacks {:?}",
+                    r.id.0,
+                    r.fallbacks
+                );
+            }
+        }
     }
 
     /// Brazil (`ciro-maciel/terra-a-vista`, MIT) load test:
