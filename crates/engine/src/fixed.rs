@@ -154,6 +154,11 @@ impl Div for Fx {
         if o.0 == 0 {
             return Fx::ZERO;
         }
+        // Fast path: the shifted numerator fits in i64. Same result as the i128 path.
+        const LIM: i64 = 1 << (63 - FRAC);
+        if self.0 > -LIM && self.0 < LIM {
+            return Fx((self.0 << FRAC).div_euclid(o.0));
+        }
         Fx(sat(((self.0 as i128) << FRAC).div_euclid(o.0 as i128)))
     }
 }
@@ -195,6 +200,19 @@ mod tests {
         assert_eq!(Fx::int(7) / Fx::ZERO, Fx::ZERO);
         assert_eq!(Fx::MAX + Fx::ONE, Fx::MAX);
         assert_eq!(Fx::MAX * Fx::int(4), Fx::MAX);
+        // Both division paths agree, including negative and huge values.
+        for (a, b) in [
+            (7i64, 3i64),
+            (-7, 3),
+            (7, -3),
+            (-7, -3),
+            (1 << 50, 3),
+            (-(1 << 50), 7),
+            (i64::MAX, 5),
+        ] {
+            let slow = Fx(sat(((a as i128) << FRAC).div_euclid(b as i128)));
+            assert_eq!(Fx(a) / Fx(b), slow, "{a}/{b}");
+        }
         assert_eq!(Fx::from_f64(0.25), Fx::ratio(1, 4));
         assert_eq!(Fx::from_f64(f64::NAN), Fx::ZERO);
         assert_eq!(Fx::from_f64(1e300), Fx::MAX);
