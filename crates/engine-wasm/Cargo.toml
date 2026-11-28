@@ -5,8 +5,22 @@ edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
-[lints]
-workspace = true
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+# The WebAssembly exports need `#[no_mangle]`, which the `unsafe_code` lint covers,
+# so this crate cannot use `workspace = true`. It is the one crate on
+# scripts/security/unsafe-allowlist.txt. It contains no `unsafe` blocks: only the
+# exported symbol attributes in `src/ffi.rs`. Every other lint matches the workspace.
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
 
 [dependencies]
 mandate-types.workspace = true
+mandate-engine = { path = "../engine" }
+serde.workspace = true
+serde_json.workspace = true
