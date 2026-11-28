@@ -8,9 +8,9 @@ default:
 
 # Format check, clippy and nextest on affected crates only. Aim: under a minute.
 check:
-    cargo fmt --all -- --check
     #!/usr/bin/env bash
     set -euo pipefail
+    cargo fmt --all -- --check
     crates=$(cargo xtask affected {{base}})
     if [ -z "$crates" ]; then echo "no affected crates"; exit 0; fi
     echo "affected: $(echo $crates | tr '\n' ' ')"
