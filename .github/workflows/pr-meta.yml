@@ -20,7 +20,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }} --jq '.body // ""' > "$RUNNER_TEMP/body.md"
       - name: Demo check
-        env: { PR_BODY_FILE: "${{ runner.temp }}/body.md", OFFLINE: "1" }
+        env: { PR_BODY_FILE: "${{ runner.temp }}/body.md", PR_HEAD_SHA: "${{ github.event.pull_request.head.sha }}", OFFLINE: "1" }
         run: scripts/gates/s-demo.sh
   gates:
     runs-on: ubuntu-latest

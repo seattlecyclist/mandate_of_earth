@@ -1,4 +1,6 @@
 # Demo: scripted PR lifecycle (terminal transcript)
+# branch claude/project-thread-bf6imu @ 3c92280
+
 $ scripts/verify.sh --static --body <body without a demo line>   # negative case
 
 GATE           RESULT SECS
@@ -19,7 +21,7 @@ $ scripts/verify.sh --rust
 
 GATE           RESULT SECS
 clippy         PASS  0
-fmt            PASS  1
-test           PASS  0
+fmt            PASS  0
+test           PASS  1
 
 total 1s  ->  ALL GATES PASSED

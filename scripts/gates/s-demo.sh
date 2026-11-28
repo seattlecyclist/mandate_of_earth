@@ -10,11 +10,16 @@ case $d in
   https://*) code=$(curl -s -o /dev/null -L -m 15 -w '%{http_code}' "$d" || true)
              case $code in 2*|401|403) echo "demo link ok ($code)";; *) echo "FAIL: demo link $d returned $code"; exit 1;; esac ;;
   docs/demos/*) [ -f "$d" ] || { echo "FAIL: $d is not in the PR"; exit 1; }
-             last=$(git log -1 --format=%ct "$(merge_base)"..HEAD -- . ':!docs/demos' ':!.github/pull_request_template.md' 2>/dev/null); last=${last:-0}
-             # In a PR checkout every commit has the same checkout time, so compare git history only when it is meaningful.
-             dc=$(git log -1 --format=%ct -- "$d" 2>/dev/null); dc=${dc:-0}
-             if [ "$dc" -gt 0 ] && [ "$dc" -lt "$last" ] && [ "${DEMO_STALE_OK:-0}" != 1 ]; then
-               echo "FAIL: $d is older than the last code commit; re-record with scripts/demo.sh"; exit 1; fi
+             # Fresh = recorded at (or after) the PR's last code change. Transcripts carry '# branch X @ <sha>';
+             # no files outside docs/demos may differ between <sha> and the PR head. Clock-free and rebase-aware.
+             sha=$(grep -Eom1 '@ [0-9a-f]{7,40}' "$d" | cut -c3- || true)
+             headref=${PR_HEAD_SHA:-HEAD}
+             if [ -n "$sha" ]; then
+               git cat-file -e "$sha^{commit}" 2>/dev/null || { echo "FAIL: $d was recorded at $sha, which is not in this branch (rebased?); re-run scripts/demo.sh"; exit 1; }
+               later=$(git diff --name-only "$sha" "$headref" -- . ':!docs/demos' | head -5)
+               [ -z "$later" ] || { echo "FAIL: $d is stale: these changed after it was recorded at $sha:"; echo "$later"; echo "re-record with scripts/demo.sh"; exit 1; }
+             fi
              echo "in-repo demo ok: $d" ;;
+  docs/*) echo "FAIL: only docs/demos/ files count as in-repo demos"; exit 1 ;;
   *) echo "FAIL: demo must be an https link or docs/demos/<file>, got '$d'"; exit 1 ;;
 esac
