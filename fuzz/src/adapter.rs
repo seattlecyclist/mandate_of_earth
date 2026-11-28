@@ -75,6 +75,7 @@ pub fn adapter_edition(data: &[u8]) {
     };
     let opts = Options {
         allow_unlicensed: head & 0x80 != 0,
+        ..Options::default()
     };
     let _ = load_edition(&dir, &port, &opts);
 }
