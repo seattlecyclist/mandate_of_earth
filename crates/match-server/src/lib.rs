@@ -11,5 +11,6 @@
 pub mod bridge;
 pub mod digest;
 pub mod house;
+pub mod live;
 pub mod log;
 pub mod rooms;

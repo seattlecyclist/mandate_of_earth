@@ -1207,6 +1207,7 @@ dependencies = [
  "mandate-types",
  "serde",
  "serde_json",
+ "tokio",
 ]
 
 [[package]]
