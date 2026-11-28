@@ -1,5 +1,5 @@
 # Demo: F3: OAuth 2.1 resource server for the connector
-# branch claude/project-thread-227x4d @ bd846d7
+# branch claude/project-thread-227x4d @ 913e7d5
 
 $ cargo test -p mandate-mcp-gateway --test auth 2>&1 | grep -E "^test "
 test jwks_and_metadata ... ok
@@ -14,7 +14,7 @@ exit 1
 Error: "MOE_OAUTH_JWKS is required (or MOE_MCP_DEV=1 on 127.0.0.1)"
 
 
-$ MOE_OAUTH_JWKS=/tmp/claude-0/jw/jwks.json target/debug/mandate-mcp & sleep 1; curl -s http://127.0.0.1:8790/.well-known/oauth-protected-resource; echo; curl -s -i -X POST http://127.0.0.1:8790/mcp -d "{}" | grep -iE "^HTTP|^www-authenticate"; curl -s -i -X POST http://127.0.0.1:8790/mcp -H "Authorization: Bearer forged.token.here" -d "{}" | grep -iE "^www-authenticate"; kill %1
+$ MOE_OAUTH_JWKS=/tmp/claude-0/jw/jwks.json target/debug/mandate-mcp & sleep 1; curl -s http://127.0.0.1:8790/.well-known/oauth-protected-resource; echo; curl -s -i -X POST http://127.0.0.1:8790/mcp -d "{}" | grep -iE "^HTTP|^www-authenticate"; curl -s -i -X POST http://127.0.0.1:8790/mcp -H @/tmp/claude-0/jw/forged.hdr -d "{}" | grep -iE "^www-authenticate"; kill %1
 {"authorization_servers":["https://mandateofearth.com"],"bearer_methods_supported":["header"],"resource":"https://mandateofearth.com/mcp","resource_documentation":"https://mandateofearth.com/play-from-claude","resource_name":"Mandate of Earth","scopes_supported":["play"]}
 HTTP/1.1 401 Unauthorized
 www-authenticate: Bearer resource_metadata="https://mandateofearth.com/.well-known/oauth-protected-resource", scope="play"
