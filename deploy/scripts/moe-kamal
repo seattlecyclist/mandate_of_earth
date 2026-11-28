@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Kamal for Mandate of Earth on the shared server. Usage: deploy/scripts/moe-kamal <kamal args>
+# The server is shared with Mike's other apps, so commands that would set up,
+# reboot or remove the shared kamal-proxy, or touch every app, are refused.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+env_file=${MOE_DEPLOY_ENV:-$HOME/.config/moe/deploy.env}
+[ -f "$env_file" ] && set -a && . "$env_file" && set +a
+case "${1:-}" in
+  setup|init|prune|upgrade) echo "refused: 'kamal $1' acts on the whole shared server" >&2; exit 2 ;;
+  proxy) case "${2:-}" in boot|reboot|remove|boot_config|upgrade|start|stop|restart)
+    echo "refused: 'kamal proxy $2' would affect every app on the shared server" >&2; exit 2 ;; esac ;;
+esac
+[ -n "${MOE_HOST:-}" ] || { echo "set MOE_HOST in $env_file (the server's IPv4)" >&2; exit 2; }
+exec kamal "$@" -c deploy/kamal/deploy.yml

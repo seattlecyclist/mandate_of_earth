@@ -38,6 +38,15 @@ if nft -c -f - <<<'table inet t {}' 2>/dev/null; then host/firewall.sh print | n
 CLOUDFLARE_API_TOKEN=x MOE_ORIGIN_IPV4=203.0.113.9 cloudflare/apply.sh >/dev/null 2>&1 || bad "cloudflare dry run"
 for f in host/systemd/*.service; do grep -q '^ExecStart=' "$f" || bad "$f has no ExecStart"; done
 
+# Kamal: no server address or secret value in git, every role memory-capped, config renders when kamal is installed.
+if grep -EIn '([0-9]{1,3}\.){3}[0-9]{1,3}|[0-9a-f]{4}:[0-9a-f]{1,4}:[0-9a-f]{1,4}:' kamal/deploy.yml; then bad "literal address in kamal/deploy.yml"; fi
+grep -vE '^\s*(#|$)' kamal/secrets | grep -vqE '^[A-Z0-9_]+=\$\(.*\)$' && bad "kamal/secrets must hold commands only"
+[ "$(grep -c 'memory:' kamal/deploy.yml)" -ge "$(grep -cE '^  [a-z_-]+:$' <(sed -n '/^servers:/,/^[a-z]/p' kamal/deploy.yml))" ] || bad "every kamal role needs options.memory"
+if command -v kamal >/dev/null; then
+  (cd .. && MOE_HOST=192.0.2.1 MOE_DEPLOY_ENV=/dev/null deploy/scripts/moe-kamal config >/dev/null 2>&1) || bad "kamal config does not render"
+fi
+for c in setup "proxy reboot" "proxy remove"; do MOE_DEPLOY_ENV=/dev/null scripts/moe-kamal $c >/dev/null 2>&1 && bad "moe-kamal allowed: $c"; done
+
 # Nothing secret-shaped committed under deploy/.
 if grep -rEIl --exclude-dir=target --exclude=check.sh -e '-----BEGIN [A-Z ]*PRIVATE KEY' -e 'sk-ant-[A-Za-z0-9]' -e 'hvs\.[A-Za-z0-9]{20}' . ; then bad "secret-looking value"; fi
 
