@@ -1,5 +1,5 @@
 # Demo: F1: MCP server, connect instructions, rules, how_to_play
-# branch claude/project-thread-227x4d @ fb9d9fb
+# branch claude/project-thread-227x4d @ 7e78c69
 
 $ cargo test -q -p mandate-mcp-gateway 2>&1 | grep -E "^test |test result"
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
