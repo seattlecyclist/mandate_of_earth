@@ -10,6 +10,7 @@ concurrency:
 permissions:
   contents: read
   pull-requests: read
+  issues: read
 jobs:
   pr-demo:
     runs-on: ubuntu-latest
@@ -20,7 +21,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }} --jq '.body // ""' > "$RUNNER_TEMP/body.md"
       - name: Demo check
-        env: { PR_BODY_FILE: "${{ runner.temp }}/body.md", PR_HEAD_SHA: "${{ github.event.pull_request.head.sha }}", OFFLINE: "1" }
+        env: { BASE: "origin/${{ github.base_ref }}", PR_BODY_FILE: "${{ runner.temp }}/body.md", PR_HEAD_SHA: "${{ github.event.pull_request.head.sha }}", OFFLINE: "1" }
         run: scripts/gates/s-demo.sh
   gates:
     runs-on: ubuntu-latest
@@ -39,5 +40,5 @@ jobs:
           gh api $pr --jq '.body // ""' > "$RUNNER_TEMP/body.md"
           echo "PR_LABELS=$(gh api $pr --jq '[.labels[].name]|join(",")')" >> "$GITHUB_ENV"
       - name: Ownership, size, unsafe, scope, dependency policy
-        env: { BASE: "origin/${{ github.base_ref }}" }
+        env: { BASE: "origin/${{ github.base_ref }}", GH_TOKEN: "${{ github.token }}", GITHUB_REPOSITORY: "${{ github.repository }}" }
         run: scripts/verify.sh --static --skip demo,secrets --body "$RUNNER_TEMP/body.md"

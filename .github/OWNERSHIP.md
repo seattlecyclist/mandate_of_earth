@@ -20,3 +20,4 @@ Each folder is edited by one workstream's thread only. Need something in another
 | M | `ws:deploy` | `deploy/` (except `deploy/openbao`) | Sonnet 5.5 |
 | N | `ws:security` | `fuzz/`, `docs/threat-model.md`, `deny.toml`, `scripts/security/`, `SECURITY.md` | Opus 5.5 |
 | O | `ws:cli` | `crates/cli`, `balance/` | Sonnet 5.5 (Haiku 5.5 for bulk sim runs) |
+| P | `ws:feedback` | `crates/feedback`, `triage/` | Sonnet 5.5 (Haiku 5.5 for labelling) |

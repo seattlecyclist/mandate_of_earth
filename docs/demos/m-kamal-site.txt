@@ -1,0 +1,27 @@
+# Demo: M: Kamal deploy of the landing page (rendered config, guards, image check)
+# branch claude/kamal-deploy @ ecc8550
+
+$ MOE_HOST=192.0.2.1 MOE_DEPLOY_ENV=/dev/null deploy/scripts/moe-kamal config | grep -E "service_with_version|absolute_image|user:|arch" 
+:absolute_image: ghcr.io/seattlecyclist/moe:ecc855072b71b9b87de3d3808f8ddfdda149d2a8
+:service_with_version: moe-ecc855072b71b9b87de3d3808f8ddfdda149d2a8
+  :user: kamal
+  arch: amd64
+
+
+$ MOE_DEPLOY_ENV=/dev/null deploy/scripts/moe-kamal setup; MOE_DEPLOY_ENV=/dev/null deploy/scripts/moe-kamal proxy reboot; MOE_DEPLOY_ENV=/dev/null deploy/scripts/moe-kamal remove; true
+refused: 'kamal setup' acts on the whole shared server
+refused: 'kamal proxy reboot' would affect every app on the shared server
+refused: 'kamal remove' acts on the whole shared server
+
+
+$ docker build -q -f deploy/kamal/site/Dockerfile -t moe-site:demo . >/dev/null && c=$(docker run -d --read-only --tmpfs /tmp:size=16m --cap-drop ALL --security-opt no-new-privileges:true --memory 64m -p 18081:8080 moe-site:demo) && sleep 2 && for u in /healthz / /data/hero-map.json /tools/make_hero_map.py; do echo "$u $(curl -s -o /dev/null -w %{http_code} localhost:18081$u)"; done; docker stats --no-stream --format "memory {{.MemUsage}}" $c; docker rm -f $c >/dev/null
+/healthz 200
+/ 200
+/data/hero-map.json 200
+/tools/make_hero_map.py 404
+memory 10.33MiB / 64MiB
+
+
+$ deploy/tests/check.sh
+
+deploy checks passed

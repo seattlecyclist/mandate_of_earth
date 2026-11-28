@@ -1,0 +1,5 @@
+# web/site: mandateofearth.com
+
+Static landing page (no build step). Preview: `python3 -m http.server -d web/site 8000`.
+`js/mock.js` is the recorded match behind a small interface (`getMatch()`); swap it for the match-server feed later.
+`tools/make_hero_map.py` regenerates `data/hero-map.json` from EarthCiv's US `world.json`. Credits: EarthCiv (MIT), US Census, Natural Earth, ETOPO1.

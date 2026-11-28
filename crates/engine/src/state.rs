@@ -77,6 +77,8 @@ pub struct BlocState {
     pub migrants_in: Fx,
     /// Public deal record.
     pub record: Record,
+    /// Bitmask of blocs this bloc is at war with.
+    pub at_war: u8,
 }
 
 /// Whole match state.
@@ -137,6 +139,7 @@ impl State {
                     losses_undefended: Fx::ZERO,
                     migrants_in: Fx::ZERO,
                     record: Record::default(),
+                    at_war: 0,
                 }
             })
             .collect();
@@ -181,6 +184,20 @@ impl State {
             .sum()
     }
 
+    /// True if blocs `a` and `b` are at war.
+    pub fn at_war(&self, a: usize, b: usize) -> bool {
+        a != b && self.blocs[a].at_war & (1 << b) != 0
+    }
+
+    /// Total forces of a bloc.
+    pub fn bloc_forces(&self, b: usize) -> Fx {
+        self.regions
+            .iter()
+            .filter(|r| r.owner as usize == b)
+            .map(|r| r.forces)
+            .sum()
+    }
+
     /// Total population of a bloc.
     pub fn bloc_population(&self, b: usize) -> Fx {
         self.regions
@@ -219,7 +236,8 @@ impl State {
                 b.capital as u64
                     | (b.home_capital as u64) << 16
                     | (b.alive as u64) << 32
-                    | (b.stages as u64) << 40,
+                    | (b.stages as u64) << 40
+                    | (b.at_war as u64) << 48,
             );
             for v in [
                 b.treasury,

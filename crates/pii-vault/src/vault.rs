@@ -19,6 +19,11 @@ impl<K: KeyService, S: RecordStore> Vault<K, S> {
         Self { keys, store }
     }
 
+    /// The key service, for maintenance such as token renewal.
+    pub fn keys(&self) -> &K {
+        &self.keys
+    }
+
     fn index(&self, field: &Field, canonical: &str) -> Result<BlindIndex, VaultError> {
         // Domain-separate by field so one value never matches across fields.
         let mut input = field.name().into_bytes();

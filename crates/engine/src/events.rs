@@ -30,6 +30,26 @@ pub enum SeasonEvent {
     Care { bloc: u8, region: u16 },
     /// A national fund grant.
     Grant { bloc: u8, amount: Fx },
+    /// Forces raised.
+    Raise { bloc: u8, region: u16, forces: Fx },
+    /// Forces moved one step.
+    March {
+        bloc: u8,
+        from: u16,
+        to: u16,
+        forces: Fx,
+    },
+    /// Garrison raised.
+    Garrison { bloc: u8, region: u16, level: u8 },
+    /// An attack, won or lost.
+    Assault {
+        bloc: u8,
+        from: u16,
+        region: u16,
+        attack: Fx,
+        defence: Fx,
+        won: bool,
+    },
     /// A hazard hit.
     Shock {
         region: u16,

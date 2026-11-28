@@ -1,0 +1,32 @@
+# H7 HttpVault client demo (terminal transcript, 2026-11-28)
+# branch claude/project-thread-4ru8c4 @ b54e1f7
+# The tests start the real pii-vault HTTP server on a random loopback port and drive it through HttpVault.
+
+$ cargo test -p mandate-pii-vault client -- --test-threads=1
+test client::tests::errors_map_to_shared_types ... ok
+test client::tests::full_round_trip_over_http ... ok
+test client::tests::refuses_external_addresses_and_short_tokens ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+# How a gateway uses it:
+#   let vault: Arc<dyn PiiVault + Send + Sync> = Arc::new(mandate_pii_vault::HttpVault::from_env()?);
+#   env: PII_VAULT_URL=http://pii-vault:8080, PII_VAULT_TOKEN_FILE=/run/secrets/pii_vault_token_api
+
+$ just verify
+GATE           RESULT SECS
+clippy         PASS  0
+fmt            PASS  0
+test           PASS  1
+demo           SKIP  0
+deny           PASS  2
+golden         PASS  0
+ownership      PASS  0
+paused         SKIP  0
+scope          PASS  0
+secrets        SKIP  0
+selftest       PASS  0
+size           PASS  0
+unsafe         PASS  0
+
+total 3s  ->  ALL GATES PASSED
