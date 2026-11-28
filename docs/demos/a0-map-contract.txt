@@ -1,0 +1,24 @@
+$ git diff --stat origin/main
+ crates/types/src/lib.rs |   2 +
+ crates/types/src/map.rs | 206 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 208 insertions(+)
+
+$ just check   # types changed, so every dependent crate is tested
+affected: mandate-adapter mandate-agents mandate-api-gateway mandate-cli mandate-engine mandate-engine-wasm mandate-house-proxy mandate-match-server mandate-mcp-gateway mandate-pii-vault mandate-social-gateway mandate-types 
+        PASS [   0.004s] ( 1/13) mandate-api-gateway tests::links_against_types
+        PASS [   0.005s] ( 2/13) mandate-agents tests::links_against_types
+        PASS [   0.005s] ( 3/13) mandate-engine tests::links_against_types
+        PASS [   0.006s] ( 4/13) mandate-adapter tests::links_against_types
+        PASS [   0.005s] ( 5/13) mandate-engine-wasm tests::links_against_types
+        PASS [   0.004s] ( 6/13) mandate-house-proxy tests::links_against_types
+        PASS [   0.005s] ( 7/13) mandate-mcp-gateway tests::links_against_types
+        PASS [   0.007s] ( 8/13) mandate-match-server tests::links_against_types
+        PASS [   0.006s] ( 9/13) mandate-social-gateway tests::links_against_types
+        PASS [   0.006s] (10/13) mandate-pii-vault tests::links_against_types
+        PASS [   0.005s] (11/13) mandate-types map::tests::minimal_region_fills_defaults
+        PASS [   0.007s] (12/13) mandate-types mocks::tests::social_requires_token
+        PASS [   0.004s] (13/13) mandate-types mocks::tests::state_roundtrips_json
+     Summary [   0.020s] 13 tests run: 13 passed, 0 skipped
+
+$ cat example.json   # the smallest valid map: every optional column defaults
+{"id":"x","name":"X","regions":[{"id":"r1","name":"R1","population":1000,"output":50}]}
