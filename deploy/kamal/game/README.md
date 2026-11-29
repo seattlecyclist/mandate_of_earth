@@ -11,7 +11,7 @@ One more Kamal service, `moe-game`, beside the landing page (`moe`) and Mike's o
 
 Total caps: **560 MB** (plus the landing page's 64 MB). Swap is capped to the same value, so a container that grows is restarted instead of pushing the box into swap. House-only rooms stay off (`MOE_RUN_EMPTY` unset) and at most 20 run if they are turned on.
 
-Routing: kamal-proxy sends only `/v1`, `/oauth`, `/mcp`, `/.well-known/oauth-authorization-server`, `/.well-known/oauth-protected-resource` and `/.well-known/jwks.json` on `mandateofearth.com` to `moe-server` (prefix kept); every other path, including the site's `/.well-known/mcp`, stays with the landing page. The connector URL is `https://mandateofearth.com/mcp`.
+Routing: kamal-proxy sends only `/v1`, `/oauth/register`, `/oauth/authorize`, `/oauth/token`, `/mcp`, `/.well-known/oauth-authorization-server`, `/.well-known/oauth-protected-resource` and `/.well-known/jwks.json` on `mandateofearth.com` to `moe-server` (prefix kept); every other path, including the consent page `/oauth/consent` and the site's `/.well-known/mcp`, stays with the landing page. The connector URL is `https://mandateofearth.com/mcp`.
 
 ## What a first deploy needs (Mike)
 
