@@ -4,13 +4,14 @@ import { connect, resultData, resultError } from "../../lib/bridge.js";
 import { $, esc, seatChip } from "../../lib/dom.js";
 import { board, neighbours, stateName, properNames } from "../../lib/board.js";
 import { situationHtml, decisionHtml, strengthHtml, setRegionNames } from "../../lib/moment.js";
+import { redPhone, callLine } from "./phone.js";
 
 setRegionNames(stateName);
 
-const POLL_MS = 5000;
+const POLL_MS = 5000, RING_POLL_MS = 2000;
 const COUNTRY = { us: "United States", brazil: "Brazil" };
 const abbr = (id) => id.replace(/^us-/, "").toUpperCase();
-const ui = { matchId: null, me: null, first: null, moment: null, secs: 0, decision: null, owners: {} };
+const ui = { matchId: null, me: null, first: null, moment: null, secs: 0, decision: null, owners: {}, preview: null, phone: null };
 
 const map = board($("#map"), { onHover: (ab, x, y) => {
   const tip = $("#tip");
@@ -30,12 +31,12 @@ function ring() {
   $("#ring").innerHTML = `<circle cx="20" cy="20" r="16" fill="none" stroke="rgba(229,83,63,.25)" stroke-width="4"/><circle cx="20" cy="20" r="16" fill="none" stroke="${col}" stroke-width="4" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 20 20)"/><text x="20" y="24.5" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-weight="600" font-size="12" fill="${col}">${Math.max(0, Math.ceil(ui.secs))}</text>`;
 }
 
-/** Fronts: where you are at war, from your strongest bordering state into theirs. */
-function fronts(c, d) {
+/** Fronts: where you are at war (or would be), from your strongest bordering state into theirs. */
+function fronts(c, d, enemies = c.at_war_with || []) {
   const forces = Object.fromEntries([...(d.mine || []), ...(d.border || [])].map((r) => [abbr(r.id), r.forces]));
   const out = [];
   for (const r of d.border || []) {
-    if (!(c.at_war_with || []).includes(r.holder)) continue;
+    if (!enemies.includes(r.holder)) continue;
     const to = abbr(r.id);
     const from = [...(neighbours.get(to) || [])].filter((a) => ui.owners[a] === c.me).sort((a, b) => (forces[b] || 0) - (forces[a] || 0))[0];
     if (from) out.push({ from, to, seat: c.me });
@@ -44,16 +45,37 @@ function fronts(c, d) {
   return { fronts: out, forces: Object.fromEntries(Object.entries(forces).filter(([, k]) => k > 0)) };
 }
 
+/** The moves a plan would make, as board layers: its attacks, the wars it declares and the troops it raises. */
+function planLayers(c, d, policy) {
+  const war = policy?.war || {}, declared = (war.declare_war_on || []).filter((s) => !(c.at_war_with || []).includes(s));
+  const f = fronts(c, d, [...(c.at_war_with || []), ...declared]);
+  // Regions the board doesn't know (finer than states) are left off the map; the cards still list them.
+  const known = (id) => neighbours.has(abbr(id));
+  const pushes = (war.push || []).filter((x) => known(x.from) && known(x.to)).map((x) => ({ from: abbr(x.from), to: abbr(x.to), seat: c.me }));
+  if (pushes.length) f.fronts = [...pushes, ...f.fronts.filter((x) => declared.includes(ui.owners[x.to]))].slice(0, 5);
+  for (const r of war.raise || []) if (known(r)) f.forces[abbr(r)] = (f.forces[abbr(r)] || 0) + 1;
+  return f;
+}
+
+function drawMap() {
+  const m = ui.moment;
+  if (!m) return;
+  const { context: c = {}, digest: d = {} } = m.situation || {};
+  const taken = Object.keys(ui.owners).filter((a) => ui.first[a] && ui.first[a] !== ui.owners[a]);
+  for (const e of d.events || []) { const t = /^\w+ took (.+)$/.exec(e); if (t) { const a = Object.keys(ui.owners).find((k) => stateName(k) === t[1]); if (a && !taken.includes(a)) taken.push(a); } }
+  const decided = ui.decision?.season === m.season ? ui.decision.args.policy : null;
+  map.set({ owners: ui.owners, me: c.me, taken, ...planLayers(c, d, ui.preview || decided) });
+  // While the phone is up, frame every state its options touch, so no card's moves fall off the map.
+  const touched = (m.phone?.draft?.options || []).flatMap((o) => { const w = o.policy?.war || {}; return [...(w.push || []).flatMap((x) => [x.from, x.to]), ...(w.raise || [])]; });
+  map.focus(touched.map(abbr).filter((a) => neighbours.has(a)));
+}
+
 function showMoment(m) {
   const { context: c = {}, digest: d = {} } = m.situation || {};
   ui.matchId = m.match_id; ui.me = c.me; ui.moment = m; ui.secs = m.seconds_left;
   ui.owners = Object.fromEntries(Object.entries(c.regions || {}).map(([k, v]) => [abbr(k), v]));
   ui.first ??= { ...ui.owners };
-  const taken = Object.keys(ui.owners).filter((a) => ui.first[a] && ui.first[a] !== ui.owners[a]);
-  for (const e of d.events || []) { const t = /^\w+ took (.+)$/.exec(e); if (t) { const a = Object.keys(ui.owners).find((k) => stateName(k) === t[1]); if (a && !taken.includes(a)) taken.push(a); } }
-  const f = fronts(c, d), planned = ui.decision?.season === m.season ? ui.decision.args.policy?.war?.push || [] : [];
-  f.fronts.push(...planned.map((p) => ({ from: abbr(p.from), to: abbr(p.to), seat: c.me })));
-  map.set({ owners: ui.owners, me: c.me, taken, ...f });
+  drawMap();
   $("#ring").style.visibility = "";
   const country = COUNTRY[m.match_id.split("-")[0]] || "Match";
   $("#kicker").textContent = `Mandate of Earth · Live match · ${m.match_id}`;
@@ -63,7 +85,12 @@ function showMoment(m) {
   $("#when").textContent = `Season ${d.season ?? m.season} · ${d.why || "scheduled"}`;
   if (ui.decision && ui.decision.season == null) ui.decision.season = m.season;
   const decided = ui.decision?.season === m.season;
+  const told = callLine(d);
   $("#what").textContent = decided ? "Your agent has decided" : m.kind === "Respond" ? "Your agent is answering offers" : "Your agent is choosing a plan";
+  // What the player's last call did, over the map for the season it played in.
+  $("#callout").hidden = !told;
+  if (told) $("#callout").innerHTML = `<span class="k brass">Season ${esc(String(d.season ?? m.season))} · the red phone</span>${esc(told)}`;
+  ui.phone?.update(m);
   $("#situation").innerHTML = situationHtml(m, properNames);
   if (!decided) $("#decision").innerHTML = strengthHtml(d);
   ring();
@@ -73,7 +100,7 @@ function showDecision(args) {
   ui.decision = { season: ui.moment?.season, args };
   $("#what").textContent = "Your agent has decided";
   $("#decision").innerHTML = `<h3>${Array.isArray(args.answers) ? "Its replies" : "Its plan"}</h3>` + decisionHtml(args, ui.me);
-  if (ui.moment) showMoment(ui.moment); // draw its planned attacks on the map
+  drawMap(); // draw its planned attacks on the map
 }
 
 function waiting(t) {
@@ -89,14 +116,15 @@ let app = null;
 async function poll() {
   if (!app || !ui.matchId || document.hidden) return;
   try {
-    const r = await app.call("get_moment", { match_id: ui.matchId });
+    const r = await app.call("get_moment", { match_id: ui.matchId, from_board: true });
     const d = resultData(r);
     if (!resultError(r) && d?.situation) { showMoment(d); status(""); }
     else if (ui.moment) { $("#what").textContent = "Waiting for the next moment"; ui.secs = 0; ring(); }
   } catch { status("Can't reach the game right now. Trying again.", "bad"); }
 }
 setInterval(() => { if (ui.secs > 0) { ui.secs -= 1; ring(); } }, 1000);
-setInterval(poll, POLL_MS);
+let last = 0;
+setInterval(() => { const gap = ui.phone?.ringing() ? RING_POLL_MS : POLL_MS; if (Date.now() - last >= gap) { last = Date.now(); poll(); } }, 500);
 ring();
 
 app = await connect({ name: "mandate-match-live", version: "1" }, {
@@ -114,4 +142,6 @@ app = await connect({ name: "mandate-match-live", version: "1" }, {
     else if (d?.accepted) { status("The game accepted your agent's answer.", "ok"); poll(); }
   },
 });
+ui.phone = redPhone({ preview: (policy) => { ui.preview = policy; drawMap(); }, call: (n, a) => app.call(n, a) });
+if (ui.moment) ui.phone.update(ui.moment);
 poll();
