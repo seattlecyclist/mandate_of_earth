@@ -17,6 +17,7 @@ fn setup() -> (Arc<Map>, Arc<Tuning>, Record) {
             seat: seat(b),
             kind: SeatKind::House,
             persona: Some("steward".into()),
+            player: None,
         })
         .collect();
     let r = Record {
@@ -26,6 +27,10 @@ fn setup() -> (Arc<Map>, Arc<Tuning>, Record) {
         seats,
         moments: vec![],
         engine: m.log().clone(),
+        build: "test".into(),
+        tuning: Some((*tuning).clone()),
+        outcome: m.outcome(),
+        standings: m.standings(),
     };
     (map, tuning, r)
 }
@@ -82,4 +87,33 @@ fn signer_never_prints_the_secret() {
     let s = Signer::from_hex(&"ab".repeat(32)).unwrap();
     assert!(!format!("{s:?}").contains("abab"));
     assert!(Signer::from_hex("short").is_err());
+}
+
+#[test]
+fn logs_signed_before_the_eval_fields_still_parse_and_replay() {
+    let (map, tuning, r) = setup();
+    let mut v = serde_json::to_value(&r).unwrap();
+    for k in ["build", "tuning", "outcome", "standings"] {
+        v.as_object_mut().unwrap().remove(k);
+    }
+    let old: Record = serde_json::from_value(v).unwrap();
+    assert_eq!(
+        (old.build.as_str(), &old.tuning, old.standings.len()),
+        ("", &None, 0)
+    );
+    let s = Signer::from_seed([7; 32]);
+    assert!(verify_replay(&s.sign(&old), &s.verifying_key(), map, tuning).is_ok());
+}
+
+#[test]
+fn pseudonyms_are_stable_per_match_and_unlinkable_across_matches() {
+    let s = Signer::from_seed([7; 32]);
+    let (a, b) = (MatchId::new("us-1"), MatchId::new("us-2"));
+    assert_eq!(s.pseudonym(&a, "player-9"), s.pseudonym(&a, "player-9"));
+    assert_ne!(s.pseudonym(&a, "player-9"), s.pseudonym(&b, "player-9"));
+    assert_ne!(
+        s.pseudonym(&a, "player-9"),
+        Signer::from_seed([8; 32]).pseudonym(&a, "player-9")
+    );
+    assert!(!s.pseudonym(&a, "player-9").contains("player"));
 }
