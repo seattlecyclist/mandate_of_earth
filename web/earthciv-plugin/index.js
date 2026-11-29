@@ -28,7 +28,7 @@ export async function install(app) {
   const cellsByRegion = bundle.map.regions.map((r) => (bundle.meta?.hexes?.[r.id] || []).map(hexCell(cols)));
 
   injectCss();
-  let lensSerial = 0, engine = null, snap = null, panel = null, timer = 0, lens = null, mine = 0, picked = "builder";
+  let hard = false, lensSerial = 0, engine = null, snap = null, panel = null, timer = 0, lens = null, mine = 0, picked = "builder";
   const log = []; // last notable events, newest first
   const who = (i) => (i === mine ? "You" : `House ${i}`);
 
@@ -76,8 +76,8 @@ export async function install(app) {
 
   function step() {
     if (snap.over) return stop();
-    // The house conqueror picks a fight with you in season 8, as the real house agents do at their moments.
-    if (snap.season === 8) {
+    // The house conqueror picks a fight with you in season 8 (Hard mode only: it eliminates a peaceful player by season 20).
+    if (hard && snap.season === 8) {
       const h = [...snap.blocs.keys()].find((b) => b !== mine && PRESETS[houseStrategy(b)].name === "Conqueror");
       if (h !== undefined && !(snap.blocs[h].at_war & (1 << mine))) log.unshift({ season: snap.season, text: describeEvent(engine.apply(h, { type: "declare_war", target: mine })[0], names, who) });
     }
@@ -124,6 +124,7 @@ export async function install(app) {
         <select id="moe-strategy">${Object.entries(PRESETS).map(([k, p]) => `<option value="${k}" ${k === picked ? "selected" : ""}>${p.name}</option>`).join("")}</select>
       </label>
       <p class="moe-note">${esc(PRESETS[picked].blurb)} Change it any time; it takes effect next season.</p>
+      <label class="moe-note"><input type="checkbox" id="moe-hard" ${hard ? "checked" : ""}> Hard mode: the House conqueror attacks you in season 8</label>
       <div class="moe-row">
         <button id="moe-play" class="btn">${timer ? "Pause" : over ? "Match over" : "Play seasons"}</button>
         <button id="moe-step" class="btn" ${over ? "disabled" : ""}>Next season</button>
@@ -140,6 +141,7 @@ export async function install(app) {
       </div>
       <p class="moe-hash">State hash <code>${esc(snap.hash)}</code> (identical on the game server).</p>`;
     panel.querySelector("#moe-strategy").onchange = (e) => { picked = e.target.value; snap = applyStrategies(); paint(); };
+    panel.querySelector("#moe-hard").onchange = (e) => { hard = e.target.checked; };
     panel.querySelector("#moe-play").onclick = toggle;
     panel.querySelector("#moe-step").onclick = () => { stop(); step(); };
     panel.querySelector("#moe-new").onclick = start;
