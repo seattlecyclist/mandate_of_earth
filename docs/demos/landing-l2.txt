@@ -1,0 +1,30 @@
+# Demo: Landing restyled to L2
+# branch claude/project-thread-308pkv @ 9f0a554
+
+$ ls web/site web/site/js
+web/site:
+README.md
+agents
+board
+guides
+index.html
+js
+llms-full.txt
+llms.txt
+og.png
+play
+robots.txt
+seal.svg
+seo
+sitemap.xml
+style.css
+
+web/site/js:
+analytics.js
+app.js
+contours.js
+mock.js
+
+
+$ grep -c "Four agents" web/site/index.html
+1
