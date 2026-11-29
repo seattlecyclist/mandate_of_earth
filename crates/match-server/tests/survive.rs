@@ -201,6 +201,7 @@ mod server {
             let rt = paused();
             let out = rt.block_on(async {
                 let s = server(first.clone(), logs.clone());
+                assert_eq!(s.resume().unwrap(), (vec![], 0), "nothing saved yet");
                 let t = s.play_now(&ana, &req).unwrap();
                 let h = &t.match_id;
                 for _ in 0..4_000 {
