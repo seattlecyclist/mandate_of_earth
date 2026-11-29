@@ -29,7 +29,7 @@ use crate::bridge::{self, seat};
 use crate::digest::digest;
 use crate::house::{self, House};
 use crate::live::{Answer, Handle, Open};
-use crate::log::{MomentRecord, Record, SeatRecord, Signer};
+use crate::log::{MomentRecord, Record, SeatRecord, Signer, BUILD};
 use crate::rooms::{Occupant, Started};
 
 /// How long things take.
@@ -333,6 +333,8 @@ impl Actor {
                 source: source.into(),
                 statement: p.statement,
                 cost_micros: cost,
+                round: "propose".into(),
+                reason: p.reason,
             });
         }
         let s = self.m.state();
@@ -343,10 +345,19 @@ impl Actor {
         if offered.is_empty() {
             return;
         }
-        for (b, a, _, _) in self.round(MomentKind::Respond, &id, &offered).await {
-            if let Some(Answer::Respond(r)) = a {
-                bridge::apply_respond(&mut self.m, b, &r);
+        for (b, a, source, cost) in self.round(MomentKind::Respond, &id, &offered).await {
+            if let Some(Answer::Respond(r)) = &a {
+                bridge::apply_respond(&mut self.m, b, r);
             }
+            self.moments.push(MomentRecord {
+                season: self.m.state().season,
+                seat: seat(b),
+                source: source.into(),
+                statement: String::new(),
+                cost_micros: cost,
+                round: "respond".into(),
+                reason: String::new(),
+            });
         }
     }
 
@@ -453,6 +464,10 @@ impl Actor {
                     Ctl::House(p, _) => Some(p.key().into()),
                     Ctl::Player => None,
                 },
+                player: match &st.seats[b] {
+                    Occupant::Player(p, _) => Some(self.setup.signer.pseudonym(&st.id, &p.0)),
+                    Occupant::House(_) => None,
+                },
             })
             .collect();
         let record = Record {
@@ -462,6 +477,10 @@ impl Actor {
             seats,
             moments: self.moments,
             engine: self.m.log().clone(),
+            build: BUILD.into(),
+            tuning: Some((*self.setup.tuning).clone()),
+            outcome: self.m.outcome(),
+            standings: self.m.standings(),
         };
         let log = serde_json::to_string(&self.setup.signer.sign(&record)).expect("serialises");
         let mut l = self.h.lock();

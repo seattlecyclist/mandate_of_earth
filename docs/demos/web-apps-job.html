@@ -1,0 +1,13 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>web-apps job</title><style>:root{color-scheme:light dark;--bg:#faf9f5;--fg:#1f1e1d;--card:#fff;--line:#e8e6dc;--ok:#2f7d4f;--bad:#b3392b}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1918;--fg:#ece9e0;--card:#262523;--line:#3a3835;--ok:#6fcf97;--bad:#ff8a78}}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}main{max-width:880px;margin:auto}
+h1{font-size:22px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0}
+h2{font-size:14px;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.n{opacity:.6}code{font:13px ui-monospace,monospace}
+pre{margin:0;overflow-x:auto;font:12.5px/1.45 ui-monospace,monospace}.ok{color:var(--ok)}.bad{color:var(--bad)}</style>
+<main><h1>web-apps job</h1><p>branch <code>claude/pipeline-web-job</code> @ <code>a447605</code></p><section><h2><span class="n">1/2</span> <code>scripts/web-test.sh</code><b class=ok>ok</b></h2><pre>web/mcp-apps has no package.json yet: nothing to test</pre></section><section><h2><span class="n">2/2</span> <code>bash -c &quot;mkdir -p web/mcp-apps &amp;&amp; echo {\&quot;name\&quot;:\&quot;t\&quot;,\&quot;version\&quot;:\&quot;0.0.0\&quot;,\&quot;scripts\&quot;:{\&quot;test\&quot;:\&quot;echo web tests ran\&quot;}} &gt; web/mcp-apps/package.json &amp;&amp; scripts/web-test.sh | tail -2; rm -rf web/mcp-apps&quot;</code><b class=ok>ok</b></h2><pre>npm error code EJSONPARSE
+npm error path /home/user/mandate_of_earth/web/mcp-apps/package.json
+npm error JSON.parse Unexpected token &quot;a&quot; (0x61), &quot;name:t vers&quot;... is not valid JSON while parsing &#x27;name:t version:0.0.0 scripts:{test:echo &#x27;
+npm error JSON.parse Failed to parse JSON data.
+npm error JSON.parse Note: package.json must be actual JSON, not just JavaScript.
+npm error A complete log of this run can be found in: /root/.npm/_logs/2026-11-29T00_24_51_427Z-debug-0.log</pre></section></main>

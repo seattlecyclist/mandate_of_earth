@@ -96,7 +96,12 @@ async fn house_only_match_runs_to_a_signed_replayable_end() {
     assert!(r
         .moments
         .iter()
+        .filter(|m| m.round == "propose")
         .all(|m| m.source == "scripted" && m.cost_micros == 0));
+    // Enough to re-evaluate the match later without this build.
+    assert_eq!(r.tuning, Some(Tuning::default()));
+    assert_eq!(r.standings.len(), 4);
+    assert!(!r.build.is_empty());
     let ev = h.events_since(0);
     assert!(matches!(ev[0], Event::MatchStarting(_, 1_800)));
     assert!(matches!(ev.last(), Some(Event::MatchEnded(_))));
@@ -115,6 +120,11 @@ async fn silent_player_falls_back_and_never_stalls_the_match() {
     let r = ended(&h).await;
     let red: Vec<_> = r.moments.iter().filter(|m| m.seat.0 == "red").collect();
     assert!(!red.is_empty() && red.iter().all(|m| m.source == "deadline"));
+    let p = r.seats[0].player.as_deref().unwrap();
+    assert!(
+        p.starts_with('p') && !p.contains("p0"),
+        "pseudonym, not the id"
+    );
     // 40 seasons at 4 s plus about 30 s per window, never more.
     assert!(started.elapsed() < Duration::from_secs(40 * 4 + 8 * 60 + 60));
 }

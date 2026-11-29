@@ -13,7 +13,7 @@
 use std::sync::Arc;
 
 use ed25519_dalek::{Signature, Signer as _, SigningKey, VerifyingKey};
-use mandate_engine::{replay, Map, MatchLog, State, Tuning};
+use mandate_engine::{replay, Map, MatchLog, Outcome, Standing, State, Tuning};
 use mandate_types::{Error, MatchId, Result, SeatId, SeatKind};
 use serde::{Deserialize, Serialize};
 
@@ -29,6 +29,11 @@ pub struct SeatRecord {
     pub kind: SeatKind,
     /// House persona key, for house seats.
     pub persona: Option<String>,
+    /// Player seats: a pseudonym keyed by the log key and salted with the
+    /// match id ([`Signer::pseudonym`]), so it can't be joined to the player
+    /// or followed across matches.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub player: Option<String>,
 }
 
 /// How one seat's moment was decided.
@@ -44,7 +49,24 @@ pub struct MomentRecord {
     pub statement: String,
     /// Micro-dollars of house fund spent.
     pub cost_micros: u64,
+    /// `propose` or `respond`.
+    #[serde(default = "propose")]
+    pub round: String,
+    /// The agent's private reason, already cleaned and capped by the
+    /// validator. Untrusted text: fence it before rendering.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub reason: String,
 }
+
+fn propose() -> String {
+    "propose".into()
+}
+
+/// Build that recorded a log: `MOE_BUILD` at compile time (deploys set the git sha).
+pub const BUILD: &str = match option_env!("MOE_BUILD") {
+    Some(b) => b,
+    None => "dev",
+};
 
 /// Everything a match log holds.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -61,6 +83,19 @@ pub struct Record {
     pub moments: Vec<MomentRecord>,
     /// The engine's replay log.
     pub engine: MatchLog,
+    /// [`BUILD`] of the server that played it.
+    #[serde(default)]
+    pub build: String,
+    /// The rules constants it was played under (the engine log has their hash).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tuning: Option<Tuning>,
+    /// The early victory, if any, as the server saw it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outcome: Option<Outcome>,
+    /// Final placings and score breakdown, so a later engine can be diffed
+    /// against what really happened without the old build.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub standings: Vec<Standing>,
 }
 
 /// A record and its signature.
@@ -131,6 +166,14 @@ impl Signer {
     /// The public half, for verifiers.
     pub fn verifying_key(&self) -> VerifyingKey {
         self.key.verifying_key()
+    }
+
+    /// A player's pseudonym in one match: the first 8 bytes of a deterministic
+    /// Ed25519 signature over the match and player ids. Without the key it is
+    /// unpredictable, so served replays can't be joined to player ids.
+    pub fn pseudonym(&self, m: &MatchId, player: &str) -> String {
+        let msg = format!("moe-pseudonym\0{}\0{player}", m.0);
+        format!("p{}", hex(&self.key.sign(msg.as_bytes()).to_bytes()[..8]))
     }
 
     /// Serialize and sign a record.
