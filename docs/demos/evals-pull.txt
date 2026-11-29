@@ -1,0 +1,28 @@
+# Demo: Pulling archived matches into a private corpus
+# branch claude/project-thread-5u8vh1 @ f63ba45
+
+$ MOE_EVALS_TEST_DATABASE_URL='host=/var/tmp/moepg port=5499 user=moe dbname=postgres' cargo test -q -p mandate-evals --test pull 2>&1 | grep result
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ # The test left one signed log (with a phone number and a private reason in it) and 3 feedback reports in a scratch Postgres
+
+
+
+$ target/release/moe eval pull --db-url-file /tmp/archive-url --out /tmp/real.jsonl
+pulled 1 matches (3 feedback reports) to <tmp>
+
+
+$ grep -c '555-0100\|secret plan\|private words' /tmp/real.jsonl || echo 'no statement, reason or report text in the corpus'
+0
+no statement, reason or report text in the corpus
+
+
+$ python3 -c "import json; c=json.loads(open('/tmp/real.jsonl').readline()); print(c['match_id'], c['feedback'], c['moments'])"
+synth-grid-8x6-1-4 {'balance': 2, 'bug': 1} [{'season': 0, 'seat': 'red', 'source': 'deadline', 'round': 'propose', 'cost_micros': 0}]
+
+
+$ target/release/moe eval fun /tmp/real.jsonl --maps grid:8x6:1 | grep -E 'missed|feedback|house_usd'
+    "feedback_per_match": 3.0,
+    "house_usd_per_match": 0.0,
+    "missed_moments": 1.0,
