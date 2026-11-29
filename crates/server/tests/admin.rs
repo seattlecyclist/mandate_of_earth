@@ -105,7 +105,13 @@ fn get(path: &str, cookie: Option<&str>) -> Request<Body> {
     b.body(Body::empty()).unwrap()
 }
 
-const PATHS: [&str; 3] = ["/v1/admin", "/v1/admin/", "/v1/admin/api/metrics"];
+const PATHS: [&str; 5] = [
+    "/v1/admin",
+    "/v1/admin/",
+    "/v1/admin/console.js",
+    "/v1/admin/console.css",
+    "/v1/admin/api/metrics",
+];
 
 #[tokio::test]
 async fn signed_out_and_non_admins_get_a_bare_404() {

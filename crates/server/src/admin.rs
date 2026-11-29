@@ -264,13 +264,30 @@ async fn match_record(
     }
 }
 
-/// `GET /v1/admin/`: the console page (placeholder until the page lands).
+fn asset(kind: &'static str, body: &'static str) -> Response {
+    ([(header::CONTENT_TYPE, kind)], body).into_response()
+}
+
+/// `GET /v1/admin/`: the console page; its script and styles beside it.
 async fn page() -> Response {
-    (
-        [(header::CONTENT_TYPE, "text/html; charset=utf-8")],
-        "<!doctype html><title>Mandate of Earth · Admin</title><p>Admin console</p>",
+    asset(
+        "text/html; charset=utf-8",
+        include_str!("../admin/console.html"),
     )
-        .into_response()
+}
+
+async fn script() -> Response {
+    asset(
+        "text/javascript; charset=utf-8",
+        include_str!("../admin/console.js"),
+    )
+}
+
+async fn styles() -> Response {
+    asset(
+        "text/css; charset=utf-8",
+        include_str!("../admin/console.css"),
+    )
 }
 
 /// The admin routes, every one behind [`gate`]. With no admin configured the
@@ -282,6 +299,8 @@ pub fn router(c: Arc<Console>) -> Router {
     Router::new()
         .route("/v1/admin", get(page))
         .route("/v1/admin/", get(page))
+        .route("/v1/admin/console.js", get(script))
+        .route("/v1/admin/console.css", get(styles))
         .route("/v1/admin/api/metrics", get(metrics))
         .route("/v1/admin/api/matches/{id}", get(match_record))
         .route_layer(axum::middleware::from_fn_with_state(c.clone(), gate))
