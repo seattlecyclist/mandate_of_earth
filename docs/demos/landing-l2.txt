@@ -1,5 +1,5 @@
 # Demo: Landing restyled to L2
-# branch claude/project-thread-308pkv @ 9f0a554
+# branch claude/project-thread-308pkv @ c7e7eb0
 
 $ ls web/site web/site/js
 web/site:
