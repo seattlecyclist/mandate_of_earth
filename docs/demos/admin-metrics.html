@@ -1,0 +1,18 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Admin metrics API on a local stack (Postgres, OpenBao, pii-vault, moe-server; one e2e match played)</title><style>:root{color-scheme:light dark;--bg:#faf9f5;--fg:#1f1e1d;--card:#fff;--line:#e8e6dc;--ok:#2f7d4f;--bad:#b3392b}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1918;--fg:#ece9e0;--card:#262523;--line:#3a3835;--ok:#6fcf97;--bad:#ff8a78}}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}main{max-width:880px;margin:auto}
+h1{font-size:22px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0}
+h2{font-size:14px;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.n{opacity:.6}code{font:13px ui-monospace,monospace}
+pre{margin:0;overflow-x:auto;font:12.5px/1.45 ui-monospace,monospace}.ok{color:var(--ok)}.bad{color:var(--bad)}</style>
+<main><h1>Admin metrics API on a local stack (Postgres, OpenBao, pii-vault, moe-server; one e2e match played)</h1><p>branch <code>claude/project-thread-9ej16w</code> @ <code>3cd8bae</code></p><section><h2><span class="n">1/3</span> <code>cargo test -p mandate-server --lib 2&gt;&amp;1 | grep -E &quot;^test (stats|insights)&quot;</code><b class=ok>ok</b></h2><pre>test insights::tests::summaries_read_the_record ... ok
+test insights::tests::aggregates_count_paths_days_and_answer_rate ... ok
+test stats::tests::routes_group_match_ids ... ok
+test stats::tests::lines_become_counts_and_hourly_series ... ok</pre></section><section><h2><span class="n">2/3</span> <code>curl -s -o /dev/null -w &quot;signed out: %{http_code}\n&quot; http://127.0.0.1:58090/v1/admin/api/metrics</code><b class=ok>ok</b></h2><pre>signed out: 404</pre></section><section><h2><span class="n">3/3</span> <code>curl -s -H &quot;Cookie: $(cat /tmp/claude-0/stack/cookie)&quot; http://127.0.0.1:58090/v1/admin/api/metrics | python3 /tmp/claude-0/stack/summary.py</code><b class=ok>ok</b></h2><pre>spend    {&#x27;model&#x27;: False, &#x27;total_cap&#x27;: 100000000, &#x27;daily_cap&#x27;: 3000000}
+signups  {&#x27;total&#x27;: 2, &#x27;last_24h&#x27;: 2, &#x27;last_7d&#x27;: 2}
+players  {&#x27;agents_connected&#x27;: 1, &#x27;civilizations&#x27;: 0, &#x27;played&#x27;: 1, &#x27;returned&#x27;: 1, &#x27;signed_in_now&#x27;: 2}
+matches  {&#x27;total&#x27;: 5, &#x27;last_24h&#x27;: 5, &#x27;with_players&#x27;: 2, &#x27;avg_seasons&#x27;: 40.0, &#x27;paths&#x27;: {&#x27;score&#x27;: 5}, &#x27;winners&#x27;: {&#x27;house&#x27;: 4, &#x27;player_mcp&#x27;: 1}, &#x27;moments&#x27;: {&#x27;model&#x27;: 138, &#x27;player&#x27;: 27, &#x27;scripted&#x27;: 128}, &#x27;player_answer_rate&#x27;: 1.0}
+recent   [(&#x27;us-1795919520-3&#x27;, &#x27;score&#x27;, [&#x27;gold&#x27;, &#x27;house&#x27;], {&#x27;model&#x27;: 34, &#x27;scripted&#x27;: 30}), (&#x27;us-1795919460-2&#x27;, &#x27;score&#x27;, [&#x27;blue&#x27;, &#x27;house&#x27;], {&#x27;model&#x27;: 20, &#x27;player&#x27;: 13, &#x27;scripted&#x27;: 20})]
+mcp      {&#x27;mcp.tool.answer_offers&#x27;: 8, &#x27;mcp.tool.get_moment&#x27;: 427, &#x27;mcp.tool.get_replay&#x27;: 428, &#x27;mcp.tool.initialize&#x27;: 1, &#x27;mcp.tool.join_room&#x27;: 1, &#x27;mcp.tool.list_countries&#x27;: 1, &#x27;mcp.tool.notifications/initialized&#x27;: 1, &#x27;mcp.tool.submit_moment&#x27;: 5}
+server   {&#x27;build&#x27;: &#x27;dev&#x27;, &#x27;database&#x27;: True, &#x27;rss_mb&#x27;: 28.2, &#x27;started_at&#x27;: 1795919458, &#x27;uptime_s&#x27;: 143}
+rooms    [{&#x27;country&#x27;: &#x27;us&#x27;, &#x27;match_id&#x27;: &#x27;us-1795919580-4&#x27;, &#x27;players&#x27;: 0, &#x27;seats&#x27;: 4, &#x27;starts_at&#x27;: 1795919640}]</pre></section></main>
