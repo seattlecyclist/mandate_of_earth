@@ -30,6 +30,18 @@ pub struct MatchState {
     pub seats: Vec<(SeatId, SeatKind)>,
     /// Owner of each territory, if any.
     pub owners: Vec<(TerritoryId, Option<SeatId>)>,
+    /// Seasons in a full match.
+    #[serde(default)]
+    pub seasons: u32,
+    /// True once the match is over.
+    #[serde(default)]
+    pub ended: bool,
+    /// The winning seat, once ended.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub winner: Option<SeatId>,
+    /// How it was won once ended: a victory path such as `dominion`, or `score`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
 }
 
 /// Kinds of decision moment where an agent is consulted.

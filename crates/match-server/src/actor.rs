@@ -190,12 +190,16 @@ pub fn spawn(setup: Setup) -> Result<Handle> {
             season: Season(0),
             seats: vec![],
             owners: vec![],
+            seasons: setup.tuning.seasons,
+            ended: false,
+            winner: None,
+            path: None,
         },
         players,
     );
     let actor = build(&setup, &blank, &Checkpoint::default())?;
     let h = blank;
-    h.lock().state = snapshot(&actor.m, &st.id, &actor.ctl);
+    h.lock().state = snapshot(&actor.m, &st.id, &actor.ctl, setup.tuning.seasons);
     h.lock()
         .push(Event::MatchStarting(st.id.clone(), st.starts_at));
     tokio::spawn(supervise(setup, h.clone(), actor));
@@ -227,9 +231,30 @@ async fn supervise(setup: Setup, h: Handle, mut actor: Actor) {
     }
 }
 
-fn snapshot(m: &Match, id: &mandate_types::MatchId, ctl: &[Ctl]) -> MatchState {
+fn snapshot(m: &Match, id: &mandate_types::MatchId, ctl: &[Ctl], seasons: u32) -> MatchState {
     let n = ctl.len();
+    let ended = m.is_over();
+    let (winner, path) = match (ended, m.outcome()) {
+        (false, _) => (None, None),
+        (true, Some(o)) => (
+            Some(seat(o.winner as usize)),
+            serde_json::to_value(o.path)
+                .ok()
+                .and_then(|v| v.as_str().map(str::to_owned)),
+        ),
+        (true, None) => (
+            m.standings()
+                .iter()
+                .find(|s| s.place == 1)
+                .map(|s| seat(s.bloc as usize)),
+            Some("score".to_owned()),
+        ),
+    };
     MatchState {
+        seasons,
+        ended,
+        winner,
+        path,
         id: id.clone(),
         season: Season(m.state().season),
         seats: ctl
@@ -281,7 +306,7 @@ impl Actor {
             self.recent.extend(ev);
             let cut = self.recent.len().saturating_sub(256);
             self.recent.drain(..cut);
-            let snap = snapshot(&self.m, &id, &self.ctl);
+            let snap = snapshot(&self.m, &id, &self.ctl, self.setup.tuning.seasons);
             {
                 let mut l = self.h.lock();
                 for (i, r) in self.m.state().regions.iter().enumerate() {
@@ -496,7 +521,7 @@ impl Actor {
             .collect();
         let mut l = self.h.lock();
         l.links = links;
-        l.state = snapshot(&self.m, &st.id, &self.ctl);
+        l.state = snapshot(&self.m, &st.id, &self.ctl, self.setup.tuning.seasons);
         l.log = Some(log);
         l.push(Event::MatchEnded(st.id.clone()));
     }

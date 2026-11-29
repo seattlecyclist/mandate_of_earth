@@ -17,6 +17,10 @@ fn handle() -> (Handle, Moment) {
         season: Season(0),
         seats: vec![],
         owners: vec![],
+        seasons: 0,
+        ended: false,
+        winner: None,
+        path: None,
     };
     let h = Handle::new(
         state,

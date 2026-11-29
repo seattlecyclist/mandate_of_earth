@@ -12,6 +12,7 @@ pub mod persist;
 pub mod pg;
 pub mod ratelimit;
 mod social;
+mod spectate;
 mod sse;
 pub mod store;
 pub mod token;
@@ -274,6 +275,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/v1/auth/passkey/begin", post(passkey::login_begin))
         .route("/v1/auth/passkey/finish", post(passkey::login_finish))
         .route("/v1/matches/{id}/events", get(sse::events))
+        .route("/v1/matches/{id}/spectate", get(spectate::spectate))
         .route("/v1/share/draft", post(social::draft))
         .route("/v1/share/approve", post(social::approve))
         .route("/v1/share/reject", post(social::reject))
