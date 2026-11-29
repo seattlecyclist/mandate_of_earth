@@ -1,15 +1,20 @@
 # Demo: join_room asks for a seat colour; the result says when it was taken
-# branch claude/project-thread-227x4d @ 1a05209
+# branch claude/project-thread-227x4d @ 42b1157
 
 $ cargo test -q -p mandate-mcp-gateway --test game 2>&1 | grep "test result"
 test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
 
 
-$ grep -n "pub seat" -B3 crates/mcp-gateway/src/game.rs
-80-    /// Preferred seat colour: red, blue, green or gold. Granted if free,
-81-    /// otherwise you get the first free seat.
-82-    #[serde(default)]
-83:    pub seat: Option<String>,
+$ grep -n "pub fn seat_note" -A8 crates/mcp-gateway/src/game.rs
+656:pub fn seat_note(asked: Option<&str>, got: &str) -> String {
+657-    match asked {
+658-        Some(want) if want != got => format!(
+659-            "Your player asked for {want}, but it was taken, so they play {got}. Tell them. {SEAT_NOTE}"
+660-        ),
+661-        _ => SEAT_NOTE.to_owned(),
+662-    }
+663-}
+664-
 
 
 $ grep -n "seat" crates/mcp-gateway/rules/instructions.md
