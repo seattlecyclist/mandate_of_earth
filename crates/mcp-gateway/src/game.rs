@@ -961,7 +961,7 @@ pub fn ended_json(state: Option<&mandate_types::MatchState>, id: &MatchId, watch
         let mut held: Vec<(String, usize)> = s
             .seats
             .iter()
-            .map(|(seat, _)| {
+            .map(|(seat, _, _)| {
                 let n = s
                     .owners
                     .iter()

@@ -78,7 +78,10 @@ pub fn event(u: &mut Unstructured<'_>) -> Result<Event> {
 /// A match snapshot with up to 8 seats and 64 territories.
 pub fn match_state(u: &mut Unstructured<'_>) -> Result<MatchState> {
     let seats = (0..u.int_in_range(0..=8)?)
-        .map(|_| Ok((seat(u)?, seat_kind(u)?)))
+        .map(|_| {
+            let civ = if u.arbitrary()? { Some(text(u)?) } else { None };
+            Ok((seat(u)?, seat_kind(u)?, civ))
+        })
         .collect::<Result<_>>()?;
     let owners = (0..u.int_in_range(0..=64)?)
         .map(|_| {

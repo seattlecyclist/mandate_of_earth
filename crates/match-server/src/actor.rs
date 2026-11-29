@@ -410,7 +410,7 @@ fn start(
     let h = blank;
     {
         let mut l = h.lock();
-        l.state = snapshot(&actor.m, &st.id, &actor.ctl, setup.tuning.seasons);
+        l.state = snapshot(&actor.m, &st.id, st, setup.tuning.seasons);
         l.events = events;
         l.directives = directives;
     }
@@ -442,18 +442,49 @@ async fn supervise(setup: Setup, h: Handle, mut actor: Actor) {
     }
 }
 
-fn snapshot(m: &Match, id: &mandate_types::MatchId, ctl: &[Ctl], seasons: u32) -> MatchState {
-    let kinds: Vec<SeatKind> = ctl
+/// A seat's public identity: who controls it, its agent name or persona.
+#[derive(Debug, Clone)]
+struct SeatMeta {
+    kind: SeatKind,
+    agent: Option<String>,
+    persona: Option<String>,
+}
+
+impl SeatMeta {
+    /// The civilization name shown beside the seat.
+    fn civ(&self) -> Option<String> {
+        self.agent.clone().or_else(|| self.persona.clone())
+    }
+}
+
+/// "Industrialist" for a persona key such as `industrialist`.
+fn persona_word(key: &str) -> Option<String> {
+    Persona::ALL
         .iter()
-        .map(|c| {
-            if matches!(c, Ctl::Player) {
-                SeatKind::PlayerMcp
-            } else {
-                SeatKind::House
-            }
+        .find(|p| p.key() == key)
+        .map(|p| p.name().trim_start_matches("The ").to_owned())
+}
+
+fn metas(st: &Started) -> Vec<SeatMeta> {
+    st.seats
+        .iter()
+        .map(|o| match o {
+            Occupant::Player(_, c) => SeatMeta {
+                kind: SeatKind::PlayerMcp,
+                agent: c.as_ref().map(|c| c.civ.clone()).filter(|c| !c.is_empty()),
+                persona: None,
+            },
+            Occupant::House(p) => SeatMeta {
+                kind: SeatKind::House,
+                agent: None,
+                persona: persona_word(p.key()),
+            },
         })
-        .collect();
-    snapshot_of(m, id, &kinds, seasons)
+        .collect()
+}
+
+fn snapshot(m: &Match, id: &mandate_types::MatchId, st: &Started, seasons: u32) -> MatchState {
+    snapshot_of(m, id, &metas(st), seasons)
 }
 
 /// The public state of an ended match after each season (index 0 is after
@@ -470,7 +501,18 @@ pub fn season_states(r: &Record, map: Arc<Map>, tuning: Arc<Tuning>) -> Result<V
     if log.hashes.len() > tuning.seasons as usize {
         return Err(Error::Invalid("log has more seasons than its rules".into()));
     }
-    let kinds: Vec<SeatKind> = r.seats.iter().map(|s| s.kind).collect();
+    let kinds: Vec<SeatMeta> = r
+        .seats
+        .iter()
+        .map(|s| SeatMeta {
+            kind: s.kind,
+            agent: match s.kind {
+                SeatKind::PlayerMcp => s.civ.clone(),
+                _ => None,
+            },
+            persona: s.persona.as_deref().and_then(persona_word),
+        })
+        .collect();
     let seasons = tuning.seasons;
     let mut m = Match::new(map, tuning, log.seed, log.blocs as usize)?;
     let mut inputs = log.inputs.iter().peekable();
@@ -491,7 +533,7 @@ pub fn season_states(r: &Record, map: Arc<Map>, tuning: Arc<Tuning>) -> Result<V
 fn snapshot_of(
     m: &Match,
     id: &mandate_types::MatchId,
-    kinds: &[SeatKind],
+    kinds: &[SeatMeta],
     seasons: u32,
 ) -> MatchState {
     let n = kinds.len();
@@ -522,7 +564,7 @@ fn snapshot_of(
         seats: kinds
             .iter()
             .enumerate()
-            .map(|(b, k)| (seat(b), *k))
+            .map(|(b, k)| (seat(b), k.kind, k.civ()))
             .collect(),
         owners: m
             .state()
@@ -536,7 +578,7 @@ fn snapshot_of(
                 )
             })
             .collect(),
-        blocs: public_blocs(m),
+        blocs: public_blocs(m, kinds),
     }
 }
 
@@ -544,15 +586,18 @@ fn permille(x: mandate_engine::Fx) -> u16 {
     (x.to_f64().clamp(0.0, 1.0) * 1000.0).round() as u16
 }
 
-fn public_blocs(m: &Match) -> Vec<PublicBloc> {
+fn public_blocs(m: &Match, meta: &[SeatMeta]) -> Vec<PublicBloc> {
     let s = m.state();
     let n = s.blocs.len();
     let region = |i: u16| m.map().regions[i as usize].id.clone();
     let standings = m.standings();
+    let total = s.regions.len().max(1);
     (0..n)
         .map(|b| {
             let st = standings.iter().find(|x| x.bloc as usize == b);
             let bl = &s.blocs[b];
+            let held = s.regions.iter().filter(|r| r.owner as usize == b).count();
+            let me = meta.get(b);
             PublicBloc {
                 seat: seat(b),
                 name: m.bloc_name(b).to_owned(),
@@ -569,6 +614,12 @@ fn public_blocs(m: &Match) -> Vec<PublicBloc> {
                     .filter(|&o| bl.at_war & (1 << o) != 0)
                     .map(seat)
                     .collect(),
+                kind: me.map_or(SeatKind::House, |x| x.kind),
+                agent: me.and_then(|x| x.agent.clone()),
+                persona: me.and_then(|x| x.persona.clone()),
+                capital_name: m.map().regions[bl.capital as usize].name.clone(),
+                regions: held as u32,
+                land_pct: (held * 100 / total) as u8,
             }
         })
         .collect()
@@ -828,7 +879,7 @@ impl Actor {
             self.recent.extend(ev);
             let cut = self.recent.len().saturating_sub(RECENT);
             self.recent.drain(..cut);
-            let snap = snapshot(&self.m, &id, &self.ctl, self.setup.tuning.seasons);
+            let snap = snapshot(&self.m, &id, &self.setup.started, self.setup.tuning.seasons);
             {
                 let mut l = self.h.lock();
                 for n in news {
@@ -1134,7 +1185,7 @@ impl Actor {
             .collect();
         let mut l = self.h.lock();
         l.links = links;
-        l.state = snapshot(&self.m, &st.id, &self.ctl, self.setup.tuning.seasons);
+        l.state = snapshot(&self.m, &st.id, st, self.setup.tuning.seasons);
         l.log = Some(log);
         l.push(Event::MatchEnded(st.id.clone()));
     }

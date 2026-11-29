@@ -197,3 +197,42 @@ async fn watchers_see_wars_attacks_and_standings() {
     let json = serde_json::to_string(&news[0]).unwrap();
     assert!(json.starts_with(r#"{"type":""#), "{json}");
 }
+
+#[tokio::test(start_paused = true)]
+async fn seats_and_blocs_name_who_plays_them() {
+    let h = spawn(setup(1)).unwrap();
+    let st = h.state();
+    assert_eq!(st.seats[0].2.as_deref(), Some("Civ 0"));
+    assert_eq!(st.seats[1].2.as_deref(), Some("Opportunist"));
+    let json = serde_json::to_value(&st).unwrap();
+    assert_eq!(
+        json["seats"][0],
+        serde_json::json!(["red", "PlayerMcp", "Civ 0"])
+    );
+    let r = ended(&h).await;
+    let end = h.state();
+    let b = &end.blocs;
+    assert_eq!(
+        (b[0].agent.as_deref(), b[0].persona.as_deref()),
+        (Some("Civ 0"), None)
+    );
+    assert_eq!(
+        (b[1].agent.as_deref(), b[1].persona.as_deref()),
+        (None, Some("Opportunist"))
+    );
+    let j = serde_json::to_value(&b[1]).unwrap();
+    assert_eq!(j["kind"], "house");
+    assert_eq!(serde_json::to_value(&b[0]).unwrap()["kind"], "player");
+    assert!(b
+        .iter()
+        .all(|x| !x.capital_name.is_empty() && x.land_pct <= 100));
+    let held: u32 = b.iter().map(|x| x.regions).sum();
+    assert!(held > 0 && held as usize <= end.owners.len());
+    assert!(!r.seats.is_empty());
+    // Old two-element rows still read, with no name.
+    let old: mandate_types::MatchState = serde_json::from_value(serde_json::json!({
+        "id": "us-1", "season": 1, "seats": [["red", "House"]], "owners": []
+    }))
+    .unwrap();
+    assert_eq!(old.seats[0].2, None);
+}

@@ -111,7 +111,7 @@ async fn main() {
             .iter()
             .map(|(_, s)| {
                 s.as_ref()
-                    .and_then(|s| st.seats.iter().position(|(x, _)| x == s))
+                    .and_then(|s| st.seats.iter().position(|(x, _, _)| x == s))
                     .map_or(-1, |i| i as i64)
             })
             .collect();
