@@ -76,6 +76,9 @@ pub struct Map {
     pub corridors: Vec<Corridor>,
     /// Vetted starting cuts: each is the owning bloc of every region.
     pub cuts: Vec<Vec<u8>>,
+    /// Per-country multipliers on the victory bars: Dominion, Ascendancy, Renown,
+    /// Prosperity (1 = the tuned default). See [`crate::Tuning::for_map`].
+    pub balance: [Fx; 4],
     /// Hash of all of the above.
     pub hash: u64,
 }
@@ -225,6 +228,16 @@ impl Map {
             borders,
             corridors,
             cuts: Vec::new(),
+            balance: {
+                let b = &data.balance;
+                [b.dominion, b.ascendancy, b.renown, b.prosperity].map(|x| {
+                    Fx::from_f64(if x.is_finite() {
+                        x.clamp(0.25, 4.0)
+                    } else {
+                        1.0
+                    })
+                })
+            },
             hash: 0,
         };
         for c in &data.cuts {
@@ -271,6 +284,11 @@ impl Map {
         }
         for c in &self.cuts {
             h.bytes(c);
+        }
+        // Only a map tuned away from the defaults hashes its balance, so untuned
+        // maps keep the hashes their recorded matches were played on.
+        if self.balance != [Fx::ONE; 4] {
+            self.balance.iter().for_each(|x| h.fx(*x));
         }
         h.finish()
     }

@@ -97,5 +97,6 @@ pub fn grid(w: u32, h: u32, seed: u64) -> MapData {
         regions,
         links,
         cuts: vec![],
+        balance: Default::default(),
     }
 }

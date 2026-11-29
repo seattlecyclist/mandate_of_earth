@@ -1,0 +1,55 @@
+# Demo: Per-country victory balance
+# branch claude/project-thread-m48ty5 @ c1397c9
+
+$ tail -7 data/maps/peru.json
+  "balance": {
+    "dominion": 1.905,
+    "ascendancy": 1.0,
+    "renown": 1.3,
+    "prosperity": 1.0
+  }
+}
+
+
+$ ./target/release/moe balance --matches 150 --seed 9100000 --maps data/maps/peru.json
+# Balance report
+
+150 matches on 1 map(s), mean length 30.7 seasons.
+
+## How matches end
+
+| Path | Share | Flag |
+|---|---|---|
+| Ascendancy | 4.0% |  |
+| Concord | 22.0% |  |
+| Dominion | 20.7% |  |
+| Prosperity | 24.0% |  |
+| Renown | 8.0% |  |
+| Score | 21.3% |  |
+
+Match length (seasons): 10th percentile 15, median 30, 90th percentile 40. Dominion wins by season 12: 0.0% of matches; by season 20: 0.0%.
+
+
+## Seats
+
+... (16 lines trimmed) ...
+| 3 | 27.3% | 2.49 |  |
+| 4 | 25.3% | 2.10 |  |
+
+## Starting capital
+
+| Capital | Starts | Win rate | Flag |
+|---|---|---|---|
+| Huancayo | 99 | 28.3% |  |
+| Trujillo | 150 | 26.7% |  |
+| Lima | 150 | 24.0% |  |
+| Chimbote | 34 | 23.5% |  |
+| Arequipa | 150 | 23.3% |  |
+
+## Maps
+
+| Map | Matches | Mean score | Score spread | Mean length | Wars per match | Regions taken per match | Matches where nothing moves |
+|---|---|---|---|---|---|---|---|
+| data/maps/peru.json | 150 | 39.4 | 23.2 | 30.7 | 5.16 | 40.1 | 11% |
+
+Deals accepted per match: 32.9.
