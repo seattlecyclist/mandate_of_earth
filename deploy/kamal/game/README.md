@@ -6,7 +6,7 @@ One more Kamal service, `moe-game`, beside the landing page (`moe`) and Mike's o
 |---|---|---|---|
 | `moe-game-web-<version>` | `moe-server`: match server and house seats, API gateway, OAuth server, `/mcp` | 128 MB | 20 MB peak in a full local match |
 | `moe-game-pii-vault` | encrypted email store (accessory) | 48 MB | 5 MB |
-| `moe-game-postgres` | Postgres 16, `shared_buffers=64MB`, 30 connections, `127.0.0.1:5438` | 256 MB | 107 MB in the e2e run |
+| `moe-game-postgres` | Postgres 16, `shared_buffers=64MB`, 30 connections (moe_app up to 20, enough for two moe-server containers during a deploy; moe_pii 4), `127.0.0.1:5438` | 256 MB | 107 MB in the e2e run |
 | `moe-game-openbao` | key-encrypting key for personal data (accessory) | 128 MB | 83 MB |
 
 Total caps: **560 MB** (plus the landing page's 64 MB). Swap is capped to the same value, so a container that grows is restarted instead of pushing the box into swap. House-only rooms stay off (`MOE_RUN_EMPTY` unset) and at most 20 run if they are turned on.
