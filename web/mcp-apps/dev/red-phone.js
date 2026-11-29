@@ -1,7 +1,7 @@
-// A stand-in for the game's Red Phone window (match-server + gateway), for the test host: the seat's moment
-// opens, the agent's draft lands after a few seconds, the player can pick or send an order until the 20 s
-// cutoff (a later one replaces an earlier one), and the window closes at 30 s. Shapes follow get_moment's
-// `phone` and the app-only `command` tool as agreed with the gateway.
+// A stand-in for the game's Red Phone window (match-server + gateway), timing v2 (red-phone-spec.md): the seat's
+// moment opens and the order box is live at once; the agent's draft lands after `draftAfter` s; the human then
+// has 25 s to pick; an order after the draft makes the agent redraft (here after `redraft` s) and moves the
+// deadline to now + 30 s. Times are server ms, as get_moment's `phone` sends them.
 const ok = (v) => ({ content: [{ type: "text", text: JSON.stringify(v) }] });
 const fail = (t) => ({ isError: true, content: [{ type: "text", text: t }] });
 
@@ -16,25 +16,38 @@ export const OPTIONS = [
 const BRIEF = "Blue is bleeding on two fronts and Gold wants a friend. Indiana is ours if we move now. Your call, commander.";
 
 /** get_moment and command for one ringing window over a recorded moment, then the next moment with the outcome. */
-export function redPhoneSim(moments, at, { draftAfter = 3, cutoff = 20, window = 30 } = {}) {
-  const t0 = Date.now() / 1000, s = { pick: null, order: null };
-  const now = () => Date.now() / 1000;
+export function redPhoneSim(moments, at, { draftAfter = 8, pickSecs = 25, redraft = 5, cap = 120 } = {}) {
+  const ms = () => Date.now(), t0 = ms();
+  const s = { pick: null, order: null, draft_at: null, deadline: t0 + 90_000, redraftAt: null };
+  const tick = () => {
+    const t = ms();
+    if (s.draft_at == null && t >= t0 + draftAfter * 1000) { s.draft_at = t0 + draftAfter * 1000; s.deadline = Math.min(t0 + cap * 1000, s.draft_at + (pickSecs + 10) * 1000); }
+    if (s.redraftAt && t >= s.redraftAt) { s.draft_at = s.redraftAt; s.redraftAt = null; }
+    // The round closes early once the answer is final: a pick at once, the draft when the pick time is over.
+    if (s.draft_at && !s.redraftAt && (s.pick != null || t >= s.draft_at + pickSecs * 1000) && (!s.order || s.draft_at > s.order.at * 1000)) s.deadline = Math.min(s.deadline, t);
+    return t;
+  };
   return {
     get_moment: () => {
-      const t = now(), base = moments[at];
-      if (t < t0 + window) {
-        return ok({ ...base, now: t, seconds_left: Math.max(0, Math.round(t0 + window - t)),
-          phone: { draft: t >= t0 + draftAfter ? { brief: BRIEF, confidence: 62, recommended: 0, options: OPTIONS } : null,
-            pick: s.pick, order: s.order, pick_until: t0 + cutoff, deadline: t0 + window } });
+      const t = tick(), base = moments[at];
+      if (t < s.deadline) {
+        return ok({ ...base, now_ms: t, seconds_left: Math.max(0, Math.round((s.deadline - t) / 1000)),
+          phone: { opened_at_ms: t0, draft_at_ms: s.draft_at, draft: s.draft_at ? { brief: BRIEF, confidence: 62, recommended: 0, options: OPTIONS } : null,
+            pick: s.pick, order: s.order, pick_until_ms: s.draft_at ? s.draft_at + pickSecs * 1000 : null, deadline_ms: s.deadline } });
       }
       const next = moments[at + 1], line = s.pick != null ? `Your call: ${OPTIONS[s.pick].label}` : s.order ? `Order followed: ${s.order.text}` : "No answer: your agent's plan stood";
-      return ok({ ...next, now: t, situation: { ...next.situation, digest: { ...next.situation.digest, events: [line, ...(next.situation.digest.events || [])] } } });
+      return ok({ ...next, now_ms: t, situation: { ...next.situation, digest: { ...next.situation.digest, events: [line, ...(next.situation.digest.events || [])] } } });
     },
     command: (a) => {
-      const t = now();
-      if (t >= t0 + window) return fail("no_window: this moment has closed");
-      if (t > t0 + cutoff) return fail("too_late: the 20 second line has closed");
-      if (a.order != null) { s.order = { text: String(a.order).slice(0, 140), at: t }; s.pick = null; return ok({ accepted: true, order: s.order.text }); }
+      const t = tick();
+      if (t >= s.deadline) return fail("no_window: this moment has closed");
+      if (a.order != null) {
+        s.order = { text: String(a.order).slice(0, 140), at: t / 1000 }; s.pick = null;
+        if (s.draft_at) { s.redraftAt = t + redraft * 1000; s.deadline = Math.min(t0 + cap * 1000, t + 30_000); }
+        return ok({ accepted: true, order: s.order.text });
+      }
+      if (!s.draft_at) return fail("no_draft: no options yet");
+      if (t >= s.draft_at + pickSecs * 1000) return fail("too_late: the pick time is over");
       if (!(a.pick >= 0 && a.pick < OPTIONS.length)) return fail("no_such_option: pick 0, 1 or 2");
       s.pick = a.pick; s.order = null;
       return ok({ accepted: true, pick: a.pick });

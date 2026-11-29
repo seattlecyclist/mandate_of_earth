@@ -31,7 +31,7 @@ const PLAN = {
 const REPLAY = await fetch("/dev/fixtures/us-4471-replay.json").then((r) => r.text());
 // Who held each state each season, as the server would add it (replayed on the engine from that log).
 const RULES = await fetch("/dev/fixtures/rules.md").then((r) => r.text()); // a copy of crates/mcp-gateway/rules/rules.md
-const SEASONS = await fetch("/dev/fixtures/us-4471-replay-seasons.json").then((r) => r.json());
+const SEASONS = await fetch("/dev/fixtures/us-4471-replay-seasons-142.json").then((r) => r.json());
 
 // The shape asked of get_world (mocked until the game serves it): holders, influence shares, dominance, era.
 const WORLD = () => {
@@ -84,6 +84,18 @@ export const SCENARIOS = {
     tool: "get_moment",
     args: { match_id: "us-4471" },
     tools: { get_moment: replayMoments(13) },
+  },
+  "live match: the match is over": {
+    view: "match-live",
+    ask: "Did we win?",
+    agent: "The match is over. Here's the final board.",
+    tool: "get_moment",
+    args: { match_id: "us-4471" },
+    tools: {
+      get_moment: () => ok({ status: "ended", match_id: "us-4471", winner: "blue", path: "prosperity", season: 30, watch_url: "https://mandateofearth.com/board/?match=us-4471",
+        standings: MOMENTS[14].situation.digest.standings.map((x) => ({ ...x, place: x.rank })) }),
+      spectate: () => ok({ cursor: 1, events: [], state: { season: 30, ended: true, winner: "blue", path: "prosperity", owners: Object.entries(SEASONS.seasons[SEASONS.seasons.length - 1].owners) } }),
+    },
   },
   "live match: your agent decides": {
     view: "match-live",

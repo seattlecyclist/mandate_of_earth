@@ -1,13 +1,17 @@
-// The Red Phone: when the player's own moment opens, the live view rings. The agent's plan sits next to two
-// alternatives it drafted, on the server's clock; the player picks one or writes an order through the
-// app-only `command` tool, or lets it ride. Hovering or picking a card shows its moves on the board.
+// The Red Phone: when the player's own moment opens, the live view rings. Timing v2 (red-phone-spec.md):
+// the order box is live from the first second; while the agent reads the board one drafting panel counts
+// up (never empty cards, no clock on the human); once its plan and two alternatives arrive the human has
+// 25 s on the server's clock to pick; an order after the draft waits on the agent until the (movable)
+// deadline. Picks and orders go through the app-only `command` tool. Hovering or picking a card shows
+// its moves on the board.
 import { $, esc } from "../../lib/dom.js";
 
-const ORDER_MAX = 140;
+const ORDER_MAX = 140, PICK_SECS = 25;
 // Plain wording for the command tool's refusal codes.
 const REFUSED = {
   too_late: "Too late: the line closed and your agent's plan stands.",
   no_window: "This moment has closed.",
+  no_draft: "Your agent hasn't drafted its options yet. Send an order instead, or wait a moment.",
   not_your_seat: "Only the seat's owner can give orders.",
   no_such_option: "That option isn't on the table any more.",
   bad_order: "Orders are 1 to 140 characters.",
@@ -16,67 +20,97 @@ const REFUSED = {
 
 /**
  * Mount the phone. `preview(policy|null)` draws an option's moves on the map; `call(name, args)` is the
- * bridge's tool call. Returns { update(moment), stop() }.
+ * bridge's tool call. Returns { update(moment), ringing(), stop() }.
  */
 export function redPhone({ preview, call }) {
   const el = $("#phone");
-  let m = null, p = null, skew = 0, hover = null, pending = false, note = "", timer = 0, wasClosed = false;
+  let m = null, p = null, skew = 0, hover = null, pending = false, note = "", timer = 0, shown = "";
 
   const now = () => Date.now() / 1000 + skew;
-  const left = (t) => Math.max(0, (t ?? 0) - now());
+  const left = (t) => (t == null ? 0 : Math.max(0, t - now()));
   const draft = () => p?.draft;
-  const options = () => (draft()?.options || []).slice(0, 3);
-  // Until the cutoff a pick or an order can be replaced, so the line stays open after the first one.
-  const open = () => !!p && left(p.pick_until) > 0;
+  const options = () => (draft()?.options || []).slice(0, 3).map((o, i) => (o && (o.label || o.policy) ? [o, i] : null)).filter(Boolean);
+  const canPick = () => !!draft() && p.pick == null && left(p.pick_until) > 0; // a pick is final at once (spec rule 4)
+  const canOrder = () => !!p && left(p.deadline ?? p.pick_until) > 0;
+  const ordered = () => !!p?.order && !(p.draft_at != null && p.draft_at > p.order.at); // still waiting on the agent
 
-  function dial() {
-    const total = 20, s = p ? left(p.pick_until) : 0, f = Math.min(1, s / total), c = 2 * Math.PI * 17;
-    const col = s > 6 ? "#d9b25e" : "#f0503b";
-    return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#2f4a39" stroke-width="4"/>
-      <circle cx="20" cy="20" r="17" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 20 20)"/></svg>
-      <b style="color:${col}">${Math.ceil(s)}</b>`;
+  /** RINGING (agent drafting), OPTIONS (human's 25 s), ORDERED (agent answering an order), DONE. */
+  function state() {
+    if (!p) return "";
+    if (!canOrder()) return "done";
+    if (!draft()) return "ringing";
+    if (p.pick != null) return "options";
+    if (p.order && ordered() && !canPick()) return "ordered";
+    return "options";
   }
 
-  function card(o, i) {
+  function ring(f, col, label) {
+    const c = 2 * Math.PI * 17;
+    return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#2f4a39" stroke-width="4"/>
+      <circle cx="20" cy="20" r="17" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 20 20)"/></svg>
+      <b style="color:${col}">${label}</b>`;
+  }
+  function dial() {
+    const st = state();
+    if (st === "ringing") return `<span class="phone-ico" aria-hidden="true">☎</span>`; // no clock on the human yet
+    if (st === "done") return ring(0, "#2f4a39", "·");
+    if (st === "ordered") { const s = left(p.deadline), tot = Math.max(10, (p.deadline ?? 0) - (p.order?.at ?? now())); return ring(Math.min(1, s / tot), "#d9b25e", Math.ceil(s)); }
+    const s = left(p.pick_until);
+    return ring(Math.min(1, s / PICK_SECS), s > 6 ? "#d9b25e" : "#f0503b", Math.ceil(s));
+  }
+
+  function card([o, i]) {
     const d = draft(), rec = i === (d.recommended ?? 0), chosen = p.pick === i;
     const tag = i === 0 ? `Your agent's plan${d.confidence != null ? ` · ${Math.round(d.confidence)}%` : ""}` : `Gambit ${"AB"[i - 1]}`;
-    return `<button class="opt${rec ? " rec" : ""}${chosen ? " chosen" : ""}" data-i="${i}" aria-pressed="${chosen}" ${open() && !pending ? "" : "disabled"}>
+    return `<button class="opt${rec ? " rec" : ""}${chosen ? " chosen" : ""}" data-i="${i}" aria-pressed="${chosen}" ${canPick() && !pending ? "" : "disabled"}>
       <em>${esc(tag)}</em><b>${esc(o.label || `Option ${i + 1}`)}</b><span>${esc(o.pitch || "")}</span>${chosen ? '<i class="stamp">Your call</i>' : ""}</button>`;
   }
 
   function headline() {
-    const more = open() ? ` You can change it for ${Math.ceil(left(p.pick_until))} more seconds.` : "";
-    if (p.pick != null) return ["Your call is in", `${esc(options()[p.pick]?.label || "")}. It plays when the season turns.${more}`];
-    if (p.order) return ["Order sent", `<q>${esc(p.order.text)}</q> Your agent is rewriting its plan to follow it.${more}`];
-    if (!open()) return ["Line closed", draft() ? "No answer: your agent's plan stands." : "Your agent is answering this moment on its own."];
-    if (!draft()) return ["The phone is ringing", "Your agent is reading the board. Its plans will appear here, or send an order now."];
-    return [`Incoming · ${Math.ceil(left(p.pick_until))} s to call`, esc(draft().brief || "Here are my plan and two alternatives. Your call, commander.")];
+    const st = state(), pick = p.pick != null ? draft()?.options?.[p.pick] : null;
+    if (st === "done") {
+      if (pick) return ["Your call", `${esc(pick.label || "")}. It plays when the season turns.`];
+      if (p.order) return ["Line closed", ordered() ? "Your agent did not get to your order in time. Its plan stood." : `Your agent redrafted to follow your order: <q>${esc(p.order.text)}</q>`];
+      return ["Line closed", draft() ? "No answer: your agent's plan stands." : "Your agent did not answer. Your seat keeps its current plan."];
+    }
+    if (st === "ringing") {
+      const t = Math.max(0, Math.floor(now() - (p.opened_at ?? now())));
+      return [`Your agent is reading the board · ${t} s`, p.order ? `Order sent: <q>${esc(p.order.text)}</q> Your agent will draft around it.` : "Give your agent an order now, or wait for its options."];
+    }
+    if (st === "ordered") return ["Order sent", `<q>${esc(p.order.text)}</q> Your agent is redrafting its plan to follow it.`];
+    const more = ` You can change it for ${Math.ceil(left(p.pick_until))} more seconds.`;
+    if (pick) return ["Your call is in", `${esc(pick.label || "")}. It plays when the season turns.`];
+    if (p.order) return [ordered() ? "Order sent" : "Your agent redrafted", `<q>${esc(p.order.text)}</q> ${ordered() ? "Your agent is redrafting its plan to follow it." : "Here is its new plan."}${more}`];
+    return [`Your call · ${Math.ceil(left(p.pick_until))} s`, esc(draft().brief || "Here are my plan and two alternatives. Your call, commander.")];
   }
 
   // Built once, so polling never wipes what the player is typing; render() fills in the parts.
   el.innerHTML = `
     <div class="ringbar"><div class="dial"></div><div class="grow"><div class="k brass" id="ph-h"></div><p class="brief" id="ph-sub"></p></div></div>
     <div class="opts" id="ph-opts"></div>
-    <form class="order"><input type="text" name="order" maxlength="${ORDER_MAX}" autocomplete="off" placeholder="Or write an order, e.g. hold Illinois at all costs" aria-label="Write an order (${ORDER_MAX} characters)"><button type="submit">Send order</button></form>
+    <form class="order"><input type="text" name="order" maxlength="${ORDER_MAX}" autocomplete="off" placeholder="Give an order, e.g. hold Illinois at all costs" aria-label="Write an order (${ORDER_MAX} characters)"><button type="submit">Send order</button></form>
     <p class="status" role="status" id="ph-note"></p>`;
   const form = el.querySelector("form");
 
   function render() {
     document.body.classList.toggle("phone-on", !!p);
-    if (!p) { el.hidden = true; document.body.classList.remove("ringing"); return; }
+    if (!p) { el.hidden = true; document.body.classList.remove("ringing"); shown = ""; return; }
     el.hidden = false;
-    const live = (open() && p.pick == null && !p.order) || !draft();
+    const st = state();
+    shown = st;
+    const live = st === "ringing" || (st === "options" && p.pick == null && !p.order);
     document.body.classList.toggle("ringing", live);
     el.querySelector(".ringbar").classList.toggle("live", live);
+    el.querySelector(".ringbar").dataset.state = st;
     el.querySelector(".dial").innerHTML = dial();
     const [h, sub] = headline();
     $("#ph-h").textContent = h;
     $("#ph-sub").innerHTML = sub;
     // Only real plans are shown as choices: no placeholder cards before the draft arrives.
-    $("#ph-opts").innerHTML = options().map((o, i) => (o && (o.label || o.policy) ? card(o, i) : "")).join("");
-    const can = open() && !pending;
-    for (const c of form.elements) c.disabled = !can;
-    // Never clear what the player is typing; only a sent order empties the box.
+    $("#ph-opts").innerHTML = options().map(card).join("");
+    // Never clear or blur what the player is typing; only a sent order empties the box.
+    const can = canOrder() && !pending;
+    for (const c of form.elements) if (c.disabled !== !can && !(can === false && c === document.activeElement && st !== "done")) c.disabled = !can;
     $("#ph-note").textContent = note;
   }
 
@@ -91,7 +125,7 @@ export function redPhone({ preview, call }) {
         const code = /^(\w+):/.exec(text)?.[1];
         note = REFUSED[code] || text || "The game refused that.";
         Object.assign(p, prev);
-        if (code === "too_late") p.pick_until = now();
+        if (code === "too_late" || code === "no_window") p.deadline = p.pick_until = now();
       } else if (args.order) form.order.value = "";
     } catch { note = "Can't reach the game. Try again."; Object.assign(p, prev); }
     pending = false; render(); draw();
@@ -99,7 +133,7 @@ export function redPhone({ preview, call }) {
 
   // The map shows the hovered card, else the picked one, else the agent's plan.
   function draw() {
-    const o = options(), i = hover ?? p?.pick ?? (draft() ? (draft().recommended ?? 0) : null);
+    const o = draft()?.options || [], i = hover ?? p?.pick ?? (draft() ? (draft().recommended ?? 0) : null);
     preview(i != null && o[i] ? o[i].policy || null : null);
   }
 
@@ -113,14 +147,14 @@ export function redPhone({ preview, call }) {
     if (text) command({ order: text }, { order: { text, at: now() }, pick: null });
   });
 
-  // Tick the dial once a second; closing the line re-renders the cards as disabled.
+  // Tick the dial and the counters; a change of state (options arrive, the line closes) re-renders.
   timer = setInterval(() => {
     if (!p) return;
+    if (state() !== shown) { render(); draw(); return; }
     const d = el.querySelector(".dial");
     if (d) d.innerHTML = dial();
-    const closed = draft() && !open();
-    if (closed !== wasClosed) { wasClosed = closed; render(); draw(); }
-    else if (open() && (p.pick != null || p.order)) $("#ph-sub").innerHTML = headline()[1];
+    $("#ph-h").textContent = headline()[0];
+    $("#ph-sub").innerHTML = headline()[1];
   }, 250);
 
   return {
@@ -132,12 +166,14 @@ export function redPhone({ preview, call }) {
       const same = p && m && m.match_id === moment?.match_id && m.season === moment?.season;
       m = moment;
       if (!next) { const had = !!p; p = null; render(); if (had) preview(null); return; }
+      if (next.opened_at == null) next.opened_at = same ? p.opened_at : now(); // counted from when we first saw it
       // Keep an optimistic pick or order until the server confirms or refuses it.
       p = same && pending ? { ...next, pick: p.pick, order: p.order } : { ...next };
       if (!same) { note = ""; hover = null; }
       render(); draw();
     },
-    ringing: () => !!p && (open() || !draft()),
+    /** Poll fast while the line is open. */
+    ringing: () => canOrder(),
     stop() { clearInterval(timer); },
   };
 }
@@ -155,7 +191,11 @@ function normalize(moment) {
     options: (d.options || []).map((o) => ({ ...o, policy: o.policy || o.answer?.policy || o.answer || null })),
   };
   const order = ph.order ?? (c?.order ? { text: c.order, at: c.at ?? c.at_secs } : null);
-  return { draft, pick: ph.pick ?? c?.pick ?? null, order, pick_until: secs(ph, "pick_until"), deadline: secs(ph, "deadline") };
+  return {
+    draft, pick: ph.pick ?? c?.pick ?? null, order,
+    opened_at: secs(ph, "opened_at"), draft_at: secs(ph, "draft_at"),
+    pick_until: secs(ph, "pick_until"), deadline: secs(ph, "deadline"),
+  };
 }
 
 /** "What your call did": the seat owner's line about the last window, if the digest carries one. */
