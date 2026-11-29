@@ -1,0 +1,62 @@
+# Demo: War Room entry point: open_war_room in tools/list, and the view on {} args
+# branch claude/project-thread-6j4jxq-entrypoint @ 96377ae
+
+$ curl -s -X POST http://127.0.0.1:8795/mcp -d '{"method":"tools/list","params":{}}' | jq '.tools[] | select(.name=="open_war_room") | {name, title, annotations, _meta}'
+{
+  "name": "open_war_room",
+  "title": "War Room",
+  "annotations": {
+    "title": "War Room",
+    "readOnlyHint": true,
+    "openWorldHint": false
+  },
+  "_meta": {
+    "openai/ui": {
+      "entrypoints": [
+        {
+          "type": "global"
+        }
+      ]
+    },
+    "ui": {
+      "resourceUri": "ui://charter/world?v=07259bcc"
+    },
+    "ui/resourceUri": "ui://charter/world?v=07259bcc"
+  }
+}
+
+
+$ curl -s -X POST http://127.0.0.1:8795/mcp -d '{"method":"tools/call","params":{"name":"open_war_room","arguments":{}}}' | jq '.structuredContent | {era, you, standing, rooms, war_room, next}'
+{
+  "era": {
+    "ends_at": 1795996800,
+    "id": "2026-W48",
+    "starts_at": 1795392000
+  },
+  "you": null,
+  "standing": null,
+  "rooms": [
+    {
+      "country": "us",
+      "match_id": "us-1",
+      "players": 0,
+      "seats": 4,
+      "starts_at": 1800000000
+    }
+  ],
+  "war_room": {
+    "country": null,
+    "signed_in": false
+  },
+  "next": "This is the War Room: the world map, the dominance board and the next rooms. Sign in to Mandate of Earth (connect the connector) to play."
+}
+
+
+$ cargo test -q -p mandate-mcp-gateway --test war_room --test directory 2>&1 | grep -E 'test result|passed|failed'
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ cd web/mcp-apps && node --test test/war-room.test.mjs 2>&1 | grep -E '^# (pass|fail)'
+# pass 5
+# fail 0
