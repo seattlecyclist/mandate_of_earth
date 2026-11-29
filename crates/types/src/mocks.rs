@@ -18,6 +18,10 @@ impl MatchService for MockMatch {
             season: Season(1),
             seats: vec![],
             owners: vec![],
+            seasons: 0,
+            ended: false,
+            winner: None,
+            path: None,
         })
     }
     fn answer(&self, id: &MatchId, seat: &SeatId, moment: &Moment, _: &str) -> Result<()> {

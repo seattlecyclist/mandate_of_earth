@@ -1,0 +1,13 @@
+# Demo: Public spectator feed
+# branch claude/project-thread-227x4d @ f2aee7b
+
+$ cargo test -p mandate-api-gateway --test spectate 2>&1 | grep -E '^test '
+test anyone_can_follow_a_match_without_signing_in ... ok
+test bad_ids_cursors_and_unknown_matches_are_refused ... ok
+test polling_is_rate_limited_per_ip ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ cargo test -p mandate-match-server --test server gets_a_replay 2>&1 | grep -E '^test '
+test a_player_joins_plays_through_the_service_and_gets_a_replay ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in <t>

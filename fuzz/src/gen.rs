@@ -91,5 +91,9 @@ pub fn match_state(u: &mut Unstructured<'_>) -> Result<MatchState> {
         season: season(u)?,
         seats,
         owners,
+        seasons: u.arbitrary()?,
+        ended: u.arbitrary()?,
+        winner: if u.arbitrary()? { Some(seat(u)?) } else { None },
+        path: if u.arbitrary()? { Some(text(u)?) } else { None },
     })
 }
