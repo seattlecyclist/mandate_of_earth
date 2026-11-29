@@ -55,7 +55,9 @@ async fn main() {
         pace: Pace {
             season: Duration::from_secs(4),
             player: Duration::from_secs(20),
+            player_unwatched: Duration::from_secs(20),
             house: Duration::from_secs(5),
+            ..Pace::LIVE
         },
     };
     let h = spawn(setup).unwrap();

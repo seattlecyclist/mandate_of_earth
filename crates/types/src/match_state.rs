@@ -223,6 +223,9 @@ pub enum Event {
     /// Red Phone: the seat's player picked an option or sent an order. Seat
     /// owner only: never show it to other seats or spectators.
     CommanderPicked(MatchId, SeatId, Command),
+    /// A seat's moment window got a later deadline (unix milliseconds), after
+    /// a late Red Phone draft or an order. No content: anyone may see it.
+    MomentExtended(MatchId, SeatId, u64),
     /// Something public happened in this season: a war, an offer and its answer, a
     /// broken pact, a ceded region, a hazard or an attack.
     Happened(MatchId, Season, Happening),
@@ -366,6 +369,10 @@ pub struct MomentView {
     /// Red Phone: the player's call, once made. Seat owner only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub commander: Option<Commander>,
+    /// Red Phone: unix milliseconds when the draft arrived and the player's
+    /// pick clock started; `None` before a draft.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub draft_at_ms: Option<u64>,
     /// Seconds left until picks and orders stop being taken (0 once past).
     #[serde(default)]
     pub pick_until_secs: u32,
@@ -388,6 +395,7 @@ impl MomentView {
             context,
             draft: None,
             commander: None,
+            draft_at_ms: None,
             pick_until_secs: 0,
             pick_until_ms: 0,
             deadline_ms: 0,

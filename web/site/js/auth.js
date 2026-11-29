@@ -46,3 +46,8 @@ export function mountSignIn(el, onSignedIn) {
 export const shareDraft = (d) => j("/v1/share/draft", d);
 export const shareApprove = (platform, text, invite_link) => j("/v1/share/approve", { platform, text, invite_link });
 export const shareReject = async () => (await fetch("/v1/share/reject", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: "{}" })).ok;
+
+// The player's agent: one public name (and look) used in every match.
+export const setAgent = (a) => j("/v1/me/agent", a);
+export const AGENT_RULES = "2 to 32 letters A to Z, digits, spaces, hyphens or apostrophes. Public in every match, so no email or real-world details. You can change it once a day.";
+export const EMBLEMS = ["star", "sun", "eagle", "lion", "wave", "tree", "gear", "crown"];

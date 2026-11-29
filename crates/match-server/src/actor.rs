@@ -40,18 +40,45 @@ use crate::rooms::{Occupant, Started};
 pub struct Pace {
     /// Pause after each season, for watchers.
     pub season: Duration,
-    /// A player seat's moment window.
+    /// A player seat's moment window while its player watches (Red Phone).
     pub player: Duration,
+    /// A player seat's moment window when nobody watches.
+    pub player_unwatched: Duration,
     /// A house seat's deadline for its model call.
     pub house: Duration,
+    /// Red Phone: the player's time to pick, from the draft's arrival.
+    pub pick: Duration,
+    /// Red Phone: time after the pick clock for the agent to apply a call.
+    pub apply: Duration,
+    /// Red Phone: the deadline after an order that follows a draft.
+    pub reorder: Duration,
+    /// Red Phone: no window outlasts this, from its opening.
+    pub cap: Duration,
 }
 
 impl Pace {
     /// Live rooms: about five minutes a match.
     pub const LIVE: Pace = Pace {
         season: Duration::from_secs(4),
-        player: Duration::from_secs(30),
+        player: Duration::from_secs(90),
+        player_unwatched: Duration::from_secs(60),
         house: Duration::from_secs(15),
+        pick: Duration::from_secs(25),
+        apply: Duration::from_secs(10),
+        reorder: Duration::from_secs(30),
+        cap: Duration::from_secs(120),
+    };
+
+    /// Seconds-scale timings for local end-to-end runs and examples.
+    pub const FAST: Pace = Pace {
+        season: Duration::from_millis(20),
+        player: Duration::from_secs(3),
+        player_unwatched: Duration::from_secs(3),
+        house: Duration::from_millis(500),
+        pick: Duration::from_secs(2),
+        apply: Duration::from_millis(500),
+        reorder: Duration::from_secs(1),
+        cap: Duration::from_secs(4),
     };
 }
 
@@ -668,12 +695,17 @@ impl Actor {
             let d = digest(&self.m, b, due, &self.statements, &self.recent, directive);
             match &self.ctl[b] {
                 Ctl::Player => {
+                    let watched = self.h.watched(&seat(b));
                     let moment = Moment {
                         match_id: mid.clone(),
                         seat: seat(b),
                         season: Season(self.m.state().season),
                         kind,
-                        deadline_secs: pace.player.as_secs() as u32,
+                        deadline_secs: if watched {
+                            pace.player.as_secs() as u32
+                        } else {
+                            pace.player_unwatched.as_secs() as u32
+                        },
                     };
                     let mut view = serde_json::json!({ "context": ctx, "digest": d });
                     if let Some((season, line)) = self.last_call.get(&b) {
@@ -682,10 +714,8 @@ impl Actor {
                     let view = view.to_string();
                     let mut l = self.h.lock();
                     l.push(Event::MomentOpened(moment.clone()));
-                    l.open.insert(
-                        seat(b),
-                        Open::new(moment, ctx, view, start, start + pace.player),
-                    );
+                    l.open
+                        .insert(seat(b), Open::new(moment, ctx, view, start, pace, watched));
                 }
                 Ctl::House(p, s) => {
                     let model = self.setup.house.model(&mid, &seat(b), *p);
@@ -698,7 +728,7 @@ impl Actor {
                 }
             }
         }
-        self.wait_players(start + pace.player).await;
+        self.wait_players().await;
         let mut out: BTreeMap<usize, Played> = BTreeMap::new();
         for (b, t) in tasks {
             let r = match timeout_at(start + pace.house, t).await {
@@ -722,15 +752,25 @@ impl Actor {
         out.into_values().collect()
     }
 
-    async fn wait_players(&self, deadline: Instant) {
+    /// Wait until every open window is done: answered and settled, or past
+    /// its (possibly extended) deadline. Wakes on any answer, or at the next
+    /// instant a window could change state.
+    async fn wait_players(&self) {
         loop {
             let notified = self.h.answered.notified();
-            if self.h.lock().open.values().all(|o| o.settled()) {
-                return;
-            }
+            let now = Instant::now();
+            let next = {
+                let l = self.h.lock();
+                l.open
+                    .values()
+                    .filter(|o| !o.done(now))
+                    .map(|o| o.next_check(now))
+                    .min()
+            };
+            let Some(next) = next else { return };
             tokio::select! {
                 _ = notified => {}
-                _ = sleep_until(deadline) => return,
+                _ = sleep_until(next) => {}
             }
         }
     }

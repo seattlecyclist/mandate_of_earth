@@ -166,7 +166,10 @@ pub fn build(s: &Settings, mailer: Arc<dyn Mailer>) -> Result<Game, String> {
         issuer: s.site.clone(),
         keys: AuthConfig::keys_from_jwks(&oauth.jwks().to_string())?,
     });
-    api = api.with_oauth(oauth).with_matches(shared.clone());
+    api = api
+        .with_oauth(oauth)
+        .with_matches(shared.clone())
+        .with_world(world.clone());
 
     let mut mcp = MoeServer::new()
         .with_matches(shared)

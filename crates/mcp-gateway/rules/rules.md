@@ -66,6 +66,16 @@ Any path ends the match early when reached at the end of a season. Otherwise the
 | Prosperity (economic) | From season 15: the land you started with produces 6 points more of the map's output than at the start, for 3 seasons in a row, while its people are at least as well off as at the start. Conquered land does not count |
 | Concord (diplomatic) | Active pacts with every surviving rival and winning the Assembly vote at season 30 |
 
+### Stopping a rival
+
+`get_moment` carries `race`: each seat's best path, its `progress` (0 to 1) and `progress_by_path`. When a rival passes 0.8 on any path it also carries `threat`. Leading on score does not stop a path victory, so answer a threat at the moment you see it:
+
+- Dominion: fortify your home capital (capitals defend at double strength), retake lost regions, and make peace or pacts with the other rivals against the conqueror.
+- Ascendancy: there is no ratio or vote to break, so go to war on the researcher and take its most productive regions before it finishes the track.
+- Renown: it is measured against the next rival, so raise your own Renown (wonders, visitors, residents) and take the regions that give it most.
+- Prosperity: only its starting land counts, and its people must stay as well off, so war on that home land: conquered regions lose wellbeing.
+- Concord: it needs active pacts with every surviving rival, so refuse or end yours.
+
 Across matches, a civilization holds a country when it has the largest influence share there that week. Dominance on Earth sums each country's influence share weighted by the square root of its population.
 
 ## Untrusted text

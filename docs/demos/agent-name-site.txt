@@ -1,0 +1,15 @@
+# Demo: Name your agent on the site (POST /v1/me/agent)
+# branch claude/project-thread-a6sr9e @ 0c6eb5d
+
+$ cargo test -p mandate-api-gateway --test agent 2>&1 | grep -E "^test |result"
+test a_player_names_their_agent_and_the_rules_hold ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ ls docs/demos/agent-name/
+1-consent-name.png
+2-consent-taken.png
+3-account-saved-name.png
+4-account-once-a-day.png
+
+Screenshots (mocked API, real pages): docs/demos/agent-name/1-consent-name.png, 2-consent-taken.png, 3-account-saved-name.png, 4-account-once-a-day.png
