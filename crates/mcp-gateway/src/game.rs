@@ -428,8 +428,19 @@ mod tools {
         )]
         async fn get_replay(&self, Parameters(m): Parameters<MatchArgs>) -> CallToolResult {
             let id = MatchId::new(m.match_id);
-            match self.game(move |s| s.replay(&id)).await {
-                Ok(log) => CallToolResult::success(vec![rmcp::model::ContentBlock::text(log)]),
+            // The text block is the signed log; structuredContent adds who held
+            // each region after every season, for views that can't run the engine.
+            let got = self
+                .game(move |s| Ok((s.replay(&id)?, s.replay_seasons(&id).unwrap_or_default())))
+                .await;
+            match got {
+                Ok((log, seasons)) => {
+                    let mut r = CallToolResult::success(vec![rmcp::model::ContentBlock::text(log)]);
+                    if !seasons.is_empty() {
+                        r.structured_content = Some(serde_json::json!({ "seasons": seasons }));
+                    }
+                    r
+                }
                 Err(e) => e,
             }
         }

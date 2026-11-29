@@ -40,7 +40,7 @@ pub mod victory;
 pub use diplomacy::{Offer, OfferInput, Pact, PactKind};
 pub use events::SeasonEvent;
 pub use fixed::Fx;
-pub use game::{replay, LoggedInput, Match, MatchLog, MomentInput};
+pub use game::{replay, replay_each, LoggedInput, Match, MatchLog, MomentInput};
 pub use map::Map;
 pub use moments::Due;
 pub use policy::{ActionKind, BidStyle, Policy, PolicyInput};

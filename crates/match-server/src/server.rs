@@ -15,13 +15,13 @@ use mandate_social_gateway::invite::SeatAllocator;
 use mandate_types::services::MatchService;
 use mandate_types::{
     Error, Event, JoinRequest, MatchId, MatchState, Moment, MomentView, PlayerId, Result, RoomInfo,
-    SeatId, Ticket,
+    SeasonOwners, SeatId, Ticket,
 };
 
 use crate::actor::{spawn, Pace, Setup};
 use crate::house::House;
 use crate::live::Handle;
-use crate::log::Signer;
+use crate::log::{season_owners, Record, SignedLog, Signer};
 use crate::rooms::{Lobby, Occupant, RoomConfig};
 use crate::store::{LogStore, MemoryStore};
 
@@ -269,6 +269,19 @@ impl MatchService for MatchServer {
             Ok(h) => h.replay(),
             Err(e) => self.0.store.load(id)?.ok_or(e),
         }
+    }
+    fn replay_seasons(&self, id: &MatchId) -> Result<Vec<SeasonOwners>> {
+        let signed: SignedLog = serde_json::from_str(&self.replay(id)?)
+            .map_err(|e| Error::Invalid(format!("stored log: {e}")))?;
+        let record: Record = serde_json::from_str(&signed.body)
+            .map_err(|e| Error::Invalid(format!("stored log: {e}")))?;
+        let map = self
+            .0
+            .maps
+            .get(&record.country)
+            .cloned()
+            .ok_or_else(|| Error::NotFound(format!("map {}", record.country)))?;
+        season_owners(&record, map, self.0.tuning.clone())
     }
 }
 

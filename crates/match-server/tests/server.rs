@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use mandate_engine::{testmap, Map, Tuning};
 use mandate_match_server::house::ScriptedHouse;
-use mandate_match_server::log::Signer;
+use mandate_match_server::log::{Record, SignedLog, Signer};
 use mandate_match_server::server::{Config, MatchServer};
 use mandate_social_gateway::invite::SeatAllocator;
 use mandate_types::services::MatchService;
@@ -99,6 +99,20 @@ async fn a_player_joins_plays_through_the_service_and_gets_a_replay() {
     });
     let log = wait_end(&s, &t.match_id).await;
     assert!(log.contains("\"sig\""));
+    // Per-season owners for views that can't run the engine: one entry per
+    // season, every region held by a seat of this match.
+    let seasons = s.replay_seasons(&t.match_id).unwrap();
+    let signed: SignedLog = serde_json::from_str(&log).unwrap();
+    let record: Record = serde_json::from_str(&signed.body).unwrap();
+    assert_eq!(seasons.len(), record.engine.hashes.len());
+    let seats: Vec<_> = record.seats.iter().map(|r| r.seat.clone()).collect();
+    assert!(seasons
+        .iter()
+        .enumerate()
+        .all(|(i, x)| x.season == i as u32 + 1
+            && x.owners.len() == 48
+            && x.owners.values().all(|o| seats.contains(o))));
+    assert!(s.replay_seasons(&MatchId::new("nope")).is_err());
     let ev = s.events_since(&t.match_id, 0).unwrap();
     assert!(ev
         .iter()

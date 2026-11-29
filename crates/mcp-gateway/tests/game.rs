@@ -154,3 +154,80 @@ async fn player_tools_need_a_signed_in_player() {
         Some(false)
     );
 }
+
+/// A match service with one ended match and a two-season replay.
+struct Ended;
+
+impl mandate_types::services::MatchService for Ended {
+    fn state(
+        &self,
+        id: &mandate_types::MatchId,
+    ) -> mandate_types::Result<mandate_types::MatchState> {
+        Err(mandate_types::Error::NotFound(id.0.clone()))
+    }
+    fn answer(
+        &self,
+        _: &mandate_types::MatchId,
+        _: &mandate_types::SeatId,
+        _: &mandate_types::Moment,
+        _: &str,
+    ) -> mandate_types::Result<()> {
+        Err(mandate_types::Error::Invalid("ended".into()))
+    }
+    fn events_since(
+        &self,
+        _: &mandate_types::MatchId,
+        _: u64,
+    ) -> mandate_types::Result<Vec<mandate_types::Event>> {
+        Ok(vec![])
+    }
+    fn replay(&self, id: &mandate_types::MatchId) -> mandate_types::Result<String> {
+        match id.0.as_str() {
+            "us-1" => Ok(r#"{"key_id":"k","body":"{}","sig":"s"}"#.into()),
+            _ => Err(mandate_types::Error::NotFound(id.0.clone())),
+        }
+    }
+    fn replay_seasons(
+        &self,
+        _: &mandate_types::MatchId,
+    ) -> mandate_types::Result<Vec<mandate_types::SeasonOwners>> {
+        use mandate_types::{SeasonOwners, SeatId, TerritoryId};
+        let at = |season, al: &str| SeasonOwners {
+            season,
+            owners: [
+                (TerritoryId::new("us-al"), SeatId::new(al)),
+                (TerritoryId::new("us-ga"), SeatId::new("blue")),
+            ]
+            .into(),
+        };
+        Ok(vec![at(1, "green"), at(2, "blue")])
+    }
+}
+
+#[tokio::test]
+async fn a_replay_keeps_the_signed_log_and_adds_season_owners() {
+    let (s, c) = tokio::io::duplex(64 * 1024);
+    let server = MoeServer::new().with_matches(std::sync::Arc::new(Ended));
+    tokio::spawn(async move {
+        if let Ok(r) = server.serve(s).await {
+            let _ = r.waiting().await;
+        }
+    });
+    let c = ().serve(c).await.unwrap();
+    let r = call(&c, "get_replay", json!({"match_id": "us-1"})).await;
+    assert_eq!(
+        body(&r)["sig"],
+        "s",
+        "the text block is still the signed log"
+    );
+    assert_eq!(
+        r.structured_content,
+        Some(json!({"seasons": [
+            {"season": 1, "owners": {"us-al": "green", "us-ga": "blue"}},
+            {"season": 2, "owners": {"us-al": "blue", "us-ga": "blue"}},
+        ]}))
+    );
+    let r = call(&c, "get_replay", json!({"match_id": "us-9"})).await;
+    assert_eq!(r.is_error, Some(true));
+    assert!(r.structured_content.is_none());
+}
