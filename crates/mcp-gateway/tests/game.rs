@@ -192,6 +192,22 @@ impl mandate_types::services::MatchService for Ended {
     ) -> mandate_types::Result<Vec<mandate_types::Event>> {
         Ok(vec![])
     }
+    fn play_now(
+        &self,
+        player: &PlayerId,
+        _: &mandate_types::JoinRequest,
+    ) -> mandate_types::Result<mandate_types::Ticket> {
+        if player.0 == "busy" {
+            return Err(mandate_types::Error::Limit(
+                "you already have a play-now match running; join a room instead".into(),
+            ));
+        }
+        Ok(mandate_types::Ticket {
+            match_id: mandate_types::MatchId::new("us-now"),
+            seat: mandate_types::SeatId::new("red"),
+            starts_at: 0,
+        })
+    }
     fn replay(&self, id: &mandate_types::MatchId) -> mandate_types::Result<String> {
         match id.0.as_str() {
             "us-1" => Ok(r#"{"key_id":"k","body":"{}","sig":"s"}"#.into()),
@@ -279,4 +295,35 @@ async fn anyone_can_get_the_watch_link_for_a_match() {
     );
     let r = call(&c, "watch_match", json!({"match_id": " "})).await;
     assert_eq!(r.is_error, Some(true));
+}
+
+async fn ended_as(player: &str) -> RunningService<RoleClient, ()> {
+    let (s, c) = tokio::io::duplex(64 * 1024);
+    let server = MoeServer::new()
+        .with_dev_player(PlayerId::new(player))
+        .with_matches(std::sync::Arc::new(Ended));
+    tokio::spawn(async move {
+        if let Ok(r) = server.serve(s).await {
+            let _ = r.waiting().await;
+        }
+    });
+    ().serve(c).await.unwrap()
+}
+
+#[tokio::test]
+async fn play_now_starts_a_match_at_once_and_passes_limits_through() {
+    let join = json!({"country": "us", "civilization": "Gulf League", "charter": charter(), "play_now": true});
+    let c = ended_as("p1").await;
+    let r = call(&c, "join_room", join.clone()).await;
+    let v = body(&r);
+    assert_eq!(v["ticket"]["match_id"], "us-now");
+    assert_eq!(v["starts_in_secs"], 0);
+    assert_eq!(
+        v["watch_url"],
+        "https://mandateofearth.com/board/?match=us-now"
+    );
+    let c = ended_as("busy").await;
+    let r = call(&c, "join_room", join).await;
+    assert_eq!(r.is_error, Some(true));
+    assert!(body(&r).as_str().unwrap().contains("join a room instead"));
 }
