@@ -1,5 +1,5 @@
 # Demo: Red Phone in the MCP gateway: drafts, the board's call, the agent reads the order
-# branch claude/project-thread-227x4d @ 63d97c3
+# branch claude/project-thread-227x4d @ e8ecf2e
 
 $ cargo test -q -p mandate-mcp-gateway --test phone -- --test-threads 1 2>&1 | tail -2
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
