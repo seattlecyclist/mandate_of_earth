@@ -1,0 +1,14 @@
+# Demo: web-apps job
+# branch claude/pipeline-web-job @ a447605
+
+$ scripts/web-test.sh
+web/mcp-apps has no package.json yet: nothing to test
+
+
+$ bash -c "mkdir -p web/mcp-apps && echo {\"name\":\"t\",\"version\":\"0.0.0\",\"scripts\":{\"test\":\"echo web tests ran\"}} > web/mcp-apps/package.json && scripts/web-test.sh | tail -2; rm -rf web/mcp-apps"
+npm error code EJSONPARSE
+npm error path /home/user/mandate_of_earth/web/mcp-apps/package.json
+npm error JSON.parse Unexpected token "a" (0x61), "name:t vers"... is not valid JSON while parsing 'name:t version:0.0.0 scripts:{test:echo '
+npm error JSON.parse Failed to parse JSON data.
+npm error JSON.parse Note: package.json must be actual JSON, not just JavaScript.
+npm error A complete log of this run can be found in: /root/.npm/_logs/2026-11-29T00_24_51_427Z-debug-0.log
