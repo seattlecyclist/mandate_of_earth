@@ -1,0 +1,72 @@
+# Demo: Balance report 2: real maps
+# branch claude/project-thread-bdt5ji @ f32e402
+
+$ MAPS=data/maps/us.json,data/maps/brazil.json balance/run.sh 500
+# Balance report
+
+500 matches on 2 map(s), mean length 30.7 seasons.
+
+## How matches end
+
+| Path | Share | Flag |
+|---|---|---|
+| Ascendancy | 15.4% |  |
+| Concord | 60.8% | DOMINANT |
+| Dominion | 1.4% | nearly unreachable |
+| Prosperity | 2.2% | nearly unreachable |
+| Renown | 11.0% |  |
+| Score | 9.2% |  |
+
+## Seats
+
+Fair win rate with 4 blocs is 25%.
+
+| Seat | Matches | Wins | Mean place | Mean score | Flag |
+... (4 lines trimmed) ...
+| scholar | 400 | 29.0% | 2.50 | 35.5 |  |
+| steward | 400 | 20.5% | 2.88 | 30.3 |  |
+
+## Starting position
+
+| Starting output rank | Win rate | Mean place | Flag |
+|---|---|---|---|
+| 1 | 26.6% | 2.54 |  |
+| 2 | 20.6% | 2.65 |  |
+| 3 | 21.6% | 2.57 |  |
+| 4 | 31.2% | 2.24 |  |
+
+## Maps
+
+| Map | Matches | Mean score | Score spread | Mean length | Wars per match |
+|---|---|---|---|---|---|
+| data/maps/us.json | 250 | 38.6 | 14.8 | 29.1 | 0.90 |
+| data/maps/brazil.json | 250 | 37.7 | 21.9 | 32.3 | 1.00 |
+
+Deals accepted per match: 27.0.
+
+
+$ head -25 balance/REPORT-2.md
+# Balance report 2: real US and Brazil maps (2026-11-28)
+
+Same harness, now on `data/maps/us.json` (48 regions) and `brazil.json` (27 regions), 4 blocs, house personas rotated, scripted seats only. Reproduce: `MAPS=data/maps/us.json,data/maps/brazil.json balance/run.sh 1000`. Report 1 (synthetic grids) is `REPORT.md`; its proposals mostly do not carry over, so use this one for tuning.
+
+## Baseline (1000 matches)
+
+| Question | Result | Verdict |
+|---|---|---|
+| How matches end | Concord 60%, Ascendancy 14%, Renown 11%, Score 12%, Prosperity 2.4%, Dominion 0.9% | Concord dominates; Prosperity and Dominion rare |
+| Per map | US: Concord 48%, Ascendancy 26%, Renown 23%. Brazil: Concord 69%, Score 20%, Prosperity 5%, Renown 0% | Brazil never ends on Renown, little on Ascendancy |
+| Does the start decide it? | Win rate by starting output rank 1 to 4: 25%, 20%, 21%, 34% | No snowball here; the poorest start wins most |
+| Personas | Connector 41%, Scholar 29%, Industrialist 21%, Steward 19%, Opportunist 15% | Connector too strong, Opportunist weak; otherwise close |
+| Scores by country | US 38.4, Brazil 37.9 (spread 15 and 22) | Comparable; Brazil is noisier (27 regions) |
+| Number of blocs | Concord 53% with 3 blocs, 44% with 5, 34% with 6 | Concord fades as blocs are added; Ascendancy rises (15%, 19%, 29%) |
+
+## Concord is a timing artifact, not a strategy
+
+The Assembly counts pacts standing at the vote (season 30), and the house personas renew pacts at the last moment (before season 30). Moving the vote earlier or later removes it:
+
+| `assembly_season` | 20 | 22 | 24 to 28 | 30 (default) | 32 | 36 |
+|---|---|---|---|---|---|---|
+| Concord | 27% | 27% | 0% | 60% | 58% | 0% |
+
+Pacts last 4 to 6 seasons, so the vote only succeeds when it follows a moment that renewed them. That makes Concord "renew everything at season 29" and gives a player who ignores the vote nothing to do about it. Proposal for the engine: count pacts held for at least 8 of the last 10 seasons (or kept to term), not pacts standing on one day, and keep the vote at 30. Then re-run; the target is 15% to 25%.
