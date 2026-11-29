@@ -41,3 +41,8 @@ export function mountSignIn(el, onSignedIn) {
     try { const r = await passkeySignIn(); if (r.ok) return onSignedIn(); msg("That passkey was not accepted."); } catch { msg("Passkey sign-in was cancelled."); }
   });
 }
+
+// Share (invite-friends posts). Every call needs the owner's session; nothing posts without the owner approving the exact text.
+export const shareDraft = (d) => j("/v1/share/draft", d);
+export const shareApprove = (platform, text, invite_link) => j("/v1/share/approve", { platform, text, invite_link });
+export const shareReject = async () => (await fetch("/v1/share/reject", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: "{}" })).ok;
