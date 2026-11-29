@@ -19,10 +19,10 @@ Routing: kamal-proxy sends only `/v1`, `/oauth`, `/mcp`, `/.well-known/oauth-aut
 2. Keychain item `moe-secrets` (one line of JSON) with these fields. The random ones: `openssl rand -hex 32` unless noted.
    - `oauth_signing_key`: 32 random bytes, base64url without padding (`openssl rand 32 | basenc --base64url | tr -d '=\n'`)
    - `match_log_key`: hex; never change it, or old replays stop verifying
-   - `mcp_state_key`, `social_invite_key`, `pii_api_token`: hex
+   - `mcp_state_key`, `social_invite_key`, `pii_api_token`, `operator_token`: hex
    - `postgres_password`, `db_password_app`, `db_password_pii`: hex
    - `mail_api_key`: a Resend API key, with `mandateofearth.com` verified as a sending domain in Resend (DNS records in Cloudflare)
-   - `anthropic_api_key`: the house agents' key. Leave it `""` to start with scripted house seats and no spend.
+   - `anthropic_api_key`: the house agents' key (Mike approved starting on it, 2026-11-29). The house proxy enforces the $100 total, $3 a day and $0.50 a match caps, and its ledger in the `moe-game-data` volume keeps spend across restarts. Setting it to `""` falls back to scripted house seats at no cost.
    - `openbao_token_pii`: printed by the OpenBao bootstrap in step 4.
 3. CI builds `ghcr.io/seattlecyclist/moe-game:<sha>`, or once from the Mac: `MOE_KAMAL_CONFIG=deploy/kamal/game/deploy.yml deploy/scripts/moe-kamal build push`.
 4. First boot, in this order (each through `moe-kamal` with `MOE_KAMAL_CONFIG=deploy/kamal/game/deploy.yml`):
@@ -32,9 +32,16 @@ Routing: kamal-proxy sends only `/v1`, `/oauth`, `/mcp`, `/.well-known/oauth-aut
    - `deploy --skip-push --version <sha>`
 5. Check: `curl https://mandateofearth.com/.well-known/oauth-protected-resource`, sign in on the site, add the connector in Claude.
 
+## House fund: status and kill switch
+
+The operator listener stays on 127.0.0.1 inside the container; reach it with the `moe` CLI in the same container:
+```
+MOE_KAMAL_CONFIG=deploy/kamal/game/deploy.yml deploy/scripts/moe-kamal app exec --reuse "/app/moe house status"
+MOE_KAMAL_CONFIG=deploy/kamal/game/deploy.yml deploy/scripts/moe-kamal app exec --reuse "/app/moe house kill on"    # house seats go scripted, no spend
+MOE_KAMAL_CONFIG=deploy/kamal/game/deploy.yml deploy/scripts/moe-kamal app exec --reuse "/app/moe house kill off"
+```
+
 ## Known gaps before the first deploy
 
-- pii-vault reads `DATABASE_URL` and `PII_VAULT_CALLERS` only from files today; Kamal passes secrets as variables. Asked of the pii-vault workstream.
-- The house fund's operator surface (`MOE_OPERATOR_TOKEN_FILE`) needs a 0600 file, which Kamal cannot mount into a role, so the kill switch is not reachable yet; the fund caps ($100 total, $3 a day) still apply.
 - Client IPs: kamal-proxy replaces any client `X-Forwarded-For` with the address it saw, so the gateway trusts that header. When the site goes behind Cloudflare, deploy with `MOE_BEHIND_CLOUDFLARE=1`: the gateway then takes `CF-Connecting-IP` only when that hop is a Cloudflare range (API gateway PR 193).
 - The site's sign-in, consent and share pages call `/v1/*` on the same origin, which this routing serves.
