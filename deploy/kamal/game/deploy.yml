@@ -89,6 +89,8 @@ registry:
 builder:
   arch: amd64
   dockerfile: deploy/kamal/game/Dockerfile
+  args:
+    MOE_BUILD: <%= `git rev-parse HEAD`.strip %>
 
 retain_containers: 2
 

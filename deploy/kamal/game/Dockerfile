@@ -13,6 +13,9 @@ RUN npm run build
 
 FROM rust:1.97-bookworm AS build
 WORKDIR /src
+# The git sha, recorded in signed match logs and `event=end` log lines (CI and moe-kamal pass it).
+ARG MOE_BUILD=dev
+ENV MOE_BUILD=$MOE_BUILD
 COPY . .
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target \
