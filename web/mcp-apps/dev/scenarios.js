@@ -51,6 +51,13 @@ export const SCENARIOS = {
     args: { country: "us", civilization: "Tidewater", charter: { brief: "Hold the Atlantic seaboard.", pledges: ["keep_every_pact"], risk: 3, victory: "dominion" } },
     tools: { join_room: () => ok({ ticket: { match_id: "us-4471", seat: "red", starts_at: Math.floor(Date.now() / 1000) + 600 } }), get_moment: () => fail("no moment is open for your seat") },
   },
+  rules: {
+    view: "rules",
+    ask: "How do I win this game?",
+    agent: "Here are the current rules.",
+    tool: "get_rules",
+    args: {},
+  },
   lobby: {
     view: "lobby",
     ask: "What rooms can we play?",
