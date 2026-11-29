@@ -4,6 +4,9 @@ use axum::body::Body;
 use axum::http::{header, Request, StatusCode};
 use http_body_util::BodyExt;
 use mandate_api_gateway::oauth::OAuth;
+use mandate_api_gateway::persist::{Backend, Op, Persister};
+use mandate_api_gateway::pg::Snapshot;
+use mandate_api_gateway::token::Grant;
 use mandate_api_gateway::{router, AppState, Config, Outbox};
 use mandate_types::mocks::MockVault;
 use serde_json::{json, Value};
@@ -55,6 +58,10 @@ fn form(fields: &[(&str, &str)]) -> Request<Body> {
 }
 
 async fn rig() -> Rig {
+    rig_with(None).await
+}
+
+async fn rig_with(persister: Option<Persister>) -> Rig {
     let outbox = Arc::new(Outbox::default());
     let clock = Arc::new(AtomicU64::new(1_000_000));
     let c = clock.clone();
@@ -62,13 +69,16 @@ async fn rig() -> Rig {
         ip_per_minute: 10_000,
         ..Config::default()
     };
-    let st = AppState::with_clock(
+    let mut st = AppState::with_clock(
         cfg,
         Arc::new(MockVault),
         outbox.clone(),
         Box::new(move || c.load(Ordering::SeqCst)),
     )
     .with_oauth(OAuth::new([7u8; 32], ISS, AUD));
+    if let Some(p) = persister {
+        st = st.with_persistence(p, Snapshot::default());
+    }
     let app = router(Arc::new(st));
     send(
         &app,
@@ -344,4 +354,93 @@ async fn malformed_token_requests() {
         send(&r.app, as_json).await.0,
         StatusCode::UNSUPPORTED_MEDIA_TYPE
     );
+}
+
+#[derive(Clone, Default)]
+struct Recorder(Arc<std::sync::Mutex<Vec<Op>>>);
+
+impl Backend for Recorder {
+    fn apply(&mut self, op: Op) -> Result<(), String> {
+        self.0.lock().unwrap().push(op);
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn grants_are_queued_and_survive_a_restart() {
+    let rec = Recorder::default();
+    let p = Persister::spawn(rec.clone());
+    let r = rig_with(Some(p)).await;
+    let c = code(&r).await;
+    let (_, t1) = exchange(&r, &c, VERIFIER, CB, &r.client_id).await;
+    let old = t1["refresh_token"].as_str().unwrap().to_string();
+    let (_, t2) = refresh(&r, &old).await;
+    let newest = t2["refresh_token"].as_str().unwrap().to_string();
+    // Flush by building the snapshot only after the writer has drained.
+    for _ in 0..50 {
+        if rec.0.lock().unwrap().len() >= 5 {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+
+    let mut snap = Grant::default();
+    for op in rec.0.lock().unwrap().iter().cloned() {
+        match op {
+            Op::PutFamily(id, player, client, exp) => snap.families.push((id, player, client, exp)),
+            Op::PutRefresh(h, fam, exp) => snap.refresh.push((h, fam, false, exp)),
+            Op::UseRefresh(h) => {
+                for x in snap.refresh.iter_mut().filter(|x| x.0 == h) {
+                    x.2 = true;
+                }
+            }
+            _ => {}
+        }
+    }
+    assert_eq!((snap.families.len(), snap.refresh.len()), (1, 2));
+
+    // A new process loads it: the newest token works, the spent one revokes the family.
+    let boot = |snap: Grant| {
+        let st = AppState::with_clock(
+            Config {
+                ip_per_minute: 10_000,
+                ..Config::default()
+            },
+            Arc::new(MockVault),
+            Arc::new(Outbox::default()),
+            Box::new(|| 1_000_100),
+        )
+        .with_oauth(OAuth::new([7u8; 32], ISS, AUD))
+        .with_persistence(
+            Persister::spawn(Recorder::default()),
+            Snapshot {
+                grants: snap,
+                ..Default::default()
+            },
+        );
+        router(Arc::new(st))
+    };
+    let clone = |g: &Grant| Grant {
+        families: g.families.clone(),
+        refresh: g.refresh.clone(),
+    };
+    let fresh = Rig {
+        app: boot(clone(&snap)),
+        ..r_stub(&r)
+    };
+    assert_eq!(refresh(&fresh, &newest).await.0, StatusCode::OK);
+    let fresh = Rig {
+        app: boot(clone(&snap)),
+        ..r_stub(&r)
+    };
+    assert_eq!(refresh(&fresh, &old).await.0, StatusCode::BAD_REQUEST);
+}
+
+fn r_stub(r: &Rig) -> Rig {
+    Rig {
+        app: r.app.clone(),
+        cookie: r.cookie.clone(),
+        client_id: r.client_id.clone(),
+        clock: r.clock.clone(),
+    }
 }

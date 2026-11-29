@@ -5,6 +5,7 @@
 
 use crate::authz::{pkce_ok, SCOPE};
 use crate::oauth::{oauth, ACCESS_TTL};
+use crate::persist::Op;
 use crate::store::{hash, random_secret, Hash};
 use crate::{limited, ApiError, AppState, ClientIp, BAD_REQUEST};
 use axum::body::Bytes;
@@ -39,14 +40,35 @@ struct Inner {
     redeemed: HashMap<Hash, (String, u64)>,
 }
 
-/// Refresh-token families and redeemed codes (in memory; Postgres later). Only hashes are held.
+/// Refresh-token families and redeemed codes. Only hashes are held. Families and refresh tokens are also
+/// written behind to Postgres so connectors stay signed in across restarts; redeemed codes (minutes) are not.
 #[derive(Default)]
 pub struct Grants(Mutex<Inner>);
 
+/// Saved grants read at startup.
+#[derive(Default)]
+pub struct Grant {
+    /// (family id, player, client id, expiry)
+    pub families: Vec<(String, String, String, u64)>,
+    /// (refresh hash, family id, used, expiry)
+    pub refresh: Vec<(Hash, String, bool, u64)>,
+}
+
+impl Grants {
+    pub(crate) fn restore(&self, snap: &Grant) {
+        self.0
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .restore(snap);
+    }
+}
+
 impl Inner {
-    fn make_room(&mut self, now: u64) {
+    /// Returns the families it signed out early (expired ones are pruned from the database at load).
+    fn make_room(&mut self, now: u64) -> Vec<String> {
+        let mut dropped = Vec::new();
         if self.families.len() < CAP && self.refresh.len() < CAP {
-            return;
+            return dropped;
         }
         self.families.retain(|_, f| f.exp > now);
         self.refresh.retain(|_, r| r.exp > now);
@@ -59,7 +81,35 @@ impl Inner {
             for (_, k) in by_age.into_iter().take(CAP / 10) {
                 if let Some(r) = self.refresh.remove(&k) {
                     self.families.remove(&r.family);
+                    dropped.push(r.family);
                 }
+            }
+        }
+        dropped
+    }
+
+    /// Put back a family and its refresh tokens read from the database at startup.
+    fn restore(&mut self, snap: &Grant) {
+        for (id, player, client_id, exp) in &snap.families {
+            self.families.insert(
+                id.clone(),
+                Family {
+                    player: PlayerId::new(player.clone()),
+                    client_id: client_id.clone(),
+                    exp: *exp,
+                },
+            );
+        }
+        for (h, family, used, exp) in &snap.refresh {
+            if self.families.contains_key(family) {
+                self.refresh.insert(
+                    *h,
+                    Refresh {
+                        family: family.clone(),
+                        used: *used,
+                        exp: *exp,
+                    },
+                );
             }
         }
     }
@@ -128,6 +178,7 @@ pub(crate) async fn token(
                 // A code we already exchanged was replayed: revoke what it produced.
                 if let Some((fam, _)) = g.redeemed.remove(&hash(code)) {
                     g.families.remove(&fam);
+                    st.persist(Op::DelFamily(fam));
                 }
                 return Err(grant_error("invalid_grant"));
             };
@@ -137,9 +188,17 @@ pub(crate) async fn token(
             if !ok {
                 return Err(grant_error("invalid_grant"));
             }
-            g.make_room(now);
+            for f in g.make_room(now) {
+                st.persist(Op::DelFamily(f));
+            }
             let family = random_secret();
             let exp = now + REFRESH_TTL;
+            st.persist(Op::PutFamily(
+                family.clone(),
+                c.player.0.clone(),
+                c.client_id.clone(),
+                exp,
+            ));
             g.families.insert(
                 family.clone(),
                 Family {
@@ -150,6 +209,7 @@ pub(crate) async fn token(
             );
             g.redeemed.insert(hash(code), (family.clone(), c.exp));
             let refresh = g.new_refresh(&family, exp);
+            st.persist(Op::PutRefresh(hash(&refresh), family, exp));
             drop(g);
             tokens(&st, &c.player, client_id, refresh)
         }
@@ -163,6 +223,7 @@ pub(crate) async fn token(
             };
             if used {
                 g.families.remove(&family); // reuse: someone else has it too
+                st.persist(Op::DelFamily(family));
                 return Err(grant_error("invalid_grant"));
             }
             let fam = g
@@ -179,8 +240,12 @@ pub(crate) async fn token(
             if let Some(r) = g.refresh.get_mut(&key) {
                 r.used = true;
             }
-            g.make_room(now);
+            st.persist(Op::UseRefresh(key));
+            for f in g.make_room(now) {
+                st.persist(Op::DelFamily(f));
+            }
             let next = g.new_refresh(&family, fam_exp);
+            st.persist(Op::PutRefresh(hash(&next), family, fam_exp));
             drop(g);
             tokens(&st, &player, client_id, next)
         }

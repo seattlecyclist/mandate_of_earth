@@ -41,4 +41,4 @@ Authorization flow: the connector sends the browser to `GET /oauth/authorize` (P
 
 ## Persistence
 
-Set `DATABASE_URL_FILE` (a file holding the `moe` database URL for role `moe_app`) and sessions and passkeys survive restarts: reads stay in memory, changes go to one writer thread (write-behind), and state loads at start. Login tokens, one-time codes and challenges are not stored. OAuth refresh families are still in memory (next change). Test against a real database with `MOE_GW_TEST_DATABASE_URL=postgres://... cargo test -p mandate-api-gateway pg::`.
+Set `DATABASE_URL_FILE` (a file holding the `moe` database URL for role `moe_app`) and sessions and passkeys survive restarts: reads stay in memory, changes go to one writer thread (write-behind), and state loads at start. OAuth refresh families and tokens are stored too, so connectors stay signed in. Login tokens, one-time codes, redeemed codes and challenges are not stored. Test against a real database with `MOE_GW_TEST_DATABASE_URL=postgres://... cargo test -p mandate-api-gateway pg::`.
