@@ -1,5 +1,5 @@
 # Demo: Mobile fixes: board header, map swipe, consent banner, gzip
-# branch claude/project-thread-xoou3f @ 15d83bf
+# branch claude/project-thread-xoou3f @ 0cc2e63
 
 $ /tmp/claude-0/audit/sizes.sh
 /board/data/us/cities.json         before     878 KB   after    207 KB
