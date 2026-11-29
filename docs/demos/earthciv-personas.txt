@@ -1,5 +1,5 @@
 # Demo: Play extension plays every seat with the scripted personas; win rates per style
-# branch claude/project-thread-qg7snn @ 79ddb37
+# branch claude/project-thread-qg7snn @ 44b780e
 
 $ node /tmp/moe/measure.mjs
 connector      23/60 wins (38%)
