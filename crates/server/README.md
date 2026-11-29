@@ -17,7 +17,7 @@ One process instead of five keeps the footprint small on the shared server and l
 | `MOE_MCP_STATE_KEY_FILE` | 32+ random bytes sealing MCP consent state (required) |
 | `MAIL_API_KEY_FILE`, `MAIL_FROM` | Mail provider token and sender, e.g. `Mandate of Earth <hello@mandateofearth.com>` (required outside dev) |
 | `MAIL_PROVIDER`, `MAIL_MESSAGE_STREAM` | `postmark` (default) or `resend`; Postmark stream (default `outbound`) |
-| `DATABASE_URL_FILE` | Postgres URL: sessions, OAuth grants, match logs, feedback. Unset: memory only |
+| `DATABASE_URL_FILE` | Postgres URL: sessions, OAuth grants, match logs, feedback, running-match snapshots and the handover lock (`src/handover.rs`). Unset: memory only, and a restart loses running matches |
 | `SOCIAL_INVITE_KEY_FILE` | Turns on `/v1/share/*` and `share_invite` |
 | `MOE_ANTHROPIC_API_KEY` | House seats on the model through the house proxy. Unset: scripted house seats, no spend |
 | `MOE_HOUSE_LEDGER` | House fund ledger file (default `/data/house-ledger.json`, needs a volume) |
@@ -44,6 +44,7 @@ One `logfmt` line on stderr per event, starting `info <kind>`:
 
 - `info tools_list client= protocol= tools= schema=`: every tools/list fetch, with a hash of the schemas sent. A client whose tool calls lack a new field but that has no `tools_list` line since the deploy is using a cached tool list. `info mcp_client client= protocol= ui=` appears once per client kind, and `info view_event` lines come from the in-Claude views.
 - `info match event=start|season|end match= ...`: `start` lists `seats=red:player,blue:house,...`. `end` is read from the signed match log: `winner`, `path`, `season`, `moments=<seat>:<source><count>/...` (sources as in the log: `player`, `model`, `scripted`, `failed`, `deadline`), house `personas`, `house_usd` and `build`.
+- `info match event=resume match=`: a match carried on from the previous process's snapshot. `info handover event=owner resumed= refused=` when this process takes the matches over; `event=drained why=requested|sigterm|interrupt matches= saved=` and `event=released` when it hands them on.
 - `info moment event=open|closed match= seat= round= ...`: a player seat's moment. `open` gives the `season` and `deadline_s`. `closed` gives `source=player` with `after_s` (seconds from open to the agent's answer), `source=commander` (no agent answer, but the human picked or ordered on the Red Phone) or `source=deadline` (neither before the window closed). `extended` means a Red Phone draft or order moved the deadline: `deadline_s` is the new window from open, `left_s` the time left. These lines are written live, about a quarter second after the event.
 - `info house match= seat= persona= outcome= ms= usd= in= out= cache_read= cache_write=`: one line per house model call. `outcome` is `model`, or `scripted:<reason>` when a fund cap, the kill switch or a backend error sent the seat to its scripted persona. The token counts come from the model's reported usage.
 
