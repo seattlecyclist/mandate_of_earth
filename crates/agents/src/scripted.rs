@@ -326,7 +326,7 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
                 .find_map(|r| v.soft_border_of(r).first().map(|b| (*r, *b)));
             match target {
                 Some((t, region)) if d.season >= STRIKE_SEASON || ctx.at_war_with.contains(t) => {
-                    policy.weights = weights(0.2, 0.1, 0.1, 0.05, 0.05, 0.5);
+                    policy.weights = weights(0.2, 0.1, 0.1, 0.05, 0.15, 0.35);
                     policy.reserve = 0.05;
                     if !ctx.at_war_with.contains(t) {
                         policy.war.declare_war_on.push(t.clone());
