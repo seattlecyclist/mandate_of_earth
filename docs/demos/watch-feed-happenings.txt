@@ -1,0 +1,27 @@
+# Demo: Watch feed: what happened each season, and region names on the watch page
+# branch claude/project-thread-gxncz8 @ 707080b
+
+$ cargo test -q -p mandate-match-server --test actor watchers 2>&1 | tail -2
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in <t>
+
+
+$ node -e "const d=require(\"./web/site/board/mock/spectate-us.json\");const c={};for(const p of d.polls)for(const e of p.events){const k=Object.keys(e)[0];const t=k===\"Happened\"?\"Happened.\"+e[k][2].type:k;c[t]=(c[t]||0)+1}console.log(c);console.log(JSON.stringify(d.polls[d.polls.length-1].state.blocs[0]))"
+{
+  MatchStarting: 1,
+  MomentOpened: 15,
+  MomentClosed: 64,
+  'Happened.war': 4,
+  Statement: 32,
+  'Happened.offer': 41,
+  'Happened.answer': 41,
+  SeasonStarted: 34,
+  'Happened.assault': 75,
+  'Happened.shock': 68,
+  TerritoryChanged: 65,
+  MatchEnded: 1
+}
+{"alive":true,"at_war":["blue","green"],"capital":"us-md-washington","home_capital":"us-ga-atlanta","name":"Atlanta, GA","place":3,"progress":[99,461,126,0,0],"prosperity_streak":0,"renown":1004301,"score":11,"seat":"red","stages":2}
+
+
+$ node -e "const r=require(\"./web/site/board/data/us/regions.json\");console.log(r.length, r.find(x=>x.id===\"us-ky-covington\"))"
+142 { id: 'us-ky-covington', name: 'Covington, KY', population: 1538046 }
