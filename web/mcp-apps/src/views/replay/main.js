@@ -7,11 +7,14 @@ import { $, esc, seatChip } from "../../lib/dom.js";
 import { board, stateName } from "../../lib/board.js";
 import { framesOf } from "../../lib/frames.js";
 import { spoils, fromReplay } from "../../lib/endgame.js";
+import { warRoom } from "../../lib/asks.js";
 
 const PATH = { dominion: "military conquest", ascendancy: "science", renown: "culture", prosperity: "the economy", concord: "diplomacy" };
 const COUNTRY = { us: "United States" };
 const SOURCE = { player: "player's agent", scripted: "house", model: "house", deadline: "missed the deadline", autopilot: "autopilot" };
-const map = board($("#map"), { onHover: (ab, x, y) => {
+const room = warRoom({ after: $(".scrub"), view: "replay", names: { region: stateName } }); // Ask the War Room
+const map = board($("#map"), { onSelect: (ab) => room.look(ab, true), onHover: (ab, x, y) => {
+  room.look(ab);
   const tip = $("#tip"); if (!ab || !ui.frames.length) { tip.hidden = true; return; }
   const s = ui.frames[ui.at].owners[ab];
   tip.innerHTML = `<b>${esc(stateName(ab))}</b><br><span class="k">${s ? "Held by " + esc(s) : "Unheld"}</span>`;
@@ -34,6 +37,7 @@ function show(i) {
   $("#moments").innerHTML = changed.map((c) => `<li>${c}</li>`).join("") + ms.map((m) =>
     `<li>${seatChip(m.seat)} <span class="k">${m.round === "respond" ? "answered offers" : "set a plan"} · ${SOURCE[m.source] || esc(m.source)}</span>${m.statement ? `<q>${esc(m.statement)}</q>` : ""}${m.reason ? `<span class="why">Why: ${esc(m.reason)}</span>` : ""}</li>`).join("")
     || '<li>Nobody decided anything this season; the engine played their policies.</li>';
+  room.replay(rec, ui.frames, i);
 }
 const player = () => ui.rec?.seats.find((s) => s.kind === "PlayerMcp" || s.kind === "PlayerApi")?.seat ?? null;
 
@@ -82,3 +86,4 @@ app = await connect({ name: "mandate-replay", version: "1" }, {
     load((r.content || []).find((c) => c.type === "text")?.text || "", r.structuredContent);
   },
 });
+room.connect(app);
