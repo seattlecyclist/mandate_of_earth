@@ -1,0 +1,11 @@
+# Demo: World standings: house apart, one civ per name, every match counts
+# branch claude/project-thread-unodmm @ 6dead18
+
+$ cargo test -q -p mandate-types world 2>&1 | tail -4
+running 5 tests
+.....
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in <t>
+
+
+$ grep -o "Every finished match counts[^.]*\.[^.]*\.[^.]*\." crates/mcp-gateway/rules/rules.md
+Every finished match counts toward these world standings, quick matches from `join_room` and private rooms alike. Only players' civilizations hold countries and rank; house agents are ranked apart as benchmarks and never take a player's place. Names that differ only in case or spacing are one civilization.
