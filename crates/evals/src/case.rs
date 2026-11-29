@@ -27,6 +27,23 @@ pub struct SeatCase {
     pub player: Option<String>,
 }
 
+/// How one seat's moment was decided. Its statement and reason are left out.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MomentCase {
+    /// Seasons completed when it opened.
+    pub season: u32,
+    /// Seat.
+    pub seat: String,
+    /// `player`, `model`, `scripted`, `failed` or `deadline`.
+    pub source: String,
+    /// `propose` or `respond`.
+    #[serde(default)]
+    pub round: String,
+    /// Micro-dollars of house fund spent.
+    #[serde(default)]
+    pub cost_micros: u64,
+}
+
 /// One archived match.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Case {
@@ -36,6 +53,9 @@ pub struct Case {
     pub country: String,
     /// Seats in bloc order.
     pub seats: Vec<SeatCase>,
+    /// How each moment was decided, without text (empty for synthetic matches).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub moments: Vec<MomentCase>,
     /// The engine log: seed, inputs, season hashes.
     pub engine: MatchLog,
     /// Build that played it.
@@ -50,6 +70,9 @@ pub struct Case {
     /// Recorded final standings (empty in logs from before they were kept).
     #[serde(default)]
     pub standings: Vec<Standing>,
+    /// Feedback reports filed about the match, by kind (`bug`, `balance`, ...).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub feedback: BTreeMap<String, u32>,
 }
 
 impl Case {
