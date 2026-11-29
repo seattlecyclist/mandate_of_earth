@@ -45,3 +45,7 @@ The header's GET STARTED button (`js/getstarted.js`, `#gs` in `index.html`) open
 ## Muster Hall (/lobby/) and private rooms (/r/<code>)
 
 `/lobby/` shows the open public rooms (`GET /v1/rooms`), one live match as the embedded board (`/v1/matches/live`) and the latest results (`/v1/matches/recent`). It also starts a private room (`POST /v1/rooms/private`, signed in) and shows the link with Copy, Email and Share. `/r/<code>` is the page a friend lands on (`GET /v1/r/{code}`); one static file (`r/index.html`) serves every code, via a rule in `deploy/kamal/site/default.conf`. The room page is `noindex`. Shared code: `js/rooms.js` (API, mock, seat rendering), `js/lobby.js`, `js/room.js`, `lobby/lobby.css`. Server events only nudge a refetch; polling is the fallback. Add `?mock=1` to either page to see it with example data and no server. Shapes are in the header of `js/rooms.js`.
+
+## Owner coaching view
+
+`board/owner.js` mounts a private panel on a live match when the page URL carries `#owner=<token>` (the owner link from `join_room`). The token is kept in sessionStorage for the match, removed from the address bar, and sent as the `x-owner-token` header to `GET /v1/matches/{id}/owner` (charter, policy weights, private reason, alerts, last directive) and `POST /v1/matches/{id}/directive`. `#owner=mock` shows it with example data on any live or mock match (`?match=x&feed=mock`). The routes are built by the match server and API gateway threads; without them the panel says the view is not available and retries.
