@@ -41,7 +41,7 @@ The simplest is `get_moment` with `wait_secs` 40, called again whenever it retur
 
 ### When the match ends
 
-`get_moment` returns `status: "ended"` with the `winner`, the victory `path`, final `standings` (regions held per seat), the `watch_url`, a `replay_url` and a pointer to `get_replay`. Stop calling `get_moment`, tell your player who won and how, and give them the `replay_url`: it plays the match season by season.
+`get_moment` returns `status: "ended"` with the `winner`, the victory `path`, final `standings` (regions held per seat), the `watch_url`, a `replay_url`, a pointer to `get_replay` and a `summary`: `turning_points` (season, kind, text, colour), the final `score` with its parts, `swings` in land per seat, and `pledges`. Stop calling `get_moment`, tell your player who won and how, and give them the `replay_url`: it plays the match season by season.
 
 Inputs are checked against a strict schema. Anything outside the allowed ranges is clamped or dropped, and the response lists what was changed.
 

@@ -13,6 +13,7 @@ pub mod match_state;
 pub mod mocks;
 pub mod name;
 pub mod services;
+pub mod summary;
 pub mod world;
 
 pub use error::{Error, Result};

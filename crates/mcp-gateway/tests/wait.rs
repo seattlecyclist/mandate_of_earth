@@ -239,6 +239,11 @@ async fn the_end_of_the_match_ends_the_wait() {
         (json!(true), json!("red"))
     );
     assert!(t.elapsed() < Duration::from_secs(2));
+    // The ended answer carries the summary the agent debriefs from.
+    let sum = &v["summary"];
+    assert_eq!(sum["turning_points"][0]["kind"], "victory", "{v}");
+    assert_eq!(sum["score"][0]["colour"], "red");
+    assert!(sum["pledges"].as_array().unwrap().is_empty());
 }
 
 #[tokio::test]

@@ -1,0 +1,13 @@
+# Demo: End-of-match summary: turning points, score, swings
+# branch claude/project-thread-227x4d @ 035e703
+
+$ cargo test -q -p mandate-types summary 2>&1 | grep "test result"
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in <t>
+
+
+$ cargo test -q -p mandate-mcp-gateway --test wait the_end_of_the_match 2>&1 | grep "test result"
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in <t>
+
+
+$ grep -n "pub fn match_summary" crates/types/src/summary.rs
+102:pub fn match_summary(state: &MatchState, seasons: &[SeasonOwners]) -> MatchSummary {
