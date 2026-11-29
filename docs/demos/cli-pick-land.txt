@@ -1,0 +1,20 @@
+# Demo: moe pick and balance count land changing hands
+# branch claude/project-thread-bdt5ji @ cbe67cf
+
+$ target/release/moe pick --maps data/maps/us.json,data/maps/brazil.json --matches 120 --top 4
+rating map seed seats ending seasons lead_changes wars taken capital_hits gap
+33.8 data/maps/us.json seed 19 [opportunist,scholar,industrialist,steward] Ascendancy s34 lead-changes 8 wars 3 taken 24 capital-hits 2 gap -0.8
+33.8 data/maps/brazil.json seed 4 [opportunist,scholar,industrialist,steward] Ascendancy s39 lead-changes 7 wars 3 taken 18 capital-hits 3 gap 8.7
+33.0 data/maps/us.json seed 21 [industrialist,steward,connector,opportunist] Score s40 lead-changes 6 wars 5 taken 54 capital-hits 2 gap 9.9
+32.8 data/maps/brazil.json seed 56 [industrialist,steward,connector,opportunist] Prosperity s31 lead-changes 7 wars 3 taken 26 capital-hits 3 gap 13.4
+
+
+$ target/release/moe balance --maps data/maps/us.json,data/maps/brazil.json --matches 200 | sed -n "/## Maps/,\$p"
+## Maps
+
+| Map | Matches | Mean score | Score spread | Mean length | Wars per match | Regions taken per match | Matches where nothing moves |
+|---|---|---|---|---|---|---|---|
+| data/maps/us.json | 100 | 42.0 | 16.3 | 32.9 | 3.61 | 20.1 | 16% |
+| data/maps/brazil.json | 100 | 39.6 | 26.2 | 33.2 | 3.91 | 18.4 | 15% |
+
+Deals accepted per match: 32.6.
