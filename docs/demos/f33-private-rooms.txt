@@ -1,0 +1,10 @@
+# Demo: Private rooms: create, share the link, join by code, start
+# branch claude/project-thread-227x4d @ 1dc6c9e
+
+$ cargo test -q -p mandate-mcp-gateway --test rooms 2>&1 | tail -3
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ grep -n "Private rooms, to play with friends" crates/mcp-gateway/rules/rules.md | cut -c1-200
+11:- Private rooms, to play with friends: `create_private_room` (country, charter, optional `seat`) opens a room with you in it and returns a `code`, a `room_url` and `tell_player_now`. Send that to y
