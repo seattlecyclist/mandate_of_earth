@@ -1,0 +1,27 @@
+# Demo: O5: moe presets
+# branch claude/project-thread-bdt5ji @ 26d8552
+
+$ target/debug/moe presets --maps data/maps/us.json --matches 100
+# Player presets vs house presets
+
+Bloc 0 plays the preset; house Conqueror attacks in season 8: true; the player's non-Conqueror preset gets military weight 0 and garrisons its four richest regions (0 = off). 100 matches per preset per map.
+
+| Map | Preset | Win | Top 2 | Mean place | Mean score | Negative score | Early wins |
+|---|---|---|---|---|---|---|---|
+| data/maps/us.json | builder | 0% | 0% | 3.95 | -21.0 | 80% | 0% |
+| data/maps/us.json | trader | 0% | 3% | 3.90 | -21.0 | 79% | 0% |
+| data/maps/us.json | fortress | 0% | 5% | 3.86 | -15.7 | 78% | 0% |
+| data/maps/us.json | conqueror | 9% | 11% | 3.47 | -2.5 | 50% | 8% |
+
+
+$ target/debug/moe presets --maps data/maps/us.json --matches 100 --war 0
+# Player presets vs house presets
+
+Bloc 0 plays the preset; house Conqueror attacks in season 8: false; the player's non-Conqueror preset gets military weight 0 and garrisons its four richest regions (0 = off). 100 matches per preset per map.
+
+| Map | Preset | Win | Top 2 | Mean place | Mean score | Negative score | Early wins |
+|---|---|---|---|---|---|---|---|
+| data/maps/us.json | builder | 2% | 46% | 2.52 | 35.7 | 0% | 0% |
+| data/maps/us.json | trader | 2% | 65% | 2.33 | 36.9 | 0% | 0% |
+| data/maps/us.json | fortress | 52% | 94% | 1.54 | 53.3 | 0% | 1% |
+| data/maps/us.json | conqueror | 0% | 0% | 3.55 | 5.2 | 1% | 0% |
