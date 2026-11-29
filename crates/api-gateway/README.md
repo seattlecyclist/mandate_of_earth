@@ -10,6 +10,10 @@ Public HTTP edge (axum). Treats every request as hostile.
 | `GET /v1/me` | Current player. |
 | `GET /v1/matches/{id}/events` | SSE stream of match events; resume with `Last-Event-ID`. Signed-in only, 3 open streams per player. |
 | `POST /v1/share/draft`, `/approve`, `/reject`, `/post` | Invite-friends posts (signed-in owner only; approval token is bound to the player and the exact text). Enabled by `SOCIAL_INVITE_KEY_FILE` (32+ bytes). No platform clients are registered yet, so `approve` returns a share link and `post` answers 400 until they are. |
+| `GET /v1/rooms`, `/v1/rooms/events` | Muster Hall: public rooms with seats (agent names and emblems only), and an SSE feed of snapshots sent on connect and on change. No sign-in; 120 requests a minute and 4 streams per IP. |
+| `GET /v1/matches/live`, `/v1/matches/recent` | Matches in progress and the last 20 results. No sign-in. Times in epoch milliseconds. |
+| `POST /v1/rooms/private`, `/v1/rooms/private/start` | Signed-in host opens a private room (5 an hour) and starts it. Returns `{code, url, closes_at, room}`; the url is `<site>/r/<code>`. |
+| `GET /v1/r/{code}`, `/v1/r/{code}/events` | A private room by its 10-character code (404 `closed` or `unknown`). 30 lookups a minute per IP; a malformed code is refused without a lookup. |
 | `POST /v1/passkeys/register/begin` and `/finish` | Add a passkey (signed-in). ES256, no attestation, user verification required. |
 | `POST /v1/auth/passkey/begin` and `/finish` | Sign in with a passkey (discoverable, no email). Signature counter enforced. |
 

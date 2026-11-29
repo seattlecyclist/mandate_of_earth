@@ -6,6 +6,7 @@
 mod agent;
 mod authz;
 pub mod cloudflare;
+mod lobby;
 pub mod mailer;
 pub mod oauth;
 mod passkey;
@@ -70,6 +71,8 @@ pub struct Config {
     /// Behind Cloudflare and then a proxy that sets `client_ip_header`: when that header holds a Cloudflare
     /// address, the visitor is in `CF-Connecting-IP`; otherwise `CF-Connecting-IP` is ignored (it could be forged).
     pub behind_cloudflare: bool,
+    /// The public site origin, used to build room invite links.
+    pub site_url: String,
     /// Login token lifetime in seconds.
     pub token_ttl: u64,
     /// Session lifetime in seconds.
@@ -92,6 +95,7 @@ impl Default for Config {
             allowed_origins: vec!["https://mandateofearth.com".into()],
             client_ip_header: None,
             behind_cloudflare: false,
+            site_url: "https://mandateofearth.com".into(),
             token_ttl: 15 * 60,
             session_ttl: 7 * 24 * 3600,
             ip_per_minute: 120,
@@ -113,6 +117,7 @@ pub struct AppState {
     clock: Box<dyn Fn() -> u64 + Send + Sync>,
     matches: Option<Arc<dyn MatchService + Send + Sync>>,
     streams: sse::Streams,
+    lobby: lobby::Lobby,
     passkeys: passkey::Passkeys,
     oauth: Option<Arc<oauth::OAuth>>,
     codes: authz::Codes,
@@ -157,6 +162,7 @@ impl AppState {
             clock,
             matches: None,
             streams: Default::default(),
+            lobby: Default::default(),
             passkeys: Default::default(),
             oauth: None,
             codes: Default::default(),
@@ -310,6 +316,14 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/v1/auth/passkey/finish", post(passkey::login_finish))
         .route("/v1/matches/{id}/events", get(sse::events))
         .route("/v1/matches/{id}/spectate", get(spectate::spectate))
+        .route("/v1/rooms", get(lobby::rooms))
+        .route("/v1/rooms/events", get(lobby::rooms_events))
+        .route("/v1/rooms/private", post(lobby::create))
+        .route("/v1/rooms/private/start", post(lobby::start))
+        .route("/v1/r/{code}", get(lobby::room_by_code))
+        .route("/v1/r/{code}/events", get(lobby::room_events))
+        .route("/v1/matches/live", get(lobby::live))
+        .route("/v1/matches/recent", get(lobby::recent))
         .route("/v1/share/draft", post(social::draft))
         .route("/v1/share/approve", post(social::approve))
         .route("/v1/share/reject", post(social::reject))

@@ -1,0 +1,6 @@
+$ cargo test -p mandate-api-gateway --test lobby
+test public_routes_need_no_sign_in_and_use_milliseconds ... ok
+test private_rooms_are_created_and_started_by_a_signed_in_host ... ok
+test codes_are_checked_and_guessing_is_rate_limited ... ok
+test streams_send_snapshots_only_on_change_and_close_with_the_room ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.26s
