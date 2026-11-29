@@ -4,6 +4,7 @@
 //! coming within reach of a victory path also opens one (a threat).
 
 use crate::fixed::Fx;
+use crate::map::Map;
 use crate::state::State;
 use crate::tuning::Tuning;
 use crate::victory::{self, Path};
@@ -22,17 +23,50 @@ pub enum Due {
     War,
     /// A rival came within reach of a victory path (see [`State::threats`]).
     Threat,
+    /// The final sprint: every seat, before season 35.
+    Final,
+    /// The bloc's capital was taken, or enemy forces next to it newly outnumber
+    /// its garrison (see [`State::capital_alerts`]).
+    Capital,
 }
 
 /// Seasons completed when the scheduled moments open (before seasons 1, 10, 20, 30).
 pub const SCHEDULED: [u32; 4] = [0, 9, 19, 29];
+/// Seasons completed when the final sprint opens (before season 35).
+pub const FINAL: u32 = 34;
 /// Most moments a seat gets in a match.
 pub const MAX_MOMENTS: u8 = 8;
-/// Most shock, overtaken or threat moments a seat gets.
-pub const MAX_EXTRA: u8 = 2;
+/// Most shock, overtaken, threat or capital moments a seat gets.
+pub const MAX_EXTRA: u8 = 3;
 /// Progress toward a path that counts as within reach.
 pub fn near() -> Fx {
-    Fx::ratio(85, 100)
+    Fx::ratio(75, 100)
+}
+
+/// Record blocs whose capital was taken this season (`true`) or whose capital
+/// newly has more enemy forces next to it than it holds (`false`).
+pub fn capitals(map: &Map, s: &mut State) {
+    s.capital_alerts.clear();
+    for b in 0..s.blocs.len() {
+        if !s.blocs[b].alive {
+            continue;
+        }
+        let cap = s.blocs[b].capital as usize;
+        let taken = cap != s.blocs[b].capital_seen as usize;
+        let at_war = s.blocs[b].at_war;
+        let enemy: Fx = map.adj[cap]
+            .iter()
+            .map(|&j| &s.regions[j as usize])
+            .filter(|r| (r.owner as usize) < 8 && at_war & (1 << r.owner) != 0)
+            .map(|r| r.forces)
+            .sum();
+        let threat = enemy > s.regions[cap].forces;
+        if taken || (threat && !s.blocs[b].capital_threat) {
+            s.capital_alerts.push((b as u8, taken));
+        }
+        s.blocs[b].capital_seen = cap as u16;
+        s.blocs[b].capital_threat = threat;
+    }
 }
 /// Concord threats count from this many seasons before the Assembly vote.
 pub const CONCORD_LEAD: u32 = 5;
@@ -78,10 +112,11 @@ pub fn threats(t: &Tuning, s: &mut State) {
 
 /// Decide who is consulted before the next season. `shock_share[b]` is this
 /// season's shock loss as a share of output; `rank` and `prev_rank` are standings
-/// (0 = first) now and before the season. Call [`threats`] first.
+/// (0 = first) now and before the season. Call [`capitals`] and [`threats`] first.
 pub fn plan(s: &mut State, shock_share: &[Fx], rank: &[usize], prev_rank: &[usize]) {
     s.due.clear();
     let scheduled = SCHEDULED.contains(&s.season);
+    let last = s.season == FINAL;
     for b in 0..s.blocs.len() {
         let bloc = &mut s.blocs[b];
         if !bloc.alive || bloc.moments >= MAX_MOMENTS {
@@ -90,8 +125,15 @@ pub fn plan(s: &mut State, shock_share: &[Fx], rank: &[usize], prev_rank: &[usiz
         }
         let why = if scheduled {
             Some(Due::Scheduled)
+        } else if last {
+            Some(Due::Final)
         } else if bloc.owed_moment {
             Some(Due::War)
+        } else if bloc.extra_moments < MAX_EXTRA
+            && s.capital_alerts.iter().any(|(c, _)| *c as usize == b)
+        {
+            bloc.extra_moments += 1;
+            Some(Due::Capital)
         } else if bloc.extra_moments < MAX_EXTRA && s.threats.iter().any(|(r, _)| *r as usize != b)
         {
             bloc.extra_moments += 1;
@@ -123,9 +165,52 @@ mod tests {
     use crate::testmap;
 
     fn state() -> (State, Tuning) {
+        let (_, s, t) = with_map();
+        (s, t)
+    }
+
+    fn with_map() -> (Map, State, Tuning) {
         let map = Map::load(&testmap::grid(8, 6, 3)).unwrap();
         let owners = partition(&map, 5, 4);
-        (State::new(&map, &owners, 4), Tuning::default())
+        let s = State::new(&map, &owners, 4);
+        (map, s, Tuning::default())
+    }
+
+    #[test]
+    fn every_seat_gets_the_final_sprint() {
+        let (mut s, t) = state();
+        s.season = FINAL;
+        step(&t, &mut s);
+        assert_eq!(s.due.len(), 4);
+        assert!(s.due.iter().all(|(_, d)| *d == Due::Final));
+    }
+
+    #[test]
+    fn a_threatened_or_fallen_capital_opens_a_moment_once() {
+        let (map, mut s, t) = with_map();
+        let cap = s.blocs[0].capital as usize;
+        let j = map.adj[cap][0] as usize;
+        let enemy = 1u8;
+        s.regions[j].owner = enemy;
+        s.blocs[0].at_war |= 1 << enemy;
+        s.regions[cap].forces = Fx::int(1);
+        s.regions[j].forces = Fx::int(5);
+        s.season = 4;
+        capitals(&map, &mut s);
+        step(&t, &mut s);
+        assert_eq!(s.capital_alerts, vec![(0, false)]);
+        assert!(s.due.contains(&(0, Due::Capital)), "{:?}", s.due);
+        s.season = 5;
+        capitals(&map, &mut s);
+        step(&t, &mut s);
+        assert!(
+            s.capital_alerts.is_empty(),
+            "still threatened, no new alert"
+        );
+        s.blocs[0].capital = j as u16;
+        s.season = 6;
+        capitals(&map, &mut s);
+        assert_eq!(s.capital_alerts, vec![(0, true)], "taken");
     }
 
     fn step(t: &Tuning, s: &mut State) {

@@ -27,12 +27,26 @@ pub fn why(d: Due) -> &'static str {
         Due::Overtaken => "a rival overtook you in the standings",
         Due::War => "war was declared or peace was offered",
         Due::Threat => "a rival is close to winning",
+        Due::Final => "the final sprint before season 35",
+        Due::Capital => "your capital was taken or is outnumbered by enemy forces next to it",
     }
 }
 
 /// Engine text for rivals of `b` that came within reach of a victory path this season.
 pub fn threats(m: &Match, b: usize) -> Vec<String> {
-    threat_lines(&m.state().threats, b)
+    let mut out = Vec::new();
+    for &(c, taken) in &m.state().capital_alerts {
+        if c as usize == b {
+            let name = &m.map().regions[m.state().blocs[b].capital as usize].name;
+            out.push(if taken {
+                format!("your capital fell; it moved to {name}")
+            } else {
+                format!("enemy forces next to your capital {name} outnumber its garrison")
+            });
+        }
+    }
+    out.extend(threat_lines(&m.state().threats, b));
+    out
 }
 
 fn threat_lines(threats: &[(u8, Path)], b: usize) -> Vec<String> {
@@ -140,7 +154,7 @@ pub fn digest(
     Digest {
         season: s.season + 1,
         why: match threats(m, b) {
-            t if due == Due::Threat && !t.is_empty() => t.join("; "),
+            t if matches!(due, Due::Threat | Due::Capital) && !t.is_empty() => t.join("; "),
             _ => why(due).into(),
         },
         standings,

@@ -107,6 +107,10 @@ pub struct BlocState {
     pub owed_moment: bool,
     /// Victory paths (bit = [`crate::victory::Path`]) on which this bloc has already set off a threat moment for its rivals.
     pub warned: u8,
+    /// Capital at the end of last season, to spot it being taken.
+    pub capital_seen: u16,
+    /// Enemy forces next to the capital outnumbered its garrison at the end of last season.
+    pub capital_threat: bool,
 }
 
 /// Whole match state.
@@ -136,6 +140,8 @@ pub struct State {
     pub pact_seasons: Vec<u16>,
     /// Rivals that came within reach of a victory path this season: `(bloc, path)`.
     pub threats: Vec<(u8, crate::victory::Path)>,
+    /// Blocs whose capital was taken (`true`) or newly came under threat (`false`) this season.
+    pub capital_alerts: Vec<(u8, bool)>,
 }
 
 impl State {
@@ -198,6 +204,8 @@ impl State {
                     extra_moments: 0,
                     owed_moment: false,
                     warned: 0,
+                    capital_seen: cap,
+                    capital_threat: false,
                 }
             })
             .collect();
@@ -214,6 +222,7 @@ impl State {
             due: Vec::new(),
             pact_seasons: vec![0; n * n],
             threats: Vec::new(),
+            capital_alerts: Vec::new(),
         };
         let total: Fx = s.regions.iter().map(|r| r.output).sum();
         s.research_unit = total / Fx::int(n as i64);
@@ -364,7 +373,9 @@ impl State {
                     | (b.owed_moment as u64) << 2
                     | (b.moments as u64) << 8
                     | (b.extra_moments as u64) << 16
-                    | (b.warned as u64) << 24,
+                    | (b.warned as u64) << 24
+                    | (b.capital_threat as u64) << 32
+                    | (b.capital_seen as u64) << 40,
             );
             h.fx(b.wellbeing0);
             h.fx(b.wb_spread0);
@@ -387,6 +398,10 @@ impl State {
         h.u64(self.threats.len() as u64);
         for (b, p) in &self.threats {
             h.u64(*b as u64 | (*p as u64) << 8);
+        }
+        h.u64(self.capital_alerts.len() as u64);
+        for (b, taken) in &self.capital_alerts {
+            h.u64(*b as u64 | (*taken as u64) << 8);
         }
         crate::diplomacy::hash_into(self, &mut h);
         for &p in &self.pact_seasons {
