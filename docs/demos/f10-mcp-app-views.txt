@@ -1,0 +1,7 @@
+# Demo: F10: MCP App views
+# branch claude/project-thread-227x4d @ ab6204b
+
+$ cargo test -p mandate-mcp-gateway --test apps 2>&1 | grep -E "^test "
+test views_load_from_a_directory ... ok
+test present_views_are_linked_and_served ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
