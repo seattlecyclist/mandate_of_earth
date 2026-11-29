@@ -1,0 +1,12 @@
+# Opportunist fights like the aggressive test agent (military 0.6, no reserve). 1000 matches, 5 personas rotating
+# Before (main): US opportunist 7.3%, Brazil 8.3%
+us seats: connector=36.8% industrialist=11.8% opportunist=14.1% scholar=36.4% steward=26.0% 
+brazil seats: connector=32.2% industrialist=27.4% opportunist=12.1% scholar=32.9% steward=20.4% 
+
+# Prosperity on the US is a rules-setting problem: the same personas, only prosperity_gain changed (800 matches, US)
+$ moe balance --maps data/maps/us.json --pool industrialist,steward,connector,opportunist,scholar --set prosperity_gain=0.0325
+Prosperity ends 1.0% of matches; industrialist wins 11.6%
+$ moe balance --maps data/maps/us.json --pool industrialist,steward,connector,opportunist,scholar --set prosperity_gain=0.02
+Prosperity ends 20.5% of matches; industrialist wins 17.8%
+$ moe balance --maps data/maps/us.json --pool industrialist,steward,connector,opportunist,scholar --set prosperity_gain=0.01
+Prosperity ends 75.5% of matches; industrialist wins 38.6%

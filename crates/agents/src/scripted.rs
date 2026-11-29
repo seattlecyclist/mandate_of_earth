@@ -396,8 +396,8 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
                         || (d.season >= STRIKE_SEASON
                             && region.forces * 2 <= v.my_forces() * 3) =>
                 {
-                    policy.weights = weights(0.2, 0.1, 0.05, 0.05, 0.1, 0.5);
-                    policy.reserve = 0.05;
+                    policy.weights = weights(0.2, 0.05, 0.05, 0.0, 0.1, 0.6);
+                    policy.reserve = 0.0;
                     if !ctx.at_war_with.contains(t) {
                         policy.war.declare_war_on.push(t.clone());
                     }
