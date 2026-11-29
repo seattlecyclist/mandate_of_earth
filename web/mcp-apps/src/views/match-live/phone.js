@@ -126,7 +126,8 @@ export function redPhone({ preview, call }) {
         note = REFUSED[code] || text || "The game refused that.";
         Object.assign(p, prev);
         if (code === "too_late" || code === "no_window") p.deadline = p.pick_until = now();
-      } else if (args.order) form.order.value = "";
+      } else if (args.order) { form.order.value = ""; note = `Delivered to your agent: “${args.order}”`; }
+      else note = "Your call is in.";
     } catch { note = "Can't reach the game. Try again."; Object.assign(p, prev); }
     pending = false; render(); draw();
   }
