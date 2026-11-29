@@ -1,5 +1,5 @@
 # Demo: Hill-climbing the rules toward a more fun, balanced game
-# branch claude/project-thread-5u8vh1 @ b517148
+# branch claude/project-thread-5u8vh1 @ c45699d
 
 $ target/release/moe-eval climb --matches 120 --rounds 2 --knobs dominion_share,assault_margin,stage_cost,prosperity_gain
 ## Rules proposals from the fun hill-climb
