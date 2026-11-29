@@ -58,6 +58,7 @@ async fn every_spec_tool_is_listed_with_schemas() {
         "get_rules",
         "report_feedback",
         "get_world",
+        "watch_match",
     ] {
         assert!(tools.iter().any(|t| t.name == name), "missing {name}");
     }
@@ -111,6 +112,15 @@ async fn a_moment_from_room_to_answer() {
         .await,
     );
     assert_eq!(t["ticket"]["seat"], "red");
+    let watch = format!(
+        "https://mandateofearth.com/board/?match={}",
+        t["ticket"]["match_id"].as_str().unwrap()
+    );
+    assert_eq!(
+        t["watch_url"],
+        watch.as_str(),
+        "join_room says how to watch"
+    );
 
     let m = body(
         &call(
@@ -122,6 +132,7 @@ async fn a_moment_from_room_to_answer() {
     );
     assert_eq!(m["season"], 10);
     assert_eq!(m["rules_changed"], true);
+    assert_eq!(m["watch_url"], watch.as_str());
 
     let policy = json!({"weights": {"invest": 0.5, "link": 0.3, "care": 0.2}});
     let ok = call(
@@ -251,4 +262,21 @@ async fn the_world_before_the_first_era_has_the_same_shape() {
     assert!(w["you"].is_null());
     assert_eq!(w["dominance"], json!([]));
     assert!(w["countries"].is_array() && w["civs"].is_object());
+}
+
+#[tokio::test]
+async fn anyone_can_get_the_watch_link_for_a_match() {
+    let c = connect(None).await;
+    let r = call(&c, "watch_match", json!({"match_id": "us-1795915800"})).await;
+    assert_eq!(
+        body(&r)["watch_url"],
+        "https://mandateofearth.com/board/?match=us-1795915800"
+    );
+    let r = call(&c, "watch_match", json!({"match_id": "a b&c"})).await;
+    assert_eq!(
+        body(&r)["watch_url"],
+        "https://mandateofearth.com/board/?match=a%20b%26c"
+    );
+    let r = call(&c, "watch_match", json!({"match_id": " "})).await;
+    assert_eq!(r.is_error, Some(true));
 }
