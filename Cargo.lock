@@ -1213,6 +1213,7 @@ dependencies = [
  "mandate-cli",
  "mandate-engine",
  "mandate-types",
+ "postgres",
  "serde",
  "serde_json",
 ]

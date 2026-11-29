@@ -49,11 +49,13 @@ pub fn case(map: &Arc<Map>, tuning: &Arc<Tuning>, seed: u64, blocs: usize) -> Re
                 player: (player && b == 0).then(|| format!("psynth{seed}")),
             })
             .collect(),
+        moments: vec![],
         engine: m.log().clone(),
         build: "synthetic".into(),
         tuning: Some((**tuning).clone()),
         outcome: m.outcome(),
         standings: m.standings(),
+        feedback: Default::default(),
     })
 }
 

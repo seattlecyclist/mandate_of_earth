@@ -9,6 +9,7 @@ pub mod case;
 pub mod climb;
 pub mod fun;
 pub mod knobs;
+pub mod pull;
 pub mod regress;
 pub mod sim;
 pub mod synth;

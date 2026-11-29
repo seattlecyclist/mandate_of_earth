@@ -74,7 +74,7 @@ impl Trace {
     }
 }
 
-/// Connected pieces of each bloc's territory, averaged over blocs.
+/// Connected pieces of each bloc's territory over land borders, averaged over blocs.
 pub fn pieces(map: &Map, m: &Match) -> f64 {
     let owner: Vec<u8> = m.state().regions.iter().map(|r| r.owner).collect();
     let mut seen = vec![false; owner.len()];
@@ -87,7 +87,7 @@ pub fn pieces(map: &Map, m: &Match) -> f64 {
         let mut stack = vec![s];
         seen[s] = true;
         while let Some(r) = stack.pop() {
-            for &x in &map.adj[r] {
+            for &x in &map.borders[r] {
                 let x = x as usize;
                 if !seen[x] && owner[x] == owner[s] {
                     seen[x] = true;
