@@ -1,0 +1,23 @@
+# Demo: A full match through /mcp on the real stack
+# branch claude/project-thread-r76ze1 @ b9118d8
+
+$ crates/server/e2e/run.sh 2>&1 | grep -v -e Container -e Network
+
+running 1 test
+1. signed in by email as "p_tAzVyL4QdujqpBlbXoeAi4"
+2. /mcp names its authorization server: "http://127.0.0.1:58090"
+3. consent page shows: {"client_name":"E2E agent","redirect_host":"127.0.0.1:8123","scope":"play"}
+4. token issued: "Bearer" for 900s, scope "play"
+5. MCP connected: "mandate-of-earth" "2025-06-18"
+6. rooms: [{"country":"us","match_id":"us-1795912560","players":0,"seats":4,"starts_at":1795912560}]
+7. joined us-1795912560 as "red"
+8. match ended; our agent answered 4 moments and 1 offer rounds
+9. replay from get_replay: 14445 bytes
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+server log:
+moe-server: no house model key; house seats play scripted
+moe-server listening on 127.0.0.1:58090 (countries ["us"])
+Postgres: 1 signed match log(s), 1 session(s), 1 OAuth grant(s)
+pii-vault: 1 encrypted email record(s); plaintext email in moe: 0
