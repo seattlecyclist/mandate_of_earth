@@ -1,0 +1,12 @@
+# Demo: O6: moe pick and match length
+# branch claude/project-thread-bdt5ji @ bb3cd00
+
+$ target/debug/moe pick --maps data/maps/us.json,data/maps/brazil.json --matches 300 --top 3
+rating map seed seats ending seasons lead_changes wars gap
+18.9 data/maps/us.json seed 113 [connector,opportunist,scholar,industrialist] Ascendancy s33 lead-changes 8 wars 5 gap -0.7
+17.7 data/maps/us.json seed 249 [opportunist,scholar,industrialist,steward] Ascendancy s33 lead-changes 6 wars 3 gap -1.5
+17.6 data/maps/us.json seed 99 [opportunist,scholar,industrialist,steward] Ascendancy s35 lead-changes 7 wars 3 gap -2.1
+
+
+$ target/debug/moe balance --matches 300 --maps data/maps/us.json,data/maps/brazil.json | grep 'Match length'
+Match length (seasons): 10th percentile 13, median 27, 90th percentile 36. Dominion wins by season 12: 5.3% of matches; by season 20: 21.3%.
