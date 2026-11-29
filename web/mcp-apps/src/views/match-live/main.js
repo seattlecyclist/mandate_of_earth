@@ -6,6 +6,9 @@ import { board, neighbours, stateName, properNames } from "../../lib/board.js";
 import { situationHtml, decisionHtml, strengthHtml, setRegionNames } from "../../lib/moment.js";
 import { redPhone, callLine } from "./phone.js";
 import { supersession } from "../../lib/supersede.js";
+import { regions } from "../../lib/board.js";
+import { overlay } from "../../lib/overlay.js";
+import { telestrator } from "../../lib/telestrator.js";
 
 setRegionNames(stateName);
 
@@ -166,7 +169,11 @@ let app = null;
 // Older boards in the chat freeze once a newer one appears; offscreen boards don't poll.
 let onScreen = true;
 if (window.IntersectionObserver) new IntersectionObserver((es) => { onScreen = es.some((e) => e.isIntersecting); }).observe(document.body);
+// App tools: Claude can point at regions, draw arrows and pin notes on this board (lib/telestrator.js).
+const tools = telestrator({ draw: overlay(map), regions, season: (n, live = ui.moment?.situation?.digest?.season ?? ui.moment?.season) =>
+  `Nothing changed: this is the live board, and it shows the live season only${live != null ? ` (season ${live})` : ""}. To show season ${n}, open the match's replay with get_replay once the match is over.` });
 const elect = supersession("match-live", () => {
+  tools.retire(); app?.toolsChanged(); // only the newest board takes Claude's drawings
   ui.phone?.stop(); ui.phone?.update(null);
   document.body.classList.add("superseded"); // collapses to a one-line strip
   map.release();
@@ -192,6 +199,7 @@ setInterval(() => { const gap = ui.phone?.ringing() ? RING_POLL_MS : POLL_MS; if
 ring();
 
 app = await connect({ name: "mandate-match-live", version: "1" }, {
+  tools,
   input: (a) => {
     if (a.match_id) ui.matchId = a.match_id;
     if (a.policy || Array.isArray(a.answers)) showDecision(a);

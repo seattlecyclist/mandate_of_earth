@@ -1,0 +1,21 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Claude draws on the map</title><style>:root{color-scheme:light dark;--bg:#faf9f5;--fg:#1f1e1d;--card:#fff;--line:#e8e6dc}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1918;--fg:#ece9e0;--card:#262523;--line:#3a3835}}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}main{max-width:880px;margin:auto}
+h1{font-size:22px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0}
+h2{font-size:14px;margin:0 0 8px}code,pre{font:12.5px/1.45 ui-monospace,monospace}pre{margin:0;white-space:pre-wrap}img,video{max-width:100%;border-radius:8px;display:block}</style>
+<main><h1>Claude draws on the map</h1>
+<p>App tools in the replay and the live board, called from the dev host the way Claude calls them (host&rarr;view <code>tools/call</code>). Full transcript: <a href="telestrator.txt">telestrator.txt</a>.</p>
+<section><h2>Recording</h2><video src="telestrator.webm" controls muted playsinline></video></section>
+<section><h2>1. focus_regions us-oh, draw_arrow us-il &rarr; us-oh (red, "Push here"), pin_note on Ohio</h2>
+<pre>Zoomed to Ohio.
+Drew an arrow Illinois → Ohio in red, labelled "Push here".
+Pinned a note on Ohio: "Blue's heartland: take Ohio and the rust belt follows."</pre><img src="telestrator.png" alt="Replay map zoomed to Ohio with a red arrow from Chicago and a pinned note"></section>
+<section><h2>2. show_season 20 in the replay</h2><pre>Showing season 20 of 30: gold holds 29 regions, green holds 39 regions, red holds 36 regions, blue holds 38 regions.</pre>
+<img src="telestrator-season-20.png" alt="Replay at season 20 with the drawings kept"></section>
+<section><h2>3. The live board</h2><pre>Zoomed to Illinois, Indiana, Ohio.
+Drew an arrow Illinois → Indiana in red, labelled "This season".
+Nothing changed: this is the live board, and it shows the live season only (season 30). To show season 20, open the match's replay with get_replay once the match is over.</pre>
+<img src="telestrator-live.png" alt="Live board framed on Illinois, Indiana and Ohio with an arrow"></section>
+<section><h2>4. The dev host: the view's tools and the call log</h2><img src="telestrator-host.png" alt="Dev host with the App tools panel and Claude's calls"></section>
+</main>

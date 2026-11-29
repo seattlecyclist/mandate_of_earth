@@ -19,6 +19,11 @@
   #log { border-left: 1px solid var(--line); overflow: auto; font: 11px/1.45 ui-monospace, monospace; padding: 10px; background: #fbfaf7; }
   #log div { padding: 3px 0; border-bottom: 1px dashed var(--line); white-space: pre-wrap; word-break: break-word; }
   #log .in { color: #22577a; } #log .out { color: #7a3e22; }
+  .tool.claude { white-space: pre-wrap; color: #4a3d12; background: #f6efd9; border-color: #e2d3a4; }
+  .apptools { font-size: 13px; border: 1px dashed var(--line); border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
+  .apptools > span { color: var(--dim); }
+  .apptool { display: grid; grid-template-columns: 130px 1fr auto; gap: 8px; align-items: center; margin-top: 6px; }
+  .apptool input { font: 12px ui-monospace, monospace; padding: 4px 6px; min-width: 0; }
   body.grid-1 { grid-template-columns: 1fr; }
   body.demo { height: auto; } body.demo #chat { overflow: visible; } body.grid-1 #log { display: none; }
 </style>

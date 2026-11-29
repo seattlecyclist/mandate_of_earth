@@ -55,8 +55,39 @@ async function play(sc) {
   turn.append(frame);
   const post = (m) => { log("out", m); frame.contentWindow.postMessage({ jsonrpc: "2.0", ...m }, "*"); };
   const result = callTool(sc, sc.tool, sc.args);
+  // Host -> view requests (app tools): Claude's tools/list and tools/call on the view.
+  let hostId = 1, appTools = null;
+  const waiting = new Map();
+  const ask = (method, params) => new Promise((ok, fail) => { const id = `host-${hostId++}`; waiting.set(id, { ok, fail }); post({ id, method, params }); });
+  const callApp = async (name, args = {}) => {
+    const line = document.createElement("div"); line.className = "tool claude"; line.textContent = `Claude → view  ${name}(${JSON.stringify(args)})`;
+    turn.append(line);
+    const r = await ask("tools/call", { name, arguments: args });
+    line.textContent += `\n  ← ${(r.content || []).map((c) => c.text).join(" ")}${r.isError ? "  (isError)" : ""}`;
+    return r;
+  };
+  async function toolsPanel() {
+    const { tools } = await ask("tools/list", {});
+    appTools?.remove();
+    appTools = document.createElement("div"); appTools.className = "apptools";
+    appTools.innerHTML = `<b>App tools in this view</b> <span>what Claude can call (${tools.length})</span>`;
+    for (const t of tools) {
+      const row = document.createElement("div"); row.className = "apptool";
+      const args = document.createElement("input"); args.value = JSON.stringify(t.inputSchema?.examples?.[0] || {}); args.setAttribute("aria-label", `${t.name} arguments`);
+      const go = document.createElement("button"); go.textContent = "Call"; go.onclick = () => { let a; try { a = JSON.parse(args.value || "{}"); } catch { a = args.value; } callApp(t.name, a); };
+      const name = document.createElement("code"); name.textContent = t.name; name.title = t.description;
+      row.append(name, args, go); appTools.append(row);
+    }
+    if (!tools.length) appTools.append(" none (a newer board took them)");
+    turn.append(appTools);
+  }
+  // Console and recorder helpers, as Claude would use them: __appTools() lists, __callApp(name, args) calls.
+  window.__appTools = () => ask("tools/list", {});
+  window.__callApp = callApp;
+  let declaresTools = false;
   const handlers = {
     "ui/initialize": (p) => {
+      declaresTools = !!p?.appCapabilities?.tools;
       // Strict like a host on the official SDK: these are the spec's required params.
       if (!p?.appInfo?.name || !p.appCapabilities || !p.protocolVersion) throw new Error("Invalid params for ui/initialize: appInfo, appCapabilities and protocolVersion are required");
       return { protocolVersion: "2026-01-26", hostInfo: { name: "moe-dev-host", version: "1" }, hostCapabilities: { serverTools: {}, openLinks: {} },
@@ -71,11 +102,14 @@ async function play(sc) {
   const onMsg = async (e) => {
     if (e.source !== frame.contentWindow) return;
     const m = e.data; log("in", m);
+    if (m.id != null && !m.method) { const w = waiting.get(m.id); waiting.delete(m.id); if (w) m.error ? w.fail(new Error(m.error.message)) : w.ok(m.result); return; }
     if (m.method === "ui/notifications/size-changed") { frame.style.height = Math.min(m.params.height, 2000) + "px"; return; }
+    if (m.method === "notifications/tools/list_changed") { toolsPanel(); return; }
     if (m.method === "ui/notifications/initialized") {
       post({ method: "ui/notifications/tool-input", params: { arguments: sc.args } });
       post({ method: "ui/notifications/tool-result", params: await result });
       sc.after?.(post);
+      if (declaresTools) toolsPanel();
       return;
     }
     const h = handlers[m.method];
