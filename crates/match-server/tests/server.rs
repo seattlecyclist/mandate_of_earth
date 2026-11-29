@@ -353,3 +353,92 @@ async fn red_phone_calls_reach_the_seats_open_moment() {
         Err(Error::NotFound(_))
     ));
 }
+
+/// Knows one saved agent: ana is "Cascadia", emblem "orca".
+struct Names;
+impl mandate_types::services::WorldStore for Names {
+    fn record_match(&self, _: &mandate_types::MatchInfluence) -> mandate_types::Result<()> {
+        Ok(())
+    }
+    fn tallies(&self, _: &str) -> mandate_types::Result<Vec<mandate_types::CountryTally>> {
+        Ok(vec![])
+    }
+    fn save_civ(
+        &self,
+        _: &PlayerId,
+        _: &str,
+        _: &mandate_types::CivLook,
+    ) -> mandate_types::Result<()> {
+        Ok(())
+    }
+    fn civ_of(&self, p: &PlayerId) -> mandate_types::Result<Option<String>> {
+        Ok((p.0 == "ana").then(|| "Cascadia".to_string()))
+    }
+    fn owner_of(&self, _: &str) -> mandate_types::Result<Option<PlayerId>> {
+        Ok(None)
+    }
+    fn looks(
+        &self,
+        names: &[String],
+    ) -> mandate_types::Result<BTreeMap<String, mandate_types::CivLook>> {
+        Ok(names
+            .iter()
+            .filter(|n| *n == "Cascadia")
+            .map(|n| {
+                let look = mandate_types::CivLook {
+                    color: "#336699".into(),
+                    emblem: "orca".into(),
+                };
+                (n.clone(), look)
+            })
+            .collect())
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn friends_play_a_private_room_and_it_shows_live_then_in_results() {
+    use mandate_types::{RoomState, SeatFill};
+    let s = server(Config::default()).with_world(Arc::new(Names));
+    s.tick(1_000);
+    let (ana, bo) = (PlayerId::new("ana"), PlayerId::new("bo"));
+    // No civ given: the saved agent name and its emblem are used.
+    let saved = JoinRequest {
+        civ: String::new(),
+        ..req()
+    };
+    let pr = s.create_private(&ana, &saved).unwrap();
+    assert_eq!(pr.view.host_name.as_deref(), Some("Cascadia"));
+    assert_eq!(pr.view.seats[0].emblem.as_deref(), Some("orca"));
+    assert!(
+        matches!(s.create_private(&bo, &saved), Err(Error::Invalid(_))),
+        "no saved name and none given"
+    );
+    let t = s.join_code(&bo, &pr.code, &req()).unwrap();
+    assert_eq!(t.match_id, pr.ticket.match_id);
+    assert!(s.room_views().unwrap().iter().all(|r| r.room != t.match_id));
+    assert!(matches!(s.start_private(&bo), Err(Error::Forbidden(_))));
+    s.start_private(&ana).unwrap();
+    let id = t.match_id.clone();
+    assert!(s.state(&id).is_ok(), "started at once");
+    assert_eq!(s.private_view(&pr.code).unwrap().state, RoomState::Started);
+    let live = s.live_matches().unwrap();
+    let m = live.iter().find(|m| m.match_id == id).unwrap();
+    assert_eq!(m.seats[0].agent_name.as_deref(), Some("Cascadia"));
+    assert_eq!(m.seats[1].agent_name.as_deref(), Some("Gulf League"));
+    assert_eq!(m.seats[2].kind, SeatFill::House);
+    assert!(m.seats.iter().all(|x| x.regions.is_some()));
+    wait_end(&s, &id).await;
+    for _ in 0..2_000 {
+        s.tick(1_001);
+        if !s.recent_matches(20).unwrap().is_empty() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    let recent = s.recent_matches(20).unwrap();
+    let r = recent.iter().find(|r| r.match_id == id).unwrap();
+    assert!(r.winner_colour.is_some() && r.path.is_some() && r.ended_at > 0);
+    let held: u32 = r.seats.iter().filter_map(|x| x.regions).sum();
+    assert!(held > 0);
+    assert!(s.live_matches().unwrap().iter().all(|m| m.match_id != id));
+}

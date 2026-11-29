@@ -193,3 +193,157 @@ fn a_preferred_seat_is_granted_when_free_else_the_next_free_one() {
         .unwrap();
     assert!(matches!(&now.seats[0], Occupant::House(_)));
 }
+
+fn rng() -> impl FnMut() -> u64 {
+    let mut x = 0x9e37_79b9_7f4a_7c15u64;
+    move || {
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        x
+    }
+}
+
+#[test]
+fn a_private_room_is_unlisted_joined_by_code_and_started_by_its_host() {
+    use mandate_match_server::rooms::{CODE_ALPHABET, CODE_LEN};
+    use mandate_types::{RoomKind, RoomState, SeatFill, SeatId};
+    let mut l = lobby();
+    let host = JoinRequest {
+        seat: Some(SeatId::new("blue")),
+        charter: "x".repeat(300),
+        ..req("us")
+    };
+    let pr = l.create_private(&p("mike"), &host, rng()).unwrap();
+    assert_eq!(pr.code.len(), CODE_LEN);
+    assert!(pr.code.bytes().all(|b| CODE_ALPHABET.contains(&b)));
+    assert_eq!(pr.ticket.seat.0, "blue");
+    assert_eq!(
+        (pr.view.kind, pr.view.state, pr.view.closes_at),
+        (RoomKind::Private, RoomState::Waiting, Some(2_800))
+    );
+    assert_eq!(pr.view.host_name.as_deref(), Some("Gulf League"));
+    let room = pr.ticket.match_id.clone();
+    assert!(l.rooms().iter().all(|r| r.match_id != room), "never listed");
+    assert!(l
+        .room_views()
+        .iter()
+        .all(|r| r.room != room && r.kind == RoomKind::Public));
+    assert!(matches!(
+        l.create_private(&p("mike"), &req("us"), rng()),
+        Err(Error::Limit(e)) if e == "one_open_room"
+    ));
+    // A public join never lands in it.
+    assert_ne!(l.join(&p("stranger"), &req("us")).unwrap().match_id, room);
+    // Friends join by code, case-insensitively; wrong codes say so.
+    assert!(matches!(
+        l.join_code(&p("eve"), "WRONGCODE2", &req("us")),
+        Err(Error::NotFound(e)) if e == "unknown"
+    ));
+    let friend = JoinRequest {
+        seat: Some(SeatId::new("blue")),
+        civ: "Lake<b>Union</b>\u{202e}".into(),
+        ..req("us")
+    };
+    let pasted = format!(" {} ", pr.code.to_lowercase());
+    let ft = l.join_code(&p("ana"), &pasted, &friend).unwrap();
+    assert_eq!(ft.match_id, room);
+    assert_eq!(ft.seat.0, "red", "blue is the host's");
+    let v = l.private_view(&pr.code).unwrap();
+    assert_eq!(v.seats.len(), 4);
+    assert_eq!(
+        v.seats[1].mandate_line.as_ref().unwrap().chars().count(),
+        80
+    );
+    assert!(!v.seats[0].agent_name.as_ref().unwrap().contains('\u{202e}'));
+    assert_eq!(v.seats[2].kind, SeatFill::Open);
+    let json = serde_json::to_string(&v).unwrap();
+    assert!(
+        !json.contains("mike") && !json.contains("\"ana\""),
+        "no player ids: {json}"
+    );
+    // Waiting never starts it; the host does, and house agents fill the rest.
+    assert!(l.tick(2_000, || 7).iter().all(|s| s.id != room));
+    assert!(matches!(
+        l.start_private(&p("ana")),
+        Err(Error::Forbidden(_))
+    ));
+    assert_eq!(l.start_private(&p("mike")).unwrap().seat.0, "blue");
+    let started = l.tick(2_000, || 7);
+    let m = started.iter().find(|s| s.id == room).unwrap();
+    assert!(matches!(&m.seats[1], Occupant::Player(who, _) if *who == p("mike")));
+    assert!(matches!(m.seats[2], Occupant::House(_)));
+    // The invite page now links to the match; joining says it's too late.
+    let v = l.private_view(&pr.code).unwrap();
+    assert_eq!(
+        (v.state, v.match_id.as_ref()),
+        (RoomState::Started, Some(&room))
+    );
+    assert!(matches!(
+        l.join_code(&p("late"), &pr.code, &req("us")),
+        Err(Error::NotFound(e)) if e == "closed"
+    ));
+}
+
+#[test]
+fn an_unstarted_private_room_closes_and_frees_its_code() {
+    use mandate_types::RoomState;
+    let mut l = lobby();
+    let pr = l.create_private(&p("mike"), &req("us"), rng()).unwrap();
+    let room = pr.ticket.match_id.clone();
+    assert!(l.tick(2_799, || 0).iter().all(|s| s.id != room));
+    assert_eq!(l.private_view(&pr.code).unwrap().state, RoomState::Waiting);
+    assert!(
+        l.tick(2_800, || 0).iter().all(|s| s.id != room),
+        "closed, not started"
+    );
+    assert_eq!(l.private_view(&pr.code).unwrap().state, RoomState::Closed);
+    assert!(matches!(
+        l.join_code(&p("ana"), &pr.code, &req("us")),
+        Err(Error::NotFound(e)) if e == "closed"
+    ));
+    assert!(
+        l.create_private(&p("mike"), &req("us"), rng()).is_ok(),
+        "may open another"
+    );
+    assert!(matches!(l.private_view("NEVERSEEN2"), Err(Error::NotFound(e)) if e == "unknown"));
+}
+
+#[test]
+fn a_full_private_room_starts_at_once() {
+    let mut l = lobby();
+    let pr = l.create_private(&p("h"), &req("us"), rng()).unwrap();
+    for f in ["a", "b", "c"] {
+        l.join_code(&p(f), &pr.code, &req("us")).unwrap();
+    }
+    assert!(l.join_code(&p("d"), &pr.code, &req("us")).is_err());
+    let started = l.tick(1_001, || 0);
+    let m = started.iter().find(|s| s.id == pr.ticket.match_id).unwrap();
+    assert!(m.seats.iter().all(|s| matches!(s, Occupant::Player(..))));
+}
+
+#[test]
+fn public_rooms_show_who_is_waiting_by_agent_name() {
+    use mandate_types::{RoomState, SeatFill};
+    let mut l = lobby();
+    let us = |l: &Lobby| {
+        l.room_views()
+            .into_iter()
+            .find(|r| r.country == "us")
+            .unwrap()
+    };
+    let v = us(&l);
+    assert_eq!((v.state, v.starts_at), (RoomState::Waiting, None));
+    l.join(&p("ana"), &req("us")).unwrap();
+    let v = us(&l);
+    assert_eq!((v.state, v.starts_at), (RoomState::Starting, Some(1_060)));
+    assert_eq!(v.seats[0].agent_name.as_deref(), Some("Gulf League"));
+    assert_eq!(
+        v.seats[0].mandate_line.as_deref(),
+        Some("Protect people first.")
+    );
+    assert!(v.seats[1..]
+        .iter()
+        .all(|s| s.kind == SeatFill::Open && s.agent_name.is_none()));
+    assert!(v.host_name.is_none() && v.closes_at.is_none());
+}

@@ -51,6 +51,8 @@ pub struct Settings {
     pub room_interval_secs: u64,
     /// Seconds from a room's first join to its start.
     pub join_wait_secs: u64,
+    /// Seconds a private room waits for its host to start it before closing.
+    pub private_wait_secs: u64,
     /// Most play-now matches running at once.
     pub max_instant: usize,
     /// Match timings.
@@ -186,6 +188,7 @@ impl Settings {
             countries: list(&var("MOE_COUNTRIES").unwrap_or_else(|| "us".into())),
             room_interval_secs: num("MOE_ROOM_INTERVAL_SECS", 1_800)?,
             join_wait_secs: num("MOE_JOIN_WAIT_SECS", 60)?,
+            private_wait_secs: num("MOE_PRIVATE_WAIT_SECS", 1_800)?,
             max_instant: num("MOE_MAX_INSTANT", 5)?,
             pace: pace(&var("MOE_PACE").unwrap_or_else(|| "live".into()))?,
             max_live: num("MOE_MAX_LIVE", 20)?,
