@@ -126,23 +126,32 @@ async fn empty_rooms_are_skipped_and_ended_matches_are_evicted() {
     assert_eq!((a.len(), b.len()), (1, 1));
     wait_end(&s, &a[0]).await;
     wait_end(&s, &b[0]).await;
-    // Saves run on blocking threads, which paused time does not wait for.
+    // Saves run on blocking threads, which paused time does not wait for, and
+    // finish in any order; whichever match's log is stored first is evicted.
+    let gone = |s: &MatchServer| {
+        [&a[0], &b[0]]
+            .into_iter()
+            .filter(|id| s.state(id).is_err())
+            .count()
+    };
     for _ in 0..2_000 {
         s.tick(3_601);
-        if s.state(&a[0]).is_err() {
+        if gone(&s) > 0 {
             break;
         }
         std::thread::sleep(Duration::from_millis(1));
     }
-    assert!(
-        s.state(&a[0]).is_err(),
-        "oldest ended match evicted from memory once its log is stored"
+    assert_eq!(
+        gone(&s),
+        1,
+        "one ended match evicted once both logs are stored"
     );
-    assert!(
-        s.replay(&a[0]).is_ok(),
-        "its replay is served from the log store"
-    );
-    assert!(s.replay(&b[0]).is_ok());
+    for id in [&a[0], &b[0]] {
+        assert!(
+            s.replay(id).is_ok(),
+            "replays come from memory or the store"
+        );
+    }
     let capped = server(Config {
         run_empty: true,
         max_live: 0,
