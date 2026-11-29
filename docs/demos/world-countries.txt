@@ -1,0 +1,41 @@
+# Demo: Eight more countries: maps, cuts, board data
+# branch claude/project-thread-unodmm @ 39bc175
+
+$ cargo test -q -p mandate-adapter world_maps_are_playable 2>&1 | grep "test result" | head -1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in <t>
+
+
+$ for m in canada germany france italy poland turkey thailand peru; do python3 -c "import json,sys;m=json.load(open(\"data/maps/$m.json\"));print(\"$m\", m[\"name\"], len(m[\"regions\"]), \"regions\", len(m[\"cuts\"]), \"cuts\")"; done
+canada Canada 64 regions 5 cuts
+germany Germany 72 regions 5 cuts
+france France 96 regions 5 cuts
+italy Italy 109 regions 5 cuts
+poland Poland 73 regions 5 cuts
+turkey Turkey 86 regions 5 cuts
+thailand Thailand 83 regions 5 cuts
+peru Peru 51 regions 5 cuts
+
+
+$ head -9 docs/demos/world-countries-cuts.txt
+data/maps/canada.json, 4 blocs
+
+| Cut | Matches | Win spread | Blocs (capital: win rate) |
+|---|---|---|---|
+| 1 | 900 | 7 pts | Edmonton 28%, Toronto 27%, Vancouver 21%, Saint-Hyacinthe 24% |
+| 2 | 750 | 7 pts | Nova Scotia 27%, Saint-Hyacinthe 25%, Toronto 20%, Vancouver 27% |
+| 3 | 750 | 9 pts | Edmonton 21%, Vancouver 23%, Toronto 29%, Saint-Hyacinthe 27% |
+| 4 | 750 | 9 pts | Saint-Hyacinthe 25%, Winnipeg 21%, Toronto 25%, Vancouver 30% |
+| 5 | 750 | 10 pts | Vancouver 30%, Winnipeg 27%, Saint-Hyacinthe 22%, Toronto 20% |
+
+
+$ for d in web/site/board/data/*/; do echo "$d $(cat $d/world.json $d/cities.json | gzip -c | wc -c) bytes gz"; done
+web/site/board/data/brazil/ 113182 bytes gz
+web/site/board/data/canada/ 106290 bytes gz
+web/site/board/data/france/ 112246 bytes gz
+web/site/board/data/germany/ 70428 bytes gz
+web/site/board/data/italy/ 271717 bytes gz
+web/site/board/data/peru/ 55356 bytes gz
+web/site/board/data/poland/ 226896 bytes gz
+web/site/board/data/thailand/ 93281 bytes gz
+web/site/board/data/turkey/ 89645 bytes gz
+web/site/board/data/us/ 336227 bytes gz
