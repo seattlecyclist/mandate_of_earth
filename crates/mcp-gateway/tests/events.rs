@@ -46,10 +46,7 @@ impl MatchService for Gulf {
         Ok((p.0 == "p1").then(|| SeatId::new("red")))
     }
     fn moment(&self, _: &MatchId, seat: &SeatId) -> Result<Option<MomentView>> {
-        Ok(Some(MomentView {
-            moment: moment(&seat.0),
-            context: "{}".into(),
-        }))
+        Ok(Some(MomentView::new(moment(&seat.0), "{}".into())))
     }
 }
 

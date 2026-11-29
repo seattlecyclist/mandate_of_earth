@@ -2,9 +2,9 @@
 
 use crate::services::{FeedbackStore, HouseModel, MatchService, PiiVault, SocialPoster};
 use crate::{
-    Error, Event, FeedbackConsent, FeedbackContext, FeedbackId, FeedbackReceipt, FeedbackReport,
-    FeedbackUpdate, JoinRequest, MatchId, MatchState, Moment, MomentKind, MomentView, PlayerId,
-    Result, RoomInfo, Season, SeatId, Ticket,
+    Command, Draft, Error, Event, FeedbackConsent, FeedbackContext, FeedbackId, FeedbackReceipt,
+    FeedbackReport, FeedbackUpdate, JoinRequest, MatchId, MatchState, Moment, MomentKind,
+    MomentView, PlayerId, Result, RoomInfo, Season, SeatId, Ticket, MAX_OPTIONS, MAX_ORDER,
 };
 
 /// Mock match service returning a fixed one-seat state.
@@ -57,16 +57,40 @@ impl MatchService for MockMatch {
     }
     /// Seat `red` always has a propose moment open.
     fn moment(&self, id: &MatchId, seat: &SeatId) -> Result<Option<MomentView>> {
-        Ok((seat.0 == "red").then(|| MomentView {
-            moment: Moment {
-                match_id: id.clone(),
-                seat: seat.clone(),
-                season: Season(10),
-                kind: MomentKind::Propose,
-                deadline_secs: 30,
-            },
-            context: r#"{"context":{},"digest":{}}"#.into(),
+        Ok((seat.0 == "red").then(|| {
+            MomentView::new(
+                Moment {
+                    match_id: id.clone(),
+                    seat: seat.clone(),
+                    season: Season(10),
+                    kind: MomentKind::Propose,
+                    deadline_secs: 30,
+                },
+                r#"{"context":{},"digest":{}}"#.into(),
+            )
         }))
+    }
+    fn draft(&self, _: &MatchId, seat: &SeatId, _: &Moment, d: &Draft) -> Result<()> {
+        if seat.0 != "red" {
+            return Err(Error::NotFound("moment".into()));
+        }
+        if d.options.is_empty() || d.options.len() > MAX_OPTIONS {
+            return Err(Error::Invalid("a draft has 1 to 3 options".into()));
+        }
+        Ok(())
+    }
+    fn command(&self, _: &MatchId, seat: &SeatId, c: &Command) -> Result<()> {
+        if seat.0 != "red" {
+            return Err(Error::NotFound("moment".into()));
+        }
+        match c {
+            Command::Pick(i) if (*i as usize) < MAX_OPTIONS => Ok(()),
+            Command::Pick(_) => Err(Error::Invalid("no_such_option".into())),
+            Command::Order(o) if o.chars().count() > MAX_ORDER => {
+                Err(Error::Invalid("order over 140 characters".into()))
+            }
+            Command::Order(_) => Ok(()),
+        }
     }
     fn directive(&self, _: &MatchId, _: &SeatId, text: &str) -> Result<()> {
         if text.chars().count() > 140 {

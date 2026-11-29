@@ -107,6 +107,88 @@ pub enum Event {
     /// A seat's public statement. Untrusted player text, length-capped and cleaned: render as
     /// text, never as HTML, and fence it before it reaches a model.
     Statement(MatchId, SeatId, String),
+    /// Red Phone: the seat's agent has a draft with options for its player to
+    /// pick from. Seat owner only: never show it to other seats or spectators.
+    DraftReady(MatchId, SeatId, DraftSummary),
+    /// Red Phone: the seat's player picked an option or sent an order. Seat
+    /// owner only: never show it to other seats or spectators.
+    CommanderPicked(MatchId, SeatId, Command),
+}
+
+/// Most options in a Red Phone draft: the agent's plan and two alternatives.
+pub const MAX_OPTIONS: usize = 3;
+/// Longest option label, in characters.
+pub const MAX_LABEL: usize = 40;
+/// Longest option pitch, in characters.
+pub const MAX_PITCH: usize = 120;
+/// Longest draft brief, in characters.
+pub const MAX_BRIEF: usize = 200;
+/// Longest commander order, in characters.
+pub const MAX_ORDER: usize = 140;
+
+/// One option in a Red Phone draft. All text is untrusted agent output.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct DraftOption {
+    /// The option as a `submit_moment` propose JSON, as `answer` takes it.
+    pub answer: String,
+    /// Short name, up to [`MAX_LABEL`] characters.
+    pub label: String,
+    /// One-line case for it, up to [`MAX_PITCH`] characters.
+    pub pitch: String,
+}
+
+/// A seat's Red Phone draft: `options[0]` is the agent's plan (recommended),
+/// `options[1..]` up to two alternatives.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Draft {
+    /// 1 to [`MAX_OPTIONS`] options.
+    pub options: Vec<DraftOption>,
+    /// The agent's two-line brief to its player, up to [`MAX_BRIEF`] characters.
+    pub brief: String,
+    /// The agent's confidence in `options[0]`, 0 to 100.
+    pub confidence: u8,
+}
+
+/// An option as a card, without its answer.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct DraftCard {
+    /// Short name.
+    pub label: String,
+    /// One-line case for it.
+    pub pitch: String,
+}
+
+/// What [`Event::DraftReady`] carries.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct DraftSummary {
+    /// The agent's brief.
+    pub brief: String,
+    /// Confidence in card 0, 0 to 100.
+    pub confidence: u8,
+    /// One card per option; card 0 is the agent's plan.
+    pub cards: Vec<DraftCard>,
+}
+
+/// The player's call during their seat's open moment.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Command {
+    /// Play this draft option (0 to 2) and lock the agent out of changing it.
+    Pick(u8),
+    /// A free-text order (up to [`MAX_ORDER`] characters, cleaned) for the
+    /// agent to follow when it resubmits. Untrusted: fenced before a model reads it.
+    Order(String),
+}
+
+/// The player's latest call on an open moment.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Commander {
+    /// Picked option, if any.
+    pub pick: Option<u8>,
+    /// Order, if any (cleaned).
+    pub order: Option<String>,
+    /// Seconds into the window when it was made.
+    pub at_secs: u32,
 }
 
 /// A room open for joining: one upcoming match on one country map.
@@ -161,6 +243,40 @@ pub struct MomentView {
     /// The seat's situation as JSON: `{"context": MomentContext, "digest": Digest}` from the
     /// agents crate. Rival text inside is already fenced as untrusted.
     pub context: String,
+    /// Red Phone: the seat's current draft, once one exists. Seat owner only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub draft: Option<Draft>,
+    /// Red Phone: the player's call, once made. Seat owner only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub commander: Option<Commander>,
+    /// Seconds left until picks and orders stop being taken (0 once past).
+    #[serde(default)]
+    pub pick_until_secs: u32,
+    /// Unix milliseconds when picks and orders stop being taken (0 if unknown).
+    #[serde(default)]
+    pub pick_until_ms: u64,
+    /// Unix milliseconds when the window closes (0 if unknown).
+    #[serde(default)]
+    pub deadline_ms: u64,
+    /// The server's clock when this view was made, unix milliseconds.
+    #[serde(default)]
+    pub now_ms: u64,
+}
+
+impl MomentView {
+    /// A view with no Red Phone state.
+    pub fn new(moment: Moment, context: String) -> MomentView {
+        MomentView {
+            moment,
+            context,
+            draft: None,
+            commander: None,
+            pick_until_secs: 0,
+            pick_until_ms: 0,
+            deadline_ms: 0,
+            now_ms: 0,
+        }
+    }
 }
 
 /// Who held each region after one season of a replay, for drawing a match
