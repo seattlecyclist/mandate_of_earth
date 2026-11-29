@@ -182,7 +182,8 @@ export function board(canvas, { onHover, onSelect } = {}) {
   let last = 0;
   function request() { if (!queued && !gone) { queued = true; requestAnimationFrame(frame); } }
   function frame(now) {
-    queued = false; let busy = false; const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60; last = now;
+    queued = false; if (gone) return; // released while this frame was queued: its canvases are 0×0 now
+    let busy = false; const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60; last = now;
     const moving = cam.step(dt);
     if (cam.w > 1) {
       const v = cam.view(), c = cache.vp, ratio = c ? cam.scale / c.s : 1;
@@ -190,7 +191,7 @@ export function board(canvas, { onHover, onSelect } = {}) {
       if (!covers || (!moving && Math.abs(ratio - 1) > 1e-3) || ratio > 2) renderStatic();
       const vp = cache.vp, k = cam.scale / vp.s;
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = OCEAN_BG; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const [dx, dy] = cam.toScreen(vp.x0, vp.y0); ctx.drawImage(cache.cv, dx, dy, vp.cssW * k, vp.cssH * k);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const [dx, dy] = cam.toScreen(vp.x0, vp.y0); if (cache.cv.width && cache.cv.height) ctx.drawImage(cache.cv, dx, dy, vp.cssW * k, vp.cssH * k);
       const s = cam.scale; ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (cam.w / 2 - cam.x * s), dpr * (cam.h / 2 - cam.y * s));
       drawOverlay(ctx, cam, w, state); drawPulse(now); drawFronts(now);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); state.bannerBounds = { x0: 0, x1: cam.w, y0: 30, y1: cam.h - 30 };
