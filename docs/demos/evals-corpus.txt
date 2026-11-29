@@ -1,5 +1,5 @@
 # Demo: A synthetic corpus in the archive's format
-# branch claude/project-thread-5u8vh1 @ 9259543
+# branch claude/project-thread-5u8vh1 @ 9b46067
 
 $ target/release/moe-eval synth --matches 16 --out /tmp/c.jsonl
 wrote 16 matches to <tmp>
