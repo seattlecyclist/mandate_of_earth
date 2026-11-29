@@ -45,8 +45,32 @@ fn contract(w: &dyn WorldStore, tag: &str) {
         w.save_civ(&b, "The Steward", &look("#000000")),
         Err(Error::Invalid(_))
     ));
-    w.save_civ(&a, &ia, &look("#aa0000")).unwrap();
+    // Same name by key: case, spacing and look-alike digits don't make it new.
+    assert!(matches!(
+        w.save_civ(&b, &ia.to_uppercase().replace('I', "1"), &look("#000000")),
+        Err(Error::Invalid(_))
+    ));
+    assert!(matches!(
+        w.save_civ(&b, "mike@example.com", &look("#000000")),
+        Err(Error::Invalid(_))
+    ));
+    w.save_civ(&a, &format!("  {ia} "), &look("#aa0000"))
+        .unwrap();
     assert_eq!(w.civ_of(&a).unwrap(), Some(ia.clone()));
+    // A first change is free, the next within a day is refused.
+    let c = PlayerId::new(format!("pc{tag}"));
+    w.save_civ(&c, &format!("Tide {tag}"), &look("#000000"))
+        .unwrap();
+    w.save_civ(&c, &format!("Delta {tag}"), &look("#000000"))
+        .unwrap();
+    assert!(matches!(
+        w.save_civ(&c, &format!("Marsh {tag}"), &look("#000000")),
+        Err(Error::Limit(_))
+    ));
+    assert_eq!(
+        w.owner_of(&format!("delta {tag}")).unwrap(),
+        Some(c.clone())
+    );
     assert_eq!(w.owner_of(&lr).unwrap(), Some(b.clone()));
     let looks = w.looks(&[ia.clone(), "nobody".into()]).unwrap();
     assert_eq!(looks.len(), 1);
@@ -83,6 +107,11 @@ fn postgres_store_keeps_the_contract() {
         eprintln!("MOE_WORLD_TEST_DATABASE_URL unset: skipped");
         return;
     };
-    let tag = format!("{}", std::process::id());
+    // Letters only: agent names may hold at most four digits.
+    let tag: String = std::process::id()
+        .to_string()
+        .bytes()
+        .map(|d| (b'a' + d - b'0') as char)
+        .collect();
     contract(&PgWorld::connect(&url).unwrap(), &tag);
 }

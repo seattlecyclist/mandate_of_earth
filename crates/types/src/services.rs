@@ -90,11 +90,14 @@ pub trait WorldStore {
     /// Every country's tally for an era.
     fn tallies(&self, era: &str) -> Result<Vec<CountryTally>>;
     /// Save the player's civilization (one per player; a new name replaces the old).
-    /// `Invalid` when another player or the house holds the name.
+    /// The name is the player's agent name in every match: checked and cleaned
+    /// with [`crate::name::check_name`], unique by [`crate::name::name_key`].
+    /// `Invalid` when the name breaks a rule or another player or the house
+    /// holds it; `Limit` when the name changed less than a day ago.
     fn save_civ(&self, player: &PlayerId, name: &str, look: &CivLook) -> Result<()>;
     /// The player's civilization name.
     fn civ_of(&self, player: &PlayerId) -> Result<Option<String>>;
-    /// The player holding a civilization name.
+    /// The player holding a civilization name (matched by its key).
     fn owner_of(&self, name: &str) -> Result<Option<PlayerId>>;
     /// Looks of the named civilizations that are stored.
     fn looks(&self, names: &[String]) -> Result<std::collections::BTreeMap<String, CivLook>>;
