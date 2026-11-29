@@ -1,11 +1,13 @@
 $ cargo test -p mandate-api-gateway --test code
 test the_link_still_works_and_kills_the_code ... ok
 test the_code_signs_in_the_browser_that_asked_and_kills_the_link ... ok
-test attempts_per_ip_are_limited ... ok
 test guessing_is_capped_per_request_and_malformed_input_is_refused ... ok
+test attempts_per_ip_are_limited ... ok
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 test store::tests::full_store_refuses ... ok
-test store::tests::token_is_single_use_and_expires ... ok
 test store::tests::sessions_expire_and_revoke ... ok
+test store::tests::asking_for_more_links_does_not_buy_more_guesses_at_one_inbox ... ok
+test store::tests::token_is_single_use_and_expires ... ok
 test store::tests::typed_code_is_bound_single_use_and_burns_after_five_misses ... ok
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.00s
+test store::tests::many_addresses_cannot_widen_the_guessing_past_the_global_cap ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.00s
