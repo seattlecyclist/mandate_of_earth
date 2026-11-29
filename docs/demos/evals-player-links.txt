@@ -1,5 +1,5 @@
 # Demo: A private link that follows one player across matches
-# branch claude/project-thread-5u8vh1 @ f2b0621
+# branch claude/project-thread-5u8vh1 @ 642932d
 
 $ MOE_MATCH_TEST_DATABASE_URL='host=/var/tmp/moepg port=5499 user=moe dbname=postgres' cargo test -q -p mandate-match-server --test server --test store --test log 2>&1 | grep result
 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
@@ -12,7 +12,7 @@ $ # The server test plays a match as player 'ana' and checks her stable key is s
 
 
 $ psql 'host=/var/tmp/moepg port=5499 user=moe dbname=postgres' -tAc "select match_id, pseudonym, player_key from match_player_links where match_id like 'us-%' limit 2"
-us-13923|pa|ka
+us-18690|pa|ka
 
 
 $ MOE_EVALS_TEST_DATABASE_URL='host=/var/tmp/moepg port=5499 user=moe dbname=postgres' cargo test -q -p mandate-evals --test pull 2>&1 | grep result
