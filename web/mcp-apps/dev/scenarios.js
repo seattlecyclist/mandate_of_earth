@@ -42,6 +42,17 @@ const WHO_MOMENT = (() => {
   m.situation.digest.directive = "Hold the Atlantic seaboard, keep every pact, and win by conquest if it comes cheap.";
   return m;
 })();
+// Map Reactions: each spectate poll steps one season of the recorded 142-region match, with a war and a storm.
+function reactionFeed() {
+  let i = 17;
+  return () => {
+    i = Math.min(i + 1, SEASONS.seasons.length - 1);
+    const season = i + 1, owners = SEASONS.seasons[i].owners;
+    const events = season === 19 ? [{ Happened: [1, season, { type: "war", by: "blue", on: "red" }] }]
+      : season === 21 ? [{ Happened: [2, season, { type: "shock", territory: "us-fl-miami", hazard: "storm", avoided_permille: 400 }] }] : [];
+    return ok({ cursor: season, events, state: { ...WHO_STATE, season, owners: Object.entries(owners) } });
+  };
+}
 const WHO_STATE = {
   season: 20, owners: Object.entries(OWN20),
   seats: [{ seat: "red", kind: "player", agent_name: "Tidewater" }, { seat: "blue", kind: "house", persona: "Industrialist" },
@@ -116,6 +127,14 @@ export const SCENARIOS = {
     tool: "get_moment",
     args: { match_id: "us-4471" },
     tools: { get_moment: () => ok(WHO_MOMENT), spectate: () => ok({ cursor: 1, events: [], state: WHO_STATE }) },
+  },
+  "live match: map reactions": {
+    view: "match-live",
+    ask: "How is our match going?",
+    agent: "Here's the live match.",
+    tool: "get_moment",
+    args: { match_id: "us-4471" },
+    tools: { get_moment: () => ok(WHO_MOMENT), spectate: reactionFeed() },
   },
   "live match: the match is over": {
     view: "match-live",
