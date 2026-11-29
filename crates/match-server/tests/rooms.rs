@@ -347,3 +347,46 @@ fn public_rooms_show_who_is_waiting_by_agent_name() {
         .all(|s| s.kind == SeatFill::Open && s.agent_name.is_none()));
     assert!(v.host_name.is_none() && v.closes_at.is_none());
 }
+
+#[test]
+fn a_restored_room_long_past_its_start_is_dropped_not_started() {
+    let mut old = lobby();
+    old.join(&p("ana"), &req("us")).unwrap();
+    let saved = old.saved();
+    let due = saved
+        .rooms
+        .values()
+        .find(|r| r.seats.iter().any(Option::is_some))
+        .map(|r| r.starts_at)
+        .unwrap();
+
+    // A deploy a few seconds after the start: the room still starts here.
+    let mut soon = Lobby::new(RoomConfig {
+        countries: vec!["us".into(), "br".into()],
+        ..RoomConfig::default()
+    });
+    soon.restore(saved.clone(), due + 5);
+    let started = soon.tick(due + 5, || 0);
+    assert!(started.iter().any(|s| s
+        .seats
+        .iter()
+        .any(|o| matches!(o, Occupant::Player(q, _) if *q == p("ana")))));
+
+    // A room saved by a process that never ticked, found hours later: its
+    // seat is stale, so it is dropped instead of starting a ghost match.
+    let mut late = Lobby::new(RoomConfig {
+        countries: vec!["us".into(), "br".into()],
+        ..RoomConfig::default()
+    });
+    late.restore(
+        saved,
+        due + mandate_match_server::rooms::STALE_ROOM_SECS + 3_600,
+    );
+    let started = late.tick(
+        due + mandate_match_server::rooms::STALE_ROOM_SECS + 3_600,
+        || 0,
+    );
+    assert!(started
+        .iter()
+        .all(|s| s.seats.iter().all(|o| !matches!(o, Occupant::Player(..)))));
+}

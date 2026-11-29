@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>A saved room long past its start is dropped on restore</title><style>:root{color-scheme:light dark;--bg:#faf9f5;--fg:#1f1e1d;--card:#fff;--line:#e8e6dc;--ok:#2f7d4f;--bad:#b3392b}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1918;--fg:#ece9e0;--card:#262523;--line:#3a3835;--ok:#6fcf97;--bad:#ff8a78}}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}main{max-width:880px;margin:auto}
+h1{font-size:22px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0}
+h2{font-size:14px;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.n{opacity:.6}code{font:13px ui-monospace,monospace}
+pre{margin:0;overflow-x:auto;font:12.5px/1.45 ui-monospace,monospace}.ok{color:var(--ok)}.bad{color:var(--bad)}</style>
+<main><h1>A saved room long past its start is dropped on restore</h1><p>branch <code>claude/project-thread-bx6z18</code> @ <code>6ce2908</code></p><section><h2><span class="n">1/2</span> <code>cargo test -q -p mandate-match-server --test rooms restored 2&gt;&amp;1 | grep -E &quot;test result&quot;</code><b class=ok>ok</b></h2><pre>test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in &lt;t&gt;</pre></section><section><h2><span class="n">2/2</span> <code>cargo test -q -p mandate-match-server --test survive lobby 2&gt;&amp;1 | grep -E &quot;test result&quot;</code><b class=ok>ok</b></h2><pre>test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in &lt;t&gt;</pre></section></main>

@@ -1,0 +1,9 @@
+# Demo: A saved room long past its start is dropped on restore
+# branch claude/project-thread-bx6z18 @ 6ce2908
+
+$ cargo test -q -p mandate-match-server --test rooms restored 2>&1 | grep -E "test result"
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in <t>
+
+
+$ cargo test -q -p mandate-match-server --test survive lobby 2>&1 | grep -E "test result"
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in <t>
