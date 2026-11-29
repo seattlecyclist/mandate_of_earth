@@ -231,3 +231,24 @@ async fn a_replay_keeps_the_signed_log_and_adds_season_owners() {
     assert_eq!(r.is_error, Some(true));
     assert!(r.structured_content.is_none());
 }
+
+#[tokio::test]
+async fn the_world_before_the_first_era_has_the_same_shape() {
+    let c = connect(None).await;
+    let r = call(&c, "get_world", json!({})).await;
+    assert_ne!(r.is_error, Some(true));
+    let w = r.structured_content.clone().unwrap();
+    assert_eq!(
+        body(&r),
+        w,
+        "text and structuredContent carry the same JSON"
+    );
+    assert!(w["era"]["id"].as_str().unwrap().contains("-W"));
+    assert_eq!(
+        w["era"]["ends_at"].as_u64().unwrap() - w["era"]["starts_at"].as_u64().unwrap(),
+        7 * 86_400
+    );
+    assert!(w["you"].is_null());
+    assert_eq!(w["dominance"], json!([]));
+    assert!(w["countries"].is_array() && w["civs"].is_object());
+}

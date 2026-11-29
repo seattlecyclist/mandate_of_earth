@@ -14,8 +14,8 @@ use mandate_engine::{Map, Tuning};
 use mandate_social_gateway::invite::SeatAllocator;
 use mandate_types::services::MatchService;
 use mandate_types::{
-    Error, Event, JoinRequest, MatchId, MatchState, Moment, MomentView, PlayerId, Result, RoomInfo,
-    SeasonOwners, SeatId, Ticket,
+    CountryShares, Era, Error, Event, JoinRequest, MatchId, MatchState, Moment, MomentView,
+    PlayerId, Result, RoomInfo, SeasonOwners, SeatId, Ticket, World,
 };
 
 use crate::actor::{spawn, Pace, Setup};
@@ -288,6 +288,33 @@ impl MatchService for MatchServer {
             Ok(h) => h.replay(),
             Err(e) => self.0.store.load(id)?.ok_or(e),
         }
+    }
+    fn world(&self, player: Option<&PlayerId>) -> Result<World> {
+        let _ = player;
+        // No influence store yet: every country is on the map, nobody holds one.
+        let countries = self
+            .0
+            .maps
+            .iter()
+            .map(|(id, m)| CountryShares {
+                id: id.clone(),
+                name: m.name.clone(),
+                population: m
+                    .regions
+                    .iter()
+                    .map(|r| r.population.to_f64().max(0.0))
+                    .sum::<f64>()
+                    .round() as u64,
+                matches: 0,
+                shares: vec![],
+            })
+            .collect();
+        Ok(World::from_shares(
+            Era::at(now()),
+            None,
+            countries,
+            &BTreeMap::new(),
+        ))
     }
     fn replay_seasons(&self, id: &MatchId) -> Result<Vec<SeasonOwners>> {
         let cached = |id: &MatchId| {
