@@ -118,6 +118,8 @@ pub struct State {
     pub outcome: Option<crate::victory::Outcome>,
     /// Moments to hold before the next season.
     pub due: Vec<(u8, crate::moments::Due)>,
+    /// For each pair of blocs (`a·n + b`), bit k set if they held a pact k seasons ago (bit 0 = the season just played).
+    pub pact_seasons: Vec<u16>,
 }
 
 impl State {
@@ -187,6 +189,7 @@ impl State {
             research_unit: Fx::ZERO,
             outcome: None,
             due: Vec::new(),
+            pact_seasons: vec![0; n * n],
         };
         let total: Fx = s.regions.iter().map(|r| r.output).sum();
         s.research_unit = total / Fx::int(n as i64);
@@ -340,6 +343,9 @@ impl State {
             h.u64(*b as u64 | (*d as u64) << 8);
         }
         crate::diplomacy::hash_into(self, &mut h);
+        for &p in &self.pact_seasons {
+            h.u64(p as u64);
+        }
         for &(a, b, m) in &self.built {
             h.u64((a as u64) << 32 | (b as u64) << 16 | m as u64);
         }

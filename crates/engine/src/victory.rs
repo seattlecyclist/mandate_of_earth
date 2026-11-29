@@ -12,13 +12,13 @@ use mandate_types::{HubKind, Sector};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Path {
-    /// Military: every rival's home capital, or 60% of the regions.
+    /// Military: every rival's home capital, or half the regions (three or more blocs).
     Dominion = 0,
     /// Science: all five Frontier stages.
     Ascendancy = 1,
     /// Culture: Renown three times the next rival's.
     Renown = 2,
-    /// Economy: half the map's output for four seasons running.
+    /// Economy: half the map's output for three seasons running (three or more blocs).
     Prosperity = 3,
     /// Diplomacy: pacts with every surviving rival and the Assembly vote at season 30.
     Concord = 4,
@@ -35,6 +35,38 @@ pub struct Outcome {
     pub path: Path,
     /// Season it ended.
     pub season: u32,
+}
+
+/// Concord counts a pact only if the pair held one for this many of the last [`CONCORD_WINDOW`] seasons,
+/// so renewing everything just before the vote is not enough.
+pub const CONCORD_HELD: u32 = 8;
+/// Seasons looked back over for [`CONCORD_HELD`].
+pub const CONCORD_WINDOW: u32 = 10;
+/// Dominion by share and Prosperity need at least this many blocs: with two,
+/// half the map is the starting position.
+pub const SHARE_WINS_MIN_BLOCS: usize = 3;
+
+/// Whether blocs `a` and `b` have held a pact long enough to count for Concord.
+pub fn lasting_pact(s: &State, a: usize, b: usize) -> bool {
+    let mask = (1u16 << CONCORD_WINDOW) - 1;
+    (s.pact_seasons[a * s.blocs.len() + b] & mask).count_ones() >= CONCORD_HELD
+}
+
+/// End of season: note which pairs of blocs hold a pact (aid in transit doesn't count).
+pub fn record_pacts(s: &mut State) {
+    let n = s.blocs.len();
+    for a in 0..n {
+        for b in 0..n {
+            let held = a != b
+                && s.pacts.iter().any(|p| {
+                    p.kind != PactKind::PendingAid
+                        && ((p.a as usize, p.b as usize) == (a, b)
+                            || (p.a as usize, p.b as usize) == (b, a))
+                });
+            let h = &mut s.pact_seasons[a * n + b];
+            *h = *h << 1 | held as u16;
+        }
+    }
 }
 
 /// Research points needed for stage `n` (1-based) on this map.
@@ -86,6 +118,7 @@ pub fn accrue(map: &Map, t: &Tuning, s: &mut State, migrants_before: &[Fx]) {
             bloc.stages += 1;
         }
     }
+    record_pacts(s);
     for b in 0..n {
         let share = s.bloc_output(b) / total_y.max(Fx(1));
         let bloc = &mut s.blocs[b];
@@ -97,19 +130,14 @@ pub fn accrue(map: &Map, t: &Tuning, s: &mut State, migrants_before: &[Fx]) {
     }
 }
 
-/// Population-weighted Assembly vote. Candidates hold a pact with every surviving rival.
+/// Population-weighted Assembly vote. Candidates have held a pact with every surviving
+/// rival for [`CONCORD_HELD`] of the last [`CONCORD_WINDOW`] seasons.
 /// Each bloc votes for itself if it is a candidate, else for the candidate it has most
 /// goodwill toward. Returns the winner if it carries a majority of population.
 pub fn assembly(s: &State) -> Option<usize> {
     let n = s.blocs.len();
     let alive: Vec<usize> = (0..n).filter(|&b| s.blocs[b].alive).collect();
-    let pact = |a: usize, b: usize| {
-        s.pacts.iter().any(|p| {
-            p.kind != PactKind::PendingAid
-                && ((p.a as usize, p.b as usize) == (a, b)
-                    || (p.a as usize, p.b as usize) == (b, a))
-        })
-    };
+    let pact = |a: usize, b: usize| lasting_pact(s, a, b);
     let candidates: Vec<usize> = alive
         .iter()
         .copied()
@@ -170,7 +198,9 @@ pub fn check(t: &Tuning, s: &State) -> Option<Outcome> {
         let all_capitals = (0..n)
             .filter(|&o| o != b)
             .all(|o| s.regions[s.blocs[o].home_capital as usize].owner as usize == b);
-        if all_capitals || Fx::int(held) >= t.dominion_share * Fx::int(regions) {
+        let by_share =
+            n >= SHARE_WINS_MIN_BLOCS && Fx::int(held) >= t.dominion_share * Fx::int(regions);
+        if all_capitals || by_share {
             return won(b, Path::Dominion);
         }
     }
@@ -192,7 +222,7 @@ pub fn check(t: &Tuning, s: &State) -> Option<Outcome> {
             }
         }
     }
-    for b in (0..n).filter(|&b| s.blocs[b].alive) {
+    for b in (0..n).filter(|&b| n >= SHARE_WINS_MIN_BLOCS && s.blocs[b].alive) {
         if s.blocs[b].prosperity_streak >= t.prosperity_seasons {
             return won(b, Path::Prosperity);
         }
@@ -229,13 +259,7 @@ pub fn progress(t: &Tuning, s: &State, b: usize) -> [Fx; 5] {
         Fx::int(s.blocs[b].prosperity_streak as i64) / Fx::int(t.prosperity_seasons as i64);
     let alive_rivals = (0..n).filter(|&o| o != b && s.blocs[o].alive).count() as i64;
     let pacted = (0..n)
-        .filter(|&o| {
-            o != b
-                && s.blocs[o].alive
-                && s.pacts.iter().any(|p| {
-                    (p.a as usize, p.b as usize) == (b, o) || (p.a as usize, p.b as usize) == (o, b)
-                })
-        })
+        .filter(|&o| o != b && s.blocs[o].alive && lasting_pact(s, b, o))
         .count() as i64;
     let concord = Fx::int(pacted) / Fx::int(alive_rivals.max(1));
     [dominion, ascend, renown, prosper, concord].map(|x| x.clamp(Fx::ZERO, Fx::ONE))
@@ -306,8 +330,31 @@ mod tests {
         s.season = 5;
         assert_eq!(check(&t, &s), None, "renown can't win before season 10");
         let (_, mut s, t) = state();
-        s.blocs[0].prosperity_streak = 4;
+        s.blocs[0].prosperity_streak = t.prosperity_seasons;
         assert_eq!(check(&t, &s).map(|o| o.path), Some(Path::Prosperity));
+    }
+
+    #[test]
+    fn two_blocs_cannot_win_by_their_starting_half() {
+        let map = Map::load(&testmap::grid(8, 6, 3)).unwrap();
+        let owners = partition(&map, 5, 2);
+        let mut s = State::new(&map, &owners, 2);
+        let t = Tuning::default();
+        // Give bloc 0 well over half the regions and a full prosperity streak each.
+        let mut moved = 0;
+        for i in 0..s.regions.len() {
+            if s.regions[i].owner == 1 && i != s.blocs[1].home_capital as usize && moved < 6 {
+                s.regions[i].owner = 0;
+                moved += 1;
+            }
+        }
+        s.blocs[0].prosperity_streak = t.prosperity_seasons;
+        s.blocs[1].prosperity_streak = t.prosperity_seasons;
+        assert_eq!(
+            check(&t, &s),
+            None,
+            "two blocs win only by taking the capital"
+        );
     }
 
     #[test]
@@ -323,8 +370,17 @@ mod tests {
             share: Fx::ZERO,
         };
         s.pacts = vec![pact(1, 0, 1), pact(2, 0, 2)];
+        for _ in 0..CONCORD_WINDOW {
+            record_pacts(&mut s);
+        }
         assert_eq!(check(&t, &s), None, "no pact with bloc 3");
+        // A pact signed just before the vote is not enough.
         s.pacts.push(pact(3, 0, 3));
+        record_pacts(&mut s);
+        assert_eq!(check(&t, &s), None, "pact with bloc 3 is too new");
+        for _ in 1..CONCORD_HELD {
+            record_pacts(&mut s);
+        }
         // Bloc 0 is the only candidate; the others hold pacts with it, so they vote for it.
         assert_eq!(
             check(&t, &s).map(|o| (o.winner, o.path)),
