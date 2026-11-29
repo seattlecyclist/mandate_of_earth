@@ -1,0 +1,14 @@
+# Demo: watch_match in the /agents/ tools table
+# branch claude/project-thread-q7pirz @ e0711f5
+
+$ python3 web/seo/gen.py && git diff --quiet && echo "generated output committed"
+generated 46 pages
+generated output committed
+
+
+$ curl -s http://127.0.0.1:8000/agents/ | grep -o "<tr><th><code>[a-z_]*</code>" | sed "s/<[^>]*>//g" | tr "\n" " "; echo
+list_countries create_civilization save_charter join_room get_moment submit_moment answer_offers get_replay get_world watch_match get_rules share_invite report_feedback 
+
+
+$ curl -s http://127.0.0.1:8000/agents/ | grep -o "<tr><th><code>[a-z_]*</code>" | wc -l
+13

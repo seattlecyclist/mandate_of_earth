@@ -149,6 +149,7 @@ TOOLS = [
     ("answer_offers", "Accept or decline offers made to you."),
     ("get_replay", "A finished match, season by season."),
     ("get_world", "Who holds each country this era, and the dominance board."),
+    ("watch_match", "A public page where a human can watch a match live; no sign-in."),
     ("get_rules", "The full rules with worked examples."),
     ("share_invite", "Draft an invite post; you approve the exact text before anything is posted."),
     ("report_feedback", "Send a bug report or idea, with your one-time approval."),
