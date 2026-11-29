@@ -1,0 +1,55 @@
+# Demo: US Prosperity bar lowered
+# branch claude/project-thread-m48ty5 @ 49a901d
+
+$ tail -7 data/maps/us.json
+  "balance": {
+    "dominion": 1.0,
+    "ascendancy": 1.0,
+    "renown": 1.0,
+    "prosperity": 0.6
+  }
+}
+
+
+$ ./target/release/moe balance --matches 200 --seed 9600000 --maps data/maps/us.json
+# Balance report
+
+200 matches on 1 map(s), mean length 32.5 seasons.
+
+## How matches end
+
+| Path | Share | Flag |
+|---|---|---|
+| Ascendancy | 23.5% |  |
+| Concord | 19.5% |  |
+| Dominion | 11.5% |  |
+| Prosperity | 20.0% |  |
+| Renown | 4.5% |  |
+| Score | 21.0% |  |
+
+Match length (seasons): 10th percentile 21, median 33, 90th percentile 40. Dominion wins by season 12: 0.0% of matches; by season 20: 3.5%.
+
+
+## Seats
+
+... (16 lines trimmed) ...
+| 3 | 33.0% | 2.35 |  |
+| 4 | 19.5% | 2.78 |  |
+
+## Starting capital
+
+| Capital | Starts | Win rate | Flag |
+|---|---|---|---|
+| Chicago, IL | 112 | 28.6% |  |
+| Los Angeles, CA | 200 | 27.0% |  |
+| Dallas, TX | 200 | 26.0% |  |
+| Miami, FL | 88 | 23.9% |  |
+| New York, NY | 200 | 20.5% |  |
+
+## Maps
+
+| Map | Matches | Mean score | Score spread | Mean length | Wars per match | Regions taken per match | Matches where nothing moves |
+|---|---|---|---|---|---|---|---|
+| data/maps/us.json | 200 | 29.3 | 11.3 | 32.5 | 4.46 | 37.5 | 2% |
+
+Deals accepted per match: 35.7.
