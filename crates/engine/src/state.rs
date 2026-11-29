@@ -105,6 +105,8 @@ pub struct BlocState {
     pub extra_moments: u8,
     /// A war or peace offer involving this bloc earns it an extra moment.
     pub owed_moment: bool,
+    /// Victory paths (bit = [`crate::victory::Path`]) on which this bloc has already set off a threat moment for its rivals.
+    pub warned: u8,
 }
 
 /// Whole match state.
@@ -132,6 +134,8 @@ pub struct State {
     pub due: Vec<(u8, crate::moments::Due)>,
     /// For each pair of blocs (`a·n + b`), bit k set if they held a pact k seasons ago (bit 0 = the season just played).
     pub pact_seasons: Vec<u16>,
+    /// Rivals that came within reach of a victory path this season: `(bloc, path)`.
+    pub threats: Vec<(u8, crate::victory::Path)>,
 }
 
 impl State {
@@ -193,6 +197,7 @@ impl State {
                     moments: 0,
                     extra_moments: 0,
                     owed_moment: false,
+                    warned: 0,
                 }
             })
             .collect();
@@ -208,6 +213,7 @@ impl State {
             outcome: None,
             due: Vec::new(),
             pact_seasons: vec![0; n * n],
+            threats: Vec::new(),
         };
         let total: Fx = s.regions.iter().map(|r| r.output).sum();
         s.research_unit = total / Fx::int(n as i64);
@@ -357,7 +363,8 @@ impl State {
                     | (b.fell_below as u64) << 1
                     | (b.owed_moment as u64) << 2
                     | (b.moments as u64) << 8
-                    | (b.extra_moments as u64) << 16,
+                    | (b.extra_moments as u64) << 16
+                    | (b.warned as u64) << 24,
             );
             h.fx(b.wellbeing0);
             h.fx(b.wb_spread0);
@@ -376,6 +383,10 @@ impl State {
         h.u64(self.due.len() as u64);
         for (b, d) in &self.due {
             h.u64(*b as u64 | (*d as u64) << 8);
+        }
+        h.u64(self.threats.len() as u64);
+        for (b, p) in &self.threats {
+            h.u64(*b as u64 | (*p as u64) << 8);
         }
         crate::diplomacy::hash_into(self, &mut h);
         for &p in &self.pact_seasons {

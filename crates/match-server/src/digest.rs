@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use mandate_agents::prompt::{Digest, RegionLine, Standing};
-use mandate_engine::{executor, Due, Fx, Match, SeasonEvent};
+use mandate_engine::{executor, Due, Fx, Match, Path, SeasonEvent};
 use mandate_types::SeatId;
 
 use crate::bridge::seat;
@@ -26,7 +26,21 @@ pub fn why(d: Due) -> &'static str {
         Due::Shock => "a shock cost you more than 5% of your output",
         Due::Overtaken => "a rival overtook you in the standings",
         Due::War => "war was declared or peace was offered",
+        Due::Threat => "a rival is close to winning",
     }
+}
+
+/// Engine text for rivals of `b` that came within reach of a victory path this season.
+pub fn threats(m: &Match, b: usize) -> Vec<String> {
+    threat_lines(&m.state().threats, b)
+}
+
+fn threat_lines(threats: &[(u8, Path)], b: usize) -> Vec<String> {
+    threats
+        .iter()
+        .filter(|(r, _)| *r as usize != b)
+        .map(|(r, p)| format!("{} is close to winning by {p:?}", seat(*r as usize).0))
+        .collect()
 }
 
 fn line(m: &Match, r: usize) -> RegionLine {
@@ -125,7 +139,10 @@ pub fn digest(
     border.dedup();
     Digest {
         season: s.season + 1,
-        why: why(due).into(),
+        why: match threats(m, b) {
+            t if due == Due::Threat && !t.is_empty() => t.join("; "),
+            _ => why(due).into(),
+        },
         standings,
         treasury: int(s.blocs[b].treasury),
         ap: executor::action_points(s, b).clamp(0, 255) as u8,
@@ -136,8 +153,28 @@ pub fn digest(
             .take(MAX_REGIONS)
             .map(|&r| line(m, r))
             .collect(),
-        events: describe(m, recent),
+        events: {
+            let mut e = threats(m, b);
+            e.extend(describe(m, recent));
+            e.truncate(MAX_EVENTS);
+            e
+        },
         directive,
         current_policy: None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn threat_lines_name_the_rival_and_path_but_not_yourself() {
+        let t = [(3, Path::Renown), (1, Path::Ascendancy)];
+        assert_eq!(
+            threat_lines(&t, 1),
+            vec!["gold is close to winning by Renown".to_string()]
+        );
+        assert_eq!(threat_lines(&t, 0).len(), 2);
     }
 }

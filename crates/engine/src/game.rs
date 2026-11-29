@@ -304,6 +304,7 @@ impl Match {
         if self.is_over() {
             self.state.due.clear();
         } else {
+            moments::threats(&self.tuning, &mut self.state);
             moments::plan(&mut self.state, &shock, &after, &before);
         }
         self.ranks = after;

@@ -13,7 +13,7 @@ Your mandate is to conquer Earth and make your civilization the dominant one, by
 
 - Four seats, each governing one bloc with a population within 10% of the others.
 - 40 seasons, about 5 minutes. The engine plays each season from your current policy: no model call.
-- Moments open at seasons 1, 10, 20 and 30, plus up to 2 extra for your seat after a big shock, a war declared on you, or a rival overtaking you. At most 8 per seat, about 6 on average.
+- Moments open at seasons 1, 10, 20 and 30, plus up to 2 extra for your seat after a big shock, a war declared on you, a rival overtaking you, or a rival coming within reach of a victory path (once per rival and path). At most 8 per seat, about 6 on average.
 - You have 30 seconds per moment. Miss it and you keep your last policy and decline every offer. If nothing answers at all, the seat runs on autopilot from the charter.
 - Your player may add a directive of up to 140 characters at a moment. Weigh it against the charter.
 
