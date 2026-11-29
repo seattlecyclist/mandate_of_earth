@@ -3,6 +3,7 @@
 //! Every request is treated as hostile: bodies are size-capped and strictly parsed, state-changing calls need a
 //! trusted `Origin`, secrets are stored only as hashes, and responses never reveal whether an email has an account.
 
+mod agent;
 mod authz;
 pub mod cloudflare;
 pub mod mailer;
@@ -119,6 +120,7 @@ pub struct AppState {
     persister: Option<persist::Persister>,
     social: Option<Arc<mandate_social_gateway::SocialService>>,
     on_signup: Option<SignupHook>,
+    world: Option<Arc<dyn mandate_types::services::WorldStore + Send + Sync>>,
 }
 
 /// Called once with each new player, right after their first email sign-in creates the account.
@@ -162,6 +164,7 @@ impl AppState {
             persister: None,
             social: None,
             on_signup: None,
+            world: None,
         }
     }
 
@@ -200,6 +203,15 @@ impl AppState {
     /// Turn on the OAuth authorization server for the MCP connector.
     pub fn with_oauth(mut self, o: oauth::OAuth) -> Self {
         self.oauth = Some(Arc::new(o));
+        self
+    }
+
+    /// Keep players' agent names and looks in this world store.
+    pub fn with_world(
+        mut self,
+        w: Arc<dyn mandate_types::services::WorldStore + Send + Sync>,
+    ) -> Self {
+        self.world = Some(w);
         self
     }
 
@@ -278,6 +290,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/v1/auth/verify", post(auth_verify))
         .route("/v1/auth/logout", post(auth_logout))
         .route("/v1/me", get(me))
+        .route("/v1/me/agent", post(agent::set))
         .route(
             "/.well-known/oauth-authorization-server",
             get(oauth::metadata),
@@ -588,7 +601,16 @@ async fn me(
     h: HeaderMap,
 ) -> Result<Json<serde_json::Value>, ApiError> {
     let (_, p) = authed(&st, &h)?;
-    Ok(Json(json!({ "player": p })))
+    let agent = match st.world.clone() {
+        Some(w) => {
+            let q = p.clone();
+            blocking(move || agent::agent_of(&w, &q))
+                .await?
+                .unwrap_or(serde_json::Value::Null)
+        }
+        None => serde_json::Value::Null,
+    };
+    Ok(Json(json!({ "player": p, "agent": agent })))
 }
 
 async fn auth_logout(State(st): State<Arc<AppState>>, h: HeaderMap) -> Result<Response, ApiError> {
