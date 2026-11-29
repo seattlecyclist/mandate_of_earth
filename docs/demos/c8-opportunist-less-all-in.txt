@@ -1,0 +1,99 @@
+$ cargo test -p mandate-agents
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+== before (main: #194 regional blocs + conquest-only Dominion, plus #187/#195 fighting personas)
+$ MAPS=data/maps/us.json,data/maps/brazil.json balance/run.sh 2000
+## How matches end
+
+| Path | Share | Flag |
+|---|---|---|
+| Ascendancy | 11.6% |  |
+| Concord | 13.4% |  |
+| Dominion | 42.9% | DOMINANT |
+| Prosperity | 12.8% |  |
+| Renown | 9.9% |  |
+| Score | 9.3% |  |
+
+## Seats
+
+Fair win rate with 4 blocs is 25%.
+
+| Seat | Matches | Wins | Mean place | Mean score | Flag |
+|---|---|---|---|---|---|
+| connector | 1600 | 21.9% | 2.30 | 40.9 |  |
+| industrialist | 1600 | 15.5% | 2.34 | 42.9 | too weak |
+| opportunist | 1600 | 57.2% | 2.05 | 37.3 | too strong |
+| scholar | 1600 | 11.6% | 2.89 | 31.5 | too weak |
+| steward | 1600 | 18.8% | 2.93 | 23.5 |  |
+
+| Map | Matches | Mean score | Score spread | Mean length | Wars per match |
+|---|---|---|---|---|---|
+| data/maps/us.json | 1000 | 37.7 | 17.5 | 26.8 | 2.81 |
+| data/maps/brazil.json | 1000 | 32.7 | 17.3 | 24.6 | 3.47 |
+
+
+== after: Opportunist war weights 50% -> 35% military, 5% -> 15% care
+$ MAPS=data/maps/us.json,data/maps/brazil.json balance/run.sh 2000
+## How matches end
+
+| Path | Share | Flag |
+|---|---|---|
+| Ascendancy | 14.6% |  |
+| Concord | 13.7% |  |
+| Dominion | 39.5% |  |
+| Prosperity | 9.0% |  |
+| Renown | 12.2% |  |
+| Score | 11.0% |  |
+
+## Seats
+
+Fair win rate with 4 blocs is 25%.
+
+| Seat | Matches | Wins | Mean place | Mean score | Flag |
+|---|---|---|---|---|---|
+| connector | 1600 | 22.4% | 2.35 | 40.9 |  |
+| industrialist | 1600 | 19.6% | 2.32 | 43.7 |  |
+| opportunist | 1600 | 45.3% | 2.40 | 32.8 | too strong |
+| scholar | 1600 | 14.2% | 2.77 | 35.1 | too weak |
+| steward | 1600 | 23.5% | 2.67 | 27.8 |  |
+
+| Map | Matches | Mean score | Score spread | Mean length | Wars per match |
+|---|---|---|---|---|---|
+| data/maps/us.json | 1000 | 38.6 | 15.3 | 28.3 | 2.96 |
+| data/maps/brazil.json | 1000 | 33.5 | 17.2 | 26.0 | 3.65 |
+
+
+== with the proposed engine tuning dominion_share 0.15 -> 0.25 (not in this PR; engine owns it)
+$ MAPS=data/maps/us.json,data/maps/brazil.json balance/run.sh 2000
+## How matches end
+
+| Path | Share | Flag |
+|---|---|---|
+| Ascendancy | 22.2% |  |
+| Concord | 14.5% |  |
+| Dominion | 16.7% |  |
+| Prosperity | 16.3% |  |
+| Renown | 14.8% |  |
+| Score | 15.4% |  |
+
+## Seats
+
+Fair win rate with 4 blocs is 25%.
+
+| Seat | Matches | Wins | Mean place | Mean score | Flag |
+|---|---|---|---|---|---|
+| connector | 1600 | 30.4% | 2.19 | 43.6 |  |
+| industrialist | 1600 | 24.5% | 2.21 | 46.7 |  |
+| opportunist | 1600 | 30.9% | 2.77 | 33.5 |  |
+| scholar | 1600 | 16.8% | 2.72 | 36.7 |  |
+| steward | 1600 | 22.4% | 2.62 | 30.4 |  |
+
+| Map | Matches | Mean score | Score spread | Mean length | Wars per match |
+|---|---|---|---|---|---|
+| data/maps/us.json | 1000 | 40.0 | 15.8 | 29.9 | 3.04 |
+| data/maps/brazil.json | 1000 | 36.3 | 19.8 | 31.0 | 3.96 |
+
