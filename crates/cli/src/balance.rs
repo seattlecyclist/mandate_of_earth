@@ -35,6 +35,8 @@ pub struct Seated {
     pub start_rank: u8,
     /// Its share of the map's output at the start.
     pub start_share: f64,
+    /// Name of its starting capital region.
+    pub capital: String,
 }
 
 /// One finished match.
@@ -77,6 +79,14 @@ fn one(o: &Opts, i: u64) -> Res<Row> {
             .filter(|(k, v)| **v > out[b] || (**v == out[b] && *k < b))
             .count()
     };
+    // Where each bloc starts: its capital region (the map's adjacency includes corridors, so border counts say little).
+    let pos: Vec<String> = (0..o.blocs)
+        .map(|b| {
+            m.map().regions[m.state().blocs[b].home_capital as usize]
+                .name
+                .clone()
+        })
+        .collect();
     seats::play(&mut m, &seats)?;
     let (wars, offers, accepted) = cmd::activity(m.log());
     let st = m.standings();
@@ -92,6 +102,7 @@ fn one(o: &Opts, i: u64) -> Res<Row> {
                 score: s.score.to_f64(),
                 start_rank: rank(b) as u8,
                 start_share: out[b] / total,
+                capital: pos[b].clone(),
             }
         })
         .collect();

@@ -106,6 +106,34 @@ pub fn render(rows: &[Row], maps: &[String]) -> String {
         let _ = writeln!(o, "| {k} | {rate:.1}% | {mp:.2} | {flag} |");
     }
 
+    // Does where a bloc starts decide it? Win rate by starting capital, best first (30+ starts).
+    let mut caps: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
+    for b in rows.iter().flat_map(|r| &r.blocs) {
+        let e = caps.entry(&b.capital).or_default();
+        e.0 += 1;
+        e.1 += (b.place == 1) as usize;
+    }
+    let mut ranked: Vec<_> = caps
+        .into_iter()
+        .filter(|(_, (n, _))| *n >= 30)
+        .map(|(c, (n, w))| (c, n, pct(w, n)))
+        .collect();
+    ranked.sort_by(|a, b| b.2.total_cmp(&a.2));
+    let _ = writeln!(
+        o,
+        "\n## Starting capital\n\n| Capital | Starts | Win rate | Flag |\n|---|---|---|---|"
+    );
+    for (c, n, r) in ranked.iter().take(12) {
+        let flag = if *r > fair * LOPSIDED {
+            "start decides"
+        } else if *r < fair / LOPSIDED {
+            "start loses"
+        } else {
+            ""
+        };
+        let _ = writeln!(o, "| {c} | {n} | {r:.1}% | {flag} |");
+    }
+
     // Are scores comparable between maps?
     let _ = writeln!(o, "\n## Maps\n\n| Map | Matches | Mean score | Score spread | Mean length | Wars per match |\n|---|---|---|---|---|---|");
     for (i, name) in maps.iter().enumerate() {
