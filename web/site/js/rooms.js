@@ -5,7 +5,7 @@
 export const MOCK = new URLSearchParams(location.search).has("mock");
 export const COLOURS = { red: "#cf5b45", blue: "#5b93c6", green: "#79ad5c", gold: "#e0b850" };
 export const ORDER = ["red", "blue", "green", "gold"];
-export const COUNTRY = { us: "United States", br: "Brazil" };
+export const COUNTRY = { us: "United States", br: "Brazil", brazil: "Brazil" };
 let skew = 0; // server time minus our clock
 export const now = () => Date.now() + skew;
 export const syncClock = (serverNow) => { if (serverNow) skew = serverNow - Date.now(); };
