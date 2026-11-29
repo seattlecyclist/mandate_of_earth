@@ -1,0 +1,8 @@
+# Demo: Sign in with the emailed code
+# branch claude/project-thread-308pkv @ 4a79bd8
+
+$ grep -n "verifyCode\|codeStep" web/site/js/auth.js | head -5
+11:export const verifyCode = (request, code) => j("/v1/auth/verify-code", { request, code });
+29:function codeStep(el, request, msg, onSignedIn, poll) {
+39:    cm("Checking…"); const r = await verifyCode(request, code);
+57:    if (r.ok) { const t = setInterval(async () => { if (await me()) { clearInterval(t); onSignedIn(); } }, 2500); if (r.data && r.data.request) codeStep(el, r.data.request, msg, onSignedIn, t); }
