@@ -29,11 +29,6 @@ const WAR_MILITARY: f64 = 0.6;
 const HELD_IN_WAR: usize = 3;
 /// Most fronts a persona opens at once.
 const FRONTS: usize = 2;
-/// Maps with fewer regions per bloc than this are too small to watch for conquest.
-const MIN_FAIR_REGIONS: u32 = 6;
-/// A rival holding at least CONQUEROR_NUM/CONQUEROR_DEN of its fair share of regions is a Dominion threat.
-const CONQUEROR_NUM: u32 = 13;
-const CONQUEROR_DEN: u32 = 10;
 /// From this season the houses may turn on a runaway leader: one whose nearest rival is at most
 /// `RUNAWAY_PERMILLE` thousandths of their score.
 const RUNAWAY_SEASON: u32 = 12;
@@ -68,9 +63,6 @@ impl<'a> View<'a> {
 
     /// The leader, when they are clearly ahead of second place and this persona turns on leaders.
     fn runaway(&self, persona: Persona) -> Option<SeatId> {
-        if let Some(conqueror) = self.conqueror() {
-            return Some(conqueror);
-        }
         if self.d.season < RUNAWAY_SEASON || persona == Persona::Scholar {
             return None;
         }
@@ -80,22 +72,6 @@ impl<'a> View<'a> {
             && second.score_permille <= RUNAWAY_PERMILLE
             && self.ctx.rivals.contains(&first.seat))
         .then(|| first.seat.clone())
-    }
-
-    /// A rival holding well over its fair share of the map's regions: Dominion is closing in.
-    fn conqueror(&self) -> Option<SeatId> {
-        let alive = self.ctx.rivals.len() as u32 + 1;
-        let fair = self.ctx.regions.len() as u32 / alive;
-        if fair < MIN_FAIR_REGIONS {
-            return None;
-        }
-        self.d
-            .standings
-            .iter()
-            .filter(|s| self.ctx.rivals.contains(&s.seat))
-            .filter(|s| s.regions * CONQUEROR_DEN >= fair * CONQUEROR_NUM)
-            .max_by_key(|s| (s.regions, std::cmp::Reverse(s.seat.clone())))
-            .map(|s| s.seat.clone())
     }
 
     fn broken(&self, seat: &SeatId) -> u32 {
