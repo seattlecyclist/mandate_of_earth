@@ -40,3 +40,42 @@ export async function engineMatch({ BLOCS, seed, seasons }) {
   last.regions.forEach((r, i) => { STATE_BLOC[abbr[i]] = r.owner; if (r.owner !== start.regions[i].owner) TAKEN[abbr[i]] = start.regions[i].owner; });
   return { BLOCS: blocs, STATE_BLOC, TAKEN, FRONTS: [], DISPATCHES: lines.slice(-6).reverse() };
 }
+
+// Replays a recorded scripted-house match (a `moe run --log` file: every moment input by season) through the same wasm engine.
+// The log's hashes verify the replay, so what the board shows is exactly what the engine played.
+export async function replayMatch({ BLOCS, url }) {
+  const [eng, bundle, log] = await Promise.all([
+    MandateEngine.load(new URL("../engine/mandate_engine.wasm", import.meta.url)),
+    fetch(new URL("../maps/us.json", import.meta.url)).then((r) => r.json()),
+    fetch(new URL(url, import.meta.url)).then((r) => r.json()),
+  ]);
+  const map = bundle.map;
+  eng.loadMap(map);
+  const start = eng.newMatch({ seed: log.seed, blocs: log.blocs });
+  const names = map.regions.map((r) => r.name);
+  const abbr = map.regions.map((r) => r.id.replace(/^us-/, "").toUpperCase());
+  BLOCS = BLOCS.map((b, i) => { const n = names[start.blocs[i].capital]; return { ...b, name: n, short: n.toUpperCase() }; }); // each bloc is named after its capital region
+  const who = (i) => BLOCS[i]?.name ?? `Bloc ${i}`;
+  const lines = [];
+  let last = start, leader = null;
+  for (let s = 0; s < log.hashes.length && !last.over; s++) {
+    for (const i of log.inputs) if (i.season === s) { try { eng.apply(i.bloc, i.input); } catch { /* an illegal input is skipped as in the server */ } }
+    const r = eng.step(); last = r.snapshot;
+    const tag = (b) => `S${s + 1} · ${who(b).toUpperCase()}`;
+    for (const e of r.events) {
+      const t = e.type === "assault" ? `${who(e.bloc)} ${e.won ? "took" : "failed to take"} ${names[e.region]}.`
+        : e.type === "war_declared" ? `${who(e.bloc)} declared war on ${who(e.target)}.`
+        : e.type === "found" ? `${who(e.bloc)} founded a ${e.hub} hub in ${names[e.region]}.` : null;
+      if (t) lines.push({ s: tag(e.bloc), h: `<b>${t}</b>` });
+    }
+    const top = last.standings.find((x) => x.place === 1)?.bloc;
+    if (leader !== null && top !== leader) lines.push({ s: tag(top), h: `<b>${who(top)} takes the lead.</b>` });
+    leader = top;
+  }
+  const score = last.standings.reduce((a, x) => a + x.score, 0) || 1;
+  const blocs = BLOCS.map((b, i) => ({ ...b, score: (last.standings.find((x) => x.bloc === i).score / score) * 100 }));
+  const STATE_BLOC = {}, TAKEN = {};
+  last.regions.forEach((r, i) => { STATE_BLOC[abbr[i]] = r.owner; if (r.owner !== start.regions[i].owner) TAKEN[abbr[i]] = start.regions[i].owner; });
+  if (last.over) lines.push({ s: `S${last.season} · FINAL`, h: `<b>${who(last.outcome.winner)} wins by ${last.outcome.path}.</b>` });
+  return { BLOCS: blocs, STATE_BLOC, TAKEN, FRONTS: [], DISPATCHES: lines.slice(-6).reverse() };
+}
