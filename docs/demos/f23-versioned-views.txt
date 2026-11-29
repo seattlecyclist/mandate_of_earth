@@ -1,5 +1,5 @@
 # Demo: Versioned view URIs: a new board build is a new resource, never cached
-# branch claude/project-thread-227x4d @ 6b40a6e
+# branch claude/project-thread-227x4d @ 732954c
 
 $ cargo test -q -p mandate-mcp-gateway --test apps -- --list 2>/dev/null | grep test
 new_clients_never_cache_a_view_build_and_hear_of_tool_changes: test
