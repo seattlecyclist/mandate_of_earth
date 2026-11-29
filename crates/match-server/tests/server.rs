@@ -223,3 +223,26 @@ fn the_world_lists_every_country_with_nobody_holding_it_yet() {
     assert!(us.holder.is_none() && us.shares.is_empty());
     assert!(w.dominance.is_empty() && w.civs.is_empty() && w.you.is_none());
 }
+
+#[tokio::test(start_paused = true)]
+async fn play_now_starts_at_once_and_is_capped() {
+    let s = server(Config {
+        max_instant: 1,
+        ..Config::default()
+    });
+    s.tick(1_000);
+    let (ana, bo) = (PlayerId::new("ana"), PlayerId::new("bo"));
+    let t = s.play_now(&ana, &req()).unwrap();
+    assert_eq!(t.starts_at, 1_000);
+    assert!(s.state(&t.match_id).is_ok(), "running without a tick");
+    assert_eq!(s.seat_of(&t.match_id, &ana).unwrap(), Some(t.seat.clone()));
+    assert!(matches!(s.play_now(&ana, &req()), Err(Error::Limit(_))));
+    assert!(matches!(s.play_now(&bo, &req()), Err(Error::Limit(_))));
+    // Scheduled rooms are unaffected and still open to Bo.
+    assert_ne!(s.join(&bo, &req()).unwrap().match_id, t.match_id);
+    wait_end(&s, &t.match_id).await;
+    assert!(
+        s.play_now(&bo, &req()).is_ok(),
+        "a slot frees when a match ends"
+    );
+}

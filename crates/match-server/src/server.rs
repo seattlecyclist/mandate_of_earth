@@ -39,6 +39,8 @@ pub struct Config {
     /// Run rooms nobody joined, with house seats only. Off by default: they
     /// spend house fund with nobody playing.
     pub run_empty: bool,
+    /// Most play-now matches running at once (each player may run one).
+    pub max_instant: usize,
 }
 
 impl Default for Config {
@@ -49,6 +51,7 @@ impl Default for Config {
             max_live: 1_000,
             keep_ended: 500,
             run_empty: false,
+            max_instant: 20,
         }
     }
 }
@@ -66,6 +69,8 @@ struct Inner {
     ended: Mutex<VecDeque<MatchId>>,
     /// Ended matches with a save in flight.
     saving: Mutex<BTreeSet<MatchId>>,
+    /// Play-now matches and their players, while they run.
+    instant: Mutex<BTreeMap<MatchId, PlayerId>>,
     store: Arc<dyn LogStore>,
     /// Per-season owners of recently replayed matches, newest last. An ended
     /// match's log never changes, so each is replayed once while cached.
@@ -120,6 +125,7 @@ impl MatchServer {
             matches: Mutex::new(BTreeMap::new()),
             ended: Mutex::new(VecDeque::new()),
             saving: Mutex::new(BTreeSet::new()),
+            instant: Mutex::new(BTreeMap::new()),
             store: Arc::new(MemoryStore::default()),
             owners: Mutex::new(VecDeque::new()),
             replaying: Mutex::new(()),
@@ -168,6 +174,40 @@ impl MatchServer {
             }
         }
         out
+    }
+
+    /// Start a private match for `player` at once, house agents in the other
+    /// seats. One per player at a time, `max_instant` across the server.
+    fn start_now(&self, player: &PlayerId, req: &JoinRequest) -> Result<Ticket> {
+        let s = &self.0;
+        let ticket = {
+            let mut instant = lock(&s.instant);
+            {
+                let matches = lock(&s.matches);
+                instant.retain(|id, _| matches.get(id).is_some_and(|h| h.lock().log.is_none()));
+            }
+            if instant.values().any(|p| p == player) {
+                return Err(Error::Limit(
+                    "you already have a play-now match running; finish it first".into(),
+                ));
+            }
+            if instant.len() >= s.cfg.max_instant {
+                return Err(Error::Limit(
+                    "play now is busy; join a room instead, it starts within a minute".into(),
+                ));
+            }
+            let t = lock(&s.lobby).play_now(player, req)?;
+            instant.insert(t.match_id.clone(), player.clone());
+            t
+        };
+        let now = lock(&s.lobby).now();
+        self.tick(now);
+        if lock(&s.matches).contains_key(&ticket.match_id) {
+            Ok(ticket)
+        } else {
+            lock(&s.instant).remove(&ticket.match_id);
+            Err(Error::NotFound("country map".into()))
+        }
     }
 
     /// Save newly ended matches' logs off the runtime. A match joins `ended`,
@@ -270,6 +310,9 @@ impl MatchService for MatchServer {
     }
     fn join(&self, player: &PlayerId, req: &JoinRequest) -> Result<Ticket> {
         lock(&self.0.lobby).join(player, req)
+    }
+    fn play_now(&self, player: &PlayerId, req: &JoinRequest) -> Result<Ticket> {
+        self.start_now(player, req)
     }
     fn seat_of(&self, id: &MatchId, player: &PlayerId) -> Result<Option<SeatId>> {
         match self.handle(id) {

@@ -48,8 +48,12 @@ pub struct Settings {
     pub maps_dir: String,
     /// Countries with rooms.
     pub countries: Vec<String>,
-    /// Seconds between a country's rooms.
+    /// Seconds between a country's rooms when nobody joins.
     pub room_interval_secs: u64,
+    /// Seconds from a room's first join to its start.
+    pub join_wait_secs: u64,
+    /// Most play-now matches running at once.
+    pub max_instant: usize,
     /// Match timings.
     pub pace: Pace,
     /// Most matches running at once.
@@ -171,6 +175,8 @@ impl Settings {
             maps_dir: var("MOE_MAPS_DIR").unwrap_or_else(|| "/app/maps".into()),
             countries: list(&var("MOE_COUNTRIES").unwrap_or_else(|| "us".into())),
             room_interval_secs: num("MOE_ROOM_INTERVAL_SECS", 1_800)?,
+            join_wait_secs: num("MOE_JOIN_WAIT_SECS", 60)?,
+            max_instant: num("MOE_MAX_INSTANT", 5)?,
             pace: pace(&var("MOE_PACE").unwrap_or_else(|| "live".into()))?,
             max_live: num("MOE_MAX_LIVE", 20)?,
             run_empty: var("MOE_RUN_EMPTY").is_some_and(|v| v == "1"),
