@@ -124,3 +124,7 @@ If another proxy already owns 80/443, set `MOE_HTTPS_BIND=127.0.0.1:8443` in `/e
 ## Private room links on the landing site
 
 `/r/<code>` is served by one static page (`web/site/r/index.html`) through a location rule in `deploy/kamal/site/default.conf`; it is not routed to the game server. `/lobby/` is also static. Both call `/v1/...` on the same host, which kamal-proxy already routes to the game server. Changing the nginx rule needs a landing redeploy.
+
+## Compression on the landing site
+
+The landing nginx (`deploy/kamal/site/default.conf`) gzips JSON, JavaScript, CSS, SVG, wasm and HTML. The board's map data drops from about 1.6 MB to 0.4 MB on the wire, which is most of a phone's first load. Check after a landing redeploy: `curl -sI -H 'Accept-Encoding: gzip' https://mandateofearth.com/board/data/us/cities.json | grep -i content-encoding` should print `gzip`.

@@ -101,6 +101,8 @@ aside{min-height:0;overflow:auto;background:var(--panel);padding:16px;display:fl
   .app{height:auto;grid-template-columns:1fr;grid-template-rows:auto auto 70vh 110px auto auto;grid-template-areas:"top" "oob" "map" "track" "right" "left"}
   header{gap:10px} .wm{letter-spacing:.12em} .meta,.clock{display:none} header .chip{padding:6px 8px;font-size:11px} .left,.right{border:0;border-top:1px solid var(--line)}
 }
+/* phones up to 420px: the seal alone stands for the wordmark, so the score chip and SHOW DAY fit (they ran 7-25px off screen) */
+@media (max-width:420px){.wm{font-size:0;gap:0}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 /* embed mode (?embed=1): only the map, used by the landing page */
 /* a live match (?match=): never flash the sample story while the first poll loads */
@@ -163,6 +165,8 @@ html.embed,.embed body{height:100%}
 .zoom #zme{width:auto;padding:0 8px;font:700 10px var(--f-mono);letter-spacing:.12em;color:#17241c;background:#d9b25e;border-color:#d9b25e}
 .zoom #zme[hidden]{display:none}
 @media (max-width:820px){.oob{grid-template-columns:repeat(4,minmax(200px,1fr));overflow-x:auto}}
+/* embedded in a page (landing, lobby): a vertical swipe scrolls that page, a sideways drag still moves the map */
+.embed #map{touch-action:pan-y}
 </style>
 <script>if(/[?&]embed=1/.test(location.search))document.documentElement.classList.add("embed");if(/[?&]match=/.test(location.search))document.documentElement.classList.add("live")</script>
 </head>
