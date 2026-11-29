@@ -18,6 +18,10 @@ test *ARGS:
 verify *ARGS:
     scripts/verify.sh {{ARGS}}
 
+# Tests for web/mcp-apps (skips when unchanged; FORCE=1 to always run).
+web:
+    scripts/web-test.sh web/mcp-apps
+
 # Rebase on main (Cargo.lock conflicts auto-resolved).
 sync:
     scripts/sync.sh

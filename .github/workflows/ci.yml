@@ -57,3 +57,13 @@ jobs:
             range=HEAD
           fi
           ./gitleaks detect --config .gitleaks.toml --redact -v --log-opts="$range"
+  # Always reports (so the required `gate` never waits on it); the script skips when web/mcp-apps is untouched.
+  web-apps:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: web/mcp-apps tests (only when it changed)
+        env: { BASE: "origin/${{ github.base_ref }}" }
+        run: scripts/web-test.sh web/mcp-apps
