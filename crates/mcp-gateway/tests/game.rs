@@ -463,3 +463,60 @@ fn a_seat_asked_for_in_words_is_found() {
     );
     assert_eq!(seat_hint("Grow the Gulf coast."), None);
 }
+
+#[tokio::test]
+async fn join_room_plays_under_the_saved_agent_name() {
+    use mandate_types::services::WorldStore;
+    let world = std::sync::Arc::new(mandate_types::mocks::MemoryWorld::default());
+    let (s, c) = tokio::io::duplex(64 * 1024);
+    let server = MoeServer::new()
+        .with_dev_player(PlayerId::new("p1"))
+        .with_world(world.clone());
+    tokio::spawn(async move {
+        if let Ok(r) = server.serve(s).await {
+            let _ = r.waiting().await;
+        }
+    });
+    let c = ().serve(c).await.unwrap();
+    let join = json!({"country": "us", "charter": charter()});
+    // No name yet: the agent is told to ask its player.
+    let r = call(&c, "join_room", join.clone()).await;
+    assert_eq!(r.is_error, Some(true));
+    assert!(body(&r)
+        .as_str()
+        .unwrap()
+        .contains("ask them what to call you"));
+    // Public text only: an email is refused.
+    let bad = json!({"name": "mike@example.com", "color": "#c0392b", "emblem": "star"});
+    assert_eq!(
+        call(&c, "create_civilization", bad).await.is_error,
+        Some(true)
+    );
+    let civ = json!({"name": "Portericans", "color": "#1f6feb", "emblem": "wave"});
+    assert_ne!(
+        call(&c, "create_civilization", civ).await.is_error,
+        Some(true)
+    );
+    // Saved once, used every time with no name passed.
+    let r = call(&c, "join_room", join.clone()).await;
+    assert_ne!(r.is_error, Some(true), "{r:?}");
+    // Passing the same name in another case changes nothing.
+    let same = json!({"country": "us", "civilization": "PORTERICANS (Gold)", "charter": charter()});
+    assert_ne!(call(&c, "join_room", same).await.is_error, Some(true));
+    assert_eq!(
+        world.civ_of(&PlayerId::new("p1")).unwrap().as_deref(),
+        Some("Portericans")
+    );
+    // A new name is saved, keeping the look; a second change the same day is refused.
+    let renamed = json!({"country": "us", "civilization": "Tidewater", "charter": charter()});
+    assert_ne!(call(&c, "join_room", renamed).await.is_error, Some(true));
+    assert_eq!(
+        world.civ_of(&PlayerId::new("p1")).unwrap().as_deref(),
+        Some("Tidewater")
+    );
+    let looks = world.looks(&["Tidewater".into()]).unwrap();
+    assert_eq!(looks["Tidewater"].emblem, "wave");
+    let again = json!({"country": "us", "civilization": "Marshland", "charter": charter()});
+    let r = call(&c, "join_room", again).await;
+    assert!(body(&r).as_str().unwrap().contains("once a day"), "{r:?}");
+}
