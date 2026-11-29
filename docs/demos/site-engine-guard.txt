@@ -1,8 +1,18 @@
 # Demo: Engine guard on a reproducible build
-# branch claude/project-thread-308pkv @ 50413bc
+# branch claude/project-thread-308pkv @ 3cfb92f
 
 $ BASE= web/site/tools/check-engine.sh
     Finished `release` profile [optimized] target(s) in <t>
 web/site/engine/mandate_engine.wasm is stale: run web/site/tools/publish.sh engine and commit it
 fresh c4d9a75e319b76d7 563934 bytes; committed af87c9f1400403ca 563908 bytes
-[exit 1]
+env RUSTFLAGS=[] ENCODED=[] HOME=/root CARGO_HOME= sysroot=/root/.rustup/toolchains/1.97.0-x86_64-unknown-linux-gnu
+rustc 1.97.0 (2d8144b78 2026-07-07)
+binary: rustc
+commit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3
+commit-date: 2026-07-07
+host: x86_64-unknown-linux-gnu
+release: 1.97.0
+LLVM version: 22.1.6
+first difference at byte 1; fresh then committed:
+ 00 61 73 6d 01 00 00 00 01 d8 02 30 60 01 7f 01 7f 60 01 7f 00 60 02 7f 7f 01 7f 60 02 7f 7f 00 60 03 7f 7f 7f 01 7f 60 04 7f 7f 7f 7f 00 60 03 7f 7f 7f 00 60 06 7f 7f 7f 7f 7f 7f 00 60 00 01 7f 60 04 7f 7f 7f 7c 00 60 06 7f 7f 7f 7c 7f 7f 00 60 05 7f 7f 7c 7f 7f 00 60 04 7f 7f 7f 7f 01 7f 60 02 7f 7e 00 60 05 7f 7f 7f 7f 7f 00 60 03
+[exit 141]
