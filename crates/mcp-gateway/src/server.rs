@@ -42,6 +42,7 @@ pub struct MoeServer {
     pub(crate) share_codec: Arc<rmcp::model::RequestStateCodec>,
     views: Arc<crate::apps::Views>,
     pub(crate) world: Option<Arc<dyn mandate_types::services::WorldStore + Send + Sync>>,
+    pub(crate) watchers: Arc<crate::phone::Watchers>,
 }
 
 impl Default for MoeServer {
@@ -72,8 +73,14 @@ impl MoeServer {
     /// per-process state key. Unauthenticated calls to player tools are refused.
     pub fn new() -> Self {
         let key = random_key();
+        let mut tool_router = Self::tool_router() + Self::game_router() + Self::social_router();
+        for tool in crate::apps::APP_ONLY {
+            if let Some(route) = tool_router.map.get_mut(tool) {
+                route.attr.meta = Some(crate::apps::app_only_meta(None));
+            }
+        }
         Self {
-            tool_router: Self::tool_router() + Self::game_router() + Self::social_router(),
+            tool_router,
             prompt_router: Self::prompt_router(),
             feedback: Arc::new(MockFeedback::default()),
             matches: Arc::new(MockMatch),
@@ -84,6 +91,7 @@ impl MoeServer {
             social: None,
             views: Arc::default(),
             world: None,
+            watchers: Arc::default(),
             share_codec: Arc::new(
                 rmcp::model::RequestStateCodec::try_new(key).expect("32-byte key"),
             ),
@@ -100,7 +108,10 @@ impl MoeServer {
     pub fn with_views(mut self, views: crate::apps::Views) -> Self {
         for (tool, view) in views.links() {
             if let Some(route) = self.tool_router.map.get_mut(tool) {
-                route.attr.meta = Some(crate::apps::tool_meta(&view));
+                route.attr.meta = Some(match crate::apps::APP_ONLY.contains(&tool) {
+                    true => crate::apps::app_only_meta(Some(&view)),
+                    false => crate::apps::tool_meta(&view),
+                });
             }
         }
         self.views = Arc::new(views);
@@ -214,9 +225,9 @@ fn report_context(ctx: &RequestContext<RoleServer>, r: &FeedbackReport) -> Feedb
 #[allow(missing_docs)] // the macros generate undocumented helpers
 #[tool_router]
 impl MoeServer {
-    /// Full rules, victory paths and three worked examples, versioned.
+    /// Full rules, victory paths and four worked examples, versioned.
     #[tool(
-        description = "The full rules of Mandate of Earth, the five victory paths and three worked examples (a charter, a complete moment, a pact and a betrayal). The first line gives the rules version; get_moment says when it changes. Read this before your first match.",
+        description = "The full rules of Mandate of Earth, the five victory paths and four worked examples (a charter, a complete moment, a Red Phone moment, a pact and a betrayal). The first line gives the rules version; get_moment says when it changes. Read this before your first match.",
         annotations(
             title = "Get the rules",
             read_only_hint = true,

@@ -25,7 +25,13 @@ pub const VIEWS: [(&str, &str, &[&str]); 6] = [
     (
         "match-live",
         "Live match",
-        &["join_room", "get_moment", "submit_moment", "answer_offers"],
+        &[
+            "join_room",
+            "get_moment",
+            "submit_moment",
+            "answer_offers",
+            "command",
+        ],
     ),
     ("replay", "Replay", &["get_replay"]),
     ("rules", "Rules", &["get_rules"]),
@@ -128,4 +134,15 @@ pub fn tool_meta(view_uri: &str) -> MetaObject {
         ("ui".to_owned(), json!({"resourceUri": view_uri})),
         ("ui/resourceUri".to_owned(), json!(view_uri)),
     ]))
+}
+
+/// Tools only views call (the host hides them from the model).
+pub const APP_ONLY: [&str; 1] = ["command"];
+
+/// `_meta` for an app-only tool, linked to its view when there is one.
+pub fn app_only_meta(view_uri: Option<&str>) -> MetaObject {
+    let mut m = view_uri.map(tool_meta).unwrap_or_default();
+    let ui = m.0.entry("ui".to_owned()).or_insert_with(|| json!({}));
+    ui["visibility"] = json!(["app"]);
+    m
 }

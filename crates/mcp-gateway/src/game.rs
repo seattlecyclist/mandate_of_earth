@@ -160,6 +160,15 @@ pub fn moment_schema(kind: MomentKind) -> Arc<JsonObject> {
         submit_moment_tool()
     };
     let mut s = tool["input_schema"].clone();
+    if kind == MomentKind::Propose {
+        let answer = s.clone();
+        if let (Some(props), Value::Object(extra)) = (
+            s["properties"].as_object_mut(),
+            crate::phone::schema_properties(&answer),
+        ) {
+            props.extend(extra);
+        }
+    }
     s["properties"]["match_id"] = json!({"type": "string", "description": "Match id."});
     if let Some(req) = s["required"].as_array_mut() {
         req.push(json!("match_id"));
@@ -261,8 +270,16 @@ mod tools {
             &self,
             ctx: RequestContext<RoleServer>,
             kind: MomentKind,
-            args: JsonObject,
+            mut args: JsonObject,
         ) -> CallToolResult {
+            let mut clamped = Vec::new();
+            let extra = match kind {
+                MomentKind::Propose => match crate::phone::split(&mut args, &mut clamped) {
+                    Ok(x) => x,
+                    Err(e) => return error_result(e),
+                },
+                _ => None,
+            };
             let (id, input) = match moment_input(kind, args) {
                 Ok(v) => v,
                 Err(e) => return error_result(e),
@@ -280,11 +297,15 @@ mod tools {
                         })?
                         .moment;
                     open.kind = kind;
-                    s.answer(&id, &seat, &open, &input)
+                    match extra {
+                        Some(x) => s.draft(&id, &seat, &open, &x.draft(input)),
+                        None => s.answer(&id, &seat, &open, &input),
+                    }
                 })
                 .await;
             match done {
-                Ok(()) => json_result(json!({"accepted": true})),
+                Ok(()) if clamped.is_empty() => json_result(json!({"accepted": true})),
+                Ok(()) => json_result(json!({"accepted": true, "clamped": clamped})),
                 Err(e) => e,
             }
         }
@@ -430,15 +451,22 @@ mod tools {
             ctx: RequestContext<RoleServer>,
         ) -> CallToolResult {
             let id = MatchId::new(m.match_id);
-            let seat = match self.seat(&ctx, &id).await {
-                Ok((_, seat)) => seat,
+            let (player, seat) = match self.seat(&ctx, &id).await {
+                Ok(v) => v,
                 Err(e) => return e,
             };
+            if m.from_board {
+                self.watchers.saw(&player, &id);
+            }
+            let watching = self.watchers.watching(&player, &id);
             let mid = id.clone();
             match self.game(move |s| s.moment(&mid, &seat)).await {
                 Ok(Some(view)) => {
                     let mut v = moment_json(&view, m.rules_version.as_deref());
                     v["watch_url"] = json!(watch_url(&id.0));
+                    if view.moment.kind == MomentKind::Propose {
+                        crate::phone::annotate(&mut v, &view, watching);
+                    }
                     json_result(v)
                 }
                 Ok(None) => json_result(
@@ -492,6 +520,49 @@ mod tools {
             ctx: RequestContext<RoleServer>,
         ) -> CallToolResult {
             self.answer(ctx, MomentKind::Respond, args).await
+        }
+
+        #[tool(
+            description = "Red Phone, called by the live board only: the player picks one of the agent's drafted cards (0 is the agent's plan, 1 and 2 its alternatives) or sends an order of up to 140 characters, before the 20-second cutoff. Refusals start with a code: too_late, no_window, not_your_seat, no_such_option.",
+            annotations(
+                title = "Take the call",
+                read_only_hint = false,
+                destructive_hint = false,
+                idempotent_hint = true,
+                open_world_hint = false
+            )
+        )]
+        async fn command(
+            &self,
+            Parameters(a): Parameters<crate::phone::CommandArgs>,
+            ctx: RequestContext<RoleServer>,
+        ) -> CallToolResult {
+            let cmd = match crate::phone::command_of(&a) {
+                Ok(c) => c,
+                Err(e) => return error_result(e),
+            };
+            let Some(player) = player_of(&ctx, self.dev_player.as_ref()) else {
+                return sign_in();
+            };
+            let id = MatchId::new(a.match_id);
+            let s = self.matches.clone();
+            let c = cmd.clone();
+            let done = tokio::task::spawn_blocking(move || {
+                let Some(seat) = s.seat_of(&id, &player)? else {
+                    return Ok(Err(crate::phone::not_your_seat(&id)));
+                };
+                s.command(&id, &seat, &c).map(Ok)
+            })
+            .await;
+            match done {
+                Ok(Ok(Err(not_seated))) => error_result(not_seated),
+                Ok(Ok(Ok(()))) => json_result(match cmd {
+                    mandate_types::Command::Pick(i) => json!({"accepted": true, "pick": i}),
+                    mandate_types::Command::Order(o) => json!({"accepted": true, "order": o}),
+                }),
+                Ok(Err(e)) => error_result(crate::phone::refusal(&e)),
+                Err(e) => error_result(format!("internal: {e}")),
+            }
         }
 
         #[tool(
@@ -573,14 +644,12 @@ pub struct MomentArgs {
     /// The rules version you last read, if any.
     #[serde(default)]
     pub rules_version: Option<String>,
+    /// Set only by the live board view when it polls; agents leave it out.
+    #[serde(default)]
+    pub from_board: bool,
 }
 
-fn unix_now() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
-}
+use crate::phone::unix_now;
 
 type WorldDb = dyn mandate_types::services::WorldStore + Send + Sync;
 

@@ -7,7 +7,8 @@ use mandate_api_gateway::{router, AppState, Config, Outbox};
 use mandate_types::mocks::MockVault;
 use mandate_types::services::MatchService;
 use mandate_types::{
-    Error, Event, MatchId, MatchState, Moment, Result, Season, SeatId, SeatKind, TerritoryId,
+    Command, DraftSummary, Error, Event, MatchId, MatchState, Moment, Result, Season, SeatId,
+    SeatKind, TerritoryId,
 };
 use serde_json::Value;
 use std::sync::Arc;
@@ -40,6 +41,20 @@ impl MatchService for Fake {
         let all = [
             Event::MatchStarting(id.clone(), 1_800),
             Event::Statement(id.clone(), SeatId::new("red"), "<b>hi</b>".into()),
+            Event::DraftReady(
+                id.clone(),
+                SeatId::new("red"),
+                DraftSummary {
+                    brief: "secret plan".into(),
+                    confidence: 60,
+                    cards: vec![],
+                },
+            ),
+            Event::CommanderPicked(
+                id.clone(),
+                SeatId::new("red"),
+                Command::Order("secret".into()),
+            ),
             Event::MatchEnded(id.clone()),
         ];
         Ok(all.into_iter().skip(cursor as usize).collect())
@@ -72,7 +87,12 @@ async fn anyone_can_follow_a_match_without_signing_in() {
     let app = app();
     let (code, v) = get(&app, "/v1/matches/us-2/spectate").await;
     assert_eq!(code, StatusCode::OK);
-    assert_eq!(v["cursor"], 3);
+    assert_eq!(v["cursor"], 5, "seat-only events are skipped over");
+    assert_eq!(v["events"].as_array().unwrap().len(), 3);
+    assert!(
+        !v.to_string().contains("secret"),
+        "no Red Phone state for spectators"
+    );
     assert_eq!(v["state"]["ended"], true);
     assert_eq!(v["state"]["winner"], "red");
     assert_eq!(v["state"]["path"], "dominion");
@@ -85,7 +105,7 @@ async fn anyone_can_follow_a_match_without_signing_in() {
     let (_, v) = get(&app, "/v1/matches/us-2/spectate?cursor=2").await;
     assert_eq!(
         (v["cursor"].as_u64(), v["events"].as_array().unwrap().len()),
-        (Some(3), 1)
+        (Some(5), 1)
     );
     // Before it starts there is no state yet, only the start time.
     let (code, v) = get(&app, "/v1/matches/us-1/spectate").await;
