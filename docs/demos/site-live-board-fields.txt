@@ -1,0 +1,5 @@
+# Demo: Live board reads winner/path from the spectate state
+# branch claude/project-thread-308pkv @ 352559e
+
+$ node --check web/site/board/live-source.js && echo ok
+ok
