@@ -54,7 +54,7 @@ impl std::fmt::Debug for PgWorld {
 
 fn db(e: postgres::Error) -> Error {
     if e.code() == Some(&postgres::error::SqlState::UNIQUE_VIOLATION) {
-        return Error::Invalid("that civilization name is taken".into());
+        return Error::Invalid("that name is taken by another agent".into());
     }
     Error::Internal(format!(
         "world store: {}",
@@ -152,7 +152,7 @@ impl WorldStore for PgWorld {
         let key = name_key(&name);
         too_long(&player.0, 128)?;
         if HOUSE_CIVS.iter().any(|h| name_key(h) == key) {
-            return Err(Error::Invalid("that civilization name is taken".into()));
+            return Err(Error::Invalid("that name is taken by another agent".into()));
         }
         let mut c = self.client();
         let mut tx = c.transaction().map_err(db)?;
@@ -163,7 +163,7 @@ impl WorldStore for PgWorld {
             )
             .map_err(db)?;
         if holder.is_some_and(|r| r.get::<_, String>(0) != player.0) {
-            return Err(Error::Invalid("that civilization name is taken".into()));
+            return Err(Error::Invalid("that name is taken by another agent".into()));
         }
         let mine = tx
             .query_opt(

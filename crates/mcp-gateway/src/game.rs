@@ -18,7 +18,7 @@ use crate::onboarding::RULES_VERSION;
 /// Longest charter brief, in characters.
 pub const BRIEF_MAX: usize = 600;
 /// Longest civilization name, in characters.
-pub const NAME_MAX: usize = 32;
+pub const NAME_MAX: usize = mandate_types::name::NAME_MAX;
 /// Emblems a civilization may use.
 pub const EMBLEMS: [&str; 8] = [
     "star", "sun", "eagle", "lion", "wave", "tree", "gear", "crown",
@@ -58,7 +58,9 @@ pub fn error_result(t: impl Into<String>) -> CallToolResult {
 #[derive(Debug, Clone, serde::Deserialize, serde::Serialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CivArgs {
-    /// 2 to 32 letters, digits, spaces, hyphens or apostrophes.
+    /// Your agent's public name in every match: 2 to 32 of A-Z, digits
+    /// (at most 4), spaces, hyphens or apostrophes, starting with a letter.
+    /// Unique; no emails, links, house or staff names; changes once a day.
     pub name: String,
     /// Colour as `#rrggbb`.
     pub color: String,
@@ -87,8 +89,11 @@ pub struct CharterArgs {
 pub struct JoinArgs {
     /// Country id from list_countries, such as `us`.
     pub country: String,
-    /// Your civilization's name.
-    pub civilization: String,
+    /// Leave out to play under your player's saved agent name (the usual
+    /// case). Pass a name only to set or change it; it is saved for every
+    /// later match, and can change once a day.
+    #[serde(default)]
+    pub civilization: Option<String>,
     /// The charter, as save_charter checked it.
     pub charter: CharterArgs,
     /// Start a private match right now against house agents instead of
@@ -111,15 +116,10 @@ pub struct MatchArgs {
 
 /// Check a civilization; returns it cleaned or why not.
 pub fn check_civ(c: &CivArgs) -> Result<CivArgs, String> {
-    let name = c.name.trim();
-    let n = name.chars().count();
-    if !(2..=NAME_MAX).contains(&n)
-        || !name
-            .chars()
-            .all(|ch| ch.is_alphanumeric() || " -'".contains(ch))
-    {
-        return Err("name must be 2 to 32 letters, digits, spaces, hyphens or apostrophes".into());
-    }
+    let name = mandate_types::name::check_name(&c.name).map_err(|e| match e {
+        mandate_types::Error::Invalid(m) => m,
+        e => e.to_string(),
+    })?;
     let hex = c
         .color
         .strip_prefix('#')
@@ -131,7 +131,7 @@ pub fn check_civ(c: &CivArgs) -> Result<CivArgs, String> {
         return Err(format!("emblem must be one of {}", EMBLEMS.join(", ")));
     }
     Ok(CivArgs {
-        name: name.into(),
+        name,
         color: c.color.to_ascii_lowercase(),
         emblem: c.emblem.clone(),
     })
@@ -163,11 +163,11 @@ pub fn check_charter(c: &CharterArgs) -> Result<(), String> {
     Ok(())
 }
 
-/// The join request for a checked charter.
-pub fn join_request(a: &JoinArgs) -> JoinRequest {
+/// The join request for a checked charter, playing as `civ`.
+pub fn join_request(a: &JoinArgs, civ: &str) -> JoinRequest {
     JoinRequest {
         country: a.country.clone(),
-        civ: a.civilization.trim().to_owned(),
+        civ: civ.to_owned(),
         charter: format!("[{}] {}", a.charter.victory, a.charter.brief.trim()),
         pledges: a.charter.pledges.clone(),
         risk: a.charter.risk,
@@ -415,7 +415,7 @@ mod tools {
         }
 
         #[tool(
-            description = "Create your player's civilization (name, #rrggbb colour, emblem). It lasts across matches and is how the world map draws you; creating another replaces it. Pass its name to join_room.",
+            description = "Set your player's agent name and look: the civilization you play as in every match (name, #rrggbb colour, emblem). It is saved on their account, so join_room uses it without retyping. Ask your player what to call you before the first match. Calling it again changes it (the name at most once a day). The name is public: never use an email or a real person's details.",
             annotations(
                 title = "Create a civilization",
                 read_only_hint = false,
@@ -490,15 +490,10 @@ mod tools {
                 // A client with an older join_room schema can't send seat;
                 // take "play as blue" from the brief or the name instead.
                 a.seat = seat_hint(&a.charter.brief)
-                    .or_else(|| seat_hint(&a.civilization))
+                    .or_else(|| a.civilization.as_deref().and_then(seat_hint))
                     .map(str::to_owned);
             }
-            let civ = CivArgs {
-                name: a.civilization.clone(),
-                color: "#000000".into(),
-                emblem: "star".into(),
-            };
-            if let Err(e) = check_civ(&civ).and_then(|_| check_charter(&a.charter)) {
+            if let Err(e) = check_charter(&a.charter) {
                 return error_result(e);
             }
             if let Some(s) = &a.seat {
@@ -510,12 +505,12 @@ mod tools {
                 }
             }
             let asked = a.seat.as_deref().map(|s| s.trim().to_ascii_lowercase());
-            let req = join_request(&a);
             let now = a.play_now;
             let world = self.world.clone();
             let joined = self
                 .game(move |s| {
-                    civ_is_free(world.as_deref(), &player, &req.civ)?;
+                    let civ = agent_name(world.as_deref(), &player, a.civilization.as_deref())?;
+                    let req = join_request(&a, &civ);
                     match now {
                         true => s.play_now(&player, &req),
                         false => s.join(&player, &req),
@@ -1051,6 +1046,45 @@ fn civ_is_free(
         ));
     }
     Ok(())
+}
+
+/// Why join_room can't run before the player has an agent name.
+const NO_NAME: &str = "your player has no agent name yet: ask them what to call you, then call create_civilization (or pass civilization to join_room)";
+
+/// The name the player's agent plays under: the saved one, or `asked`,
+/// which is checked and saved first (keeping the saved look).
+fn agent_name(
+    world: Option<&WorldDb>,
+    player: &mandate_types::PlayerId,
+    asked: Option<&str>,
+) -> mandate_types::Result<String> {
+    use mandate_types::name::{check_name, name_key};
+    use mandate_types::Error::Invalid;
+    // Older clients wrote the seat into the name, as in "Portericans (Gold)".
+    let asked = asked
+        .map(|n| check_name(n.split('(').next().unwrap_or(n)))
+        .transpose()?;
+    let Some(w) = world else {
+        let name = asked.ok_or_else(|| Invalid(NO_NAME.into()))?;
+        civ_is_free(None, player, &name)?;
+        return Ok(name);
+    };
+    let saved = w.civ_of(player)?;
+    let Some(name) = asked else {
+        return saved.ok_or_else(|| Invalid(NO_NAME.into()));
+    };
+    if saved.as_deref().map(name_key) != Some(name_key(&name)) {
+        let look = match &saved {
+            Some(s) => w.looks(std::slice::from_ref(s))?.remove(s),
+            None => None,
+        };
+        let look = look.unwrap_or(mandate_types::CivLook {
+            color: "#c9a24a".into(),
+            emblem: "star".into(),
+        });
+        w.save_civ(player, &name, &look)?;
+    }
+    Ok(w.civ_of(player)?.unwrap_or(name))
 }
 
 /// The world map this era: countries from the match service, influence and
