@@ -1,0 +1,9 @@
+# Demo: F11: share_invite falls back to the Share page
+# branch claude/project-thread-227x4d @ 3a878b7
+
+$ cargo test -p mandate-mcp-gateway --test social 2>&1 | grep -E "^test "
+test without_an_account_the_player_gets_a_share_link ... ok
+test approved_edit_is_posted_exactly ... ok
+test modern_approval_is_sealed_to_the_draft ... ok
+test rejected_or_unaskable_posts_nothing ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>

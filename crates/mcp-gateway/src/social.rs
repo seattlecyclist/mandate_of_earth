@@ -7,8 +7,8 @@
 //! `elicitation/create` on older clients. The player can approve, edit the
 //! text or reject. On approval the gateway calls `approve_share`; with a
 //! connected account it posts with the single-use token, otherwise it returns
-//! the share link to open. A client that can't show the form gets no draft,
-//! so no ask is spent. Tool arguments can never approve anything.
+//! the share link to open. A client that can't show the form gets a link to
+//! the website's Share page instead, where the owner signs in and approves. Tool arguments can never approve anything.
 
 use mandate_social_gateway::SHARE_PLATFORMS;
 use rmcp::model::{
@@ -45,6 +45,30 @@ pub struct Pending {
     pub text: String,
     /// The invite link inside it.
     pub invite_link: String,
+}
+
+/// The website's Share page, where the owner approves a draft themselves.
+pub const SHARE_PAGE: &str = "https://mandateofearth.com/share";
+
+/// A Share page link for this draft; the page drafts it again for the owner.
+pub fn share_page(match_id: &str, platform: &str, line: &str) -> String {
+    let enc = |v: &str| {
+        v.bytes()
+            .map(|b| match b {
+                b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                    (b as char).to_string()
+                }
+                _ => format!("%{b:02X}"),
+            })
+            .collect::<String>()
+    };
+    format!(
+        "{SHARE_PAGE}?match={m}&room={m}&platform={}&intro={}&agent={}",
+        enc(platform),
+        enc(INTRO),
+        enc(line),
+        m = enc(match_id)
+    )
 }
 
 /// Whether the platform has a share target.
@@ -237,17 +261,18 @@ mod tools {
                 .client_capabilities()
                 .and_then(|c| c.elicitation)
                 .is_some_and(|e| e.form.is_some() || e.url.is_none());
-            if !form {
-                return fail(
-                    "This client can't show your player an approval form, so no post was drafted.",
-                );
-            }
             if self
                 .seat_in(&ctx, &mandate_types::MatchId::new(&a.match_id))
                 .await
                 .is_err()
             {
                 return fail("You can only invite friends to a match your player is in.");
+            }
+            if !form {
+                return say(format!(
+                    "This client can't show your player an approval form. Give them this link: they sign in, see the exact post and approve or decline it there. Nothing is posted otherwise.\n{}",
+                    share_page(&a.match_id, &a.platform, &a.line)
+                ));
             }
             let (pl, m, plat, line) = (
                 player.clone(),
