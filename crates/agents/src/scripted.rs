@@ -177,7 +177,9 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
     match persona {
         Persona::Industrialist => {
             policy.weights = weights(0.45, 0.25, 0.1, 0.15, 0.05, 0.0);
-            policy.sector_focus = v.pick(&ctx.sectors, &["make", "energy"]);
+            // No fixed focus: the executor then invests in each region's own
+            // strongest sector, which is what Prosperity rewards.
+            policy.sector_focus = vec![];
             let partner = rivals
                 .iter()
                 .filter(|r| !ctx.at_war_with.contains(**r) && v.broken(r) < 2)

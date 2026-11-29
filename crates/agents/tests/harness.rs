@@ -219,3 +219,18 @@ fn steward_signs_lasting_truces_with_every_rival() {
     }
     assert_eq!(covered, ctx.rivals);
 }
+
+/// The Industrialist builds on each region's own strongest sector, so it
+/// leaves the sector choice to the executor instead of fixing one.
+#[test]
+fn industrialist_has_no_fixed_sector_focus() {
+    let r = play_scripted(
+        Persona::Industrialist,
+        &gulf_context(),
+        &gulf_digest(),
+        ScriptedReason::FundEmpty,
+    );
+    let p = r.propose.policy.unwrap();
+    assert!(p.sector_focus.is_empty());
+    assert!(p.weights.invest >= 400);
+}
