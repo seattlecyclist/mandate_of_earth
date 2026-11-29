@@ -1,0 +1,87 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Analytics on phones: slim consent bar, Tag Manager only after ALLOW</title><style>:root{color-scheme:light dark;--bg:#faf9f5;--fg:#1f1e1d;--card:#fff;--line:#e8e6dc;--ok:#2f7d4f;--bad:#b3392b}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1918;--fg:#ece9e0;--card:#262523;--line:#3a3835;--ok:#6fcf97;--bad:#ff8a78}}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}main{max-width:880px;margin:auto}
+h1{font-size:22px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0}
+h2{font-size:14px;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.n{opacity:.6}code{font:13px ui-monospace,monospace}
+pre{margin:0;overflow-x:auto;font:12.5px/1.45 ui-monospace,monospace}.ok{color:var(--ok)}.bad{color:var(--bad)}</style>
+<main><h1>Analytics on phones: slim consent bar, Tag Manager only after ALLOW</h1><p>branch <code>claude/project-thread-xoou3f</code> @ <code>a36ac70</code></p><section><h2><span class="n">1/2</span> <code>cat /tmp/claude-0/work/analytics/transcript-before.txt   # before: main</code><b class=ok>ok</b></h2><pre>[before] iPhone 15 gtm requests before choice: 1
+[before] iPhone 15 banner box: {&quot;x&quot;:16,&quot;y&quot;:479,&quot;width&quot;:361,&quot;height&quot;:164} viewport {&quot;width&quot;:393,&quot;height&quot;:659}
+[before] iPhone 15 WRITE A MANDATE box y=441..486 overlaps banner: true
+[before] iPhone 15 SPECTATE box y=441..486 overlaps banner: true
+[before] iPhone 15 ALLOW height 35px
+[before] iPhone 15 DECLINE height 35px
+[before] iPhone 15 banner text: &quot;We would like to count visits with Google Analytics, through Google Tag Manager, to learn which pages help. No ads, and nothing is sent unless you allow it. ALLOW DECLINE&quot;
+[before] iPhone 15 gtm requests after DECLINE: 1
+[before] iPhone 15 after reload with denied: requests 2 banner shown: 0
+[before] iPhone 15 gtm requests after ALLOW: 0 gtm.js events: 1
+[before] iPhone 15 after second ALLOW on same page: requests 0 gtm script tags: 1
+[before] iPhone 15 reload with stored granted: requests 1 banner shown: 0 gtm.js events: 1
+[before] iPhone SE gtm requests before choice: 1
+[before] iPhone SE banner box: {&quot;x&quot;:16,&quot;y&quot;:483,&quot;width&quot;:353,&quot;height&quot;:185} viewport {&quot;width&quot;:375,&quot;height&quot;:667}
+[before] iPhone SE WRITE A MANDATE box y=441..486 overlaps banner: true
+[before] iPhone SE SPECTATE box y=441..486 overlaps banner: true
+[before] iPhone SE ALLOW height 35px
+[before] iPhone SE DECLINE height 35px
+[before] iPhone SE banner text: &quot;We would like to count visits with Google Analytics, through Google Tag Manager, to learn which pages help. No ads, and nothing is sent unless you allow it. ALLOW DECLINE&quot;
+[before] iPhone SE gtm requests after DECLINE: 1
+[before] iPhone SE after reload with denied: requests 2 banner shown: 0
+[before] iPhone SE gtm requests after ALLOW: 0 gtm.js events: 1
+[before] iPhone SE after second ALLOW on same page: requests 0 gtm script tags: 1
+[before] iPhone SE reload with stored granted: requests 1 banner shown: 0 gtm.js events: 1
+[before] Desktop 1280 gtm requests before choice: 1
+[before] Desktop 1280 banner box: {&quot;x&quot;:380,&quot;y&quot;:641,&quot;width&quot;:520,&quot;height&quot;:143} viewport {&quot;width&quot;:1280,&quot;height&quot;:800}
+[before] Desktop 1280 WRITE A MANDATE box y=639..684 overlaps banner: false
+[before] Desktop 1280 SPECTATE box y=639..684 overlaps banner: false
+[before] Desktop 1280 ALLOW height 35px
+[before] Desktop 1280 DECLINE height 35px
+[before] Desktop 1280 banner text: &quot;We would like to count visits with Google Analytics, through Google Tag Manager, to learn which pages help. No ads, and nothing is sent unless you allow it. ALLOW DECLINE&quot;
+[before] Desktop 1280 gtm requests after DECLINE: 1
+[before] Desktop 1280 after reload with denied: requests 2 banner shown: 0
+[before] Desktop 1280 gtm requests after ALLOW: 0 gtm.js events: 1
+[before] Desktop 1280 after second ALLOW on same page: requests 0 gtm script tags: 1
+[before] Desktop 1280 reload with stored granted: requests 1 banner shown: 0 gtm.js events: 1
+[before] GPC: requests 1 banner 0
+[before] GPC + stored granted: requests 2
+[before] quiet /signin/: banner 0 requests 1
+[before] quiet /oauth/consent/: banner 0 requests 2</pre></section><section><h2><span class="n">2/2</span> <code>cat /tmp/claude-0/work/analytics/transcript-after.txt    # after: this branch (Playwright, iPhone 15, iPhone SE, desktop 1280; GTM requests counted, responses stubbed)</code><b class=ok>ok</b></h2><pre>[after] iPhone 15 gtm requests before choice: 0
+[after] iPhone 15 banner box: {&quot;x&quot;:0,&quot;y&quot;:602,&quot;width&quot;:393,&quot;height&quot;:57} viewport {&quot;width&quot;:393,&quot;height&quot;:659}
+[after] iPhone 15 WRITE A MANDATE box y=441..486 overlaps banner: false
+[after] iPhone 15 SPECTATE box y=441..486 overlaps banner: false
+[after] iPhone 15 ALLOW height 44px
+[after] iPhone 15 DECLINE height 44px
+[after] iPhone 15 banner text: &quot;Count visits with Google Analytics? Details ALLOW DECLINE&quot;
+[after] iPhone 15 Details open: height 108 long text visible: true
+[after] iPhone 15 Details closed again: height 57
+[after] iPhone 15 gtm requests after DECLINE: 0
+[after] iPhone 15 after reload with denied: requests 0 banner shown: 0
+[after] iPhone 15 gtm requests after ALLOW: 1 gtm.js events: 1
+[after] iPhone 15 after second ALLOW on same page: requests 1 gtm script tags: 1
+[after] iPhone 15 reload with stored granted: requests 1 banner shown: 0 gtm.js events: 1
+[after] iPhone SE gtm requests before choice: 0
+[after] iPhone SE banner box: {&quot;x&quot;:0,&quot;y&quot;:627,&quot;width&quot;:385,&quot;height&quot;:57} viewport {&quot;width&quot;:375,&quot;height&quot;:667}
+[after] iPhone SE WRITE A MANDATE box y=441..486 overlaps banner: false
+[after] iPhone SE SPECTATE box y=441..486 overlaps banner: false
+[after] iPhone SE ALLOW height 44px
+[after] iPhone SE DECLINE height 44px
+... (2 lines trimmed) ...
+[after] iPhone SE after reload with denied: requests 0 banner shown: 0
+[after] iPhone SE gtm requests after ALLOW: 1 gtm.js events: 1
+[after] iPhone SE after second ALLOW on same page: requests 1 gtm script tags: 1
+[after] iPhone SE reload with stored granted: requests 1 banner shown: 0 gtm.js events: 1
+[after] Desktop 1280 gtm requests before choice: 0
+[after] Desktop 1280 banner box: {&quot;x&quot;:380,&quot;y&quot;:641,&quot;width&quot;:520,&quot;height&quot;:143} viewport {&quot;width&quot;:1280,&quot;height&quot;:800}
+[after] Desktop 1280 WRITE A MANDATE box y=639..684 overlaps banner: false
+[after] Desktop 1280 SPECTATE box y=639..684 overlaps banner: false
+[after] Desktop 1280 ALLOW height 35px
+[after] Desktop 1280 DECLINE height 35px
+[after] Desktop 1280 banner text: &quot;We would like to count visits with Google Analytics, through Google Tag Manager, to learn which pages help. No ads, and nothing is sent unless you allow it. ALLOW DECLINE&quot;
+[after] Desktop 1280 gtm requests after DECLINE: 0
+[after] Desktop 1280 after reload with denied: requests 0 banner shown: 0
+[after] Desktop 1280 gtm requests after ALLOW: 1 gtm.js events: 1
+[after] Desktop 1280 after second ALLOW on same page: requests 1 gtm script tags: 1
+[after] Desktop 1280 reload with stored granted: requests 1 banner shown: 0 gtm.js events: 1
+[after] GPC: requests 0 banner 0
+[after] GPC + stored granted: requests 0
+[after] quiet /signin/: banner 0 requests 0
+[after] quiet /oauth/consent/: banner 0 requests 0</pre></section></main>
