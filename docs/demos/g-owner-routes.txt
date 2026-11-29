@@ -1,0 +1,5 @@
+$ cargo test -p mandate-api-gateway --test owner
+test the_routes_are_off_until_a_match_service_implements_them ... ok
+test the_owner_reads_their_view_and_every_bad_token_looks_alike ... ok
+test directives_are_one_line_authorised_and_origin_checked ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
