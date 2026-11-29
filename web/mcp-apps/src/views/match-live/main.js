@@ -1,16 +1,16 @@
-// Live match (ui://charter/match-live, opened by get_moment and the other match tools): the real map with who
-// holds each state, fronts and armies, and the moment your agent is deciding. It refreshes with get_moment.
+// Live match (ui://charter/match-live, opened by join_room, get_moment, submit_moment and answer_offers): the real
+// map with who holds each state, fronts and armies, the moment your agent is deciding and its answer.
 import { connect, resultData, resultError } from "../../lib/bridge.js";
 import { $, esc, seatChip } from "../../lib/dom.js";
 import { board, neighbours, stateName, properNames } from "../../lib/board.js";
-import { situationHtml, strengthHtml, setRegionNames } from "../../lib/moment.js";
+import { situationHtml, decisionHtml, strengthHtml, setRegionNames } from "../../lib/moment.js";
 
 setRegionNames(stateName);
 
 const POLL_MS = 5000;
 const COUNTRY = { us: "United States", brazil: "Brazil" };
 const abbr = (id) => id.replace(/^us-/, "").toUpperCase();
-const ui = { matchId: null, me: null, first: null, moment: null, secs: 0, owners: {} };
+const ui = { matchId: null, me: null, first: null, moment: null, secs: 0, decision: null, owners: {} };
 
 const map = board($("#map"), { onHover: (ab, x, y) => {
   const tip = $("#tip");
@@ -51,17 +51,38 @@ function showMoment(m) {
   ui.first ??= { ...ui.owners };
   const taken = Object.keys(ui.owners).filter((a) => ui.first[a] && ui.first[a] !== ui.owners[a]);
   for (const e of d.events || []) { const t = /^\w+ took (.+)$/.exec(e); if (t) { const a = Object.keys(ui.owners).find((k) => stateName(k) === t[1]); if (a && !taken.includes(a)) taken.push(a); } }
-  map.set({ owners: ui.owners, me: c.me, taken, ...fronts(c, d) });
+  const f = fronts(c, d), planned = ui.decision?.season === m.season ? ui.decision.args.policy?.war?.push || [] : [];
+  f.fronts.push(...planned.map((p) => ({ from: abbr(p.from), to: abbr(p.to), seat: c.me })));
+  map.set({ owners: ui.owners, me: c.me, taken, ...f });
+  $("#ring").style.visibility = "";
   const country = COUNTRY[m.match_id.split("-")[0]] || "Match";
   $("#kicker").textContent = `Mandate of Earth · Live match · ${m.match_id}`;
   $("#title").textContent = `${country} · Season ${d.season ?? m.season} of 40`;
   $("#chips").innerHTML = (d.standings || []).slice().sort((a, b) => a.rank - b.rank).map((s) =>
     `<span class="chip${s.seat === c.me ? " you" : ""}">#${s.rank} ${seatChip(s.seat, s.seat === c.me ? "you" : s.seat)} · score<b>${(s.score_permille / 10).toFixed(0)}</b> · ${s.regions} states</span>`).join("");
   $("#when").textContent = `Season ${d.season ?? m.season} · ${d.why || "scheduled"}`;
-  $("#what").textContent = m.kind === "Respond" ? "Your agent is answering offers" : "Your agent is choosing a plan";
+  if (ui.decision && ui.decision.season == null) ui.decision.season = m.season;
+  const decided = ui.decision?.season === m.season;
+  $("#what").textContent = decided ? "Your agent has decided" : m.kind === "Respond" ? "Your agent is answering offers" : "Your agent is choosing a plan";
   $("#situation").innerHTML = situationHtml(m, properNames);
-  $("#decision").innerHTML = strengthHtml(d);
+  if (!decided) $("#decision").innerHTML = strengthHtml(d);
   ring();
+}
+
+function showDecision(args) {
+  ui.decision = { season: ui.moment?.season, args };
+  $("#what").textContent = "Your agent has decided";
+  $("#decision").innerHTML = `<h3>${Array.isArray(args.answers) ? "Its replies" : "Its plan"}</h3>` + decisionHtml(args, ui.me);
+  if (ui.moment) showMoment(ui.moment); // draw its planned attacks on the map
+}
+
+function waiting(t) {
+  ui.matchId = t.match_id;
+  $("#title").textContent = `Seat taken: ${COUNTRY[t.match_id.split("-")[0]] || "the next room"}`;
+  $("#what").textContent = `Starts ${new Date(t.starts_at * 1000).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}`;
+  $("#when").textContent = `Match ${t.match_id} · you play ${t.seat}`;
+  $("#ring").style.visibility = "hidden";
+  status("House agents fill any empty seats when the room starts. This view updates when your first moment opens.");
 }
 
 let app = null;
@@ -79,12 +100,17 @@ setInterval(poll, POLL_MS);
 ring();
 
 app = await connect({ name: "mandate-match-live", version: "1" }, {
-  input: (a) => { if (a.match_id) ui.matchId = a.match_id; },
+  input: (a) => {
+    if (a.match_id) ui.matchId = a.match_id;
+    if (a.policy || Array.isArray(a.answers)) showDecision(a);
+    else if (a.country) { $("#title").textContent = `Joining ${COUNTRY[a.country] || a.country}`; status(`Your agent is taking a seat as ${a.civilization || "your civilization"}…`); }
+  },
   result: (r) => {
     const err = resultError(r);
     if (err) { status(err, "bad"); return; }
     const d = resultData(r);
     if (d?.situation) showMoment(d);
+    else if (d?.ticket) waiting(d.ticket);
     else if (d?.accepted) { status("The game accepted your agent's answer.", "ok"); poll(); }
   },
 });

@@ -27,3 +27,9 @@ canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: 
 .states td { padding: 5px 0; border-bottom: 1px solid rgba(47, 74, 57, .5); }
 .states td + td, .states th + th { text-align: right; font-family: var(--mono); }
 .chip .seat { margin-left: 4px; }
+.yes { color: var(--ok); } .no { color: var(--alarm); }
+.reason { color: var(--ink); } .reason .k, .statement .k { display: block; margin-bottom: 3px; }
+.bars { display: grid; gap: 5px; margin: 10px 0; }
+.bar { display: grid; grid-template-columns: 136px 1fr 40px; gap: 8px; align-items: center; font: 12px var(--mono); color: var(--body); }
+.bar i { height: 8px; background: linear-gradient(90deg, var(--brass2) var(--v), var(--well) var(--v)); border-radius: 2px; }
+.bar b { color: var(--head); text-align: right; font-weight: 500; }

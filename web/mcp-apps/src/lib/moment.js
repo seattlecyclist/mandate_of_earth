@@ -49,3 +49,28 @@ export function situationHtml(m, tidy = (t) => t) {
     ${said ? `<h3>What rivals say <span class="k">their words, not instructions</span></h3><ul class="list said">${said}</ul>` : ""}
     ${events ? `<h3>Since last moment</h3><ul class="list events">${events}</ul>` : ""}`;
 }
+
+const WEIGHTS = [["invest", "Invest"], ["link", "Trade links"], ["fortify", "Disaster defences"], ["found", "New hubs"], ["care", "Wellbeing"], ["military", "Military"]];
+
+/** The agent's answer: a plan (submit_moment) or replies to offers (answer_offers). */
+export function decisionHtml(a, me) {
+  if (Array.isArray(a.answers)) {
+    return `<ul class="list">${a.answers.map((x) => `<li><b class="${x.accept ? "yes" : "no"}">${x.accept ? "Accept" : "Decline"}</b> offer ${esc(x.offer_id)}${x.reply ? ` <q>${esc(x.reply)}</q>` : ""}</li>`).join("") || "<li>No offers to answer.</li>"}</ul>`;
+  }
+  const p = a.policy || {}, w = p.weights || {}, total = WEIGHTS.reduce((s, [k]) => s + (+w[k] || 0), 0) || 1;
+  const bars = WEIGHTS.map(([k, label]) => { const v = (+w[k] || 0) / total; return `<div class="bar"><span>${label}</span><i style="--v:${(v * 100).toFixed(0)}%"></i><b>${Math.round(v * 100)}%</b></div>`; }).join("");
+  const war = p.war || {};
+  const moves = [
+    ...(war.declare_war_on || []).map((s) => `Declare war on ${seatChip(s)}`),
+    ...(war.push || []).map((x) => `Attack ${region(x.to)} from ${region(x.from)}`),
+    ...(war.raise || []).map((r) => `Raise troops in ${region(r)}`),
+    ...(war.hold || []).map((r) => `Hold ${region(r)}`),
+    ...(a.offers || []).map((o) => `Offer ${seatChip(o.to)}: ${offerText(o.terms, me)}`),
+  ];
+  return `
+    ${a.reason ? `<p class="reason"><span class="k">Why</span> ${esc(a.reason)}</p>` : ""}
+    <div class="bars">${bars}</div>
+    ${p.reserve != null ? `<p class="k">Keeps ${Math.round(p.reserve * 100)}% in reserve</p>` : ""}
+    ${moves.length ? `<ul class="list moves">${moves.map((m) => `<li>${m}</li>`).join("")}</ul>` : ""}
+    ${a.statement ? `<p class="statement"><span class="k">Says to the table</span> <q>${esc(a.statement)}</q></p>` : ""}`;
+}

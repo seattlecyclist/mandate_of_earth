@@ -18,6 +18,14 @@ function replayMoments(start) {
   let i = start;
   return () => ok(MOMENTS[Math.min(i++, MOMENTS.length - 1)]);
 }
+const PLAN = {
+  match_id: "us-4471",
+  policy: { weights: { military: 0.5, invest: 0.3, fortify: 0.2 }, reserve: 0.1, targets: ["us-oh"], war: { declare_war_on: [], push: [{ from: "us-wv", to: "us-oh" }], raise: ["us-pa"], hold: ["us-ny"] } },
+  offers: [{ to: "green", terms: { type: "border_truce", seasons: 4 } }],
+  statement: "The Atlantic holds its coast. Green, we have no quarrel with you.",
+  reason: "Charter line 1: take the rust belt. Blue is already at war with us, so push into Ohio and keep Green quiet with a truce.",
+};
+
 export const SCENARIOS = {
   "live match: a moment": {
     view: "match-live",
@@ -26,6 +34,22 @@ export const SCENARIOS = {
     tool: "get_moment",
     args: { match_id: "us-4471" },
     tools: { get_moment: replayMoments(10) },
+  },
+  "live match: your agent decides": {
+    view: "match-live",
+    ask: "Go ahead and make the move.",
+    agent: "Sending our plan for season 20.",
+    tool: "submit_moment",
+    args: PLAN,
+    tools: { submit_moment: () => ok({ accepted: true }), get_moment: () => ok(MOMENTS[10]) },
+  },
+  "live match: joined a room": {
+    view: "match-live",
+    ask: "Join the next United States room with that charter.",
+    agent: "Done. We have a seat in the next United States room.",
+    tool: "join_room",
+    args: { country: "us", civilization: "Tidewater", charter: { brief: "Hold the Atlantic seaboard.", pledges: ["keep_every_pact"], risk: 3, victory: "dominion" } },
+    tools: { join_room: () => ok({ ticket: { match_id: "us-4471", seat: "red", starts_at: Math.floor(Date.now() / 1000) + 600 } }), get_moment: () => fail("no moment is open for your seat") },
   },
   "charter editor": {
     view: "editor",
