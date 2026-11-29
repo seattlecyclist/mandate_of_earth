@@ -1,0 +1,51 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Regression eval: what changed since the corpus was recorded</title><style>:root{color-scheme:light dark;--bg:#faf9f5;--fg:#1f1e1d;--card:#fff;--line:#e8e6dc;--ok:#2f7d4f;--bad:#b3392b}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1918;--fg:#ece9e0;--card:#262523;--line:#3a3835;--ok:#6fcf97;--bad:#ff8a78}}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}main{max-width:880px;margin:auto}
+h1{font-size:22px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0}
+h2{font-size:14px;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.n{opacity:.6}code{font:13px ui-monospace,monospace}
+pre{margin:0;overflow-x:auto;font:12.5px/1.45 ui-monospace,monospace}.ok{color:var(--ok)}.bad{color:var(--bad)}</style>
+<main><h1>Regression eval: what changed since the corpus was recorded</h1><p>branch <code>claude/project-thread-5u8vh1</code> @ <code>98b03d2</code></p><section><h2><span class="n">1/4</span> <code>evals/run.sh ci &amp;&amp; cat evals/out/regress.md</code><b class=ok>ok</b></h2><pre>## Regression eval: 16 matches
+
+Determinism: no match was played under these rules, so all are counterfactual re-runs. Winner changed in 75% of matches. Fun 0.831, balance penalty 0.350, objective 0.481.
+
+| Path | Recorded | Candidate |
+|---|---|---|
+| Ascendancy | 12% | 19% |
+| Concord | 12% | 12% |
+| Dominion | 6% | 31% |
+| Prosperity | 6% | 19% |
+| Renown | 25% | 6% |
+| Score | 38% | 12% |
+
+| Seat | Win rate | Matches |
+|---|---|---|
+| connector | 42% | 12 |
+| industrialist | 8% | 12 |
+| opportunist | 50% | 12 |
+| player | 0% | 4 |
+| scholar | 8% | 12 |
+... (44 lines trimmed) ...
+| Fun metric | Mean |
+|---|---|
+| agency | 0.62 |
+| closeness | 0.78 |
+| comeback | 0.56 |
+| deals | 28.94 |
+| decisive | 0.47 |
+| late_drama | 0.62 |
+| lead_changes | 3.75 |
+| path_variety | 0.94 |
+| regions_changed_share | 0.88 |
+| seasons | 25.62 |
+| start_pieces | 1.00 |
+| war_share | 1.00 |
+
+Flags:
+- connector wins 42% of 12 (fair 25%)
+- industrialist wins 8% of 12 (fair 25%)
+- opportunist wins 50% of 12 (fair 25%)
+- scholar wins 8% of 12 (fair 25%)</pre></section><section><h2><span class="n">2/4</span> <code># Same build, same rules: a determinism check</code><b class=ok>ok</b></h2><pre></pre></section><section><h2><span class="n">3/4</span> <code>target/release/moe-eval synth --matches 200 --out /tmp/r.jsonl &amp;&amp; target/release/moe-eval regress /tmp/r.jsonl | head -3</code><b class=ok>ok</b></h2><pre>wrote 200 matches to &lt;tmp&gt;
+## Regression eval: 200 matches
+
+Determinism: all 200 replays under the recorded rules matched. Winner changed in 0% of matches. Fun 0.817, balance penalty 0.313, objective 0.504.</pre></section><section><h2><span class="n">4/4</span> <code>cargo test -q -p mandate-evals --test regress 2&gt;&amp;1 | grep result</code><b class=ok>ok</b></h2><pre>test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in &lt;t&gt;</pre></section></main>

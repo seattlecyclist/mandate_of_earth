@@ -1,0 +1,60 @@
+# Demo: Regression eval: what changed since the corpus was recorded
+# branch claude/project-thread-5u8vh1 @ 98b03d2
+
+$ evals/run.sh ci && cat evals/out/regress.md
+## Regression eval: 16 matches
+
+Determinism: no match was played under these rules, so all are counterfactual re-runs. Winner changed in 75% of matches. Fun 0.831, balance penalty 0.350, objective 0.481.
+
+| Path | Recorded | Candidate |
+|---|---|---|
+| Ascendancy | 12% | 19% |
+| Concord | 12% | 12% |
+| Dominion | 6% | 31% |
+| Prosperity | 6% | 19% |
+| Renown | 25% | 6% |
+| Score | 38% | 12% |
+
+| Seat | Win rate | Matches |
+|---|---|---|
+| connector | 42% | 12 |
+| industrialist | 8% | 12 |
+| opportunist | 50% | 12 |
+| player | 0% | 4 |
+| scholar | 8% | 12 |
+... (44 lines trimmed) ...
+| Fun metric | Mean |
+|---|---|
+| agency | 0.62 |
+| closeness | 0.78 |
+| comeback | 0.56 |
+| deals | 28.94 |
+| decisive | 0.47 |
+| late_drama | 0.62 |
+| lead_changes | 3.75 |
+| path_variety | 0.94 |
+| regions_changed_share | 0.88 |
+| seasons | 25.62 |
+| start_pieces | 1.00 |
+| war_share | 1.00 |
+
+Flags:
+- connector wins 42% of 12 (fair 25%)
+- industrialist wins 8% of 12 (fair 25%)
+- opportunist wins 50% of 12 (fair 25%)
+- scholar wins 8% of 12 (fair 25%)
+
+
+$ # Same build, same rules: a determinism check
+
+
+
+$ target/release/moe-eval synth --matches 200 --out /tmp/r.jsonl && target/release/moe-eval regress /tmp/r.jsonl | head -3
+wrote 200 matches to <tmp>
+## Regression eval: 200 matches
+
+Determinism: all 200 replays under the recorded rules matched. Winner changed in 0% of matches. Fun 0.817, balance penalty 0.313, objective 0.504.
+
+
+$ cargo test -q -p mandate-evals --test regress 2>&1 | grep result
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
