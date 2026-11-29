@@ -8,7 +8,7 @@ use crate::seats::Seat;
 use crate::Res;
 use mandate_engine::blocs::{hops, partition, partition_around};
 use mandate_engine::{Map, Tuning};
-use mandate_types::{CutData, MapData};
+use mandate_types::{CutData, MapBalance, MapData};
 use std::sync::Arc;
 
 /// What to search.
@@ -292,8 +292,13 @@ pub fn render(kept: &[Scored]) -> String {
 
 /// The map file's text with its `cuts` replaced, leaving every other byte as it was
 /// (re-serializing the whole map would perturb the last digit of some numbers).
-pub fn splice(text: &str, cuts: &[CutData]) -> Res<String> {
-    let body = match text.find("\n  \"cuts\": ") {
+pub fn splice(text: &str, cuts: &[CutData], balance: &MapBalance) -> Res<String> {
+    // Everything before the first of the trailing fields this rewrites.
+    let tail = ["\n  \"cuts\": ", "\n  \"balance\": "]
+        .iter()
+        .filter_map(|k| text.find(k))
+        .min();
+    let body = match tail {
         Some(i) => text[..i].trim_end().trim_end_matches(','),
         None => text
             .trim_end()
@@ -301,14 +306,23 @@ pub fn splice(text: &str, cuts: &[CutData]) -> Res<String> {
             .ok_or("map file does not end with }")?
             .trim_end(),
     };
-    if cuts.is_empty() {
-        return Ok(format!("{body}\n}}\n"));
+    let mut out = body.to_string();
+    let mut field = |k: &str, json: String| {
+        out += &format!(",\n  \"{k}\": {}", json.replace('\n', "\n  "));
+    };
+    if !cuts.is_empty() {
+        field(
+            "cuts",
+            serde_json::to_string_pretty(cuts).map_err(|e| e.to_string())?,
+        );
     }
-    let json = serde_json::to_string_pretty(cuts).map_err(|e| e.to_string())?;
-    Ok(format!(
-        "{body},\n  \"cuts\": {}\n}}\n",
-        json.replace('\n', "\n  ")
-    ))
+    if !balance.is_default() {
+        field(
+            "balance",
+            serde_json::to_string_pretty(balance).map_err(|e| e.to_string())?,
+        );
+    }
+    Ok(out + "\n}\n")
 }
 
 #[cfg(test)]
@@ -322,14 +336,38 @@ mod tests {
             blocs: vec![vec![], vec![]],
             spread: 0.05,
         };
-        let one = splice(text, std::slice::from_ref(&cut)).unwrap();
+        let plain = MapBalance::default();
+        let one = splice(text, std::slice::from_ref(&cut), &plain).unwrap();
         assert!(one.starts_with(
             "{\n  \"id\": \"x\",\n  \"links\": [\n    1.0000000000000002\n  ],\n  \"cuts\": ["
         ));
         assert!(serde_json::from_str::<serde_json::Value>(&one).is_ok());
         // Writing again replaces the cuts rather than adding a second key; no cuts restores the text.
-        let two = splice(&one, &[cut.clone(), cut]).unwrap();
+        let two = splice(&one, &[cut.clone(), cut.clone()], &plain).unwrap();
         assert_eq!(two.matches("\"cuts\"").count(), 1);
-        assert_eq!(splice(&two, &[]).unwrap(), text);
+        assert_eq!(splice(&two, &[], &plain).unwrap(), text);
+        // A map's balance is kept after its cuts, once, and survives a rewrite.
+        let tuned = MapBalance {
+            dominion: 1.5,
+            ..plain
+        };
+        let three = splice(
+            &splice(&two, std::slice::from_ref(&cut), &tuned).unwrap(),
+            &[cut],
+            &tuned,
+        )
+        .unwrap();
+        assert_eq!(three.matches("\"balance\"").count(), 1);
+        let back: MapData = serde_json::from_str(&format!(
+            "{}{}",
+            "{\"id\":\"x\",\"name\":\"x\",\"regions\":[],",
+            three
+                .split_once("\"cuts\"")
+                .map(|(_, r)| format!("\"cuts\"{r}"))
+                .unwrap()
+        ))
+        .unwrap();
+        assert_eq!(back.balance, tuned);
+        assert_eq!(splice(&three, &[], &plain).unwrap(), text);
     }
 }

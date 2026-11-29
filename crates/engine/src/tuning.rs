@@ -163,6 +163,19 @@ impl Default for Tuning {
 }
 
 impl Tuning {
+    /// These constants with `map`'s per-country balance applied: each victory bar
+    /// scaled by the map's multiplier (1 leaves it as tuned).
+    pub fn for_map(&self, map: &crate::map::Map) -> Tuning {
+        let [dominion, ascendancy, renown, prosperity] = map.balance;
+        Tuning {
+            dominion_share: self.dominion_share * dominion,
+            stage_cost: self.stage_cost * ascendancy,
+            renown_ratio: self.renown_ratio * renown,
+            prosperity_gain: self.prosperity_gain * prosperity,
+            ..self.clone()
+        }
+    }
+
     /// Hash of every constant, recorded in the match log.
     pub fn hash(&self) -> u64 {
         let mut h = StateHasher::default();

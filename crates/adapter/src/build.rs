@@ -433,6 +433,7 @@ pub fn load_edition(dir: &Path, port: &Port, opts: &Options) -> Result<GameMap> 
         regions,
         links,
         cuts: vec![],
+        balance: Default::default(),
     };
     let report = grade(&map);
     let mut attribution: Vec<String> = sources

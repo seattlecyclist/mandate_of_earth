@@ -172,6 +172,42 @@ pub struct MapData {
     /// has plays on one of them (picked by seed) instead of cutting the map itself.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cuts: Vec<CutData>,
+    /// Per-country balance: how much harder (above 1) or easier (below 1) each
+    /// victory path is on this map than the tuned default, found by `moe balance`.
+    #[serde(default, skip_serializing_if = "MapBalance::is_default")]
+    pub balance: MapBalance,
+}
+
+/// Per-map multipliers on the victory bars (1 = the tuned default).
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct MapBalance {
+    /// Multiplies the share of rival land Dominion needs.
+    pub dominion: f64,
+    /// Multiplies the research cost of each Frontier stage.
+    pub ascendancy: f64,
+    /// Multiplies how far Renown must outshine the next rival.
+    pub renown: f64,
+    /// Multiplies the share gain Prosperity needs.
+    pub prosperity: f64,
+}
+
+impl Default for MapBalance {
+    fn default() -> Self {
+        MapBalance {
+            dominion: 1.0,
+            ascendancy: 1.0,
+            renown: 1.0,
+            prosperity: 1.0,
+        }
+    }
+}
+
+impl MapBalance {
+    /// True when every path is at the tuned default.
+    pub fn is_default(&self) -> bool {
+        *self == MapBalance::default()
+    }
 }
 
 /// One starting cut of a map into blocs.

@@ -3418,83 +3418,6 @@
     {
       "blocs": [
         [
-          "ca-ab-calgary",
-          "ca-ab-edmonton",
-          "ca-mb-winnipeg",
-          "ca-on-kenora",
-          "ca-on-rainy-river",
-          "ca-on-sault-ste-marie",
-          "ca-on-thunder-bay",
-          "ca-sk-saskatoon"
-        ],
-        [
-          "ca-ab-division-no-17",
-          "ca-ab-grande-prairie",
-          "ca-ab-lloydminster",
-          "ca-ab-wood-buffalo",
-          "ca-bc-chilliwack",
-          "ca-bc-cranbrook",
-          "ca-bc-fort-st-john",
-          "ca-bc-kelowna",
-          "ca-bc-powell-river",
-          "ca-bc-prince-george",
-          "ca-bc-stikine",
-          "ca-bc-terrace",
-          "ca-bc-vancouver",
-          "ca-bc-victoria",
-          "ca-mb-thompson",
-          "ca-nt-region-1",
-          "ca-nt-region-4",
-          "ca-nt-yellowknife",
-          "ca-nu-kitikmeot",
-          "ca-nu-kivalliq",
-          "ca-nu-qikiqtaaluk",
-          "ca-sk-division-no-18",
-          "ca-yt"
-        ],
-        [
-          "ca-on-ottawa",
-          "ca-on-timiskaming",
-          "ca-qc-deux-montagnes",
-          "ca-qc-hawkesbury",
-          "ca-qc-la-jacques-cartier",
-          "ca-qc-lachute",
-          "ca-qc-les-collines-de-l-outaouais",
-          "ca-qc-montreal",
-          "ca-qc-quebec",
-          "ca-qc-rouyn-noranda",
-          "ca-qc-saint-hyacinthe",
-          "ca-qc-sainte-agathe-des-monts",
-          "ca-qc-sherbrooke",
-          "ca-qc-trois-rivieres"
-        ],
-        [
-          "ca-nb",
-          "ca-nl",
-          "ca-ns",
-          "ca-on-essa",
-          "ca-on-greater-sudbury",
-          "ca-on-hamilton",
-          "ca-on-kitchener",
-          "ca-on-north-bay",
-          "ca-on-oshawa",
-          "ca-on-sudbury",
-          "ca-on-timmins",
-          "ca-on-toronto",
-          "ca-on-windsor",
-          "ca-pe",
-          "ca-qc-baie-comeau",
-          "ca-qc-communaute-maritime-des-iles-de-la-madeleine",
-          "ca-qc-nord-du-quebec",
-          "ca-qc-saguenay",
-          "ca-qc-sept-iles"
-        ]
-      ],
-      "spread": 0.062
-    },
-    {
-      "blocs": [
-        [
           "ca-on-hamilton",
           "ca-on-kitchener",
           "ca-on-toronto",
@@ -3567,87 +3490,20 @@
           "ca-qc-sept-iles"
         ]
       ],
-      "spread": 0.092
+      "spread": 0.1
     },
     {
       "blocs": [
         [
-          "ca-on-essa",
-          "ca-on-greater-sudbury",
-          "ca-on-hamilton",
-          "ca-on-kitchener",
-          "ca-on-north-bay",
-          "ca-on-oshawa",
-          "ca-on-sudbury",
-          "ca-on-toronto",
-          "ca-on-windsor"
-        ],
-        [
-          "ca-on-ottawa",
-          "ca-qc-deux-montagnes",
-          "ca-qc-hawkesbury",
-          "ca-qc-la-jacques-cartier",
-          "ca-qc-lachute",
-          "ca-qc-les-collines-de-l-outaouais",
-          "ca-qc-montreal",
-          "ca-qc-saint-hyacinthe",
-          "ca-qc-sainte-agathe-des-monts",
-          "ca-qc-trois-rivieres"
-        ],
-        [
           "ca-ab-calgary",
           "ca-ab-edmonton",
-          "ca-ab-grande-prairie",
-          "ca-bc-chilliwack",
-          "ca-bc-cranbrook",
-          "ca-bc-fort-st-john",
-          "ca-bc-kelowna",
-          "ca-bc-powell-river",
-          "ca-bc-prince-george",
-          "ca-bc-terrace",
-          "ca-bc-vancouver",
-          "ca-bc-victoria",
-          "ca-sk-saskatoon"
-        ],
-        [
-          "ca-ab-division-no-17",
-          "ca-ab-lloydminster",
-          "ca-ab-wood-buffalo",
-          "ca-bc-stikine",
-          "ca-mb-thompson",
           "ca-mb-winnipeg",
-          "ca-nb",
-          "ca-nl",
-          "ca-ns",
-          "ca-nt-region-1",
-          "ca-nt-region-4",
-          "ca-nt-yellowknife",
-          "ca-nu-kitikmeot",
-          "ca-nu-kivalliq",
-          "ca-nu-qikiqtaaluk",
           "ca-on-kenora",
           "ca-on-rainy-river",
           "ca-on-sault-ste-marie",
           "ca-on-thunder-bay",
-          "ca-on-timiskaming",
-          "ca-on-timmins",
-          "ca-pe",
-          "ca-qc-baie-comeau",
-          "ca-qc-communaute-maritime-des-iles-de-la-madeleine",
-          "ca-qc-nord-du-quebec",
-          "ca-qc-quebec",
-          "ca-qc-rouyn-noranda",
-          "ca-qc-saguenay",
-          "ca-qc-sept-iles",
-          "ca-qc-sherbrooke",
-          "ca-sk-division-no-18",
-          "ca-yt"
-        ]
-      ],
-      "spread": 0.108
-    },
-    {
-      "blocs": [
+          "ca-sk-saskatoon"
+        ],
         [
           "ca-ab-division-no-17",
           "ca-ab-grande-prairie",
@@ -3672,16 +3528,6 @@
           "ca-nu-qikiqtaaluk",
           "ca-sk-division-no-18",
           "ca-yt"
-        ],
-        [
-          "ca-ab-calgary",
-          "ca-ab-edmonton",
-          "ca-mb-winnipeg",
-          "ca-on-kenora",
-          "ca-on-rainy-river",
-          "ca-on-sault-ste-marie",
-          "ca-on-thunder-bay",
-          "ca-sk-saskatoon"
         ],
         [
           "ca-on-ottawa",
@@ -3721,10 +3567,19 @@
           "ca-qc-sept-iles"
         ]
       ],
-      "spread": 0.11
+      "spread": 0.1
     },
     {
       "blocs": [
+        [
+          "ca-ab-calgary",
+          "ca-ab-edmonton",
+          "ca-ab-lloydminster",
+          "ca-bc-cranbrook",
+          "ca-bc-kelowna",
+          "ca-sk-division-no-18",
+          "ca-sk-saskatoon"
+        ],
         [
           "ca-on-essa",
           "ca-on-greater-sudbury",
@@ -3732,29 +3587,33 @@
           "ca-on-kitchener",
           "ca-on-north-bay",
           "ca-on-oshawa",
-          "ca-on-sudbury",
-          "ca-on-timiskaming",
-          "ca-on-timmins",
           "ca-on-toronto",
           "ca-on-windsor",
-          "ca-qc-nord-du-quebec"
+          "ca-qc-la-jacques-cartier",
+          "ca-qc-les-collines-de-l-outaouais",
+          "ca-qc-rouyn-noranda"
         ],
         [
           "ca-nb",
           "ca-nl",
           "ca-ns",
+          "ca-on-kenora",
           "ca-on-ottawa",
+          "ca-on-rainy-river",
+          "ca-on-sault-ste-marie",
+          "ca-on-sudbury",
+          "ca-on-thunder-bay",
+          "ca-on-timiskaming",
+          "ca-on-timmins",
           "ca-pe",
           "ca-qc-baie-comeau",
           "ca-qc-communaute-maritime-des-iles-de-la-madeleine",
           "ca-qc-deux-montagnes",
           "ca-qc-hawkesbury",
-          "ca-qc-la-jacques-cartier",
           "ca-qc-lachute",
-          "ca-qc-les-collines-de-l-outaouais",
           "ca-qc-montreal",
+          "ca-qc-nord-du-quebec",
           "ca-qc-quebec",
-          "ca-qc-rouyn-noranda",
           "ca-qc-saguenay",
           "ca-qc-saint-hyacinthe",
           "ca-qc-sainte-agathe-des-monts",
@@ -3763,20 +3622,9 @@
           "ca-qc-trois-rivieres"
         ],
         [
-          "ca-ab-calgary",
           "ca-ab-division-no-17",
-          "ca-ab-edmonton",
-          "ca-ab-lloydminster",
-          "ca-ab-wood-buffalo",
-          "ca-bc-cranbrook",
-          "ca-bc-kelowna",
-          "ca-nt-yellowknife",
-          "ca-nu-kitikmeot",
-          "ca-sk-division-no-18",
-          "ca-sk-saskatoon"
-        ],
-        [
           "ca-ab-grande-prairie",
+          "ca-ab-wood-buffalo",
           "ca-bc-chilliwack",
           "ca-bc-fort-st-john",
           "ca-bc-powell-river",
@@ -3789,16 +3637,174 @@
           "ca-mb-winnipeg",
           "ca-nt-region-1",
           "ca-nt-region-4",
+          "ca-nt-yellowknife",
+          "ca-nu-kitikmeot",
           "ca-nu-kivalliq",
           "ca-nu-qikiqtaaluk",
-          "ca-on-kenora",
-          "ca-on-rainy-river",
-          "ca-on-sault-ste-marie",
-          "ca-on-thunder-bay",
           "ca-yt"
         ]
       ],
-      "spread": 0.114
+      "spread": 0.108
+    },
+    {
+      "blocs": [
+        [
+          "ca-ab-edmonton",
+          "ca-ab-lloydminster",
+          "ca-ab-wood-buffalo",
+          "ca-bc-fort-st-john",
+          "ca-mb-thompson",
+          "ca-mb-winnipeg",
+          "ca-nb",
+          "ca-nl",
+          "ca-ns",
+          "ca-nt-region-1",
+          "ca-nt-yellowknife",
+          "ca-nu-kitikmeot",
+          "ca-nu-kivalliq",
+          "ca-nu-qikiqtaaluk",
+          "ca-on-greater-sudbury",
+          "ca-on-kenora",
+          "ca-on-rainy-river",
+          "ca-on-sault-ste-marie",
+          "ca-on-sudbury",
+          "ca-on-thunder-bay",
+          "ca-on-timiskaming",
+          "ca-on-timmins",
+          "ca-pe",
+          "ca-qc-baie-comeau",
+          "ca-qc-communaute-maritime-des-iles-de-la-madeleine",
+          "ca-qc-hawkesbury",
+          "ca-qc-la-jacques-cartier",
+          "ca-qc-les-collines-de-l-outaouais",
+          "ca-qc-nord-du-quebec",
+          "ca-qc-quebec",
+          "ca-qc-rouyn-noranda",
+          "ca-qc-saguenay",
+          "ca-qc-sept-iles",
+          "ca-qc-sherbrooke",
+          "ca-qc-trois-rivieres",
+          "ca-sk-division-no-18",
+          "ca-sk-saskatoon",
+          "ca-yt"
+        ],
+        [
+          "ca-on-kitchener",
+          "ca-on-north-bay",
+          "ca-on-oshawa",
+          "ca-on-ottawa",
+          "ca-on-windsor",
+          "ca-qc-deux-montagnes",
+          "ca-qc-lachute",
+          "ca-qc-montreal",
+          "ca-qc-saint-hyacinthe",
+          "ca-qc-sainte-agathe-des-monts"
+        ],
+        [
+          "ca-ab-calgary",
+          "ca-ab-division-no-17",
+          "ca-ab-grande-prairie",
+          "ca-bc-chilliwack",
+          "ca-bc-cranbrook",
+          "ca-bc-kelowna",
+          "ca-bc-powell-river",
+          "ca-bc-prince-george",
+          "ca-bc-stikine",
+          "ca-bc-terrace",
+          "ca-bc-vancouver",
+          "ca-bc-victoria",
+          "ca-nt-region-4"
+        ],
+        [
+          "ca-on-essa",
+          "ca-on-hamilton",
+          "ca-on-toronto"
+        ]
+      ],
+      "spread": 0.117
+    },
+    {
+      "blocs": [
+        [
+          "ca-ab-calgary",
+          "ca-ab-division-no-17",
+          "ca-ab-edmonton",
+          "ca-ab-grande-prairie",
+          "ca-ab-lloydminster",
+          "ca-ab-wood-buffalo",
+          "ca-bc-chilliwack",
+          "ca-bc-cranbrook",
+          "ca-bc-fort-st-john",
+          "ca-bc-kelowna",
+          "ca-bc-powell-river",
+          "ca-bc-prince-george",
+          "ca-bc-stikine",
+          "ca-bc-terrace",
+          "ca-bc-vancouver",
+          "ca-bc-victoria",
+          "ca-nt-region-1",
+          "ca-nt-region-4",
+          "ca-nu-kitikmeot",
+          "ca-nu-qikiqtaaluk",
+          "ca-sk-saskatoon",
+          "ca-yt"
+        ],
+        [
+          "ca-mb-thompson",
+          "ca-mb-winnipeg",
+          "ca-nb",
+          "ca-nl",
+          "ca-ns",
+          "ca-nt-yellowknife",
+          "ca-nu-kivalliq",
+          "ca-on-greater-sudbury",
+          "ca-on-kenora",
+          "ca-on-kitchener",
+          "ca-on-north-bay",
+          "ca-on-oshawa",
+          "ca-on-rainy-river",
+          "ca-on-sault-ste-marie",
+          "ca-on-sudbury",
+          "ca-on-thunder-bay",
+          "ca-on-timiskaming",
+          "ca-on-timmins",
+          "ca-on-windsor",
+          "ca-pe",
+          "ca-qc-baie-comeau",
+          "ca-qc-communaute-maritime-des-iles-de-la-madeleine",
+          "ca-qc-nord-du-quebec",
+          "ca-qc-saguenay",
+          "ca-qc-sept-iles",
+          "ca-sk-division-no-18"
+        ],
+        [
+          "ca-on-essa",
+          "ca-on-hamilton",
+          "ca-on-toronto"
+        ],
+        [
+          "ca-on-ottawa",
+          "ca-qc-deux-montagnes",
+          "ca-qc-hawkesbury",
+          "ca-qc-la-jacques-cartier",
+          "ca-qc-lachute",
+          "ca-qc-les-collines-de-l-outaouais",
+          "ca-qc-montreal",
+          "ca-qc-quebec",
+          "ca-qc-rouyn-noranda",
+          "ca-qc-saint-hyacinthe",
+          "ca-qc-sainte-agathe-des-monts",
+          "ca-qc-sherbrooke",
+          "ca-qc-trois-rivieres"
+        ]
+      ],
+      "spread": 0.12
     }
-  ]
+  ],
+  "balance": {
+    "dominion": 1.15,
+    "ascendancy": 1.11,
+    "renown": 1.0,
+    "prosperity": 1.29
+  }
 }

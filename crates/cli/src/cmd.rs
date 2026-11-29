@@ -201,7 +201,7 @@ pub fn cuts(a: &Args) -> Res<String> {
         data.cuts.retain(|c| c.blocs.len() != s.blocs);
         data.cuts
             .extend(crate::cuts::to_data(&s.data, &kept, s.blocs));
-        let json = crate::cuts::splice(&text, &data.cuts)?;
+        let json = crate::cuts::splice(&text, &data.cuts, &data.balance)?;
         std::fs::write(path, json).map_err(|e| format!("write {path}: {e}"))?;
         out += &format!("\nwrote {} cuts to {path}\n", kept.len());
     }

@@ -142,6 +142,10 @@ impl Match {
                 cuts[rng.below(k as u64) as usize].clone()
             }
         };
+        // The log names the shared tuning; the match plays on it with this map's
+        // per-country balance applied.
+        let tuning_hash = tuning.hash();
+        let tuning = Arc::new(tuning.for_map(&map));
         let mut state = State::new(&map, &owners, blocs);
         crate::victory::init(&map, &tuning, &mut state);
         // The do-nothing baseline every bloc's growth is measured against.
@@ -159,7 +163,7 @@ impl Match {
             version: LOG_VERSION,
             map_id: map.id.clone(),
             map_hash: map.hash,
-            tuning_hash: tuning.hash(),
+            tuning_hash,
             seed,
             blocs: blocs as u8,
             inputs: Vec::new(),

@@ -77,3 +77,40 @@ fn standings_rank_everyone_once() {
         assert_eq!(st[0].bloc, o.winner);
     }
 }
+
+#[test]
+fn a_maps_balance_scales_its_victory_bars_and_replays() {
+    let plain = testmap::grid(10, 8, 7);
+    let mut tuned = plain.clone();
+    tuned.balance.dominion = 2.0;
+    tuned.balance.renown = 1.5;
+    let (a, b) = (
+        Arc::new(Map::load(&plain).unwrap()),
+        Arc::new(Map::load(&tuned).unwrap()),
+    );
+    let mut same = plain.clone();
+    same.balance = Default::default();
+    assert_eq!(
+        a.hash,
+        Map::load(&same).unwrap().hash,
+        "defaults keep the hash"
+    );
+    assert_ne!(a.hash, b.hash, "a tuned map hashes its balance");
+    let t = Arc::new(Tuning::default());
+    let (ma, mut mb) = (
+        Match::new(a, t.clone(), 5, 4).unwrap(),
+        Match::new(b.clone(), t.clone(), 5, 4).unwrap(),
+    );
+    let (da, db) = (ma.diagnose(0)[0].need, mb.diagnose(0)[0].need);
+    assert!(
+        (db.to_f64() - 2.0 * da.to_f64()).abs() < 1e-3,
+        "{da:?} {db:?}"
+    );
+    assert_eq!(
+        mb.log().tuning_hash,
+        t.hash(),
+        "the log names the shared tuning"
+    );
+    while mb.step().is_ok() {}
+    mandate_engine::replay(b, t, mb.log()).unwrap();
+}
