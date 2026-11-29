@@ -1,0 +1,22 @@
+# Demo: E20: players can ask for a seat colour when joining
+# branch claude/project-thread-xd46xf @ 406eef3
+
+$ cargo test -p mandate-match-server --test rooms -- --nocapture
+
+running 5 tests
+test a_full_room_starts_at_once_and_play_now_is_private ... ok
+test a_preferred_seat_is_granted_when_free_else_the_next_free_one ... ok
+test a_room_starts_a_minute_after_its_first_join_with_house_fill ... ok
+test guests_take_house_seats_and_fall_back_to_the_inviters_next_room ... ok
+test joining_is_limited_and_hostile_text_is_cleaned ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+   Compiling mandate-types v0.0.0 (/home/user/mandate_of_earth/crates/types)
+   Compiling mandate-engine v0.0.0 (/home/user/mandate_of_earth/crates/engine)
+   Compiling mandate-house-proxy v0.0.0 (/home/user/mandate_of_earth/crates/house-proxy)
+   Compiling mandate-social-gateway v0.0.0 (/home/user/mandate_of_earth/crates/social-gateway)
+   Compiling mandate-agents v0.0.0 (/home/user/mandate_of_earth/crates/agents)
+   Compiling mandate-match-server v0.0.0 (/home/user/mandate_of_earth/crates/match-server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in <t>
+     Running tests/rooms.rs (target/debug/deps/rooms-6fa5c3c49c07bbae)

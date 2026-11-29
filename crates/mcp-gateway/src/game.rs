@@ -149,6 +149,7 @@ pub fn join_request(a: &JoinArgs) -> JoinRequest {
         charter: format!("[{}] {}", a.charter.victory, a.charter.brief.trim()),
         pledges: a.charter.pledges.clone(),
         risk: a.charter.risk,
+        seat: None,
     }
 }
 

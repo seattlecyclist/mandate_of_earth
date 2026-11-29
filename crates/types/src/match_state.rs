@@ -222,6 +222,10 @@ pub struct JoinRequest {
     pub pledges: Vec<String>,
     /// Risk dial, 1 (cautious) to 5 (bold).
     pub risk: u8,
+    /// Preferred seat colour (`red`, `blue`, `green` or `gold`). Granted when
+    /// free, else the next free seat; the ticket says which seat was given.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seat: Option<SeatId>,
 }
 
 /// A seat reserved by [`JoinRequest`].

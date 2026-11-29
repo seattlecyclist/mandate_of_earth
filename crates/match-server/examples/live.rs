@@ -41,6 +41,7 @@ async fn main() {
         charter: "Arm early and push on the weakest neighbour.".into(),
         pledges: vec!["keep_every_pact".into()],
         risk: 4,
+        seat: None,
     };
     let t = s.join(&ana, &req).unwrap();
     println!(
