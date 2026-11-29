@@ -1,5 +1,5 @@
 # Demo: Regression eval: what changed since the corpus was recorded
-# branch claude/project-thread-5u8vh1 @ 98b03d2
+# branch claude/project-thread-5u8vh1 @ 6fee154
 
 $ evals/run.sh ci && cat evals/out/regress.md
 ## Regression eval: 16 matches
