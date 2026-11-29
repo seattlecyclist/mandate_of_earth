@@ -445,13 +445,7 @@ mod tools {
                 Ok(t) => {
                     let watch = watch_url(&t.match_id.0);
                     let secs = t.starts_at.saturating_sub(unix_now());
-                    let seat_note = match &asked {
-                        Some(want) if *want != t.seat.0 => format!(
-                            "Your player asked for {want}, but it was taken, so they play {}. Tell them. {SEAT_NOTE}",
-                            t.seat.0
-                        ),
-                        _ => SEAT_NOTE.to_owned(),
-                    };
+                    let seat_note = seat_note(asked.as_deref(), &t.seat.0);
                     json_result(json!({
                         "tell_player_now": tell_player(&watch, Some(secs)),
                         "ticket": t,
@@ -657,6 +651,16 @@ pub const WATCH_NOTE: &str = "Give your human this link to watch the match live 
 
 /// How seats are given out.
 pub const SEAT_NOTE: &str = "Seats are named by colour (red, blue, green, gold). Pass seat to join_room to ask for one: it is granted if free, otherwise you get the first free seat. Your civilization's own colour (create_civilization) is how the world map draws you.";
+
+/// What join_room says about the seat: whether the one asked for was granted.
+pub fn seat_note(asked: Option<&str>, got: &str) -> String {
+    match asked {
+        Some(want) if want != got => format!(
+            "Your player asked for {want}, but it was taken, so they play {got}. Tell them. {SEAT_NOTE}"
+        ),
+        _ => SEAT_NOTE.to_owned(),
+    }
+}
 
 /// The line an agent sends its player so they can watch.
 pub fn tell_player(watch: &str, starts_in_secs: Option<u64>) -> String {
