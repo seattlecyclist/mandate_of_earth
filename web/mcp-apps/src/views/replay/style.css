@@ -1,3 +1,4 @@
+@import "../../lib/asks.css";
 header { margin-bottom: 10px; }
 h1 { font-size: 26px; margin: 2px 0 4px; }
 .stage { position: relative; height: 400px; border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; background: #0d1a14; }

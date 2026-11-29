@@ -53,6 +53,8 @@ async function play(sc) {
   const html = await viewHtml(sc.view);
   frame.srcdoc = html.replace("<head>", `<head><meta http-equiv="Content-Security-Policy" content="${CSP}">`);
   turn.append(frame);
+  const ctxLine = document.createElement("div"); ctxLine.className = "tool"; let ctxCount = 0;
+  $("#composer").hidden = $("#context").hidden = true;
   const post = (m) => { log("out", m); frame.contentWindow.postMessage({ jsonrpc: "2.0", ...m }, "*"); };
   const result = callTool(sc, sc.tool, sc.args);
   const handlers = {
@@ -63,8 +65,22 @@ async function play(sc) {
       hostContext: { theme: "light", displayMode: "inline", containerDimensions: { maxHeight: 2000 }, locale: "en-US", safeAreaInsets: { top: 0, bottom: 0, left: +(new URLSearchParams(location.search).get("safe") || 0), right: +(new URLSearchParams(location.search).get("safe") || 0) }, toolInfo: { tool: { name: sc.tool } } } };
     },
     "tools/call": (p) => callTool(sc, p.name, p.arguments),
-    "ui/message": (p) => { say("user", p.content.map((c) => c.text).join(" ")).classList.add("from-view"); return {}; },
-    "ui/update-model-context": (p) => { const t = document.createElement("div"); t.className = "tool"; t.textContent = "model context ← " + p.content.map((c) => c.text).join(" "); turn.append(t); return {}; },
+    "ui/message": async (p) => {
+      const text = p.content.map((c) => c.text).join(" ");
+      say("user", text).classList.add("from-view");
+      // What Claude would put in the person's message box, verbatim.
+      $("#composer").hidden = false; $("#composer pre").textContent = text; $("#composer .n").textContent = `${text.length} chars`;
+      await new Promise((r) => setTimeout(r, 700)); // Claude answers once the person has seen it, not at once
+      return {};
+    },
+    // Each update replaces the last, as in Claude: one line per turn, and the latest payload in full below.
+    "ui/update-model-context": (p) => {
+      const text = p.content.map((c) => c.text).join("\n");
+      ctxLine.textContent = "model context ← " + text.replace(/\n/g, " "); turn.append(ctxLine);
+      $("#context").hidden = false; $("#context pre").textContent = text + "\n\nstructuredContent " + JSON.stringify(p.structuredContent ?? null, null, 1);
+      $("#context .n").textContent = `${text.length} chars · update ${++ctxCount}`;
+      return {};
+    },
     "ui/open-link": () => ({}),
     "ui/request-display-mode": () => ({ mode: "inline" }),
   };
