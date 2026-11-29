@@ -1,6 +1,6 @@
 //! MCP App views: served as ui:// resources and linked from their tools.
 
-use mandate_mcp_gateway::apps::{Views, MIME};
+use mandate_mcp_gateway::apps::{versioned_uri, Views, MIME};
 use mandate_mcp_gateway::MoeServer;
 use rmcp::model::ReadResourceRequestParams;
 use rmcp::service::RunningService;
@@ -18,31 +18,40 @@ async fn connect(views: Views) -> RunningService<RoleClient, ()> {
 
 #[tokio::test]
 async fn present_views_are_linked_and_served() {
-    let views = Views::from_html([("match-live", "<!doctype html><p>live</p>".to_owned())]);
+    let html = "<!doctype html><p>live</p>";
+    let views = Views::from_html([("match-live", html.to_owned())]);
+    let live = versioned_uri("match-live", html);
+    assert!(live.starts_with("ui://charter/match-live?v=") && live.len() == 34);
+    assert_ne!(
+        live,
+        versioned_uri("match-live", "<p>next build</p>"),
+        "a new build is a new resource"
+    );
     let c = connect(views).await;
     let tools = c.list_all_tools().await.unwrap();
     let link = |name: &str| {
         let t = tools.iter().find(|t| t.name == name).unwrap();
         serde_json::to_value(&t.meta).unwrap()["ui"]["resourceUri"].clone()
     };
-    assert_eq!(link("get_moment"), "ui://charter/match-live");
-    assert_eq!(link("join_room"), "ui://charter/match-live");
-    assert_eq!(link("submit_moment"), "ui://charter/match-live");
-    assert_eq!(link("answer_offers"), "ui://charter/match-live");
+    for t in [
+        "get_moment",
+        "join_room",
+        "submit_moment",
+        "answer_offers",
+        "command",
+    ] {
+        assert_eq!(link(t), live.as_str(), "{t}");
+    }
     assert!(link("get_replay").is_null(), "no replay view, no link");
     let flat = |name: &str| {
         let t = tools.iter().find(|t| t.name == name).unwrap();
         serde_json::to_value(&t.meta).unwrap()["ui/resourceUri"].clone()
     };
-    assert_eq!(
-        flat("get_moment"),
-        "ui://charter/match-live",
-        "legacy flat key too"
-    );
+    assert_eq!(flat("get_moment"), live.as_str(), "legacy flat key too");
     assert!(flat("get_replay").is_null());
 
     let res = c.list_all_resources().await.unwrap();
-    assert!(res.iter().any(|r| r.uri == "ui://charter/match-live"));
+    assert!(res.iter().any(|r| r.uri == live));
     assert!(!res.iter().any(|r| r.uri == "ui://charter/replay"));
 
     let r = c
@@ -56,6 +65,21 @@ async fn present_views_are_linked_and_served() {
         serde_json::json!([])
     );
     assert!(v[0]["text"].as_str().unwrap().contains("live"));
+    // The versioned URI, and an older build's, serve the current build too.
+    for u in [live.as_str(), "ui://charter/match-live?v=00000000"] {
+        let r = c
+            .read_resource(ReadResourceRequestParams::new(u))
+            .await
+            .unwrap();
+        let v = serde_json::to_value(&r.contents).unwrap();
+        assert!(v[0]["text"].as_str().unwrap().contains("live"), "{u}");
+    }
+    assert!(c
+        .read_resource(ReadResourceRequestParams::new(
+            "ui://charter/match-live?x=1"
+        ))
+        .await
+        .is_err());
     assert!(c
         .read_resource(ReadResourceRequestParams::new("ui://charter/replay"))
         .await
@@ -71,11 +95,54 @@ fn views_load_from_a_directory() {
     let v = Views::load(&dir).unwrap();
     assert_eq!(
         v.links(),
-        vec![("list_countries", "ui://charter/lobby".to_owned())]
+        vec![("list_countries", versioned_uri("lobby", "<p>lobby</p>"))]
     );
     std::fs::remove_dir_all(&dir).unwrap();
     assert!(
         Views::load(&dir).is_err(),
         "a missing directory is an error, not zero views"
     );
+}
+
+#[tokio::test]
+async fn new_clients_never_cache_a_view_build_and_hear_of_tool_changes() {
+    let html = "<!doctype html><p>live</p>";
+    let views = Views::from_html([("match-live", html.to_owned())]);
+    let (s, c) = tokio::io::duplex(64 * 1024);
+    tokio::spawn(async move {
+        if let Ok(r) = MoeServer::new().with_views(views).serve(s).await {
+            let _ = r.waiting().await;
+        }
+    });
+    let lifecycle = rmcp::ClientLifecycleMode::Discover {
+        preferred_versions: vec![rmcp::model::ProtocolVersion::V_2026_07_28],
+    };
+    let c = rmcp::serve_client_with_lifecycle((), c, lifecycle)
+        .await
+        .unwrap();
+    let live = versioned_uri("match-live", html);
+    let r = c
+        .read_resource(ReadResourceRequestParams::new(live.as_str()))
+        .await
+        .unwrap();
+    assert_eq!(r.ttl_ms, Some(0), "a view build is never kept");
+    assert_eq!(r.cache_scope, Some(rmcp::model::CacheScope::Private));
+    let list = c.list_resources(None).await.unwrap();
+    assert_eq!(
+        (list.ttl_ms, list.cache_scope),
+        (Some(0), Some(rmcp::model::CacheScope::Private))
+    );
+    assert!(list.resources.iter().any(|r| r.uri == live));
+
+    let mut f = rmcp::model::SubscriptionFilter::new();
+    f.tools_list_changed = Some(true);
+    let mut sub = c.listen(f).await.unwrap();
+    assert_eq!(sub.acknowledged().tools_list_changed, Some(true));
+    let n = tokio::time::timeout(std::time::Duration::from_secs(5), sub.next())
+        .await
+        .unwrap()
+        .unwrap()
+        .unwrap();
+    let v = serde_json::to_value(&n).unwrap();
+    assert_eq!(v["method"], "notifications/tools/list_changed", "{v}");
 }

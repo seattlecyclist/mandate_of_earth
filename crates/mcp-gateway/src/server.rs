@@ -432,6 +432,7 @@ impl ServerHandler for MoeServer {
     fn get_info(&self) -> ServerConfig {
         let mut caps = ServerCapabilities::builder()
             .enable_tools()
+            .enable_tool_list_changed()
             .enable_prompts()
             .enable_resources()
             .enable_resources_subscribe()
@@ -449,11 +450,17 @@ impl ServerHandler for MoeServer {
     async fn list_resources(
         &self,
         _request: Option<PaginatedRequestParams>,
-        _context: RequestContext<RoleServer>,
+        context: RequestContext<RoleServer>,
     ) -> Result<ListResourcesResult, McpError> {
         let mut all = vec![rules_resource()];
         all.extend(self.views.resources());
-        Ok(ListResourcesResult::with_all_items(all))
+        let mut r = ListResourcesResult::with_all_items(all);
+        if crate::apps::cache_hints(&context) {
+            // A new build changes the view URIs, so never keep this list.
+            r.ttl_ms = Some(0);
+            r.cache_scope = Some(rmcp::model::CacheScope::Private);
+        }
+        Ok(r)
     }
 
     async fn list_resource_templates(
@@ -494,10 +501,17 @@ impl ServerHandler for MoeServer {
             .collect();
         let mut f = SubscriptionFilter::new();
         f.resource_subscriptions = Some(uris);
+        f.tools_list_changed = requested.tools_list_changed;
         Some(f)
     }
 
     async fn listen(&self, context: SubscriptionContext) -> Result<(), McpError> {
+        // A listener that wants tool changes is told once when it connects:
+        // streams drop on every deploy, so this reaches each client after a
+        // new build, and the tool list carries the new view URIs.
+        if context.accepted().tools_list_changed == Some(true) {
+            let _ = context.sink().notify_tool_list_changed().await;
+        }
         self.listen_matches(context).await
     }
 
@@ -514,7 +528,13 @@ impl ServerHandler for MoeServer {
         request: ReadResourceRequestParams,
         context: RequestContext<RoleServer>,
     ) -> Result<ReadResourceResponse, McpError> {
-        if let Some(view) = self.views.read(&request.uri) {
+        if let Some(mut view) = self.views.read(&request.uri) {
+            crate::apps::log_client(&context);
+            crate::apps::log_line("view_read", &[("uri", &request.uri)]);
+            if crate::apps::cache_hints(&context) {
+                view.ttl_ms = Some(0);
+                view.cache_scope = Some(rmcp::model::CacheScope::Private);
+            }
             return Ok(view.into());
         }
         if request.uri != RULES_URI {

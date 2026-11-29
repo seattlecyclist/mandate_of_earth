@@ -450,6 +450,7 @@ mod tools {
             Parameters(m): Parameters<MomentArgs>,
             ctx: RequestContext<RoleServer>,
         ) -> CallToolResult {
+            crate::apps::log_client(&ctx);
             let id = MatchId::new(m.match_id);
             let (player, seat) = match self.seat(&ctx, &id).await {
                 Ok(v) => v,
