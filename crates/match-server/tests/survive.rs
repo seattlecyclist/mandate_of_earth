@@ -418,10 +418,12 @@ mod lobby {
         let live: Arc<dyn LiveStore> = Arc::new(MemoryLive::default());
         let ana = PlayerId::new("ana");
         let first = Journal::new(live.clone());
+        // The wall clock: a restored room is judged stale by it.
+        let t0 = mandate_match_server::server::now();
         let room = paused().block_on(async {
             let s = server(first.clone());
             s.resume().await.unwrap();
-            s.tick(1_000);
+            s.tick(t0);
             let t = s.join(&ana, &req()).unwrap();
             assert_eq!(s.drain(Duration::from_secs(5)).await, (0, true));
             t.match_id
@@ -433,7 +435,7 @@ mod lobby {
             assert_eq!(s.seat_of(&room, &ana).unwrap(), Some(SeatId::new("red")));
             assert!(s.rooms().unwrap().iter().any(|r| r.match_id == room));
             // Its countdown carries on and the match starts with ana in it.
-            for t in 1_000..1_200 {
+            for t in t0..t0 + 200 {
                 if s.tick(t).contains(&room) {
                     assert_eq!(s.seat_of(&room, &ana).unwrap(), Some(SeatId::new("red")));
                     return;

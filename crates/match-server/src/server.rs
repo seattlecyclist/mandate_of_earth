@@ -333,7 +333,7 @@ impl MatchServer {
             }
         }
         if let Some(r) = rooms {
-            self.lobby().restore(r.lobby);
+            self.lobby().restore(r.lobby, now());
             let mut instant = lock(&s.instant);
             for (id, p, t) in r.instant {
                 if out.contains(&id) {
