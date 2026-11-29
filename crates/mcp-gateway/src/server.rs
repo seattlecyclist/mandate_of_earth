@@ -41,6 +41,7 @@ pub struct MoeServer {
     pub(crate) social: Option<Arc<mandate_social_gateway::SocialService>>,
     pub(crate) share_codec: Arc<rmcp::model::RequestStateCodec>,
     views: Arc<crate::apps::Views>,
+    pub(crate) world: Option<Arc<dyn mandate_types::services::WorldStore + Send + Sync>>,
 }
 
 impl Default for MoeServer {
@@ -82,6 +83,7 @@ impl MoeServer {
             webhooks: Arc::default(),
             social: None,
             views: Arc::default(),
+            world: None,
             share_codec: Arc::new(
                 rmcp::model::RequestStateCodec::try_new(key).expect("32-byte key"),
             ),
@@ -114,6 +116,15 @@ impl MoeServer {
     /// Use this feedback store.
     pub fn with_feedback(mut self, store: Arc<dyn FeedbackStore + Send + Sync>) -> Self {
         self.feedback = store;
+        self
+    }
+
+    /// Keep civilizations and read the world map from this store.
+    pub fn with_world(
+        mut self,
+        world: Arc<dyn mandate_types::services::WorldStore + Send + Sync>,
+    ) -> Self {
+        self.world = Some(world);
         self
     }
 

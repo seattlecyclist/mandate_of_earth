@@ -309,20 +309,43 @@ mod tools {
         }
 
         #[tool(
-            description = "Check a civilization (name, #rrggbb colour, emblem) for your player and return it, or say what is wrong. Nothing is stored; pass its name to join_room.",
+            description = "Create your player's civilization (name, #rrggbb colour, emblem). It lasts across matches and is how the world map draws you; creating another replaces it. Pass its name to join_room.",
             annotations(
-                title = "Check a civilization",
-                read_only_hint = true,
+                title = "Create a civilization",
+                read_only_hint = false,
+                destructive_hint = false,
+                idempotent_hint = true,
                 open_world_hint = false
             )
         )]
-        async fn create_civilization(&self, Parameters(c): Parameters<CivArgs>) -> CallToolResult {
-            match check_civ(&c) {
-                Ok(civ) => json_result(
-                    json!({"civilization": civ, "next": "Write a charter with save_charter."}),
-                ),
-                Err(e) => error_result(e),
+        async fn create_civilization(
+            &self,
+            Parameters(c): Parameters<CivArgs>,
+            ctx: RequestContext<RoleServer>,
+        ) -> CallToolResult {
+            let civ = match check_civ(&c) {
+                Ok(civ) => civ,
+                Err(e) => return error_result(e),
+            };
+            if let (Some(world), Some(player)) = (
+                self.world.clone(),
+                player_of(&ctx, self.dev_player.as_ref()),
+            ) {
+                let name = civ.name.clone();
+                let look = mandate_types::CivLook {
+                    color: civ.color.clone(),
+                    emblem: civ.emblem.clone(),
+                };
+                let saved =
+                    tokio::task::spawn_blocking(move || world.save_civ(&player, &name, &look))
+                        .await;
+                match saved {
+                    Ok(Ok(())) => {}
+                    Ok(Err(e)) => return error_result(e.to_string()),
+                    Err(e) => return error_result(format!("internal: {e}")),
+                }
             }
+            json_result(json!({"civilization": civ, "next": "Write a charter with save_charter."}))
         }
 
         #[tool(
@@ -367,10 +390,14 @@ mod tools {
             }
             let req = join_request(&a);
             let now = a.play_now;
+            let world = self.world.clone();
             let joined = self
-                .game(move |s| match now {
-                    true => s.play_now(&player, &req),
-                    false => s.join(&player, &req),
+                .game(move |s| {
+                    civ_is_free(world.as_deref(), &player, &req.civ)?;
+                    match now {
+                        true => s.play_now(&player, &req),
+                        false => s.join(&player, &req),
+                    }
                 })
                 .await;
             match joined {
@@ -500,19 +527,9 @@ mod tools {
         )]
         async fn get_world(&self, ctx: RequestContext<RoleServer>) -> CallToolResult {
             let player = player_of(&ctx, self.dev_player.as_ref());
+            let world = self.world.clone();
             let got = self
-                .game(move |s| match s.world(player.as_ref()) {
-                    // Before any world store: the era, and nobody holding anything.
-                    Err(mandate_types::Error::NotFound(_)) => {
-                        Ok(mandate_types::World::from_shares(
-                            mandate_types::Era::at(unix_now()),
-                            None,
-                            vec![],
-                            &Default::default(),
-                        ))
-                    }
-                    w => w,
-                })
+                .game(move |s| world_view(s, world.as_deref(), player.as_ref()))
                 .await;
             match got {
                 Ok(w) => {
@@ -563,4 +580,86 @@ fn unix_now() -> u64 {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0)
+}
+
+type WorldDb = dyn mandate_types::services::WorldStore + Send + Sync;
+
+/// `Invalid` when the house or another player holds the civilization name.
+fn civ_is_free(
+    world: Option<&WorldDb>,
+    player: &mandate_types::PlayerId,
+    civ: &str,
+) -> mandate_types::Result<()> {
+    let taken = mandate_types::HOUSE_CIVS.contains(&civ)
+        || match world {
+            Some(w) => w.owner_of(civ)?.is_some_and(|p| &p != player),
+            None => false,
+        };
+    if taken {
+        return Err(mandate_types::Error::Invalid(
+            "that civilization name is taken; create your own with create_civilization".into(),
+        ));
+    }
+    Ok(())
+}
+
+/// The world map this era: countries from the match service, influence and
+/// civilizations from the world store. Before any of it exists, the same
+/// shape with nobody holding anything.
+fn world_view(
+    s: &(dyn mandate_types::services::MatchService + Send + Sync),
+    world: Option<&WorldDb>,
+    player: Option<&mandate_types::PlayerId>,
+) -> mandate_types::Result<mandate_types::World> {
+    use mandate_types::{CountryShares, Era, World};
+    let era = Era::at(unix_now());
+    let base = match s.world(player) {
+        Ok(w) => w,
+        Err(mandate_types::Error::NotFound(_)) => {
+            World::from_shares(era.clone(), None, vec![], &Default::default())
+        }
+        Err(e) => return Err(e),
+    };
+    let Some(world) = world else {
+        return Ok(base);
+    };
+    let mut tallies = world.tallies(&era.id)?;
+    let mut countries: Vec<CountryShares> = base
+        .countries
+        .into_iter()
+        .map(|c| {
+            let t = tallies
+                .iter()
+                .position(|t| t.country == c.id)
+                .map(|i| tallies.swap_remove(i));
+            CountryShares {
+                id: c.id,
+                name: c.name,
+                population: c.population,
+                matches: t.as_ref().map_or(0, |t| t.matches),
+                shares: t.map(|t| t.shares).unwrap_or_default(),
+            }
+        })
+        .collect();
+    // Countries with matches this era but no map here any more still count.
+    countries.extend(tallies.into_iter().map(|t| CountryShares {
+        name: t.country.clone(),
+        id: t.country,
+        population: 0,
+        matches: t.matches,
+        shares: t.shares,
+    }));
+    let you = match player {
+        Some(p) => world.civ_of(p)?,
+        None => None,
+    };
+    let mut names: Vec<String> = countries
+        .iter()
+        .flat_map(|c| c.shares.iter().map(|s| s.civ.clone()))
+        .chain(you.clone())
+        .collect();
+    names.sort();
+    names.dedup();
+    let looks = world.looks(&names)?;
+    Ok(World::from_shares(era, you, countries, &looks))
 }
