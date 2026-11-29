@@ -4,7 +4,10 @@
 //! Roles limit what each caller can touch: `api` (api-gateway) handles email
 //! and account deletion, `social` (social-gateway) handles social tokens only.
 
-use std::io::Read;
+use std::io::{Read, Write};
+use std::net::TcpListener;
+use std::sync::Arc;
+use std::time::Duration;
 
 use mandate_types::services::PiiVault;
 use mandate_types::{Error, PlayerId};
@@ -162,52 +165,128 @@ pub fn handle(
     }
 }
 
-/// Serve forever on `addr`. Each request is handled on the server thread pool.
-pub fn serve(addr: &str, vault: &(dyn PiiVault + Sync), callers: &Callers) -> std::io::Result<()> {
-    serve_on(std::net::TcpListener::bind(addr)?, vault, callers)
-}
-
-/// Serve forever on an already-bound listener (tests bind port 0).
-pub fn serve_on(
-    listener: std::net::TcpListener,
+/// Serve forever on `addr` (plain HTTP, or mTLS when `tls` is set).
+pub fn serve(
+    addr: &str,
     vault: &(dyn PiiVault + Sync),
     callers: &Callers,
+    tls: Option<Arc<rustls::ServerConfig>>,
 ) -> std::io::Result<()> {
-    let server = tiny_http::Server::from_listener(listener, None).map_err(std::io::Error::other)?;
+    serve_on(TcpListener::bind(addr)?, vault, callers, tls)
+}
+
+/// Serve forever on an already-bound listener (tests bind port 0). Eight
+/// workers accept connections; each connection carries one request.
+pub fn serve_on(
+    listener: TcpListener,
+    vault: &(dyn PiiVault + Sync),
+    callers: &Callers,
+    tls: Option<Arc<rustls::ServerConfig>>,
+) -> std::io::Result<()> {
     std::thread::scope(|s| {
         for _ in 0..8 {
             s.spawn(|| loop {
-                let Ok(mut rq) = server.recv() else { break };
-                let auth = rq
-                    .headers()
-                    .iter()
-                    .find(|h| h.field.equiv("Authorization"))
-                    .map(|h| h.value.as_str().to_string());
-                let mut body = Vec::new();
-                let too_big = rq.body_length().is_some_and(|n| n > MAX_BODY)
-                    || rq
-                        .as_reader()
-                        .take(MAX_BODY as u64 + 1)
-                        .read_to_end(&mut body)
-                        .is_err()
-                    || body.len() > MAX_BODY;
-                let (code, v) = if too_big {
-                    (413, json!({ "error": "too large" }))
-                } else {
-                    let role = callers.role_for(auth.as_deref());
-                    handle(vault, role, rq.method().as_str(), rq.url(), &body)
+                let Ok((stream, _)) = listener.accept() else {
+                    continue;
                 };
-                let ct = tiny_http::Header::from_bytes("Content-Type", "application/json")
-                    .expect("static header");
-                let _ = rq.respond(
-                    tiny_http::Response::from_string(v.to_string())
-                        .with_status_code(code)
-                        .with_header(ct),
-                );
+                // Slow or stalled clients cannot hold a worker for long.
+                let _ = stream.set_read_timeout(Some(Duration::from_secs(10)));
+                let _ = stream.set_write_timeout(Some(Duration::from_secs(10)));
+                match &tls {
+                    None => {
+                        one_request(&stream, vault, callers);
+                        // Close our side, then drain briefly so unread input
+                        // does not turn the close into a reset that loses the reply.
+                        let _ = stream.shutdown(std::net::Shutdown::Write);
+                        let _ = stream.set_read_timeout(Some(Duration::from_millis(200)));
+                        let _ = std::io::copy(&mut (&stream).take(1 << 16), &mut std::io::sink());
+                    }
+                    Some(cfg) => {
+                        let Ok(conn) = rustls::ServerConnection::new(cfg.clone()) else {
+                            continue;
+                        };
+                        let mut t = rustls::StreamOwned::new(conn, stream);
+                        // The handshake runs on first read; an untrusted client cert fails it.
+                        one_request(&mut t, vault, callers);
+                        t.conn.send_close_notify();
+                        let _ = t.flush();
+                    }
+                }
             });
         }
     });
     Ok(())
+}
+
+/// Read one HTTP/1.1 request (headers up to 8 KB, body up to [`MAX_BODY`]),
+/// answer it, and close.
+fn one_request(mut io: impl Read + Write, vault: &dyn PiiVault, callers: &Callers) {
+    let mut buf = Vec::with_capacity(1024);
+    let mut chunk = [0u8; 1024];
+    let (head_len, method, path, auth, body_len) = loop {
+        let Ok(n) = io.read(&mut chunk) else { return };
+        if n == 0 {
+            return;
+        }
+        buf.extend_from_slice(&chunk[..n]);
+        let mut headers = [httparse::EMPTY_HEADER; 32];
+        let mut rq = httparse::Request::new(&mut headers);
+        match rq.parse(&buf) {
+            Ok(httparse::Status::Complete(len)) => {
+                let h = |name: &str| {
+                    rq.headers
+                        .iter()
+                        .find(|h| h.name.eq_ignore_ascii_case(name))
+                        .map(|h| h.value)
+                };
+                let auth = h("authorization")
+                    .and_then(|v| std::str::from_utf8(v).ok())
+                    .map(String::from);
+                let body_len = h("content-length")
+                    .and_then(|v| std::str::from_utf8(v).ok()?.trim().parse::<usize>().ok())
+                    .unwrap_or(0);
+                break (
+                    len,
+                    rq.method.unwrap_or("").to_string(),
+                    rq.path.unwrap_or("").to_string(),
+                    auth,
+                    body_len,
+                );
+            }
+            Ok(httparse::Status::Partial) if buf.len() < 8192 => continue,
+            _ => return respond(&mut io, 400, &json!({ "error": "bad request" })),
+        }
+    };
+    if body_len > MAX_BODY {
+        return respond(&mut io, 413, &json!({ "error": "too large" }));
+    }
+    let mut body = buf.split_off(head_len);
+    while body.len() < body_len {
+        match io.read(&mut chunk) {
+            Ok(0) | Err(_) => return,
+            Ok(n) => body.extend_from_slice(&chunk[..n]),
+        }
+    }
+    body.truncate(body_len);
+    let (code, v) = handle(
+        vault,
+        callers.role_for(auth.as_deref()),
+        &method,
+        &path,
+        &body,
+    );
+    respond(&mut io, code, &v);
+}
+
+fn respond(io: &mut impl Write, code: u16, v: &Value) {
+    let body = v.to_string();
+    let _ = write!(
+        io,
+        "HTTP/1.1 {code} {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        if code < 400 { "OK" } else { "Error" },
+        body.len()
+    );
+    let _ = io.flush();
 }
 
 #[cfg(test)]
@@ -324,6 +403,37 @@ mod tests {
         assert_eq!(call(&v, api, "/v1/nope", json!({})).0, 404);
         assert_eq!(handle(&v, api, "GET", "/v1/email/get", b"").0, 405);
         assert_eq!(handle(&v, None, "GET", "/healthz", b"").0, 200);
+    }
+
+    fn raw(req: &[u8]) -> String {
+        use std::io::{Read, Write};
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        std::thread::spawn(move || {
+            let c = Callers::parse(
+                &"api:"
+                    .chars()
+                    .chain("a".repeat(32).chars())
+                    .collect::<String>(),
+            )
+            .unwrap();
+            serve_on(l, &v(), &c, None).unwrap();
+        });
+        let mut s = std::net::TcpStream::connect(addr).unwrap();
+        s.write_all(req).unwrap();
+        let mut out = String::new();
+        s.read_to_string(&mut out).unwrap();
+        out
+    }
+
+    #[test]
+    fn wire_level_limits() {
+        assert!(raw(b"GET /healthz HTTP/1.1\r\n\r\n").starts_with("HTTP/1.1 200"));
+        assert!(raw(b"\x00\x01 nonsense\r\n\r\n").starts_with("HTTP/1.1 400"));
+        let big = b"POST /v1/email/get HTTP/1.1\r\nContent-Length: 5000\r\n\r\n";
+        assert!(raw(big).starts_with("HTTP/1.1 413"));
+        let huge_head = [b"GET / HTTP/1.1\r\nX: ".as_slice(), &[b'a'; 9000]].concat();
+        assert!(raw(&huge_head).starts_with("HTTP/1.1 400"));
     }
 
     #[test]
