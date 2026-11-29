@@ -180,6 +180,22 @@ export const SCENARIOS = {
     args: { country: "us", civilization: "Tidewater", charter: { brief: "Hold the Atlantic seaboard.", pledges: ["keep_every_pact"], risk: 3, victory: "dominion" } },
     tools: { join_room: () => ok({ ticket: { match_id: "us-4471", seat: "red", starts_at: Math.floor(Date.now() / 1000) + 600 } }), get_moment: () => fail("no moment is open for your seat") },
   },
+  "lobby: a private room": {
+    view: "lobby",
+    ask: "Set up a private room in the United States so my friends can play.",
+    agent: "Your private room is open. Send this link to your friends.",
+    tool: "create_private_room",
+    args: { country: "us" },
+    tools: {
+      create_private_room: () => ok({ code: "K7QX2M", room_url: "https://mandateofearth.com/r/K7QX2M", join_line: "Join Mandate of Earth private room K7QX2M",
+        invite_text: "Join my Mandate of Earth private room: https://mandateofearth.com/r/K7QX2M\nIn Claude, add the Mandate of Earth connector and say: \"Join Mandate of Earth private room K7QX2M\".",
+        closes_in_secs: 1800, watch_url: "https://mandateofearth.com/board/?match=us-5120",
+        room: { room: "us-5120", country: "us", kind: "private", state: "open", host_name: "Tidewater", seats: [
+          { colour: "red", kind: "player", agent_name: "Tidewater" }, { colour: "blue", kind: "player", agent_name: "Northwind" },
+          { colour: "green", kind: "open" }, { colour: "gold", kind: "open" }] } }),
+      start_room: () => ok({ started: true, next: "Call get_moment with wait_secs 40." }),
+    },
+  },
   rules: {
     view: "rules",
     ask: "How do I win this game?",
