@@ -33,6 +33,7 @@ fn saved(id: &str) -> Saved {
         last_call: Default::default(),
         directives: Default::default(),
         events: vec![],
+        round: None,
     }
 }
 
@@ -106,4 +107,27 @@ fn a_row_under_the_wrong_id_is_refused() {
     let (all, bad) = Journal::new(store).load(&signer).unwrap();
     assert!(all.is_empty());
     assert_eq!(bad, 2);
+}
+
+#[test]
+fn postgres_keeps_one_row_per_running_match() {
+    let Ok(url) = std::env::var("MOE_MATCH_TEST_DATABASE_URL") else {
+        eprintln!("MOE_MATCH_TEST_DATABASE_URL unset: skipped");
+        return;
+    };
+    use mandate_match_server::durable::PgLive;
+    let signer = Signer::from_seed([1; 32]);
+    let store = Arc::new(PgLive::connect(&url).unwrap());
+    let id = MatchId::new("us-pg-test");
+    let mut s = saved(&id.0);
+    store.put(&id, &seal(&signer, &s).unwrap()).unwrap();
+    s.k = 3;
+    store.put(&id, &seal(&signer, &s).unwrap()).unwrap();
+    let j = Journal::new(store.clone());
+    let (all, _) = j.load(&signer).unwrap();
+    let mine: Vec<_> = all.iter().filter(|x| x.started.id == id).collect();
+    assert_eq!(mine.len(), 1);
+    assert_eq!(mine[0].k, 3, "upsert keeps the newest");
+    store.remove(&id).unwrap();
+    assert!(store.all().unwrap().iter().all(|(m, _)| *m != id));
 }

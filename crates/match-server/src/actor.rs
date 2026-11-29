@@ -27,11 +27,12 @@ use mandate_types::{
     Commander, Error, Event, Happening, MatchState, Moment, MomentKind, PublicBloc, Result, Season,
     SeatId, SeatKind,
 };
+use tokio::sync::watch;
 use tokio::time::{sleep, sleep_until, timeout_at, Instant};
 
 use crate::bridge::{self, seat};
 use crate::digest::digest;
-use crate::durable::{seal, Journal, Saved, SAVED_VERSION};
+use crate::durable::{seal, FrozenRound, Journal, Saved, SAVED_VERSION};
 use crate::house::{self, House};
 use crate::live::{Answer, Handle, Open};
 use crate::log::{CallRecord, MomentRecord, OptionRecord, Record, SeatRecord, Signer, BUILD};
@@ -134,6 +135,36 @@ struct Actor {
     calls: BTreeMap<usize, CallRecord>,
     /// The latest "what your call did" line per player bloc: (season, line).
     last_call: BTreeMap<usize, (u32, String)>,
+    /// A round to carry on first, from the process that handed the match over.
+    frozen: Option<FrozenRound>,
+    /// Becomes true when the server hands its matches to the next process.
+    drain: Option<watch::Receiver<bool>>,
+}
+
+/// Extra time a carried-on window gets, for agents to find the new process.
+pub const RESUME_GRACE: Duration = Duration::from_secs(10);
+
+/// Wait until a drain starts; never, without a journal.
+async fn drained(rx: Option<watch::Receiver<bool>>) {
+    let Some(mut rx) = rx else {
+        return std::future::pending().await;
+    };
+    while !*rx.borrow_and_update() {
+        if rx.changed().await.is_err() {
+            return std::future::pending().await;
+        }
+    }
+}
+
+/// The source names a frozen house answer carries.
+fn source(s: &str) -> &'static str {
+    match s {
+        "model" => "model",
+        "scripted" => "scripted",
+        "failed" => "failed",
+        "player" => "player",
+        _ => "deadline",
+    }
 }
 
 /// The call a closed window recorded.
@@ -289,6 +320,8 @@ fn build(setup: &Setup, h: &Handle, ck: &Checkpoint) -> Result<Actor> {
             .iter()
             .map(|(b, l)| (*b as usize, l.clone()))
             .collect(),
+        frozen: None,
+        drain: setup.journal.as_ref().map(Journal::draining),
     })
 }
 
@@ -322,7 +355,23 @@ pub fn resume(setup: Setup, saved: Saved) -> Result<Handle> {
         budgets: saved.budgets,
         last_call: saved.last_call,
     };
-    let (h, actor) = start(&setup, &ck, saved.events, saved.directives)?;
+    let (h, mut actor) = start(&setup, &ck, saved.events, saved.directives)?;
+    let mut round = saved.round;
+    if let Some(r) = &mut round {
+        // Open the carried windows now, so the first call after start finds them.
+        let at = Instant::now() + RESUME_GRACE;
+        let mut l = h.lock();
+        for (b, fz) in std::mem::take(&mut r.open) {
+            let o = Open::thaw(fz, at, setup.pace);
+            l.push(Event::MomentExtended(
+                setup.started.id.clone(),
+                seat(b as usize),
+                o.deadline_ms(),
+            ));
+            l.open.insert(seat(b as usize), o);
+        }
+    }
+    actor.frozen = round;
     tokio::spawn(supervise(setup, h.clone(), actor));
     Ok(h)
 }
@@ -665,7 +714,7 @@ impl Actor {
     /// The state at the end of the season just played.
     fn checkpoint(&self) -> Checkpoint {
         Checkpoint {
-            log: (self.m.state().season > 0).then(|| self.m.log().clone()),
+            log: Some(self.m.log().clone()),
             moments: self.moments.clone(),
             statements: self.statements.clone(),
             k: self.k,
@@ -690,6 +739,17 @@ impl Actor {
 
     /// Queue this season's snapshot for the journal, if there is one.
     fn save(&self) {
+        self.save_with(None);
+    }
+
+    /// Stop here for a handover: save, with the round cut short if any, and
+    /// tell callers to try again on the next process.
+    fn hand_over(&self, round: Option<FrozenRound>) {
+        self.save_with(round);
+        self.h.lock().moved = true;
+    }
+
+    fn save_with(&self, round: Option<FrozenRound>) {
         let Some(j) = &self.setup.journal else {
             return;
         };
@@ -709,6 +769,7 @@ impl Actor {
             last_call: ck.last_call,
             directives,
             events,
+            round,
         };
         match seal(&self.setup.signer, &saved) {
             Ok(s) => j.put(&saved.started.id, s),
@@ -736,11 +797,25 @@ impl Actor {
 
     async fn run(mut self) {
         let id = self.h.id();
+        let mut carry = self.frozen.take();
         while !self.m.is_over() {
-            let due = self.m.moments_due().to_vec();
-            if !due.is_empty() {
-                self.k += 1;
-                self.moment(self.k, &due).await;
+            let played = match carry.take() {
+                Some(f) => {
+                    let due: Vec<(u8, Due)> = f.why.iter().map(|(b, d)| (*b, *d)).collect();
+                    self.moment(self.k, &due, Some(f)).await
+                }
+                None => {
+                    let due = self.m.moments_due().to_vec();
+                    if due.is_empty() {
+                        true
+                    } else {
+                        self.k += 1;
+                        self.moment(self.k, &due, None).await
+                    }
+                }
+            };
+            if !played {
+                return;
             }
             let season = self.m.state().season + 1;
             self.h
@@ -772,15 +847,31 @@ impl Actor {
             }
             *self.ck.lock().unwrap_or_else(|e| e.into_inner()) = self.checkpoint();
             self.save();
-            sleep(self.setup.pace.season).await;
+            tokio::select! {
+                _ = sleep(self.setup.pace.season) => {}
+                _ = drained(self.drain.clone()) => return self.hand_over(None),
+            }
         }
         self.finish();
     }
 
-    async fn moment(&mut self, k: u32, due: &[(u8, Due)]) {
+    /// Play one moment; `carry` is a round frozen by the previous process.
+    /// False when the match was handed over mid moment.
+    async fn moment(&mut self, k: u32, due: &[(u8, Due)], carry: Option<FrozenRound>) -> bool {
         let why: BTreeMap<usize, Due> = due.iter().map(|(b, d)| (*b as usize, *d)).collect();
         let id = format!("m{k}");
-        for (b, a, source, cost) in self.round(MomentKind::Propose, &id, &why).await {
+        let (propose, respond) = match carry {
+            Some(f) if f.kind == MomentKind::Respond => (None, Some(f)),
+            other => (Some(other), None),
+        };
+        let proposed = match propose {
+            Some(c) => match self.round(MomentKind::Propose, &id, &why, &why, c).await {
+                Some(r) => r,
+                None => return false,
+            },
+            None => Vec::new(),
+        };
+        for (b, a, source, cost) in proposed {
             let p = match a {
                 Some(Answer::Propose(p)) => *p,
                 _ => ValidPropose {
@@ -818,14 +909,23 @@ impl Actor {
             });
         }
         let s = self.m.state();
-        let offered: BTreeMap<usize, Due> = (0..s.blocs.len())
-            .filter(|&b| s.blocs[b].alive && s.pending.iter().any(|p| p.to as usize == b))
-            .map(|b| (b, why.get(&b).copied().unwrap_or(Due::Scheduled)))
-            .collect();
+        let offered: BTreeMap<usize, Due> = match &respond {
+            Some(f) => f.blocs.iter().map(|(b, d)| (*b as usize, *d)).collect(),
+            None => (0..s.blocs.len())
+                .filter(|&b| s.blocs[b].alive && s.pending.iter().any(|p| p.to as usize == b))
+                .map(|b| (b, why.get(&b).copied().unwrap_or(Due::Scheduled)))
+                .collect(),
+        };
         if offered.is_empty() {
-            return;
+            return true;
         }
-        for (b, a, source, cost) in self.round(MomentKind::Respond, &id, &offered).await {
+        let Some(responded) = self
+            .round(MomentKind::Respond, &id, &offered, &why, respond)
+            .await
+        else {
+            return false;
+        };
+        for (b, a, source, cost) in responded {
             if let Some(Answer::Respond(r)) = &a {
                 let (pending, pacts) =
                     (self.m.state().pending.clone(), self.m.state().pacts.clone());
@@ -844,20 +944,32 @@ impl Actor {
                 call: None,
             });
         }
+        true
     }
 
-    /// Open one round for `blocs`, wait for answers or deadlines, and return
-    /// what each seat decided, in seat order.
+    /// Open one round for `blocs` (or carry on a frozen one), wait for
+    /// answers or deadlines, and return what each seat decided, in seat
+    /// order. `None` when a drain froze the round and handed the match over.
     async fn round(
         &mut self,
         kind: MomentKind,
         id: &str,
         blocs: &BTreeMap<usize, Due>,
-    ) -> Vec<Played> {
+        why: &BTreeMap<usize, Due>,
+        carry: Option<FrozenRound>,
+    ) -> Option<Vec<Played>> {
         let pace = self.setup.pace;
         let (start, mid) = (Instant::now(), self.h.id());
         let mut tasks = Vec::new();
-        for (&b, &due) in blocs {
+        let mut out: BTreeMap<usize, Played> = BTreeMap::new();
+        let carried = carry.is_some();
+        if let Some(f) = carry {
+            // Its windows were opened again by `resume`.
+            for (b, (a, src, cost)) in f.house {
+                out.insert(b as usize, (b as usize, a, source(&src), cost));
+            }
+        }
+        for (&b, &due) in blocs.iter().filter(|_| !carried) {
             let ctx = bridge::context(&self.m, b, id);
             let directive = self.h.lock().directives.remove(&seat(b));
             let d = digest(&self.m, b, due, &self.statements, &self.recent, directive);
@@ -896,14 +1008,40 @@ impl Actor {
                 }
             }
         }
-        self.wait_players().await;
-        let mut out: BTreeMap<usize, Played> = BTreeMap::new();
+        let done = tokio::select! {
+            _ = self.wait_players() => true,
+            _ = drained(self.drain.clone()) => false,
+        };
+        // House calls already made are waited for and kept, even in a drain,
+        // so no call is paid for twice.
         for (b, t) in tasks {
             let r = match timeout_at(start + pace.house, t).await {
                 Ok(Ok((a, src, cost))) => (b, Some(a), src, cost),
                 _ => (b, None, "deadline", 0),
             };
             out.insert(b, r);
+        }
+        if !done {
+            let now = Instant::now();
+            let open = {
+                let mut l = self.h.lock();
+                blocs
+                    .keys()
+                    .filter_map(|&b| l.open.remove(&seat(b)).map(|o| (b as u8, o.freeze(now))))
+                    .collect()
+            };
+            let narrow = |m: &BTreeMap<usize, Due>| m.iter().map(|(b, d)| (*b as u8, *d)).collect();
+            self.hand_over(Some(FrozenRound {
+                kind,
+                why: narrow(why),
+                blocs: narrow(blocs),
+                open,
+                house: out
+                    .into_values()
+                    .map(|(b, a, src, cost)| (b as u8, (a, src.to_owned(), cost)))
+                    .collect(),
+            }));
+            return None;
         }
         let mut l = self.h.lock();
         for &b in blocs.keys() {
@@ -917,7 +1055,7 @@ impl Actor {
             }
             l.push(Event::MomentClosed(mid.clone(), seat(b)));
         }
-        out.into_values().collect()
+        Some(out.into_values().collect())
     }
 
     /// Wait until every open window is done: answered and settled, or past

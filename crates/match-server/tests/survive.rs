@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use mandate_agents::persona::Persona;
 use mandate_engine::{testmap, Map, Tuning};
-use mandate_match_server::actor::{resume, spawn, Pace, Setup};
+use mandate_match_server::actor::{resume, spawn, Pace, Setup, RESUME_GRACE};
 use mandate_match_server::durable::{Journal, LiveStore, MemoryLive};
 use mandate_match_server::house::ScriptedHouse;
 use mandate_match_server::live::Handle;
@@ -201,6 +201,7 @@ mod server {
             let rt = paused();
             let out = rt.block_on(async {
                 let s = server(first.clone(), logs.clone());
+                assert_eq!(s.resume().unwrap(), (vec![], 0), "nothing saved yet");
                 let t = s.play_now(&ana, &req).unwrap();
                 let h = &t.match_id;
                 for _ in 0..4_000 {
@@ -210,12 +211,17 @@ mod server {
                     tokio::time::sleep(Duration::from_millis(250)).await;
                 }
                 let cursor = s.events_since(h, 0).unwrap().len() as u64;
+                // A deploy: the old server hands its matches over and stops writing.
+                assert_eq!(s.drain(Duration::from_secs(20)).await, (1, true));
+                assert!(
+                    matches!(s.state(h), Err(mandate_types::Error::Limit(_))),
+                    "callers are told to try again, not that the match is gone"
+                );
                 (t.match_id, cursor)
             });
             drop(rt);
             out
         };
-        assert!(first.close(Duration::from_secs(5)));
         assert_eq!(live.all().unwrap().len(), 1, "the running match is saved");
 
         let rt = paused();
@@ -240,6 +246,155 @@ mod server {
         assert!(
             logs.load(&id).unwrap().is_some(),
             "the signed log is stored"
+        );
+    }
+}
+
+mod handover {
+    use std::sync::atomic::{AtomicU32, Ordering};
+
+    use mandate_match_server::house::House;
+    use mandate_types::services::HouseModel;
+    use mandate_types::{Draft, DraftOption};
+
+    use super::*;
+
+    /// Scripted house seats that count every model call they are asked for.
+    #[derive(Default)]
+    struct Counting(AtomicU32);
+    impl House for Counting {
+        fn model(&self, _: &MatchId, _: &SeatId, _: Persona) -> Option<Box<dyn HouseModel + Send>> {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            None
+        }
+        fn fund_left(&self) -> u64 {
+            0
+        }
+    }
+
+    fn with(house: Arc<Counting>, journal: Option<Journal>) -> Setup {
+        Setup {
+            house,
+            ..setup(journal)
+        }
+    }
+
+    /// The player watches; the agent sends a two-option Red Phone draft (or
+    /// answers offers) once per moment, from `from` on. Nobody picks, so the
+    /// window stays open for the pick time and then plays option 0. `skip`:
+    /// a season whose propose moment it leaves alone.
+    fn once(h: Handle, skip: Option<u32>) {
+        let me = SeatId::new("red");
+        tokio::spawn(async move {
+            let mut seen = std::collections::BTreeSet::new();
+            while h.replay().is_err() {
+                h.watching(&me);
+                if let Some(v) = h.moment(&me) {
+                    let key = (v.moment.season.0, v.moment.kind == MomentKind::Respond);
+                    if skip != Some(key.0) || key.1 {
+                        if !seen.insert(key) {
+                            tokio::time::sleep(Duration::from_millis(500)).await;
+                            continue;
+                        }
+                        let _ = match v.moment.kind {
+                            MomentKind::Respond => h.answer(&me, &v.moment, r#"{"answers":[]}"#),
+                            _ => {
+                                let opt = |w: &str, label: &str| DraftOption {
+                                    answer: format!(
+                                        r#"{{"policy":{{"weights":{{{w}}}}},"statement":"Season {} is ours."}}"#,
+                                        v.moment.season.0
+                                    ),
+                                    label: label.into(),
+                                    pitch: "Because.".into(),
+                                };
+                                let d = Draft {
+                                    options: vec![
+                                        opt(r#""military":0.8,"invest":0.2"#, "March"),
+                                        opt(r#""invest":1.0"#, "Build"),
+                                    ],
+                                    brief: "Two ways.".into(),
+                                    confidence: 60,
+                                };
+                                h.draft(&me, &v.moment, &d)
+                            }
+                        };
+                    }
+                }
+                tokio::time::sleep(Duration::from_millis(500)).await;
+            }
+        });
+    }
+
+    #[test]
+    fn a_handover_mid_moment_keeps_the_answer_the_time_left_and_every_house_call() {
+        let red = SeatId::new("red");
+        let calls = Arc::new(Counting::default());
+        let clean = paused().block_on(async {
+            let h = spawn(with(calls.clone(), None)).unwrap();
+            once(h.clone(), None);
+            until(&h, |h| h.replay().is_ok()).await;
+            h.replay().unwrap()
+        });
+        let clean_calls = calls.0.load(Ordering::SeqCst);
+
+        let store: Arc<dyn LiveStore> = Arc::new(MemoryLive::default());
+        let calls = Arc::new(Counting::default());
+        let first = Journal::new(store.clone());
+        let rt = paused();
+        let (season, left) = rt.block_on(async {
+            let h = spawn(with(calls.clone(), Some(first.clone()))).unwrap();
+            once(h.clone(), None);
+            // Wait for a moment the agent has answered, a few seconds in.
+            until(&h, |h| {
+                h.state().season.0 >= 10
+                    && h.lock()
+                        .open
+                        .get(&SeatId::new("red"))
+                        .is_some_and(|o| o.answer.is_some())
+            })
+            .await;
+            tokio::time::sleep(Duration::from_secs(3)).await;
+            let v = h.moment(&red).expect("still open");
+            first.start_drain();
+            until(&h, |h| h.lock().moved).await;
+            assert!(h.moment(&red).is_none(), "the old process holds no window");
+            (v.moment.season.0, v.deadline_ms - v.now_ms)
+        });
+        drop(rt);
+        assert!(first.close(Duration::from_secs(5)));
+
+        let second = Journal::new(store);
+        let (mut saved, _) = second.load(&Signer::from_seed([4; 32])).unwrap();
+        let saved = saved.remove(0);
+        let round = saved.round.clone().expect("the open round is saved");
+        let frozen = &round.open[&0];
+        assert!(
+            frozen.answer.is_some() && frozen.draft.is_some(),
+            "the agent's draft is saved"
+        );
+        assert!(frozen.left_ms + 1_000 >= left, "time left is kept");
+
+        let rt = paused();
+        let log = rt.block_on(async {
+            let h = resume(with(calls.clone(), Some(second.clone())), saved).unwrap();
+            let v = h.moment(&red).expect("the window is open again at once");
+            assert_eq!(v.moment.season.0, season);
+            let now_left = v.deadline_ms - v.now_ms;
+            assert!(
+                now_left + 1_000 >= left + RESUME_GRACE.as_millis() as u64,
+                "nobody is timed out by the restart: {now_left} ms left, had {left}"
+            );
+            // The agent reconnects but does not answer this moment again: the
+            // saved answer must carry it.
+            once(h.clone(), Some(season));
+            until(&h, |h| h.replay().is_ok()).await;
+            h.replay().unwrap()
+        });
+        assert_eq!(log, clean, "byte-identical signed log");
+        assert_eq!(
+            calls.0.load(Ordering::SeqCst),
+            clean_calls,
+            "no house call is made twice"
         );
     }
 }
