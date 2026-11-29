@@ -1,0 +1,21 @@
+# Demo: Versioned view URIs: a new board build is a new resource, never cached
+# branch claude/project-thread-227x4d @ 6b40a6e
+
+$ cargo test -q -p mandate-mcp-gateway --test apps -- --list 2>/dev/null | grep test
+new_clients_never_cache_a_view_build_and_hear_of_tool_changes: test
+present_views_are_linked_and_served: test
+views_load_from_a_directory: test
+
+
+$ cargo test -q -p mandate-mcp-gateway --test apps 2>&1 | tail -2
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ grep -n "fn versioned_uri" -A6 crates/mcp-gateway/src/apps.rs
+52:pub fn versioned_uri(view: &str, html: &str) -> String {
+53-    use sha2::{Digest, Sha256};
+54-    let h = Sha256::digest(html.as_bytes());
+55-    let hex: String = h[..4].iter().map(|b| format!("{b:02x}")).collect();
+56-    format!("{}?v={hex}", uri(view))
+57-}
+58-
