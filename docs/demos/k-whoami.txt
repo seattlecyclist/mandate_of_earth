@@ -1,0 +1,29 @@
+# Demo: Live view: which bloc is mine
+# branch k-whoami @ 52eab5c
+
+$ git diff --stat origin/main...HEAD
+ docs/demos/k-whoami.png                      | Bin 0 -> 1795764 bytes
+ web/mcp-apps/dev/scenarios.js                |  24 +++++++
+ web/mcp-apps/src/lib/board.js                |  42 +++++++++--
+ web/mcp-apps/src/lib/whoami.js               | 103 +++++++++++++++++++++++++++
+ web/mcp-apps/src/views/match-live/index.html |   3 +
+ web/mcp-apps/src/views/match-live/main.js    |  37 ++++++++--
+ web/mcp-apps/src/views/match-live/style.css  |  28 ++++++++
+ web/mcp-apps/test/whoami.test.mjs            |  31 ++++++++
+ 8 files changed, 256 insertions(+), 12 deletions(-)
+
+
+$ cd web/mcp-apps && node --test test/whoami.test.mjs 2>&1 | grep -E '^(ok|not ok)|^# (pass|fail)'
+ok 1 - names: agent name, else civilization, else colour; house seats say House and persona
+ok 2 - you are marked by the word YOU, never by colour alone
+ok 3 - the status line speaks in names
+# pass 3
+# fail 0
+
+
+$ sed 's/^ *//' /tmp/claude-0/-home-user/f820bfed-7a06-538f-b0c6-38f0f4dee17b/scratchpad/who.txt
+
+You are playing asTidewater
+3rd of 4 · 78.7Red · capital Denver, CO · agent TidewaterMandateHold the Atlantic seaboard, keep every pact, and win by conquest if it comes cheap.
+Season 20. You took Rhode Island from Northwind. Pacifica leads. You are 3rd, 21.3 behind.
+GREEN · PLAYER PacificaPlayer's agent · 10 regions 1ST100.0 GOLD · HOUSE Sun BeltHouse · Scholar · 11 regions 2ND81.8 RED · PLAYERYOU Tidewateragent Tidewater · 15 regions 3RD78.7 BLUE · HOUSE NorthwindHouse · Industrialist · 12 regions 4TH64.3
