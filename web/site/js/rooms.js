@@ -39,7 +39,7 @@ export const api = {
   recent: async () => MOCK ? { ok: true, data: MOCK_RECENT } : get("/v1/matches/recent"),
   room: async (code) => {
     if (MOCK) { if (code.toLowerCase() === "closed") return { ok: false, status: 404, data: { error: "closed" } }; if (!mockPrivate) mockPrivate = { joined: 1, closes: Date.now() + 30 * 60000, started: false }; mockPrivate.joined = Math.min(3, 1 + Math.floor((Date.now() - t0) / 6000)); return { ok: true, data: mockPrivRoom() }; }
-    return get("/v1/r/" + encodeURIComponent(code));
+    return get("/v1/r/" + encodeURIComponent(code.toUpperCase())); // codes are upper case; mail apps sometimes change case
   },
   create: async (country, colour) => {
     if (MOCK) { mockPrivate = { joined: 0, closes: Date.now() + 30 * 60000, started: false }; return { ok: true, data: { code: "MOCK234567", url: location.origin + "/r/MOCK234567", closes_at: mockPrivate.closes, room: mockPrivRoom() } }; }
