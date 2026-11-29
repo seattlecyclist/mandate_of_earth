@@ -1,0 +1,12 @@
+# Demo: The connector shows the Seal mark as its icon
+# branch claude/project-thread-227x4d @ 6231057
+
+$ cargo test -q -p mandate-mcp-gateway --test onboarding 2>&1 | tail -4
+running 3 tests
+...
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ file crates/mcp-gateway/assets/icon-128.png; stat -c "%s bytes" crates/mcp-gateway/assets/icon-128.png
+crates/mcp-gateway/assets/icon-128.png: PNG image data, 128 x 128, 8-bit/color RGBA, non-interlaced
+4526 bytes
