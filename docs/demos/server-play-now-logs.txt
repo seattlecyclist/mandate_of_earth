@@ -1,0 +1,24 @@
+# Demo: Integration: play-now matches log start and end
+# branch claude/project-thread-r76ze1 @ 0d6b6fb
+
+$ cargo test -q -p mandate-server --test watch -- --nocapture 2>&1 | grep -E "event=(start|end)|test result" | cut -c1-160
+info match event=start match=us-1000-2 seats=blue:house,gold:house,green:house,red:player
+info match event=end match=us-1000-2 winner=gold path=ascendancy season=37 moments=blue:model2/scripted6,gold:model6/scripted6,green:model7/scripted6,red:deadli
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ cargo test -q -p mandate-match-server --test server play_now 2>&1 | grep "test result"
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in <t>
+
+
+$ git diff HEAD~1 -- crates/match-server/src/server.rs | grep "^+" | grep -v "^+++"
++    /// Matches running now, however they started (a room's tick or play now):
++    /// spawned and not yet ended. For operations logs and metrics.
++    pub fn running(&self) -> Vec<MatchId> {
++        lock(&self.0.matches)
++            .iter()
++            .filter(|(_, h)| h.lock().log.is_none())
++            .map(|(id, _)| id.clone())
++            .collect()
++    }
++
