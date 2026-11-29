@@ -25,7 +25,8 @@ function seal(svg) {
 document.querySelectorAll("svg[data-seal]").forEach(seal);
 
 // ---------------- the match (sample data behind match-source.js) ----------------
-import { BLOCS, STATE_BLOC, TAKEN, FRONTS, DISPATCHES } from "./match-source.js";
+import { loadMatch } from "./match-source.js";
+const { BLOCS, STATE_BLOC, TAKEN, FRONTS, DISPATCHES } = await loadMatch();
 
 // header chips + dispatches
 $("chips").innerHTML = BLOCS.map((b) => `<span class="chip${b.you ? " you" : ""}"><i style="background:${b.color}"></i>${b.short} <b>${b.score.toFixed(1)}</b></span>`).join("");

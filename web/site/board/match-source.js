@@ -21,3 +21,12 @@ export const DISPATCHES = [
   { s: "S17 · CENTRAL · HOUSE", h: "<b>Took Arizona</b> from the West. 7.4 million people." },
 ];
 
+
+// The board reads its match through this one call. Default: the recorded sample above, so visitors see the approved story.
+// `?source=engine` replays a seeded match through the browser engine instead (see engine-source.js).
+export async function loadMatch() {
+  if (new URLSearchParams(location.search).get("source") === "engine") {
+    return (await import("./engine-source.js")).engineMatch({ BLOCS, seed: 4471, seasons: 23 });
+  }
+  return { BLOCS, STATE_BLOC, TAKEN, FRONTS, DISPATCHES };
+}

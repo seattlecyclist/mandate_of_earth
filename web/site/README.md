@@ -5,7 +5,7 @@ Static landing page (no build step), Landing B "Situation Room" in the dark War 
 
 ## board/
 The War Room board (`/board/`): EarthCiv's renderer (MIT, `board/EARTHCIV-LICENSE.txt`) and US data, plus our match layers.
-`board/match-source.js` holds the recorded sample match; replace it with the match-server feed or an engine replay.
+`board/match-source.js` holds the recorded sample match and `loadMatch()`, the one call the board reads its match through. `?source=engine` replays a seeded match through the browser engine instead (`board/engine-source.js`); it is opt-in until engine matches look right.
 
 ## signin/ and oauth/consent/
 `/signin` redeems the emailed link (`#token=`, cleared from the address bar at once), or signs in by email or passkey. `/oauth/consent?request=` is the MCP connector's consent page: it shows the app name and return host, then POSTs the choice and follows the gateway's `redirect`. Both talk to the api-gateway on the same origin through `js/auth.js` and keep nothing in browser storage.
