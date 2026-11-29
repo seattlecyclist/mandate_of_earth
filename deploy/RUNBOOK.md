@@ -68,7 +68,7 @@ Everything below is run by a human (or Claude with server access) once the serve
 The website runs the game engine in the browser from `web/site/engine/` (built wasm) and replays recorded matches from `web/site/replays/`. The required CI job `site-engine` (`web/site/tools/check-engine.sh`) fails a PR that changes `crates/engine` or `crates/engine-wasm` when the committed wasm differs from a fresh build or a recording no longer verifies. It skips PRs that touch none of those paths. To fix a failure:
 1. `web/site/tools/publish.sh engine` and commit `web/site/engine/`. The build remaps source paths so the bytes are identical on any machine.
 2. `node web/site/tools/verify-replays.mjs`. If a recording fails, re-record one: `moe pick` lists good seeds, then `moe run --map data/maps/us.json --seed N --seats a,b,c,d --log web/site/replays/us-seedN.json`, and point `web/site/board/match-source.js` at it. The landing page keeps the approved sample story until the replay is made the default.
-3. A merged change to `web/site` redeploys the site image automatically; nothing else to do on the server.
+3. Merging does not deploy. The landing page is redeployed from Mike's Mac with `deploy/scripts/moe-kamal`, on request to the deploy thread, so ask for a redeploy after a site or engine change lands.
 
 ## Shared 443
 If another proxy already owns 80/443, set `MOE_HTTPS_BIND=127.0.0.1:8443` in `/etc/moe/moe.env` and have the existing proxy pass `mandateofearth.com` through to it at the TCP/SNI level (not as an HTTP vhost), because Cloudflare's client certificate check must terminate at our caddy. Then set `MOE_FW_PORTS` to the ports Cloudflare actually reaches (the existing proxy's), or leave the firewall step out.
