@@ -6,7 +6,7 @@
 //! wrapper: one per model call, with latency, cost and token counts.
 
 use std::cell::Cell;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -56,17 +56,58 @@ struct Watch {
 /// Tick the match server about once a second and log what its matches do.
 /// Replaces [`MatchServer::run`].
 pub async fn run(matches: MatchServer) {
-    let mut live: BTreeMap<MatchId, Watch> = BTreeMap::new();
+    let mut w = Watcher::default();
     let mut last_tick: Option<Instant> = None;
     loop {
         if last_tick.is_none_or(|t| t.elapsed() >= Duration::from_secs(1)) {
             last_tick = Some(Instant::now());
-            for id in matches.tick(now()) {
-                live.insert(id.clone(), start(&matches, &id));
+            matches.tick(now());
+        }
+        w.step(&matches);
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    }
+}
+
+/// Every match the watcher follows, whichever path started it.
+#[derive(Default)]
+pub struct Watcher {
+    live: BTreeMap<MatchId, Watch>,
+    /// Matches already given a start line, so a match whose log never shows
+    /// is not started twice. Pruned to the running set.
+    seen: HashSet<MatchId>,
+}
+
+/// What one [`Watcher::step`] saw start and end.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Step {
+    /// Matches given a `start` line.
+    pub started: Vec<MatchId>,
+    /// Matches given an `end` line.
+    pub ended: Vec<MatchId>,
+}
+
+impl Watcher {
+    /// Pick up newly running matches (room ticks and play now alike), then
+    /// log each followed match's new events.
+    pub fn step(&mut self, matches: &MatchServer) -> Step {
+        let mut out = Step::default();
+        let running = matches.running();
+        for id in &running {
+            if self.seen.insert(id.clone()) {
+                self.live.insert(id.clone(), start(matches, id));
+                out.started.push(id.clone());
             }
         }
-        live.retain(|id, w| follow(&matches, id, w));
-        tokio::time::sleep(Duration::from_millis(250)).await;
+        self.seen
+            .retain(|id| running.contains(id) || self.live.contains_key(id));
+        self.live.retain(|id, w| {
+            let keep = follow(matches, id, w);
+            if !keep {
+                out.ended.push(id.clone());
+            }
+            keep
+        });
+        out
     }
 }
 

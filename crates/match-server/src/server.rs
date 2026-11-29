@@ -221,6 +221,16 @@ impl MatchServer {
         out
     }
 
+    /// Matches running now, however they started (a room's tick or play now):
+    /// spawned and not yet ended. For operations logs and metrics.
+    pub fn running(&self) -> Vec<MatchId> {
+        lock(&self.0.matches)
+            .iter()
+            .filter(|(_, h)| h.lock().log.is_none())
+            .map(|(id, _)| id.clone())
+            .collect()
+    }
+
     /// Start a private match for `player` at once, house agents in the other
     /// seats. One per player at a time, `max_instant` across the server.
     fn start_now(&self, player: &PlayerId, req: &JoinRequest) -> Result<Ticket> {
