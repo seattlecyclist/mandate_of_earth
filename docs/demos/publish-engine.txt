@@ -1,0 +1,17 @@
+# Demo: Publish maps and engine
+# branch claude/project-thread-308pkv @ bd21fe3
+
+$ ls -l web/site/maps web/site/engine
+web/site/engine:
+total 544
+-rw-r--r-- 1 root root   2869 Nov 29 00:17 mandate-engine.js
+-rwxr-xr-x 1 root root 551330 Nov 29 00:17 mandate_engine.wasm
+
+web/site/maps:
+total 68
+-rw-r--r-- 1 root root 25936 Nov 29 00:17 brazil.json
+-rw-r--r-- 1 root root 37831 Nov 29 00:17 us.json
+
+
+$ node --input-type=module -e "import {MandateEngine} from \"./web/site/engine/mandate-engine.js\"; import fs from \"fs\"; const e=await MandateEngine.load(\"web/site/engine/mandate_engine.wasm\"); e.loadMap(JSON.parse(fs.readFileSync(\"web/site/maps/us.json\")).map); e.newMatch({seed:42,blocs:4}); let r; for(let i=0;i<5;i++) r=e.step(); console.log(\"us season 5 hash\", r.snapshot.hash)"
+us season 5 hash e7b5a82c097d16c9
