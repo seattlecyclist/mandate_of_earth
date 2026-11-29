@@ -339,8 +339,15 @@ mod tests {
                 &std::fs::read(dir.join(format!("{name}.meta.json"))).unwrap(),
             )
             .unwrap();
-            assert!((lo..=hi).contains(&m.regions.len()), "{name}: {}", m.regions.len());
-            assert!(meta.licence.redistributable && !meta.attribution.is_empty(), "{name}");
+            assert!(
+                (lo..=hi).contains(&m.regions.len()),
+                "{name}: {}",
+                m.regions.len()
+            );
+            assert!(
+                meta.licence.redistributable && !meta.attribution.is_empty(),
+                "{name}"
+            );
             let ids: std::collections::BTreeSet<_> = m.regions.iter().map(|r| &r.id).collect();
             assert_eq!(ids.len(), m.regions.len(), "{name} ids are unique");
             let names: std::collections::BTreeSet<_> = m.regions.iter().map(|r| &r.name).collect();
@@ -348,7 +355,11 @@ mod tests {
             let total: f64 = m.regions.iter().map(|r| r.population).sum();
             for r in &m.regions {
                 assert!(r.population > 0.0 && r.output > 0.0, "{}", r.id.0);
-                assert!(r.population < 0.2 * total, "{} is a fifth of {name}", r.id.0);
+                assert!(
+                    r.population < 0.2 * total,
+                    "{} is a fifth of {name}",
+                    r.id.0
+                );
                 assert!(r.neighbors.iter().all(|n| ids.contains(n)), "{}", r.id.0);
             }
             // Every region reachable over land borders from the first.
@@ -361,8 +372,15 @@ mod tests {
                     }
                 }
             }
-            assert_eq!(seen.len(), m.regions.len(), "{name}: every region reachable");
-            assert!(m.cuts.iter().filter(|c| c.blocs.len() == 4).count() >= 5, "{name} cuts");
+            assert_eq!(
+                seen.len(),
+                m.regions.len(),
+                "{name}: every region reachable"
+            );
+            assert!(
+                m.cuts.iter().filter(|c| c.blocs.len() == 4).count() >= 5,
+                "{name} cuts"
+            );
         }
     }
 

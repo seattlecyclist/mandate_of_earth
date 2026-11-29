@@ -51,12 +51,19 @@ fn sea_crossings(
     cols: usize,
     rows: usize,
 ) {
-    let region = |c: usize| usize::try_from(owner[c]).ok().and_then(|o| owner_of.get(&o)).copied();
+    let region = |c: usize| {
+        usize::try_from(owner[c])
+            .ok()
+            .and_then(|o| owner_of.get(&o))
+            .copied()
+    };
     let coast: Vec<(usize, f64, f64)> = (0..owner.len())
         .filter_map(|c| {
             let r = region(c)?;
             let shore = neighbours(c % cols, c / cols, cols, rows).len() < 6
-                || neighbours(c % cols, c / cols, cols, rows).iter().any(|&n| region(n).is_none());
+                || neighbours(c % cols, c / cols, cols, rows)
+                    .iter()
+                    .any(|&n| region(n).is_none());
             let (col, row) = ((c % cols) as f64, (c / cols) as f64);
             shore.then_some((r, col + 0.5 * (row % 2.0), row * 0.866_025_4))
         })
