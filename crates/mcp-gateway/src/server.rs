@@ -63,6 +63,17 @@ fn fail(t: impl Into<String>) -> CallToolResponse {
     CallToolResult::error(vec![ContentBlock::text(t)]).into()
 }
 
+/// The Seal mark (web/site/seal.svg rendered at 128 px), as the app icon
+/// hosts show beside the connector: one PNG data URI under 10 KB.
+pub fn app_icon() -> rmcp::model::Icon {
+    use base64::Engine;
+    const PNG: &[u8] = include_bytes!("../assets/icon-128.png");
+    let b64 = base64::engine::general_purpose::STANDARD.encode(PNG);
+    rmcp::model::Icon::new(format!("data:image/png;base64,{b64}"))
+        .with_mime_type("image/png")
+        .with_sizes(vec!["128x128".into()])
+}
+
 fn random_key() -> Vec<u8> {
     let mut k = vec![0u8; 32];
     getrandom::fill(&mut k).expect("system randomness");
@@ -444,6 +455,7 @@ impl ServerHandler for MoeServer {
             .with_server_info(
                 Implementation::new("mandate-of-earth", env!("CARGO_PKG_VERSION"))
                     .with_title("Mandate of Earth")
+                    .with_icons(vec![app_icon()])
                     .with_website_url("https://mandateofearth.com"),
             )
             .with_instructions(INSTRUCTIONS)
