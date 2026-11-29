@@ -66,6 +66,7 @@ impl MatchService for Game {
             ended: *self.phase.lock().unwrap() == Phase::Ended,
             winner: Some(SeatId::new("red")),
             path: Some("dominion".into()),
+            blocs: Default::default(),
         })
     }
     fn answer(&self, _: &MatchId, _: &SeatId, _: &Moment, _: &str) -> Result<()> {

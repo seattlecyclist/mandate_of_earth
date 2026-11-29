@@ -446,3 +446,20 @@ async fn the_world_fills_from_civilizations_and_recorded_matches() {
     );
     assert_eq!(w["civs"]["Lagos Rising"]["emblem"], "sun");
 }
+
+#[test]
+fn a_seat_asked_for_in_words_is_found() {
+    use mandate_mcp_gateway::game::seat_hint;
+    assert_eq!(
+        seat_hint("Play as blue and conquer the coast."),
+        Some("blue")
+    );
+    assert_eq!(seat_hint("Portericans (Gold)"), Some("gold"));
+    assert_eq!(seat_hint("Take the green seat"), Some("green"));
+    assert_eq!(
+        seat_hint("Crush blue before season 10."),
+        None,
+        "a rival named in passing"
+    );
+    assert_eq!(seat_hint("Grow the Gulf coast."), None);
+}

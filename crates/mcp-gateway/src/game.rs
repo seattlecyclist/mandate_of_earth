@@ -178,6 +178,29 @@ pub fn join_request(a: &JoinArgs) -> JoinRequest {
     }
 }
 
+/// A seat colour asked for in plain words: "as blue", "play blue", "seat blue",
+/// "blue seat" or "(blue)".
+pub fn seat_hint(text: &str) -> Option<&'static str> {
+    let t = text.to_ascii_lowercase();
+    let words: Vec<&str> = t
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect();
+    let colour = |w: &str| SEAT_COLOURS.iter().copied().find(|c| *c == w);
+    for (i, w) in words.iter().enumerate() {
+        let Some(c) = colour(w) else { continue };
+        let before = i.checked_sub(1).map(|j| words[j]);
+        let after = words.get(i + 1).copied();
+        if matches!(before, Some("as" | "play" | "seat" | "colour" | "color"))
+            || matches!(after, Some("seat" | "bloc" | "team"))
+            || t.contains(&format!("({c})"))
+        {
+            return Some(c);
+        }
+    }
+    None
+}
+
 /// Seat colours a player may ask for.
 pub const SEAT_COLOURS: [&str; 4] = ["red", "blue", "green", "gold"];
 
@@ -457,12 +480,19 @@ mod tools {
         )]
         async fn join_room(
             &self,
-            Parameters(a): Parameters<JoinArgs>,
+            Parameters(mut a): Parameters<JoinArgs>,
             ctx: RequestContext<RoleServer>,
         ) -> CallToolResult {
             let Some(player) = player_of(&ctx, self.dev_player.as_ref()) else {
                 return sign_in();
             };
+            if a.seat.is_none() {
+                // A client with an older join_room schema can't send seat;
+                // take "play as blue" from the brief or the name instead.
+                a.seat = seat_hint(&a.charter.brief)
+                    .or_else(|| seat_hint(&a.civilization))
+                    .map(str::to_owned);
+            }
             let civ = CivArgs {
                 name: a.civilization.clone(),
                 color: "#000000".into(),
