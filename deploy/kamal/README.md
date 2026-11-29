@@ -22,5 +22,8 @@ Other commands: `moe-kamal app details`, `moe-kamal app logs -f`, `moe-kamal rol
 - Tells the running kamal-proxy to route `mandateofearth.com` and `www.mandateofearth.com` to it, and gets their certificates. The proxy is not restarted; other apps' routes are unchanged.
 - Writes `.kamal/apps-config/moe` and a lock under the `kamal` user's home. No ports, volumes, firewall or system changes.
 
+## The game
+The game servers are a second Kamal service, `moe-game`, with its own config: see `game/README.md` (memory budget, routes, first-deploy steps). Run it with `MOE_KAMAL_CONFIG=deploy/kamal/game/deploy.yml deploy/scripts/moe-kamal ...`.
+
 ## Next services
 Each game service joins as a role of the same image (one binary per role via `cmd`), with `options: memory:`. Postgres, OpenBao and pii-vault's database come in as accessories with hard memory limits; host ports 5432 to 5437 are taken, so Postgres binds `127.0.0.1:5438`. Secrets (the house agents' Anthropic key, database passwords) are commands in `deploy/kamal/secrets` reading the Keychain item `moe-secrets`, never values. All Kamal containers share one `kamal` network with the other apps, so the Compose stack's internal `app` and `pii` networks do not carry over by themselves: internal-only services should be accessories on their own network.

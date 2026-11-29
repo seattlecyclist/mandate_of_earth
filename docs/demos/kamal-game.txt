@@ -1,0 +1,48 @@
+# Demo: The game's Kamal layout, rehearsed locally
+# branch claude/project-thread-r76ze1 @ 459e973
+
+$ MOE_HOST=203.0.113.9 ruby -rerb -ryaml -e 'y=YAML.safe_load(ERB.new(File.read("deploy/kamal/game/deploy.yml")).result); puts y["proxy"].to_yaml; y["accessories"].each { |n, a| puts "#{n}: #{a["options"]["memory"]}" }; puts "web: #{y["servers"]["web"]["options"]["memory"]}"'
+---
+host: mandateofearth.com
+path_prefixes:
+- "/v1"
+- "/oauth"
+- "/mcp"
+- "/.well-known/oauth-authorization-server"
+- "/.well-known/oauth-protected-resource"
+- "/.well-known/jwks.json"
+strip_path_prefix: false
+app_port: 8080
+ssl: true
+response_timeout: 60
+healthcheck:
+  path: "/healthz"
+  interval: 3
+  timeout: 5
+postgres: 256m
+openbao: 128m
+pii-vault: 48m
+web: 128m
+
+
+$ docker images moe-game:local --format 'image {{.Repository}}:{{.Tag}} {{.Size}}'
+image moe-game:local 71.8MB
+
+
+$ deploy/kamal/game/smoke.sh
+pii-vault: listening on 0.0.0.0:8080
+moe-server: no house model key; house seats play scripted
+moe-server listening on 0.0.0.0:8080 (countries ["us", "brazil"])
+healthz: ok
+resource: {"authorization_servers":["https://mandateofearth.com"],"bearer_methods_supported":["header"],"resource":"https://mandat...
+/mcp without a token: 401
+tables in moe: feedback_consent feedback_held feedback_reports feedback_updates gw_families gw_passkeys gw_refresh gw_sessions match_logs
+moe-game-web: 6.852MiB / 128MiB
+moe-game-pii-vault: 1.84MiB / 48MiB
+moe-game-openbao: 19.9MiB / 128MiB
+moe-game-postgres: 36.87MiB / 256MiB
+
+
+$ MOE_DEPLOY_ENV=/tmp/claude-0/deploy.env deploy/scripts/moe-kamal setup; echo exit $?
+exit 2
+refused: 'kamal setup' acts on the whole shared server

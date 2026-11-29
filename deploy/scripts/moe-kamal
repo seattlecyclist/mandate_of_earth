@@ -12,4 +12,4 @@ case "${1:-}" in
     echo "refused: 'kamal proxy $2' would affect every app on the shared server" >&2; exit 2 ;; esac ;;
 esac
 [ -n "${MOE_HOST:-}" ] || { echo "set MOE_HOST in $env_file (the server's IPv4)" >&2; exit 2; }
-exec kamal "$@" -c deploy/kamal/deploy.yml
+exec kamal "$@" -c "${MOE_KAMAL_CONFIG:-deploy/kamal/deploy.yml}"
