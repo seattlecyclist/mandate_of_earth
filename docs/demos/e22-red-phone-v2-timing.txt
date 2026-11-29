@@ -1,16 +1,16 @@
 # Demo: E22: Red Phone v2 timing: pick clock from the draft, watched windows, extensions to 2 minutes
-# branch claude/project-thread-xd46xf @ a1e81c6
+# branch claude/project-thread-xd46xf @ d292936
 
 $ cargo test -p mandate-match-server --test live
 
 running 12 tests
-test a_pick_plays_that_option_and_locks_the_agent_out ... ok
 test a_draft_at_115_seconds_is_capped_at_120 ... ok
+test a_pick_plays_that_option_and_locks_the_agent_out ... ok
 test an_order_after_the_draft_gives_the_agent_30_seconds_within_the_cap ... ok
 test a_slow_agent_still_leaves_the_player_25_seconds ... ok
-test an_order_waits_for_the_agents_new_answer ... ok
-test an_order_from_the_first_seconds_reaches_the_agent ... ok
 test closed_windows_refuse_answers ... ok
+test an_order_from_the_first_seconds_reaches_the_agent ... ok
+test an_order_waits_for_the_agents_new_answer ... ok
 test calls_stop_25_seconds_after_the_draft ... ok
 test directives_are_capped_and_cleaned ... ok
 test only_the_seats_own_open_moment_takes_answers ... ok
@@ -20,10 +20,10 @@ test event_cursor_is_stable_and_capped ... ok
 test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
 
    Compiling mandate-types v0.0.0 (/home/user/mandate_of_earth/crates/types)
-   Compiling mandate-agents v0.0.0 (/home/user/mandate_of_earth/crates/agents)
-   Compiling mandate-engine v0.0.0 (/home/user/mandate_of_earth/crates/engine)
-   Compiling mandate-house-proxy v0.0.0 (/home/user/mandate_of_earth/crates/house-proxy)
    Compiling mandate-social-gateway v0.0.0 (/home/user/mandate_of_earth/crates/social-gateway)
+   Compiling mandate-house-proxy v0.0.0 (/home/user/mandate_of_earth/crates/house-proxy)
+   Compiling mandate-engine v0.0.0 (/home/user/mandate_of_earth/crates/engine)
+   Compiling mandate-agents v0.0.0 (/home/user/mandate_of_earth/crates/agents)
    Compiling mandate-match-server v0.0.0 (/home/user/mandate_of_earth/crates/match-server)
     Finished `test` profile [unoptimized + debuginfo] target(s) in <t>
      Running tests/live.rs (target/debug/deps/live-c4a27ea082b518b6)
