@@ -1,0 +1,24 @@
+# Demo: Live view in Claude: Map Reactions
+# branch k-react @ f0fc09c
+
+$ git diff --stat origin/main...HEAD
+ docs/demos/k-map-reactions.png            | Bin 0 -> 679547 bytes
+ web/mcp-apps/build.mjs                    |   3 +-
+ web/mcp-apps/dev/scenarios.js             |  19 ++++++++++++
+ web/mcp-apps/src/lib/board.js             |  18 +++++++++--
+ web/mcp-apps/src/views/match-live/main.js |  49 +++++++++++++++++++++++++++---
+ 5 files changed, 80 insertions(+), 9 deletions(-)
+
+
+$ cd web/mcp-apps && node build.mjs | grep match-live && npm test --silent 2>&1 | grep -E '^# (pass|fail)'
+match-live.html 724 KB
+# pass 44
+# fail 0
+
+
+$ printf '%s\n' 'Dev host, scenario "live match: map reactions" (spectate steps seasons 18 to 30 of the recorded 142-region match):' '  season 20: lower third "15 regions changed hands · 36.5M people", the map dims what stayed the same' '  the director camera flies to the north-east strike, then home' '  season 22: "6 regions changed hands", the border war between Northwind and Tidewater' 'Frames: docs/demos/k-map-reactions.png'
+Dev host, scenario "live match: map reactions" (spectate steps seasons 18 to 30 of the recorded 142-region match):
+  season 20: lower third "15 regions changed hands · 36.5M people", the map dims what stayed the same
+  the director camera flies to the north-east strike, then home
+  season 22: "6 regions changed hands", the border war between Northwind and Tidewater
+Frames: docs/demos/k-map-reactions.png
