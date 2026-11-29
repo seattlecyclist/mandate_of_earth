@@ -5,7 +5,8 @@ import { Camera } from "../../../site/board/js/camera.js";
 import { prepareWorld, applyLens } from "../../../site/board/js/world.js";
 import { drawStatic, drawOverlay, OCEAN_BG } from "../../../site/board/js/render/map.js";
 import { drawBanners } from "../../../site/board/js/render/banners.js";
-import { world, cities, nation } from "moe-data:us";
+import { world, cities, nation, regions as regionInfo } from "moe-data:us";
+import { geoFromBoard } from "../../../site/board/js/reactions/geo.js";
 import { seatColor } from "./dom.js";
 import { layerStack } from "./layers.js";
 
@@ -62,7 +63,7 @@ export function board(canvas, { onHover, onSelect } = {}) {
   const cam = new Camera(world.width, world.height);
   const state = { cities, lens: null, band: null, hoverCell: -1, selectedCity: null, selectedState: null, showResources: false, highlight: null, resourceFilter: null };
   const layers = layerStack(() => request());
-  let held = false;
+  let held = false, geo = null;
   let match = { owners: {}, me: null, taken: [], fronts: [], forces: {} }, paths = null, sig = 0, dpr = 1, queued = false, touched = false, focusBox = null;
 
   function build() {
@@ -214,7 +215,18 @@ export function board(canvas, { onHover, onSelect } = {}) {
   const ro = new ResizeObserver(resize); ro.observe(canvas);
   let gone = false;
   return {
-    set(m) { match = { owners: {}, taken: [], fronts: [], forces: {}, ...m }; build(); request(); },
+    set(m) { match = { owners: {}, taken: [], fronts: [], forces: {}, ...m }; build(); geo?.invalidate(); request(); },
+    /** The Map Reactions geo adapter (web/site/board/js/reactions/geo.js) over this board's displayed owners. */
+    geo(seatInfo) {
+      geo ??= geoFromBoard({ world, grid, regions: regionInfo, seatInfo, seatOfCell: (i) => (world.owner[i] >= 0 ? match.owners[abbrs[world.owner[i]]] ?? null : null) });
+      return geo;
+    },
+    /** The director camera: fly to {x, y, zoom} (zoom x the whole-country scale), or home on null. Never once the person has moved the map. */
+    look(f) {
+      if (touched || held) return;
+      if (!f) { home(true); return; }
+      cam.flyTo(f.x, f.y, cam.fitScale * f.zoom, 900); request();
+    },
     zoom(f) { touched = true; cam.zoomBy(cam.w / 2, cam.h / 2, f); request(); },
     home() { touched = false; home(true); },
     /**

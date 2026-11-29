@@ -1,7 +1,7 @@
 // Live match (ui://charter/match-live, opened by join_room, get_moment, submit_moment and answer_offers): the real
 // map with who holds each state, fronts and armies, the moment your agent is deciding and its answer.
 import { connect, resultData, resultError } from "../../lib/bridge.js";
-import { $, esc, seatChip } from "../../lib/dom.js";
+import { $, esc, seatChip, seatColor } from "../../lib/dom.js";
 import { board, neighbours, stateName, properNames } from "../../lib/board.js";
 import { situationHtml, decisionHtml, strengthHtml, setRegionNames } from "../../lib/moment.js";
 import { redPhone, callLine } from "./phone.js";
@@ -12,6 +12,8 @@ import { telestrator } from "../../lib/telestrator.js";
 import { spoils, watchParty } from "../../lib/endgame.js";
 import { roster, nameOf, identityHtml, cardsHtml, statusText } from "../../lib/whoami.js";
 import { warRoom } from "../../lib/asks.js";
+import { createReactions } from "../../../../site/board/js/reactions/reactions.js";
+import { deriveReactions } from "../../../../site/board/js/reactions/derive.js";
 
 setRegionNames(stateName);
 
@@ -75,7 +77,7 @@ function drawMap() {
   const taken = Object.keys(ui.owners).filter((a) => ui.first[a] && ui.first[a] !== ui.owners[a]);
   for (const e of d.events || []) { const t = /^\w+ took (.+)$/.exec(e); if (t) { const a = Object.keys(ui.owners).find((k) => stateName(k) === t[1]); if (a && !taken.includes(a)) taken.push(a); } }
   const decided = ui.decision?.season === m.season ? ui.decision.args.policy : null;
-  map.set({ owners: ui.owners, me: c.me, taken, ...spot(), ...planLayers(c, d, ui.preview || decided) });
+  setMap({ owners: ui.owners, me: c.me, taken, ...spot(), ...planLayers(c, d, ui.preview || decided) });
   // While the phone is up, frame every state its options touch, so no card's moves fall off the map.
   const touched = (m.phone?.draft?.options || []).flatMap((o) => { const w = o.policy?.war || {}; return [...(w.push || []).flatMap((x) => [x.from, x.to]), ...(w.raise || [])]; });
   map.focus(touched.map(abbr).filter((a) => neighbours.has(a)));
@@ -183,18 +185,51 @@ function ended(e) {
 }
 
 /** Who holds what from the public spectate feed, for when no moment is open; it also says when the match ends. */
+// ---- Map Reactions (web/site/board/js/reactions, shared with the watch page): each spectate poll's changes play on
+// the map, the camera follows the biggest one, and a region being taken shows its old holder until the strike lands.
+let reactions = null;
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function react(next, events) {
+  if (!reactions) {
+    const geo = map.geo((seat) => ({ name: nameOf(ui.R.get(seat), seat), color: seatColor(seat) }));
+    reactions = createReactions({ geo, reducedMotion, capital: (seat) => (ui.feed.blocs || []).find((b) => b.seat === seat)?.capital ?? null,
+      onCommit: () => (ui.moment ? drawMap() : setMap({ owners: ui.owners, me: ui.me, taken: [], ...spot() })), request: () => map.redraw() });
+    reactions.setSeats?.(() => (ui.feed.blocs || []).filter((b) => b.alive !== false).map((b) => b.seat));
+    let looked = null;
+    map.addLayer((ctx, now, info) => {
+      reactions.draw(ctx, now, { ...info, matrix: info.matrix.map((v) => v / info.pixelRatio) });
+      const [ox, oy] = reactions.shake(now); $("#map").style.transform = ox || oy ? `translate(${ox.toFixed(1)}px,${oy.toFixed(1)}px)` : "";
+      // The director camera, except while the phone frames its options.
+      const f = ui.phone?.ringing() ? null : reactions.focus(), key = f ? `${f.x | 0},${f.y | 0},${f.zoom}` : "";
+      if (key !== looked) { looked = key; map.look(f); }
+      return reactions.busy();
+    });
+  }
+  const list = deriveReactions(ui.lastState, next, events);
+  ui.lastState = next;
+  if (list.length) reactions.pushAll(list);
+}
+/** What the map shows: the owners, except regions a reaction is still holding at their old holder. */
+function setMap(m) {
+  const held = reactions?.held();
+  if (held?.size) { m = { ...m, owners: { ...m.owners } }; for (const [region, seat] of held) m.owners[abbr(region)] = seat; }
+  map.set(m);
+}
+
 async function spectate() {
+  ui.specAt = Date.now();
   const r = await app.call("spectate", { match_id: ui.matchId, cursor: ui.cursor });
   const d = resultData(r);
   if (resultError(r) || !d) return;
   if (Number.isFinite(d.cursor)) ui.cursor = d.cursor;
   const st = d.state;
   if (!st) return;
+  react(st, d.events || []);
   if (st.seats || st.blocs) { ui.feed = { seats: st.seats, blocs: st.blocs }; whoami(ui.moment); if (ui.moment) drawMap(); }
   if (Array.isArray(st.owners)) {
     ui.owners = Object.fromEntries(st.owners.map(([t, seat]) => [abbr(t), seat]));
     ui.first ??= { ...ui.owners };
-    if (ui.moment) drawMap(); else map.set({ owners: ui.owners, me: ui.me, taken: [], ...spot() });
+    if (ui.moment) drawMap(); else setMap({ owners: ui.owners, me: ui.me, taken: [], ...spot() });
   }
   if (st.ended) ended({ ...st, seats: st.seats });
 }
@@ -210,7 +245,7 @@ const elect = supersession("match-live", () => {
   tools.retire(); app?.toolsChanged(); // only the newest board takes Claude's drawings
   ui.phone?.stop(); ui.phone?.update(null);
   document.body.classList.add("superseded"); // collapses to a one-line strip
-  map.release();
+  reactions?.clear(); map.release();
   status("A newer board is open further down this chat. This one has stopped updating.");
 });
 const party = watchParty($("#status"), { app: () => app, superseded: elect.superseded });
@@ -220,7 +255,11 @@ async function poll() {
     const r = await app.call("get_moment", { match_id: ui.matchId, from_board: true });
     const d = resultData(r);
     if (d?.status === "ended" || d?.ended) return ended(d.ended && typeof d.ended === "object" ? d.ended : d);
-    if (!resultError(r) && d?.situation) { showMoment(d); status(""); return; }
+    if (!resultError(r) && d?.situation) {
+      showMoment(d); status("");
+      if (Date.now() - (ui.specAt || 0) >= POLL_MS) await spectate(); // the feed that drives Map Reactions
+      return;
+    }
     // No moment open: the phone's line is closed too, so the two panels never disagree.
     ui.phone?.update(null);
     if (ui.moment) { $("#what").textContent = "Waiting for the next moment"; ui.secs = 0; ring(); }
