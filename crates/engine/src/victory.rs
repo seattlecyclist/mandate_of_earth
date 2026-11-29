@@ -45,11 +45,33 @@ pub const CONCORD_WINDOW: u32 = 10;
 /// Prosperity needs at least this many blocs: with two, half the output is the starting position.
 pub const PROSPERITY_MIN_BLOCS: usize = 3;
 
-/// Regions a bloc has taken beyond its start, as a share of the regions it did not start with.
+/// Map size the Dominion share in [`Tuning::dominion_share`] is set for, in regions.
+pub const DOMINION_REF_REGIONS: i64 = 27;
+
+/// Share of rival land (by output) Dominion needs on this map: the tuned share on a
+/// map of [`DOMINION_REF_REGIONS`] or fewer, scaled by `(ref / regions)^0.75` on
+/// bigger maps, where each region is a smaller piece of the country.
+pub fn dominion_need(t: &Tuning, s: &State) -> Fx {
+    let n = (s.regions.len() as i64).max(DOMINION_REF_REGIONS);
+    let x = Fx::int(DOMINION_REF_REGIONS) / Fx::int(n);
+    let r = x.sqrt();
+    t.dominion_share * r * r.sqrt()
+}
+
+/// Rival land a bloc holds, as a share of all the land it did not start with,
+/// each region weighted by its starting output (taking a big city counts for more
+/// than a county of farmland).
 pub fn conquered_share(s: &State, b: usize) -> Fx {
-    let held = s.regions.iter().filter(|r| r.owner as usize == b).count() as i64;
-    let start = s.blocs[b].regions0 as i64;
-    Fx::int(held - start) / Fx::int((s.regions.len() as i64 - start).max(1))
+    let (mut held, mut rest) = (Fx::ZERO, Fx::ZERO);
+    for (r, w) in s.regions.iter().zip(&s.weight) {
+        if r.home as usize != b && (r.home as usize) < s.blocs.len() {
+            rest += *w;
+            if r.owner as usize == b {
+                held += *w;
+            }
+        }
+    }
+    held / rest.max(Fx(1))
 }
 
 /// Whether blocs `a` and `b` have held a pact long enough to count for Concord.
@@ -172,8 +194,7 @@ pub fn accrue(map: &Map, t: &Tuning, s: &mut State, migrants_before: &[Fx]) {
     // Prosperity is growing your own economy: only land held from the start counts, and
     // its people must be at least as well off as they started. Conquest is Dominion's path.
     for b in 0..n {
-        let share = s.home_output(b) / total_y.max(Fx(1));
-        let content = crate::score::weighted_wellbeing(s, b) >= s.blocs[b].wellbeing0;
+        let (share, content) = prosperity_now(s, b);
         let bloc = &mut s.blocs[b];
         bloc.prosperity_streak = if content && share >= bloc.output_share0 + t.prosperity_gain {
             bloc.prosperity_streak.saturating_add(1)
@@ -181,6 +202,17 @@ pub fn accrue(map: &Map, t: &Tuning, s: &mut State, migrants_before: &[Fx]) {
             0
         };
     }
+}
+
+/// A bloc's home land's share of the map's output now, and whether its people are at
+/// least as well off as at the start (the two Prosperity tests).
+pub fn prosperity_now(s: &State, b: usize) -> (Fx, bool) {
+    let total: Fx = s.regions.iter().map(|r| r.output).sum();
+    let share = s.home_output(b) / total.max(Fx(1));
+    (
+        share,
+        crate::score::weighted_wellbeing(s, b) >= s.blocs[b].wellbeing0,
+    )
 }
 
 /// Population-weighted Assembly vote. Candidates have held a pact with every surviving
@@ -245,11 +277,12 @@ pub fn check(t: &Tuning, s: &State) -> Option<Outcome> {
             season,
         })
     };
+    let need = dominion_need(t, s);
     for b in (0..n).filter(|&b| season >= t.dominion_from && s.blocs[b].alive) {
         let all_capitals = (0..n)
             .filter(|&o| o != b)
             .all(|o| s.regions[s.blocs[o].home_capital as usize].owner as usize == b);
-        if all_capitals || conquered_share(s, b) >= t.dominion_share {
+        if all_capitals || conquered_share(s, b) >= need {
             return won(b, Path::Dominion);
         }
     }
@@ -291,7 +324,7 @@ pub fn progress(t: &Tuning, s: &State, b: usize) -> [Fx; 5] {
     let caps = (0..n)
         .filter(|&o| o != b && s.regions[s.blocs[o].home_capital as usize].owner as usize == b)
         .count() as i64;
-    let dominion = (conquered_share(s, b) / t.dominion_share.max(Fx(1)))
+    let dominion = (conquered_share(s, b) / dominion_need(t, s).max(Fx(1)))
         .max(Fx::int(caps) / Fx::int((n as i64 - 1).max(1)));
     let next_cost = s.research_unit * t.stage_cost * Fx::int(s.blocs[b].stages as i64 + 1);
     let ascend = (Fx::int(s.blocs[b].stages as i64)
@@ -303,14 +336,124 @@ pub fn progress(t: &Tuning, s: &State, b: usize) -> [Fx; 5] {
         .max()
         .unwrap_or_default();
     let renown = s.blocs[b].renown / (t.renown_ratio * next).max(Fx(1));
-    let prosper =
-        Fx::int(s.blocs[b].prosperity_streak as i64) / Fx::int(t.prosperity_seasons as i64);
+    // Seasons of the streak so far, plus how far this season's growth is toward the bar
+    // when it is not there yet (so progress shows before the streak starts).
+    let (share, content) = prosperity_now(s, b);
+    let gain = share - s.blocs[b].output_share0;
+    let partial = if content && gain < t.prosperity_gain {
+        (gain / t.prosperity_gain.max(Fx(1))).clamp(Fx::ZERO, Fx::ONE)
+    } else {
+        Fx::ZERO
+    };
+    let prosper = (Fx::int(s.blocs[b].prosperity_streak as i64) + partial)
+        / Fx::int(t.prosperity_seasons as i64);
     let alive_rivals = (0..n).filter(|&o| o != b && s.blocs[o].alive).count() as i64;
     let pacted = (0..n)
         .filter(|&o| o != b && s.blocs[o].alive && lasting_pact(s, b, o))
         .count() as i64;
     let concord = Fx::int(pacted) / Fx::int(alive_rivals.max(1));
     [dominion, ascend, renown, prosper, concord].map(|x| x.clamp(Fx::ZERO, Fx::ONE))
+}
+
+/// What stands between a bloc and one victory path, in engine numbers, for agents
+/// and the UI (`have` against `need`, the season the path opens, and rivals that
+/// are still missing).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Diagnosis {
+    /// The path.
+    pub path: Path,
+    /// Progress, 0 to 1, as in [`progress`].
+    pub progress: Fx,
+    /// First season the path can be won (0 if it can be won any season).
+    pub opens: u32,
+    /// The bloc's current measure: Dominion rival land share; Ascendancy stages plus
+    /// research toward the next; Renown multiple of the next rival; Prosperity home
+    /// output share; Concord rivals with a lasting pact.
+    pub have: Fx,
+    /// What winning needs, in the same unit.
+    pub need: Fx,
+    /// Dominion: rival capitals not held. Concord: rivals without a lasting pact.
+    /// Renown: the next rival.
+    pub missing: Vec<u8>,
+    /// Prosperity: people at least as well off as at the start.
+    pub content: bool,
+    /// Prosperity: seasons of the streak so far, and seasons needed.
+    pub streak: (u8, u8),
+}
+
+/// [`Diagnosis`] for every path of a bloc, in [`Path`] order (Score excluded).
+pub fn diagnose(t: &Tuning, s: &State, b: usize) -> [Diagnosis; 5] {
+    let n = s.blocs.len();
+    let prog = progress(t, s, b);
+    let rivals: Vec<usize> = (0..n).filter(|&o| o != b && s.blocs[o].alive).collect();
+    let base = |path: Path, i: usize, opens: u32, have: Fx, need: Fx| Diagnosis {
+        path,
+        progress: prog[i],
+        opens,
+        have,
+        need,
+        missing: Vec::new(),
+        content: true,
+        streak: (0, 0),
+    };
+    let mut dom = base(
+        Path::Dominion,
+        0,
+        t.dominion_from,
+        conquered_share(s, b),
+        dominion_need(t, s),
+    );
+    dom.missing = (0..n)
+        .filter(|&o| o != b && s.regions[s.blocs[o].home_capital as usize].owner as usize != b)
+        .map(|o| o as u8)
+        .collect();
+    let bl = &s.blocs[b];
+    let next_cost = s.research_unit * t.stage_cost * Fx::int(bl.stages as i64 + 1);
+    let asc = base(
+        Path::Ascendancy,
+        1,
+        0,
+        Fx::int(bl.stages as i64) + (bl.research / next_cost.max(Fx(1))).min(Fx::ONE),
+        Fx::int(5),
+    );
+    let next = rivals
+        .iter()
+        .copied()
+        .max_by_key(|&o| (s.blocs[o].renown, std::cmp::Reverse(o)));
+    let next_renown = next.map_or(Fx::ZERO, |o| s.blocs[o].renown);
+    let mut ren = base(
+        Path::Renown,
+        2,
+        t.renown_from,
+        bl.renown / next_renown.max(Fx(1)),
+        t.renown_ratio,
+    );
+    ren.missing = next.map(|o| o as u8).into_iter().collect();
+    let (share, content) = prosperity_now(s, b);
+    let mut pro = base(
+        Path::Prosperity,
+        3,
+        t.prosperity_from,
+        share,
+        bl.output_share0 + t.prosperity_gain,
+    );
+    pro.content = content;
+    pro.streak = (bl.prosperity_streak, t.prosperity_seasons);
+    let lacking: Vec<u8> = rivals
+        .iter()
+        .copied()
+        .filter(|&o| !lasting_pact(s, b, o))
+        .map(|o| o as u8)
+        .collect();
+    let mut con = base(
+        Path::Concord,
+        4,
+        t.assembly_season,
+        Fx::int((rivals.len() - lacking.len()) as i64),
+        Fx::int(rivals.len() as i64),
+    );
+    con.missing = lacking;
+    [dom, asc, ren, pro, con]
 }
 
 #[cfg(test)]
@@ -325,6 +468,29 @@ mod tests {
         let owners = partition(&map, 5, 4);
         let s = State::new(&map, &owners, 4);
         (map, s, Tuning::default())
+    }
+
+    #[test]
+    fn diagnosis_names_what_is_missing() {
+        let (_, mut s, t) = state();
+        s.season = 3;
+        let d = diagnose(&t, &s, 0);
+        assert_eq!(d[0].path, Path::Dominion);
+        assert_eq!(d[0].missing, vec![1, 2, 3], "no rival capital held");
+        assert_eq!(d[0].opens, t.dominion_from);
+        assert_eq!(d[4].missing, vec![1, 2, 3], "no lasting pacts");
+        assert_eq!(d[3].streak, (0, t.prosperity_seasons));
+        assert!(d[3].content);
+        // Prosperity progress shows growth before the streak starts.
+        s.blocs[0].output_share0 = prosperity_now(&s, 0).0;
+        assert_eq!(progress(&t, &s, 0)[3], Fx::ZERO);
+        let home: Vec<usize> = (0..s.regions.len())
+            .filter(|&i| s.regions[i].home == 0)
+            .collect();
+        for &i in &home {
+            s.regions[i].output = Fx::ratio(105, 100) * s.regions[i].output;
+        }
+        assert!(progress(&t, &s, 0)[3] > Fx::ZERO);
     }
 
     #[test]
@@ -351,17 +517,23 @@ mod tests {
         s.season = t.dominion_from;
         let n = s.regions.len();
         let caps: Vec<usize> = s.blocs.iter().map(|b| b.home_capital as usize).collect();
-        // Take rivals' regions (never a capital) until one short of the share, then one more.
-        let rest = n - s.blocs[2].regions0 as usize;
-        let need = (Fx::int(rest as i64) * t.dominion_share).floor() as usize + 1;
-        let rivals: Vec<usize> = (0..n)
+        // Take rivals' regions (never a capital), largest first, until the share is reached.
+        let mut rivals: Vec<usize> = (0..n)
             .filter(|&i| !caps.contains(&i) && s.regions[i].owner != 2)
             .collect();
-        for &i in &rivals[..need - 1] {
-            s.regions[i].owner = 2;
+        rivals.sort_by_key(|&i| (std::cmp::Reverse(s.weight[i]), i));
+        let need = dominion_need(&t, &s);
+        assert!(
+            need < t.dominion_share,
+            "a 48-region map needs less than the reference share"
+        );
+        let mut taken = 0;
+        while conquered_share(&s, 2) < need {
+            assert_eq!(check(&t, &s), None, "short of the share");
+            s.regions[rivals[taken]].owner = 2;
+            taken += 1;
         }
-        assert_eq!(check(&t, &s), None, "one region short");
-        s.regions[rivals[need - 1]].owner = 2;
+        assert!(taken > 1);
         assert_eq!(
             check(&t, &s).map(|o| (o.winner, o.path)),
             Some((2, Path::Dominion))

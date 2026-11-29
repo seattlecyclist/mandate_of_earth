@@ -5,7 +5,7 @@
 // Returns normalized reactions, biggest first: { kind, season, w (weight), seat?, other?, region?, ... }. Seats are the
 // feed's seat ids ("red"), regions its territory ids ("us-tx-houston"). Statement text stays untrusted: draw it as text only.
 
-const PEACE = new Set(["peace", "ceasefire", "border_truce"]);
+const PEACE = new Set(["peace", "peace_treaty", "ceasefire", "border_truce"]);
 const variant = (e) => (e && typeof e === "object" ? [Object.keys(e)[0], e[Object.keys(e)[0]]] : [String(e), null]);
 const ownersOf = (st) => new Map((st?.owners ?? []).map(([t, s]) => [t, s ?? null]));
 const blocsOf = (st) => new Map((st?.blocs ?? []).map((b) => [b.seat, b]));

@@ -30,6 +30,9 @@ const FRONTS: usize = 2;
 /// `RUNAWAY_PERMILLE` thousandths of their score.
 const RUNAWAY_SEASON: u32 = 12;
 const RUNAWAY_PERMILLE: u16 = 900;
+/// Every house refuses offers (other than money coming its way) from a seat whose public
+/// trust score is below this.
+const LOW_TRUST: u8 = 30;
 /// Length of a lasting pact: the longest the rules allow. Concord only counts
 /// pacts a pair has held for most of the last ten seasons.
 const LASTING_SEASONS: u32 = 10;
@@ -70,6 +73,25 @@ impl<'a> View<'a> {
 
     fn broken(&self, seat: &SeatId) -> u32 {
         self.standing(seat).map_or(0, |s| s.broken)
+    }
+
+    fn trust(&self, seat: &SeatId) -> u8 {
+        self.standing(seat).map_or(50, |s| s.trust)
+    }
+
+    /// A clearly ahead leader this seat should embargo: from [`RUNAWAY_SEASON`], every house
+    /// placed third or lower embargoes a leader whose nearest rival is at most
+    /// [`RUNAWAY_PERMILLE`] of its score.
+    fn embargo_target(&self) -> Option<SeatId> {
+        if self.d.season < RUNAWAY_SEASON || self.my_rank() < 3 {
+            return None;
+        }
+        let rank = |r: u8| self.d.standings.iter().find(|s| s.rank == r);
+        let (first, second) = (rank(1)?, rank(2)?);
+        (first.seat != self.ctx.me
+            && second.score_permille <= RUNAWAY_PERMILLE
+            && self.ctx.rivals.contains(&first.seat))
+        .then(|| first.seat.clone())
     }
 
     /// Rivals with the fewest broken pacts first, then by rank.
@@ -276,6 +298,7 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
                 policy.war.push.push(Push {
                     from: c.clone(),
                     to: region.id.clone(),
+                    via: vec![],
                 });
                 offers.retain(|o| &o.to != t);
                 statement = format!(
@@ -297,11 +320,15 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
             });
             // Concord counts only pacts held for most of the last ten seasons,
             // so sign the longest truce allowed, rotating through rivals.
-            for r in v.rotation(2) {
+            // The first is a defense pact: the Steward stands with its neighbours.
+            for (i, r) in v.rotation(2).into_iter().enumerate() {
+                let seasons = LASTING_SEASONS;
                 offers.push(offer(
                     r,
-                    OfferTerms::BorderTruce {
-                        seasons: LASTING_SEASONS,
+                    if i == 0 {
+                        OfferTerms::DefensePact { seasons }
+                    } else {
+                        OfferTerms::BorderTruce { seasons }
                     },
                 ));
             }
@@ -325,6 +352,8 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
         }
         Persona::Connector => {
             policy.weights = weights(0.25, 0.25, 0.1, 0.1, 0.2, 0.1);
+            // Renown comes mostly from what is built for visitors.
+            policy.sector_focus = v.pick(&ctx.sectors, &["visitors"]);
             let project = v.project("link");
             if let Some(p) = project {
                 for r in v.rotation(2) {
@@ -363,10 +392,19 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
                     if let Some(c) = &capital {
                         policy.war.raise.push(c.clone());
                         policy.war.hold.push(c.clone());
-                        for r in v.soft_border_of(t).into_iter().take(FRONTS) {
+                        // Strike the softest border region, then drive on the rival's capital:
+                        // the code keeps marching on it between moments as regions fall.
+                        let soft = v.soft_border_of(t);
+                        let goal = v.standing(t).and_then(|x| x.capital.as_ref());
+                        let mut tos: Vec<&TerritoryId> =
+                            soft.iter().take(1).map(|r| &r.id).collect();
+                        tos.extend(goal.filter(|g| !tos.contains(g)));
+                        tos.extend(soft.iter().skip(1).map(|r| &r.id));
+                        for to in tos.into_iter().take(FRONTS) {
                             policy.war.push.push(Push {
                                 from: c.clone(),
-                                to: r.id.clone(),
+                                to: to.clone(),
+                                via: vec![],
                             });
                         }
                     }
@@ -461,10 +499,20 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
                 policy.war.push.push(Push {
                     from: c.clone(),
                     to: r.id.clone(),
+                    via: vec![],
                 });
             }
         }
-        let terms = if persona == Persona::Industrialist {
+        let ahead = v.standing(e).is_some_and(|s| s.rank > v.my_rank());
+        let terms = if persona == Persona::Industrialist && ahead {
+            OfferTerms::PeaceTreaty {
+                cede: vec![],
+                demand: vec![],
+                reparations: 0.05,
+                seasons: 4,
+                direction: TributeDirection::Demand,
+            }
+        } else if persona == Persona::Industrialist {
             OfferTerms::Peace {
                 cede: None,
                 demand: None,
@@ -502,6 +550,7 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
             policy.war.push.push(Push {
                 from: c.clone(),
                 to: region.id.clone(),
+                via: vec![],
             });
             offers.retain(|o| &o.to != t);
             statement = format!(
@@ -526,6 +575,7 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
                 policy.war.push.push(Push {
                     from: c.clone(),
                     to: r.id.clone(),
+                    via: vec![],
                 });
             }
         }
@@ -545,6 +595,12 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
                 ),
             );
         }
+    }
+    // Trailing houses embargo a clear leader, and lift embargoes once nobody is.
+    match v.embargo_target() {
+        Some(leader) if !ctx.embargoing.contains(&leader) => policy.war.embargo.push(leader),
+        Some(_) => {}
+        None => policy.war.lift_embargo = ctx.embargoing.iter().cloned().collect(),
     }
     // Never march the capital's garrison away: launch from the strongest other region, or not at all.
     if let Some(c) = capital.as_ref().filter(|_| !policy.war.push.is_empty()) {
@@ -612,6 +668,7 @@ pub fn rusher(ctx: &MomentContext, d: &Digest) -> ProposeOutput {
                 policy.war.push.push(Push {
                     from: c.clone(),
                     to: r.id.clone(),
+                    via: vec![],
                 });
             }
         }
@@ -635,7 +692,8 @@ pub fn respond(persona: Persona, ctx: &MomentContext, d: &Digest) -> RespondOutp
         .offers_to_me
         .iter()
         .map(|o| {
-            let untrustworthy = v.broken(&o.from) >= 2;
+            let low_trust = v.trust(&o.from) < LOW_TRUST;
+            let untrustworthy = v.broken(&o.from) >= 2 || low_trust;
             let accept = match &o.terms {
                 // Money or land coming our way.
                 ValidOffer::AidTransfer { .. } => true,
@@ -647,6 +705,7 @@ pub fn respond(persona: Persona, ctx: &MomentContext, d: &Digest) -> RespondOutp
                     direction: TributeDirection::Demand,
                     ..
                 } => persona == Persona::Steward && ctx.at_war_with.contains(&o.from),
+                _ if low_trust => false,
                 _ if untrustworthy && persona != Persona::Opportunist => false,
                 ValidOffer::CorridorPact { .. } => persona != Persona::Steward || !leading,
                 ValidOffer::FundCoalition { .. } => persona != Persona::Opportunist,
@@ -663,6 +722,22 @@ pub fn respond(persona: Persona, ctx: &MomentContext, d: &Digest) -> RespondOutp
                 }
                 ValidOffer::Ceasefire { .. } | ValidOffer::Peace { .. } => {
                     persona != Persona::Opportunist || !leading
+                }
+                // Mutual defense is welcome from anyone trustworthy.
+                ValidOffer::DefensePact { .. } => true,
+                ValidOffer::PeaceTreaty {
+                    demand,
+                    reparations_permille,
+                    direction,
+                    ..
+                } => {
+                    let free = demand.is_empty()
+                        && (*reparations_permille == 0 || *direction == TributeDirection::Pay);
+                    free || persona != Persona::Opportunist && !leading
+                }
+                // Join an embargo on the leader when not leading ourselves.
+                ValidOffer::Embargo { against } => {
+                    v.my_rank() > 1 && v.standing(against).is_some_and(|s| s.rank == 1)
                 }
             };
             let reply = match (persona, accept) {

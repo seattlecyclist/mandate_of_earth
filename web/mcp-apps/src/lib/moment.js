@@ -23,6 +23,14 @@ export function offerText(t, me, mine = false) {
     case "ceasefire": return `A ceasefire for ${t.seasons} seasons.`;
     case "peace": return `Peace${t.cede ? `; ${they} give up ${region(t.cede)}` : ""}${t.demand ? `; ${they} want ${region(t.demand)}` : ""}.`;
     case "tribute": return `${t.direction === "pay" ? (mine ? "We pay them" : "They pay you") : (mine ? "We want" : "They want")} ${pct(t.share_permille, t.share)}% a season for ${t.seasons} seasons.`;
+    case "defense_pact": return `A defense pact for ${t.seasons} seasons: a war on either side drags in the other.`;
+    case "peace_treaty": {
+      const list = (v) => (v || []).map(region).join(", ");
+      const rep = t.reparations_permille ?? Math.round((t.reparations || 0) * 1000);
+      const payer = t.direction === "pay" ? (mine ? "we pay" : "they pay") : (mine ? "they pay" : "you pay");
+      return `A peace treaty${t.cede?.length ? `; ${they} give up ${list(t.cede)}` : ""}${t.demand?.length ? `; ${they} want ${list(t.demand)}` : ""}${rep > 0 ? `; ${payer} ${pct(rep, null)}% of income a season for ${t.seasons} seasons` : ""}.`;
+    }
+    case "embargo": return `Join an embargo on ${esc(name(t.against, me))}.`;
     default: return t ? esc(String(t.type || "An offer")) : "An offer";
   }
 }

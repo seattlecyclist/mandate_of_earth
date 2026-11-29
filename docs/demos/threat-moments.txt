@@ -1,0 +1,17 @@
+# Demo: Climax moments: final sprint, capital threat, rival near a win
+# branch threat @ 270eb29
+
+$ cargo test -q -p mandate-engine --lib moments 2>&1 | tail -2
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in <t>
+
+
+$ cargo test -q -p mandate-match-server --lib digest 2>&1 | tail -2
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ node web/site/tools/verify-replays.mjs
+ok   us-seed233.json: 40/40 season hashes match
+
+
+$ grep -n "final sprint" crates/mcp-gateway/rules/rules.md | cut -c1-200
+18:- Moments open at seasons 1, 10, 20 and 30, and a final sprint at season 35. A moment also opens when war is declared on you or peace is offered. Up to 3 extra open after a big shock, a rival overt

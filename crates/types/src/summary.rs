@@ -253,6 +253,7 @@ mod tests {
             capital: TerritoryId::new(cap),
             home_capital: TerritoryId::new(cap),
             progress: [0; 5],
+            path_notes: vec![],
             stages: 1,
             prosperity_streak: 0,
             renown: 5,

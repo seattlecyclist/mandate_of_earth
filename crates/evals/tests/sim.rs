@@ -56,7 +56,7 @@ fn new_rules_are_caught_by_exact_and_re_simulated_counterfactually() {
 #[test]
 fn knobs_round_trip_plain_decimals() {
     let t = Tuning::default();
-    assert!((knobs::get(&t, "stage_cost").unwrap() - 0.38).abs() < 1e-6);
+    assert!((knobs::get(&t, "stage_cost").unwrap() - 0.33).abs() < 1e-6);
     let u = knobs::load(None, Some("stage_cost=0.43,seasons=36")).unwrap();
     assert!((knobs::get(&u, "stage_cost").unwrap() - 0.43).abs() < 1e-6);
     assert_eq!(u.seasons, 36);

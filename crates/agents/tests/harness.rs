@@ -269,7 +269,13 @@ fn steward_signs_lasting_truces_with_every_rival() {
             .propose
             .offers
             .iter()
-            .filter(|o| matches!(o.terms, ValidOffer::BorderTruce { seasons: 10 }))
+            .filter(|o| {
+                matches!(
+                    o.terms,
+                    ValidOffer::BorderTruce { seasons: 10 }
+                        | ValidOffer::DefensePact { seasons: 10 }
+                )
+            })
             .collect();
         assert_eq!(truces.len(), 2, "season {season}");
         assert_ne!(truces[0].to, truces[1].to);

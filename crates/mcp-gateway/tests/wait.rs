@@ -124,6 +124,7 @@ fn bloc(seat: &str, place: u8, progress: [u16; 5]) -> mandate_types::PublicBloc 
         capital: mandate_types::TerritoryId::new("x"),
         home_capital: mandate_types::TerritoryId::new("x"),
         progress,
+        path_notes: vec![],
         stages: 2,
         prosperity_streak: 0,
         renown: 10,

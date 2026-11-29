@@ -94,6 +94,22 @@ pub fn offer_schema() -> Value {
                 "seasons": seasons(1),
                 "direction": { "enum": ["pay", "demand"] }
             }), &["share", "seasons", "direction"]),
+        offer_variant("defense_pact",
+            "Mutual defense: while it stands, a war declared on either of you drags the other in against the attacker. Breaking it costs trust.",
+            json!({ "seasons": seasons(2) }), &["seasons"]),
+        offer_variant("peace_treaty",
+            "End a war on terms: regions you give up, regions you ask for (never their capital), and reparations. Then 6 seasons of no war.",
+            json!({
+                "cede": region_list("Your regions to give up (keep at least one).", 3),
+                "demand": region_list("Their regions to ask for (not their capital).", 3),
+                "reparations": fraction("Share of the payer's income per season.", 0.0, 0.1),
+                "seasons": seasons(1),
+                "direction": { "enum": ["pay", "demand"], "description": "Who pays reparations: you (pay) or they (demand)." }
+            }), &[]),
+        offer_variant("embargo",
+            "Ask them to join your embargo on a third rival: trade income between embargoing seats and the target stops.",
+            json!({ "against": { "type": "string", "description": "The seat to embargo." } }),
+            &["against"]),
     ]})
 }
 
@@ -142,13 +158,28 @@ pub fn policy_schema() -> Value {
                     "raise": region_list("Your regions to raise forces in.", MAX_WAR_ENTRIES),
                     "push": {
                         "type": "array", "maxItems": MAX_WAR_ENTRIES,
-                        "description": "Fronts: march from your region on a region that is unheld or held by an enemy.",
+                        "description": "War orders, first is top priority: push from your region toward an objective `to` that is unheld or held by an enemy, through optional `via` waypoints taken in turn. The code moves to the next step when one falls, and reaches a step off your border by the shortest road through enemy land.",
                         "items": {
                             "type": "object", "additionalProperties": false, "required": ["from", "to"],
-                            "properties": { "from": { "type": "string" }, "to": { "type": "string" } }
+                            "properties": {
+                                "from": { "type": "string" },
+                                "to": { "type": "string", "description": "The objective; need not border your land." },
+                                "via": {
+                                    "type": "array", "items": { "type": "string" }, "maxItems": MAX_PUSH_VIA,
+                                    "description": "Regions to take first, in order, such as [\"us-nj-newark\"] on the way from Philadelphia to New York."
+                                }
+                            }
                         }
                     },
-                    "hold": region_list("Your regions to garrison.", MAX_WAR_ENTRIES)
+                    "hold": region_list("Your regions to garrison.", MAX_WAR_ENTRIES),
+                    "embargo": {
+                        "type": "array", "items": { "type": "string" }, "maxItems": MAX_WAR_ENTRIES,
+                        "description": "Rivals to embargo from now on: trade income between you stops until you lift it."
+                    },
+                    "lift_embargo": {
+                        "type": "array", "items": { "type": "string" }, "maxItems": MAX_WAR_ENTRIES,
+                        "description": "Rivals whose embargo you lift."
+                    }
                 }
             }
         }

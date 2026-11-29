@@ -58,6 +58,10 @@ pub struct PolicyInput {
     pub fronts: Vec<String>,
     /// Up to four own regions to garrison.
     pub hold: Vec<String>,
+    /// Up to four war orders, in priority order. Each is a chain of regions to
+    /// take in turn; the last is the order's objective. A step that is not on
+    /// the frontier is reached along the shortest path through enemy land.
+    pub orders: Vec<Vec<String>>,
 }
 
 /// Validated policy. This is what the log records.
@@ -79,7 +83,17 @@ pub struct Policy {
     pub fronts: Vec<u16>,
     /// Regions to garrison (at most 4).
     pub hold: Vec<u16>,
+    /// War orders (at most [`MAX_ORDERS`], each at most [`MAX_ORDER_STEPS`] regions):
+    /// chains of regions to take in turn, the last being the objective. Absent in
+    /// logs recorded before orders existed, and then left out again.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub orders: Vec<Vec<u16>>,
 }
+
+/// Most war orders in a policy.
+pub const MAX_ORDERS: usize = 4;
+/// Most regions in one war order's chain.
+pub const MAX_ORDER_STEPS: usize = 6;
 
 impl Default for Policy {
     /// A balanced peacetime policy, used before the first moment and for autopilot.
@@ -94,6 +108,7 @@ impl Default for Policy {
             fund_bid: BidStyle::Need,
             fronts: vec![],
             hold: vec![],
+            orders: vec![],
         }
     }
 }
@@ -111,6 +126,15 @@ impl Policy {
         for list in [&self.targets, &self.fronts, &self.hold] {
             h.u64(list.len() as u64);
             list.iter().for_each(|r| h.u64(*r as u64));
+        }
+        // Hashed only when present, so policies without orders hash as they always did.
+        if !self.orders.is_empty() {
+            h.u64(0x6f72_6465_7273); // "orders"
+            h.u64(self.orders.len() as u64);
+            for o in &self.orders {
+                h.u64(o.len() as u64);
+                o.iter().for_each(|r| h.u64(*r as u64));
+            }
         }
     }
 
@@ -170,6 +194,14 @@ impl Policy {
             fund_bid: input.fund_bid,
             fronts: regions(&input.fronts, 4),
             hold: regions(&input.hold, 4),
+            orders: input
+                .orders
+                .iter()
+                .take(16)
+                .map(|o| regions(o, MAX_ORDER_STEPS))
+                .filter(|o| !o.is_empty())
+                .take(MAX_ORDERS)
+                .collect(),
         }
     }
 }
@@ -195,5 +227,45 @@ mod tests {
         assert_eq!(p.reserve, Fx::ratio(1, 2));
         assert_eq!(p.sector_focus, vec![Sector::Know, Sector::Energy]);
         assert!(Policy::from_input(&PolicyInput::default(), &map).is_idle());
+    }
+
+    #[test]
+    fn orders_parse_and_old_forms_still_do() {
+        let map = Map::load(&testmap::grid(4, 4, 1)).unwrap();
+        // Old agent input: single-hop fronts, no orders.
+        let old: PolicyInput =
+            serde_json::from_str(r#"{"weights":{"military":1},"fronts":["t-1-0"]}"#).unwrap();
+        let p = Policy::from_input(&old, &map);
+        assert_eq!(p.fronts, vec![1]);
+        assert!(p.orders.is_empty());
+        // A policy without orders serialises without the field, and an old log's policy
+        // (no `orders` key) parses back to the same thing and hashes the same.
+        let json = serde_json::to_string(&p).unwrap();
+        assert!(!json.contains("orders"));
+        let back: Policy = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, p);
+        let hash = |p: &Policy| {
+            let mut h = crate::hash::StateHasher::default();
+            p.hash_into(&mut h);
+            h.finish()
+        };
+        assert_eq!(hash(&back), hash(&p));
+        // New input: chains and objectives; bad ids drop, empty chains drop.
+        let new: PolicyInput = serde_json::from_str(
+            r#"{"orders":[["t-1-0","nope","t-2-0","t-1-0"],["nope"],["t-3-3"]]}"#,
+        )
+        .unwrap();
+        let q = Policy::from_input(&new, &map);
+        let id = |s: &str| map.find(s).unwrap();
+        assert_eq!(
+            q.orders,
+            vec![vec![id("t-1-0"), id("t-2-0")], vec![id("t-3-3")]]
+        );
+        assert_ne!(
+            hash(&q),
+            hash(&Policy::from_input(&PolicyInput::default(), &map))
+        );
+        let json = serde_json::to_string(&q).unwrap();
+        assert_eq!(serde_json::from_str::<Policy>(&json).unwrap(), q);
     }
 }

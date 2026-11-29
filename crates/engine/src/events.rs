@@ -69,6 +69,8 @@ pub enum SeasonEvent {
     PactBroken { bloc: u8, pact: u32 },
     /// Treasury moved between blocs (aid or tribute).
     Payment { from: u8, to: u8, amount: Fx },
+    /// A bloc started or lifted an embargo.
+    Embargo { bloc: u8, target: u8, on: bool },
     /// A region changed hands by treaty.
     Ceded { region: u16, from: u8, to: u8 },
     /// A hazard hit.

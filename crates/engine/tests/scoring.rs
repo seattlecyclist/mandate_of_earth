@@ -1,5 +1,6 @@
 //! Moments schedule, charters, pledges, standings.
 
+use mandate_engine::moments::{MAX_EXTRA, MAX_MOMENTS};
 use mandate_engine::{testmap, Charter, Due, Map, Match, MomentInput, Pledge, Tuning};
 use std::sync::Arc;
 
@@ -39,7 +40,7 @@ fn scheduled_moments_and_a_war_moment() {
         .state()
         .blocs
         .iter()
-        .all(|b| b.moments <= 8 && b.extra_moments <= 2));
+        .all(|b| b.moments <= MAX_MOMENTS && b.extra_moments <= MAX_EXTRA));
 }
 
 #[test]

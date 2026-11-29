@@ -41,6 +41,7 @@ pub fn gulf_context() -> MomentContext {
                 split_permille: 600,
             },
         }],
+        embargoing: Default::default(),
     }
 }
 
@@ -63,7 +64,9 @@ pub fn gulf_digest() -> crate::prompt::Digest {
         regions,
         kept: 1,
         broken,
+        trust: 50,
         statement: said.into(),
+        capital: None,
     };
     Digest {
         season: 10,
@@ -104,6 +107,8 @@ pub fn gulf_digest() -> crate::prompt::Digest {
             region("us-tx-austin", "Austin", Some("green"), 300, 9, true),
             region("us-ms-jackson", "Jackson", None, 60, 0, false),
         ],
+        fronts: vec![],
+        war_orders: vec![],
         events: vec!["Season 9: storm hit us-la-lafayette, output -6%".into()],
         directive: Some("Don't trust Blue's pact. Fortify the coast.".into()),
         current_policy: None,

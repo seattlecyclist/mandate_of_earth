@@ -58,6 +58,9 @@ pub struct MomentContext {
     pub project_types: BTreeSet<String>,
     /// Offers addressed to this seat that need an answer this moment.
     pub offers_to_me: Vec<IncomingOffer>,
+    /// Rivals this seat currently embargoes.
+    #[serde(default)]
+    pub embargoing: BTreeSet<SeatId>,
 }
 
 impl MomentContext {
@@ -135,15 +138,36 @@ pub struct FundBid {
     pub project: Option<String>,
 }
 
-/// One move along a front: push forces from a held region into another.
+/// One war order: push from a held region toward an objective, optionally
+/// through waypoints taken in turn (`from -> via[0] -> ... -> to`). The engine
+/// keeps the order going between moments: when a step falls it moves on to the
+/// next, and a step off the frontier is reached by the shortest road through
+/// enemy land. The old `{from, to}` form is the same order with no waypoints.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Push {
     /// Region the forces start from; must be held by this seat.
     pub from: TerritoryId,
-    /// Region to march on or assault.
+    /// The objective: the region to march on or assault last. Need not border your land.
     pub to: TerritoryId,
+    /// Regions to take on the way, in order (at most [`MAX_PUSH_VIA`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub via: Vec<TerritoryId>,
 }
+
+impl Push {
+    /// The regions to take, in order: the waypoints, then the objective.
+    pub fn chain(&self) -> Vec<String> {
+        self.via
+            .iter()
+            .chain([&self.to])
+            .map(|r| r.0.clone())
+            .collect()
+    }
+}
+
+/// Most waypoints in one push.
+pub const MAX_PUSH_VIA: usize = 4;
 
 /// What the executor does with the military weight between moments.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -161,6 +185,12 @@ pub struct WarPlan {
     /// Held regions to garrison and hold.
     #[serde(default)]
     pub hold: Vec<TerritoryId>,
+    /// Rivals to start an embargo on now: trade income between you stops until you lift it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub embargo: Vec<SeatId>,
+    /// Rivals whose embargo you lift now.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lift_embargo: Vec<SeatId>,
 }
 
 /// The policy the deterministic executor follows until the next moment.
@@ -270,11 +300,43 @@ pub enum OfferTerms {
         /// Who pays.
         direction: TributeDirection,
     },
+    /// For 2 to 10 seasons, a war declared on either seat drags the other in against the attacker.
+    DefensePact {
+        /// Length in seasons.
+        seasons: u32,
+    },
+    /// End a war on terms: regions each side gives up, and reparations. Only between seats at war.
+    PeaceTreaty {
+        /// Up to three of the proposer's regions to give up.
+        #[serde(default)]
+        cede: Vec<TerritoryId>,
+        /// Up to three of the recipient's regions to ask for (never its capital).
+        #[serde(default)]
+        demand: Vec<TerritoryId>,
+        /// Reparations: share of the payer's income each season, 0 to 0.1.
+        #[serde(default)]
+        reparations: f64,
+        /// Seasons of reparations, 1 to 10 (ignored without reparations).
+        #[serde(default)]
+        seasons: u32,
+        /// Who pays reparations.
+        #[serde(default = "demand")]
+        direction: TributeDirection,
+    },
+    /// Ask the recipient to join your embargo on a third seat.
+    Embargo {
+        /// The seat to embargo.
+        against: SeatId,
+    },
+}
+
+fn demand() -> TributeDirection {
+    TributeDirection::Demand
 }
 
 impl OfferTerms {
     /// Every offer type name, as it appears in JSON. Tool schemas list these.
-    pub const TYPES: [&'static str; 8] = [
+    pub const TYPES: [&'static str; 11] = [
         "corridor_pact",
         "fund_coalition",
         "border_truce",
@@ -283,6 +345,9 @@ impl OfferTerms {
         "ceasefire",
         "peace",
         "tribute",
+        "defense_pact",
+        "peace_treaty",
+        "embargo",
     ];
 }
 
@@ -446,6 +511,29 @@ pub enum ValidOffer {
         seasons: u32,
         /// Who pays.
         direction: TributeDirection,
+    },
+    /// See [`OfferTerms::DefensePact`].
+    DefensePact {
+        /// Seasons, 2 to 10.
+        seasons: u32,
+    },
+    /// See [`OfferTerms::PeaceTreaty`].
+    PeaceTreaty {
+        /// Proposer's regions it gives up.
+        cede: Vec<TerritoryId>,
+        /// Recipient's regions it is asked for.
+        demand: Vec<TerritoryId>,
+        /// Reparations per season, 0 to 100.
+        reparations_permille: u16,
+        /// Seasons of reparations, 0 when there are none.
+        seasons: u32,
+        /// Who pays reparations.
+        direction: TributeDirection,
+    },
+    /// See [`OfferTerms::Embargo`].
+    Embargo {
+        /// The seat to embargo.
+        against: SeatId,
     },
 }
 

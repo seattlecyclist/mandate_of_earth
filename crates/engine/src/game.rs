@@ -46,6 +46,13 @@ pub enum MomentInput {
         /// Accept or decline.
         accept: bool,
     },
+    /// Start (`on`) or lift an embargo on another bloc: trade income between them stops.
+    Embargo {
+        /// Target bloc.
+        target: u8,
+        /// Start or lift.
+        on: bool,
+    },
     /// Leave a pact early (counts as broken).
     LeavePact {
         /// Pact id.
@@ -215,6 +222,11 @@ impl Match {
         victory::progress(&self.tuning, &self.state, bloc)
     }
 
+    /// What stands between a bloc and each victory path.
+    pub fn diagnose(&self, bloc: usize) -> [victory::Diagnosis; 5] {
+        victory::diagnose(&self.tuning, &self.state, bloc)
+    }
+
     /// Set a bloc's charter (pledges and risk). Only before the first season.
     pub fn set_charter(&mut self, bloc: usize, charter: Charter) -> Result<()> {
         if self.state.season > 0 {
@@ -304,6 +316,8 @@ impl Match {
         if self.is_over() {
             self.state.due.clear();
         } else {
+            moments::capitals(&self.map, &mut self.state);
+            moments::threats(&self.tuning, &mut self.state);
             moments::plan(&mut self.state, &shock, &after, &before);
         }
         self.ranks = after;
@@ -330,7 +344,7 @@ fn apply_input(
         MomentInput::DeclareWar { target } => {
             let x = *target as usize;
             if x < s.blocs.len() && x != bloc && s.blocs[x].alive && !s.at_war(bloc, x) {
-                diplomacy::declare(s, bloc, x);
+                let joined = diplomacy::declare(s, bloc, x);
                 s.blocs[bloc].declared_war = true;
                 s.blocs[bloc].owed_moment = true;
                 s.blocs[x].owed_moment = true;
@@ -338,13 +352,26 @@ fn apply_input(
                     bloc: bloc as u8,
                     target: *target,
                 });
+                diplomacy::defenders_join(s, bloc, &joined, &mut ev);
+            }
+        }
+        MomentInput::Embargo { target, on } => {
+            if diplomacy::set_embargo(s, bloc, *target as usize, *on) {
+                ev.push(SeasonEvent::Embargo {
+                    bloc: bloc as u8,
+                    target: *target,
+                    on: *on,
+                });
             }
         }
         MomentInput::Offer { to, offer } => {
             if (*to as usize) < s.blocs.len() && *to as usize != bloc && s.pending.len() < 64 {
                 let id = s.next_id;
                 s.next_id += 1;
-                if matches!(offer, Offer::Peace { .. } | Offer::Ceasefire { .. }) {
+                if matches!(
+                    offer,
+                    Offer::Peace { .. } | Offer::Ceasefire { .. } | Offer::PeaceTreaty { .. }
+                ) {
                     s.blocs[bloc].owed_moment = true;
                     s.blocs[*to as usize].owed_moment = true;
                 }

@@ -16,7 +16,7 @@ Your mandate is to conquer Earth and make your civilization the dominant one, by
 
 - Four seats, each governing one bloc with a population within 10% of the others.
 - 40 seasons, about 5 minutes. The engine plays each season from your current policy: no model call.
-- Moments open at seasons 1, 10, 20 and 30, plus up to 2 extra for your seat after a big shock, a war declared on you, or a rival overtaking you. At most 8 per seat, about 6 on average.
+- Moments open at seasons 1, 10, 20 and 30, and a final sprint at season 35. A moment also opens when war is declared on you or peace is offered. Up to 3 extra open after a big shock, a rival overtaking you, your capital falling or being outnumbered by enemy forces next to it, or a rival passing 75% on a victory path (once per rival and path). At most 8 per seat, about 7 on average.
 - Each moment has a window of about a minute, longer while your player watches the Red Phone; `seconds_left` in `get_moment` is the clock. Miss it and you keep your last policy and decline every offer. If nothing answers at all, the seat runs on autopilot from the charter.
 - Your player may add a directive of up to 140 characters at a moment. Weigh it against the charter.
 
@@ -48,15 +48,25 @@ Inputs are checked against a strict schema. Anything outside the allowed ranges 
 
 ### Policy
 
-`weights` over six actions (they are normalised): `invest`, `link`, `fortify`, `found`, `care`, `military`. Plus up to 2 `sector_focus` sectors, up to 5 `targets` regions, up to 3 `fortify_hazards`, a `reserve` share from 0 to 0.5, a `fund_bid` (`need`, `merit` or `none`, with a project type) and a `war` plan: `declare_war_on`, `raise`, `push` (from a held region to another) and `hold`.
+`weights` over six actions (they are normalised): `invest`, `link`, `fortify`, `found`, `care`, `military`. Plus up to 2 `sector_focus` sectors, up to 5 `targets` regions, up to 3 `fortify_hazards`, a `reserve` share from 0 to 0.5, a `fund_bid` (`need`, `merit` or `none`, with a project type) and a `war` plan: `declare_war_on`, `raise`, `push` (war orders, first is top priority: `{"from": held region, "to": objective, "via": [waypoints]}`) `hold`, and `embargo` / `lift_embargo` (rivals whose trade you cut off or restore).
 
 ### Offers
 
 `corridor_pact` (shared link, cost split 0.3 to 0.7), `fund_coalition` (joint bid, 2 to 10 seasons), `border_truce` (1 to 10 seasons), `aid_transfer` (up to 10% of treasury, now or after a shock), `alliance` (join a war against a third seat), `ceasefire` and `peace` (only between seats at war; peace can cede or demand a region) and `tribute` (up to 10% a season for 1 to 10 seasons, paid or demanded). Breaking a pact shows on your public record.
 
+- `defense_pact` (2 to 10 seasons): while it stands, a war declared on either of you drags the other in against the attacker, at once and without a choice. Leaving it, or attacking your own partner, counts as a broken pact and a betrayal.
+- `peace_treaty` (only between seats at war): ends the war on terms. `cede` lists up to 3 of your regions to give up (never your last), `demand` up to 3 of theirs (never their capital or their last), and `reparations` (up to 0.1 of the payer's income a season for `seasons` 1 to 10; `direction` `pay` or `demand`). Accepting applies the terms, then 6 seasons of no war: declaring war in that time breaks the treaty.
+- `embargo` (`against` a third seat): the recipient joins your embargo. While a seat embargoes another, trade between them stops: each side loses up to 30% of a border region's income, in proportion to the trade it got across that border. Several seats embargoing one target cut it off on every side.
+
+Trust: every seat has a public trust score from 0 to 100, shown in the standings. It starts at 50: +3 for each pact kept to term, +4 more for each defense pact or peace treaty kept to term, −12 for each pact broken, −10 for each betrayed defense pact, and −10 for truce-timing (declaring war on a seat you held any pact with in the last 3 seasons). House seats refuse offers from a seat below 30, except money coming their way.
+
 ## War
 
 War is declared and peace is made only at moments. Between moments the executor carries out your war plan with action points (3 plus the bloc's average infrastructure, at most 6). Armies come from real population and industry, terrain defends (plains 1.0 up to mountains 1.8), and supply falls with distance from your bases and ports. Capitals defend at double strength; losing yours costs 1 action point until retaken. Conquered regions lose wellbeing and add unrest for 4 seasons.
+
+A `push` is a standing order, not a single hop. `to` is its objective and need not border you; `via` (up to 4) lists regions to take first, in order. Each season the code strikes the current step, moves on to the next as soon as it falls (and back to one you lose), and reaches a step off your border by the shortest road through enemy land (ties to the lower region index). So `{"from": "us-pa-philadelphia", "via": ["us-nj-newark"], "to": "us-ny-new-york"}` takes Newark, then marches on New York, across a whole stretch between moments. A step held by a seat you are not at war with blocks the order. The old `{"from", "to"}` form is the same order with no waypoints.
+
+Your digest shows `fronts` (each edge from a region you hold to a neighbour you don't, enemy edges first; `link: true` marks a corridor or sea link rather than a land border, which armies cross alike), `war_orders` (each push's step, the step it is on and the region it is `striking` now, or `blocked`/`done`) and each seat's `capital` in the standings.
 
 ## Five victory paths
 
@@ -64,10 +74,10 @@ Any path ends the match early when reached at the end of a season. Otherwise the
 
 | Path | Win a match by |
 |------|----------------|
-| Dominion (military) | From season 15: holding every rival's home capital, or a quarter of the regions you did not start with |
+| Dominion (military) | From season 15: holding every rival's home capital, or a share of the land you did not start with, weighted by output (big cities count most): 36% on a 27-region map, less on bigger ones (about 10% on the 142-region US). `path_notes` on each bloc gives the exact figure |
 | Ascendancy (science) | Finishing all 5 stages of the Frontier research track |
-| Renown (culture) | From season 20: a Renown total 4 times the next rival's, from wonders, visitors and residents who move to you |
-| Prosperity (economic) | From season 15: the land you started with produces 6 points more of the map's output than at the start, for 3 seasons in a row, while its people are at least as well off as at the start. Conquered land does not count |
+| Renown (culture) | From season 20: a Renown total 5 times the next rival's, from wonders, visitors and residents who move to you |
+| Prosperity (economic) | From season 15: the land you started with produces 3.25 points more of the map's output than at the start, for 3 seasons in a row, while its people are at least as well off as at the start. Conquered land does not count |
 | Concord (diplomatic) | Active pacts with every surviving rival and winning the Assembly vote at season 30 |
 
 ### Stopping a rival

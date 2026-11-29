@@ -47,6 +47,37 @@ fn digest_puts_me_first_and_carries_fenced_inputs() {
 }
 
 #[test]
+fn digest_shows_fronts_and_war_orders() {
+    let mut m = new_match();
+    let (map, s) = (m.map().clone(), m.state().clone());
+    let (_, enemy_region) = mandate_engine::military::frontier(&map, &s, 2)[0];
+    let enemy = s.regions[enemy_region as usize].owner;
+    let capital = s.blocs[enemy as usize].capital;
+    m.apply(2, mandate_engine::MomentInput::DeclareWar { target: enemy })
+        .unwrap();
+    let id = |r: u16| map.regions[r as usize].id.0.clone();
+    let input = mandate_engine::PolicyInput {
+        orders: vec![vec![id(enemy_region), id(capital)]],
+        ..Default::default()
+    };
+    m.set_policy(2, &input).unwrap();
+    let d = digest(&m, 2, Due::War, &BTreeMap::new(), &[], None);
+    assert!(!d.fronts.is_empty() && d.fronts.len() <= 12);
+    assert!(d.fronts[0].enemy && d.fronts[0].holder == Some(seat(enemy as usize)));
+    // Enemy edges come first.
+    assert!(d.fronts.windows(2).all(|w| w[0].enemy >= w[1].enemy));
+    let o = &d.war_orders[0];
+    assert_eq!((o.step, o.steps, o.state.as_str()), (1, 2, "advancing"));
+    assert_eq!(o.to.0, id(capital));
+    assert_eq!(
+        o.striking.as_ref().map(|x| x.0.clone()),
+        Some(id(enemy_region))
+    );
+    let enemy_seat = d.standings.iter().find(|x| x.seat == seat(enemy as usize));
+    assert_eq!(enemy_seat.unwrap().capital.as_ref().unwrap().0, id(capital));
+}
+
+#[test]
 fn scripted_house_plays_and_answers_for_free() {
     let mut m = new_match();
     let h = ScriptedHouse;
@@ -115,4 +146,27 @@ fn model_answers_are_validated_and_failures_decline() {
     let evil = r#"{"answers":[{"offer_id":"o999","accept":true},{"offer_id":"x","accept":true}]}"#;
     let a = house::respond(&mut s, Some(&Fixed(Ok((evil.into(), 1)))), &ctx, &d, rich);
     assert!(a.answers.iter().all(|x| x.offer_id == id));
+}
+
+#[test]
+fn path_notes_say_what_blocks_each_path() {
+    let m = new_match();
+    let notes = mandate_match_server::digest::path_notes(&m, 0);
+    assert_eq!(notes.len(), 5);
+    for n in &notes {
+        println!("{n}");
+    }
+    for (n, p) in notes
+        .iter()
+        .zip(["dominion", "ascendancy", "renown", "prosperity", "concord"])
+    {
+        assert!(n.starts_with(&format!("{p}: ")), "{n}");
+    }
+    assert!(
+        notes[0].contains("needs") && notes[0].contains("opens season 15"),
+        "{}",
+        notes[0]
+    );
+    assert!(notes[3].contains("streak 0 of 3"), "{}", notes[3]);
+    assert!(notes[4].contains("vote at season 30"), "{}", notes[4]);
 }

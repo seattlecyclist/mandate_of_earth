@@ -117,12 +117,22 @@ impl Act<'_> {
         s.regions[i].owner as usize == self.b
     }
 
-    /// Enemy regions this bloc could attack, policy fronts first, then every border region of a bloc it's at war with.
-    fn targets(&self, s: &State) -> Vec<usize> {
+    /// Enemy regions this bloc could attack: what its war orders strike now, then policy
+    /// fronts, then every border region of a bloc it's at war with. Also returns how many
+    /// leading entries came from war orders.
+    fn targets(&self, s: &State) -> (Vec<usize>, usize) {
         let mut out: Vec<usize> = Vec::new();
+        for o in order_status(self.map, s, self.b) {
+            if let Some(t) = o.target.map(usize::from) {
+                if !out.contains(&t) {
+                    out.push(t);
+                }
+            }
+        }
+        let ordered = out.len();
         let hostile = |i: usize| s.at_war(self.b, s.regions[i].owner as usize);
         for &f in &s.blocs[self.b].policy.fronts {
-            if hostile(f as usize) {
+            if hostile(f as usize) && !out.contains(&(f as usize)) {
                 out.push(f as usize);
             }
         }
@@ -134,7 +144,7 @@ impl Act<'_> {
                 out.push(i);
             }
         }
-        out
+        (out, ordered)
     }
 
     /// The own neighbour of `target` with the most forces (ties: lowest index).
@@ -148,12 +158,14 @@ impl Act<'_> {
 
     /// One military step. Returns the action points used (0 if nothing was possible).
     pub fn step(&self, s: &mut State, ap: i64, rng: &mut Rng, ev: &mut Vec<SeasonEvent>) -> i64 {
-        let targets = self.targets(s);
+        let (targets, ordered) = self.targets(s);
         if targets.is_empty() {
             return self.peacetime(s, ev);
         }
         // 1. Assault: of the targets we can beat at an average roll, the best odds
-        //    (policy fronts win ties by coming first).
+        //    (war orders' targets, then policy fronts, win ties by coming first).
+        //    Orders steer the march below rather than overriding better odds here:
+        //    always striking the order's step first lost more wars than it won.
         if ap >= 2 {
             let mut best: Option<(Fx, usize, usize)> = None;
             for &tg in &targets {
@@ -172,12 +184,18 @@ impl Act<'_> {
                 return 2;
             }
         }
-        // 2. Pick a goal: the first policy front, else the weakest target.
+        // 2. Pick a goal: the first war order's target, else the first policy front,
+        //    else the weakest target.
         let fronts = &s.blocs[self.b].policy.fronts;
-        let goal = targets
-            .iter()
+        let goal = targets[..ordered]
+            .first()
             .copied()
-            .find(|t| fronts.contains(&(*t as u16)))
+            .or_else(|| {
+                targets
+                    .iter()
+                    .copied()
+                    .find(|t| fronts.contains(&(*t as u16)))
+            })
             .or_else(|| {
                 targets
                     .iter()
@@ -376,6 +394,123 @@ pub fn conquer(map: &Map, t: &Tuning, s: &mut State, i: usize, to: usize, flee_t
     }
 }
 
+/// Where one war order stands. Pure: worked out afresh from the state every time.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OrderStatus {
+    /// Index in the order's chain of the first region the bloc does not hold;
+    /// equal to the chain's length once every step is taken.
+    pub step: usize,
+    /// The region of that step, if any is left.
+    pub goal: Option<u16>,
+    /// The enemy region the order strikes now: the goal itself when it borders the
+    /// bloc's land, else the first region on the shortest path to it through enemy
+    /// land. `None` while the goal can't be reached (not held by an enemy, or walled
+    /// off by land that isn't).
+    pub target: Option<u16>,
+}
+
+impl OrderStatus {
+    /// True once every step of the order is held.
+    pub fn done(&self) -> bool {
+        self.goal.is_none()
+    }
+}
+
+/// The status of each of bloc `b`'s war orders, in policy order. A chain moves to its
+/// next step as soon as the current one is taken, and goes back to a step that is lost.
+pub fn order_status(map: &Map, s: &State, b: usize) -> Vec<OrderStatus> {
+    s.blocs[b]
+        .policy
+        .orders
+        .iter()
+        .map(|chain| {
+            let step = chain
+                .iter()
+                .position(|&r| s.regions[r as usize].owner as usize != b)
+                .unwrap_or(chain.len());
+            let goal = chain.get(step).copied();
+            OrderStatus {
+                step,
+                goal,
+                target: goal
+                    .and_then(|g| route(map, s, b, g as usize))
+                    .map(|t| t as u16),
+            }
+        })
+        .collect()
+}
+
+/// The enemy region to strike now on the way to `goal`: of the enemy regions bordering
+/// `b`'s land, the one nearest `goal` by hops through enemy land (ties: lowest index).
+/// Breadth-first over [`Map::adj`], so the same state always gives the same route.
+pub fn route(map: &Map, s: &State, b: usize, goal: usize) -> Option<usize> {
+    let hostile = |i: usize| s.at_war(b, s.regions[i].owner as usize);
+    if !hostile(goal) {
+        return None;
+    }
+    let mut dist = vec![u16::MAX; s.regions.len()];
+    dist[goal] = 0;
+    let mut q = VecDeque::from([goal]);
+    let mut best: Option<(u16, usize)> = None;
+    while let Some(i) = q.pop_front() {
+        if best.is_some_and(|(d, _)| dist[i] > d) {
+            break;
+        }
+        if map.adj[i]
+            .iter()
+            .any(|&j| s.regions[j as usize].owner as usize == b)
+        {
+            if best.is_none_or(|(d, k)| (dist[i], i) < (d, k)) {
+                best = Some((dist[i], i));
+            }
+            continue;
+        }
+        for &j in &map.adj[i] {
+            let j = j as usize;
+            if dist[j] == u16::MAX && hostile(j) {
+                dist[j] = dist[i] + 1;
+                q.push_back(j);
+            }
+        }
+    }
+    best.map(|(_, i)| i)
+}
+
+/// True when the adjacency `a`–`b` is a corridor (a freight or sea link) rather than
+/// a shared land border. Armies cross both alike; this only tells them apart.
+pub fn is_link(map: &Map, a: usize, b: usize) -> bool {
+    !(map.borders[a].binary_search(&(b as u16)).is_ok()
+        && map.borders[b].binary_search(&(a as u16)).is_ok())
+}
+
+/// Every edge from a region `b` holds to an adjacent region it doesn't, as
+/// `(own, other)` pairs sorted by own region then other. These are the only
+/// edges an assault can cross.
+pub fn frontier(map: &Map, s: &State, b: usize) -> Vec<(u16, u16)> {
+    let own = |i: usize| s.regions[i].owner as usize == b;
+    let mut out = Vec::new();
+    for i in (0..s.regions.len()).filter(|&i| own(i)) {
+        for &j in &map.adj[i] {
+            if !own(j as usize) {
+                out.push((i as u16, j));
+            }
+        }
+    }
+    out
+}
+
+/// The frontier edges into an enemy's land that run over a corridor instead of a land
+/// border: the link raids open to `b` (assaults use them exactly like borders).
+pub fn raid_paths(map: &Map, s: &State, b: usize) -> Vec<(u16, u16)> {
+    frontier(map, s, b)
+        .into_iter()
+        .filter(|&(i, j)| {
+            s.at_war(b, s.regions[j as usize].owner as usize)
+                && is_link(map, i as usize, j as usize)
+        })
+        .collect()
+}
+
 /// End-of-season unrest: conquered regions lose wellbeing until held for a few seasons.
 pub fn settle(s: &mut State) {
     for r in &mut s.regions {
@@ -383,5 +518,120 @@ pub fn settle(s: &mut State) {
             r.unrest -= 1;
             r.wellbeing = (r.wellbeing - Fx::int(2)).max(Fx::ZERO);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::rng::Stream;
+    use crate::testmap;
+
+    /// A map, and a state where bloc 0 holds `mine`, bloc 2 holds `neutral`, bloc 1
+    /// holds the rest, and blocs 0 and 1 are at war.
+    fn world(w: u32, h: u32, mine: &[usize], neutral: &[usize]) -> (Map, State) {
+        let map = Map::load(&testmap::grid(w, h, 3)).unwrap();
+        let owners: Vec<u8> = (0..map.len())
+            .map(|i| {
+                if mine.contains(&i) {
+                    0
+                } else if neutral.contains(&i) {
+                    2
+                } else {
+                    1
+                }
+            })
+            .collect();
+        let mut s = State::new(&map, &owners, 3);
+        s.blocs[0].at_war = 1 << 1;
+        s.blocs[1].at_war = 1;
+        (map, s)
+    }
+
+    fn take(s: &mut State, i: usize) {
+        s.regions[i].owner = 0;
+    }
+
+    #[test]
+    fn a_chain_moves_to_its_next_step_when_one_falls() {
+        // A strip 0-1-2-3-4: bloc 0 holds 0 and orders "take 2, then 4".
+        let (map, mut s) = world(5, 1, &[0], &[]);
+        s.blocs[0].policy.orders = vec![vec![2, 4]];
+        let st = |s: &State| order_status(&map, s, 0)[0];
+        // Step 0: region 2 isn't on the frontier yet, so the order strikes 1 on the way.
+        assert_eq!(
+            st(&s),
+            OrderStatus {
+                step: 0,
+                goal: Some(2),
+                target: Some(1)
+            }
+        );
+        take(&mut s, 1);
+        assert_eq!(st(&s).target, Some(2));
+        take(&mut s, 2);
+        let now = st(&s);
+        assert_eq!((now.step, now.goal, now.target), (1, Some(4), Some(3)));
+        take(&mut s, 3);
+        take(&mut s, 4);
+        assert!(st(&s).done());
+        assert_eq!((st(&s).step, st(&s).target), (2, None));
+        // Losing a step sends the chain back to it.
+        s.regions[2].owner = 1;
+        assert_eq!(st(&s).goal, Some(2));
+    }
+
+    #[test]
+    fn an_objective_reroutes_around_land_it_cannot_cross() {
+        // 3x3 grid, indexes row by row; bloc 0 holds the corner 0, objective is 8.
+        let (map, mut s) = world(3, 3, &[0], &[]);
+        s.blocs[0].policy.orders = vec![vec![8]];
+        let target = |s: &State| order_status(&map, s, 0)[0].target;
+        // 1 and 3 are both three hops from 8: the lower index wins.
+        assert_eq!(target(&s), Some(1));
+        take(&mut s, 1);
+        // Now 2 and 4 are both two hops away: 2.
+        assert_eq!(target(&s), Some(2));
+        // A neutral bloc takes 5: the road through 2 is shut, so the order turns to 4.
+        s.regions[5].owner = 2;
+        assert_eq!(target(&s), Some(4));
+        // An objective held by someone we're not at war with is blocked.
+        s.blocs[0].policy.orders = vec![vec![5]];
+        let st = order_status(&map, &s, 0)[0];
+        assert_eq!((st.goal, st.target), (Some(5), None));
+    }
+
+    #[test]
+    fn frontier_and_raid_paths() {
+        let (map, s) = world(3, 3, &[0], &[1]);
+        // Grid edges are land borders (the corridors double them), so nothing here is a raid.
+        assert_eq!(frontier(&map, &s, 0), vec![(0, 1), (0, 3)]);
+        assert!(raid_paths(&map, &s, 0).is_empty());
+        assert!(!is_link(&map, 0, 1));
+    }
+
+    #[test]
+    fn the_executor_follows_an_order_off_the_frontier() {
+        // Bloc 0 holds 0 and 1 of a strip and has no army. A policy front on 4, out of
+        // reach, stalls the military action; an order on 4 raises troops at 1 to strike 2.
+        let (map, mut s) = world(5, 1, &[0, 1], &[]);
+        let t = Tuning::default();
+        s.regions.iter_mut().for_each(|r| r.forces = Fx::ZERO);
+        s.blocs[0].treasury = Fx::int(1_000_000);
+        s.blocs[0].policy.fronts = vec![4];
+        let act = Act {
+            map: &map,
+            t: &t,
+            b: 0,
+            floor: Fx::ZERO,
+        };
+        let mut rng = Rng::stream(1, 1, Stream::Combat);
+        let mut ev = Vec::new();
+        let mut stalled = s.clone();
+        assert_eq!(act.step(&mut stalled, 6, &mut rng, &mut ev), 0);
+        assert!(ev.is_empty());
+        s.blocs[0].policy.orders = vec![vec![4]];
+        assert_eq!(act.step(&mut s, 6, &mut rng, &mut ev), 1);
+        assert!(matches!(ev[..], [SeasonEvent::Raise { region: 1, .. }]));
     }
 }
