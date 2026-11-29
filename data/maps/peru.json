@@ -2692,6 +2692,7 @@
     {
       "blocs": [
         [
+          "pe-caj-cajamarca",
           "pe-lal-trujillo",
           "pe-lam",
           "pe-piu-huancabamba",
@@ -2702,7 +2703,6 @@
           "pe-ama",
           "pe-anc-chimbote",
           "pe-anc-huaraz",
-          "pe-caj-cajamarca",
           "pe-caj-jaen",
           "pe-huc",
           "pe-lal-pataz",
@@ -2751,245 +2751,52 @@
           "pe-uca-purus"
         ]
       ],
-      "spread": 0.127
+      "spread": 0.092
     },
     {
       "blocs": [
         [
-          "pe-ama",
           "pe-anc-chimbote",
           "pe-anc-huaraz",
-          "pe-caj-cajamarca",
-          "pe-caj-jaen",
           "pe-lal-pataz",
           "pe-lal-trujillo",
           "pe-lam",
           "pe-lim-barranca",
-          "pe-lor-datem-del-maraon",
-          "pe-piu-huancabamba",
-          "pe-piu-piura",
-          "pe-sam-moyobamba",
-          "pe-tum"
-        ],
-        [
-          "pe-apu",
-          "pe-are-arequipa",
-          "pe-are-caraveli",
-          "pe-cus-cusco",
-          "pe-cus-quillabamba",
-          "pe-huc",
           "pe-lim-huacho",
           "pe-lim-oyon",
-          "pe-lor-iquitos",
-          "pe-lor-loreto",
-          "pe-lor-mariscal-ramon-castilla",
-          "pe-lor-putumayo",
-          "pe-lor-requena",
-          "pe-lor-ucayali",
-          "pe-lor-yurimaguas",
-          "pe-mdd-manu",
-          "pe-mdd-puerto-maldonado",
-          "pe-moq",
-          "pe-pas",
-          "pe-pun-juliaca",
-          "pe-pun-sandia",
-          "pe-sam-tarapoto",
-          "pe-tac",
-          "pe-uca-atalaya",
-          "pe-uca-pucallpa",
-          "pe-uca-purus"
-        ],
-        [
-          "pe-aya",
-          "pe-huv",
-          "pe-ica",
-          "pe-jun-huancayo",
-          "pe-jun-satipo",
-          "pe-lim-canta",
-          "pe-lim-huaral",
-          "pe-lim-huarochiri",
-          "pe-lim-san-vicente-de-canete",
-          "pe-lim-yauyos"
-        ],
-        [
-          "pe-lim-lima"
-        ]
-      ],
-      "spread": 0.13
-    },
-    {
-      "blocs": [
-        [
-          "pe-apu",
-          "pe-are-arequipa",
-          "pe-aya",
-          "pe-cus-cusco",
-          "pe-mdd-puerto-maldonado",
-          "pe-moq",
-          "pe-pun-juliaca",
-          "pe-pun-sandia",
-          "pe-tac",
-          "pe-uca-purus"
-        ],
-        [
-          "pe-are-caraveli",
-          "pe-cus-quillabamba",
-          "pe-huv",
-          "pe-ica",
-          "pe-jun-huancayo",
-          "pe-jun-satipo",
-          "pe-lim-huarochiri",
-          "pe-lim-san-vicente-de-canete",
-          "pe-lim-yauyos",
-          "pe-mdd-manu",
-          "pe-uca-atalaya"
-        ],
-        [
-          "pe-lim-barranca",
-          "pe-lim-canta",
-          "pe-lim-huacho",
-          "pe-lim-huaral",
-          "pe-lim-lima",
-          "pe-lor-datem-del-maraon",
-          "pe-lor-iquitos",
-          "pe-lor-loreto",
-          "pe-lor-mariscal-ramon-castilla",
-          "pe-lor-putumayo",
-          "pe-lor-requena",
-          "pe-lor-ucayali",
-          "pe-lor-yurimaguas",
-          "pe-pas",
-          "pe-sam-moyobamba",
-          "pe-sam-tarapoto",
-          "pe-uca-pucallpa"
-        ],
-        [
-          "pe-ama",
-          "pe-anc-chimbote",
-          "pe-anc-huaraz",
-          "pe-caj-cajamarca",
-          "pe-caj-jaen",
-          "pe-huc",
-          "pe-lal-pataz",
-          "pe-lal-trujillo",
-          "pe-lam",
-          "pe-lim-oyon",
-          "pe-piu-huancabamba",
-          "pe-piu-piura",
-          "pe-tum"
-        ]
-      ],
-      "spread": 0.142
-    },
-    {
-      "blocs": [
-        [
-          "pe-ama",
-          "pe-anc-chimbote",
-          "pe-caj-jaen",
-          "pe-lal-trujillo",
-          "pe-lam",
-          "pe-lor-datem-del-maraon",
-          "pe-lor-iquitos",
-          "pe-lor-loreto",
-          "pe-lor-mariscal-ramon-castilla",
-          "pe-lor-putumayo",
-          "pe-lor-requena",
-          "pe-piu-huancabamba",
-          "pe-piu-piura",
-          "pe-tum"
-        ],
-        [
-          "pe-anc-huaraz",
-          "pe-caj-cajamarca",
-          "pe-huc",
-          "pe-jun-huancayo",
-          "pe-lal-pataz",
-          "pe-lim-barranca",
-          "pe-lim-canta",
-          "pe-lim-huacho",
-          "pe-lim-huaral",
-          "pe-lim-oyon",
-          "pe-lor-yurimaguas",
-          "pe-pas",
-          "pe-sam-moyobamba",
-          "pe-sam-tarapoto"
-        ],
-        [
-          "pe-apu",
-          "pe-are-arequipa",
-          "pe-are-caraveli",
-          "pe-aya",
-          "pe-cus-cusco",
-          "pe-cus-quillabamba",
-          "pe-huv",
-          "pe-jun-satipo",
-          "pe-lim-yauyos",
-          "pe-lor-ucayali",
-          "pe-mdd-manu",
-          "pe-mdd-puerto-maldonado",
-          "pe-moq",
-          "pe-pun-juliaca",
-          "pe-pun-sandia",
-          "pe-tac",
-          "pe-uca-atalaya",
-          "pe-uca-pucallpa",
-          "pe-uca-purus"
-        ],
-        [
-          "pe-ica",
-          "pe-lim-huarochiri",
-          "pe-lim-lima",
-          "pe-lim-san-vicente-de-canete"
-        ]
-      ],
-      "spread": 0.15
-    },
-    {
-      "blocs": [
-        [
-          "pe-ama",
-          "pe-anc-huaraz",
-          "pe-caj-cajamarca",
-          "pe-caj-jaen",
-          "pe-huc",
-          "pe-lal-pataz",
-          "pe-lim-barranca",
-          "pe-lim-oyon",
-          "pe-lor-datem-del-maraon",
-          "pe-lor-loreto",
           "pe-sam-moyobamba"
         ],
         [
-          "pe-anc-chimbote",
-          "pe-lal-trujillo",
-          "pe-lam",
-          "pe-piu-huancabamba",
-          "pe-piu-piura",
-          "pe-tum"
-        ],
-        [
           "pe-huv",
           "pe-jun-satipo",
           "pe-lim-canta",
-          "pe-lim-huacho",
           "pe-lim-huaral",
           "pe-lim-huarochiri",
           "pe-lim-lima",
+          "pe-mdd-manu",
+          "pe-mdd-puerto-maldonado",
+          "pe-pas",
+          "pe-uca-atalaya",
+          "pe-uca-purus"
+        ],
+        [
+          "pe-ama",
+          "pe-caj-cajamarca",
+          "pe-caj-jaen",
+          "pe-huc",
+          "pe-lor-datem-del-maraon",
           "pe-lor-iquitos",
+          "pe-lor-loreto",
           "pe-lor-mariscal-ramon-castilla",
           "pe-lor-putumayo",
           "pe-lor-requena",
           "pe-lor-ucayali",
           "pe-lor-yurimaguas",
-          "pe-mdd-manu",
-          "pe-mdd-puerto-maldonado",
-          "pe-pas",
-          "pe-pun-sandia",
+          "pe-piu-huancabamba",
+          "pe-piu-piura",
           "pe-sam-tarapoto",
-          "pe-uca-atalaya",
-          "pe-uca-pucallpa",
-          "pe-uca-purus"
+          "pe-tum",
+          "pe-uca-pucallpa"
         ],
         [
           "pe-apu",
@@ -3004,10 +2811,203 @@
           "pe-lim-yauyos",
           "pe-moq",
           "pe-pun-juliaca",
+          "pe-pun-sandia",
           "pe-tac"
         ]
       ],
-      "spread": 0.158
+      "spread": 0.092
+    },
+    {
+      "blocs": [
+        [
+          "pe-jun-satipo",
+          "pe-lim-canta",
+          "pe-lim-huaral",
+          "pe-lim-huarochiri",
+          "pe-lim-lima",
+          "pe-lor-mariscal-ramon-castilla",
+          "pe-lor-requena",
+          "pe-mdd-manu",
+          "pe-mdd-puerto-maldonado",
+          "pe-pas",
+          "pe-uca-atalaya",
+          "pe-uca-pucallpa",
+          "pe-uca-purus"
+        ],
+        [
+          "pe-apu",
+          "pe-are-arequipa",
+          "pe-are-caraveli",
+          "pe-aya",
+          "pe-cus-cusco",
+          "pe-cus-quillabamba",
+          "pe-huv",
+          "pe-ica",
+          "pe-jun-huancayo",
+          "pe-lim-san-vicente-de-canete",
+          "pe-lim-yauyos",
+          "pe-moq",
+          "pe-pun-juliaca",
+          "pe-pun-sandia",
+          "pe-tac"
+        ],
+        [
+          "pe-ama",
+          "pe-caj-cajamarca",
+          "pe-caj-jaen",
+          "pe-lam",
+          "pe-lor-datem-del-maraon",
+          "pe-lor-iquitos",
+          "pe-lor-loreto",
+          "pe-lor-putumayo",
+          "pe-lor-yurimaguas",
+          "pe-piu-huancabamba",
+          "pe-piu-piura",
+          "pe-sam-tarapoto",
+          "pe-tum"
+        ],
+        [
+          "pe-anc-chimbote",
+          "pe-anc-huaraz",
+          "pe-huc",
+          "pe-lal-pataz",
+          "pe-lal-trujillo",
+          "pe-lim-barranca",
+          "pe-lim-huacho",
+          "pe-lim-oyon",
+          "pe-lor-ucayali",
+          "pe-sam-moyobamba"
+        ]
+      ],
+      "spread": 0.12
+    },
+    {
+      "blocs": [
+        [
+          "pe-anc-huaraz",
+          "pe-cus-quillabamba",
+          "pe-huc",
+          "pe-huv",
+          "pe-jun-huancayo",
+          "pe-jun-satipo",
+          "pe-lim-barranca",
+          "pe-lim-huacho",
+          "pe-lim-huaral",
+          "pe-lim-oyon",
+          "pe-lor-datem-del-maraon",
+          "pe-lor-iquitos",
+          "pe-lor-loreto",
+          "pe-lor-mariscal-ramon-castilla",
+          "pe-lor-putumayo",
+          "pe-lor-requena",
+          "pe-lor-ucayali",
+          "pe-lor-yurimaguas",
+          "pe-mdd-manu",
+          "pe-mdd-puerto-maldonado",
+          "pe-pas",
+          "pe-sam-moyobamba",
+          "pe-sam-tarapoto",
+          "pe-uca-atalaya",
+          "pe-uca-pucallpa",
+          "pe-uca-purus"
+        ],
+        [
+          "pe-apu",
+          "pe-are-arequipa",
+          "pe-are-caraveli",
+          "pe-aya",
+          "pe-cus-cusco",
+          "pe-ica",
+          "pe-lim-san-vicente-de-canete",
+          "pe-lim-yauyos",
+          "pe-moq",
+          "pe-pun-juliaca",
+          "pe-pun-sandia",
+          "pe-tac"
+        ],
+        [
+          "pe-ama",
+          "pe-anc-chimbote",
+          "pe-caj-cajamarca",
+          "pe-caj-jaen",
+          "pe-lal-pataz",
+          "pe-lal-trujillo",
+          "pe-lam",
+          "pe-piu-huancabamba",
+          "pe-piu-piura",
+          "pe-tum"
+        ],
+        [
+          "pe-lim-canta",
+          "pe-lim-huarochiri",
+          "pe-lim-lima"
+        ]
+      ],
+      "spread": 0.138
+    },
+    {
+      "blocs": [
+        [
+          "pe-apu",
+          "pe-are-arequipa",
+          "pe-are-caraveli",
+          "pe-aya",
+          "pe-cus-cusco",
+          "pe-cus-quillabamba",
+          "pe-huv",
+          "pe-ica",
+          "pe-jun-huancayo",
+          "pe-lim-san-vicente-de-canete",
+          "pe-lim-yauyos",
+          "pe-mdd-manu",
+          "pe-moq",
+          "pe-pun-juliaca",
+          "pe-tac"
+        ],
+        [
+          "pe-ama",
+          "pe-caj-cajamarca",
+          "pe-caj-jaen",
+          "pe-lal-pataz",
+          "pe-lam",
+          "pe-lor-datem-del-maraon",
+          "pe-lor-loreto",
+          "pe-lor-ucayali",
+          "pe-lor-yurimaguas",
+          "pe-piu-huancabamba",
+          "pe-piu-piura",
+          "pe-sam-moyobamba",
+          "pe-tum"
+        ],
+        [
+          "pe-jun-satipo",
+          "pe-lim-canta",
+          "pe-lim-huacho",
+          "pe-lim-huaral",
+          "pe-lim-huarochiri",
+          "pe-lim-lima",
+          "pe-mdd-puerto-maldonado",
+          "pe-pas",
+          "pe-pun-sandia",
+          "pe-uca-atalaya",
+          "pe-uca-purus"
+        ],
+        [
+          "pe-anc-chimbote",
+          "pe-anc-huaraz",
+          "pe-huc",
+          "pe-lal-trujillo",
+          "pe-lim-barranca",
+          "pe-lim-oyon",
+          "pe-lor-iquitos",
+          "pe-lor-mariscal-ramon-castilla",
+          "pe-lor-putumayo",
+          "pe-lor-requena",
+          "pe-sam-tarapoto",
+          "pe-uca-pucallpa"
+        ]
+      ],
+      "spread": 0.154
     }
   ]
 }

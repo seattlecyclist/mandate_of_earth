@@ -54,7 +54,7 @@ defense_pact (a war on either drags the other in), peace_treaty (regions and rep
 Every pact kept or broken shows on your public record and trust score (0 to 100), which every rival reads.
 
 Victory paths, any of which can end the match early: \
-Dominion, from season 15, hold every rival capital or a share of rival land by output (about 10% on the US map, 36% on Brazil; path_notes gives it). \
+Dominion, from season 15, hold every rival capital or a share of rival land by output (about 12% on the US map, 42% on Brazil; path_notes gives it). \
 Ascendancy, finish all 5 Frontier research stages. \
 Renown, from season 20, reach 5x the next rival's Renown. \
 Prosperity, from season 15, grow your starting land's share of the map's output by 3.25 points for 3 seasons running while its people are at least as well off as at the start; conquered land does not count. \
@@ -64,7 +64,7 @@ Otherwise the highest score at season 40 wins.
 Invalid parts of your reply are dropped. If your policy is invalid you keep the previous one.";
 
 /// Version of [`RULES_SUMMARY`].
-pub const RULES_VERSION: &str = "rules-0.5";
+pub const RULES_VERSION: &str = "rules-0.6";
 
 /// Who the governor is: a house persona (our text) or a player's charter
 /// (untrusted text).
