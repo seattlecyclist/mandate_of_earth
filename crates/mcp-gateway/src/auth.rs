@@ -167,7 +167,7 @@ impl AuthConfig {
             "bearer_methods_supported": ["header"],
             "scopes_supported": [SCOPE],
             "resource_name": "Mandate of Earth",
-            "resource_documentation": "https://mandateofearth.com/play-from-claude",
+            "resource_documentation": "https://mandateofearth.com/agents/",
         })
     }
 
