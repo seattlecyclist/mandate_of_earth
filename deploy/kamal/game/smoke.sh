@@ -41,6 +41,7 @@ docker run -d --name moe-game-web --network $net -p 127.0.0.1:58095:8080 --memor
   -e DATABASE_URL="postgres://moe_app:$app@moe-game-postgres:5432/moe" "$img" >/dev/null
 for _ in $(seq 40); do curl -fs 127.0.0.1:58095/healthz >/dev/null && break; sleep 0.25; done
 docker logs moe-game-pii-vault 2>&1 | tail -1; docker logs moe-game-web 2>&1 | tail -2
+for n in $names; do [ "$(docker inspect -f '{{.State.Running}}' "$n")" = true ] || { echo "FAIL: $n is not running"; exit 1; }; done
 h=(-H 'host: mandateofearth.com')
 echo "healthz: $(curl -s 127.0.0.1:58095/healthz)"
 echo "resource: $(curl -s "${h[@]}" 127.0.0.1:58095/.well-known/oauth-protected-resource | head -c 120)..."
