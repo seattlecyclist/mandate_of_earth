@@ -52,12 +52,36 @@ h1{font:800 clamp(2.8rem,5vw,4rem)/.88 var(--label);text-transform:uppercase;mar
 .win ul{display:flex;flex-wrap:wrap;gap:10px;list-style:none;padding:0;margin:20px 0 0}
 .win li{border:1px solid var(--rule2);padding:10px 16px;font:600 13px var(--mono);letter-spacing:.12em;color:var(--head)}
 .win small{font:400 12px var(--mono);letter-spacing:0;color:var(--muted);margin-left:10px}
-footer{margin-top:72px;padding:24px max(16px,3vw) 48px;border-top:1px solid var(--rule);font:400 12px/1.6 var(--mono);color:var(--muted)}
-footer p{margin:0 0 8px}
+footer:not(.theatre){margin-top:72px;padding:24px max(16px,3vw) 48px;border-top:1px solid var(--rule);font:400 12px/1.6 var(--mono);color:var(--muted)}
+footer:not(.theatre) p{margin:0 0 8px}
+/* Footer: Theatre of War (approved 2026-11-28). World hex map in js/theatre.js. */
+.theatre{margin-top:72px;border-top:1px solid var(--rule)}
+.t-top{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end;justify-content:space-between;padding:30px max(16px,3vw) 16px}
+.t-top h2{font:800 clamp(30px,3.4vw,44px)/.95 var(--label);text-transform:uppercase;color:var(--head);margin:8px 0 0;letter-spacing:.01em}
+.t-key{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;font:500 12px var(--mono);letter-spacing:.1em;color:var(--body);text-transform:uppercase}
+.t-key i{display:inline-block;width:11px;height:12px;margin-right:8px;vertical-align:-1px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.t-key .on{background:var(--brass2)}.t-key .soon{background:rgba(185,138,46,.55)}.t-key .land{background:#2a4434}
+.t-key a{color:var(--brass2);text-decoration:none;border-bottom:1px solid var(--brass)}
+.t-map{position:relative;padding:0 max(16px,3vw)}
+.t-map canvas{display:block;width:100%;height:auto}
+.t-tip{position:absolute;pointer-events:none;z-index:2;background:rgba(17,27,21,.96);border:1px solid var(--brass);padding:7px 10px;font:600 13px/1.35 var(--mono);letter-spacing:.06em;color:var(--head);white-space:nowrap;transform:translate(-50%,calc(-100% - 14px))}
+.t-tip small{display:block;color:var(--brass2);letter-spacing:.14em;font-size:10.5px;font-weight:500}
+.t-cols{display:grid;grid-template-columns:1fr 1.6fr 1.3fr;border-top:1px solid var(--rule);margin-top:20px}
+.t-cols>div{padding:24px 28px 26px;border-right:1px solid var(--rule)}
+.t-cols>div:first-child{padding-left:max(16px,3vw)}.t-cols>div:last-child{border-right:0;padding-right:max(16px,3vw)}
+.t-cols h3{font:600 11px var(--mono);letter-spacing:.2em;color:var(--brass2);margin:0 0 12px;text-transform:uppercase}
+.t-cols p{margin:0 0 8px;font:400 13.5px/1.6 var(--sans);color:var(--body)}
+.t-cols p.dim{color:var(--muted);font-size:12.5px}
+.t-cols nav a{display:block;font:600 13px/2.05 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink);text-decoration:none}
+.t-cols nav a::before{content:"› ";color:var(--brass)}
+.t-cols a:hover,.t-key a:hover{color:var(--head)}
+.t-base{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;padding:16px max(16px,3vw) 30px;border-top:1px solid var(--rule);font:500 11.5px var(--mono);letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.t-base .wm b{font-size:14px}
+@media (max-width:700px){.t-cols{grid-template-columns:1fr}.t-cols>div{border-right:0;border-bottom:1px solid var(--rule);padding:20px 16px}.t-cols>div:first-child{padding-left:16px}.t-cols>div:last-child{padding-right:16px;border-bottom:0}}
 @media (max-width:1100px){.grid{grid-template-columns:1fr 1fr}.left{grid-column:1/-1;border-right:0;border-bottom:1px solid var(--rule)}.cta{margin-top:12px}.feed{max-height:none}.sheet{display:none}.bar .go2{margin-left:auto}}
 @media (max-width:700px){.grid{grid-template-columns:1fr}.mapcell{min-height:420px}.feed{border-left:0;border-top:1px solid var(--rule)}.seats{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr}.steps article{border-right:0;border-bottom:1px solid var(--rule)}.go2{display:none}.go{margin-left:auto}.wm span{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}html{scroll-behavior:auto}}
-footer nav{display:block}footer a{text-decoration-color:var(--rule2)}
+footer a{text-decoration-color:var(--rule2)}
 
 /* Generated pages (agents, guides, countries; web/seo/gen.py) use these class names and tokens, in the same War Room look. */
 :root{--ink2:var(--body);--mute:var(--muted);--line:var(--rule);--card:#1d2c22;--serif:var(--label)}
