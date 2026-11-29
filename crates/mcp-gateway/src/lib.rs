@@ -18,6 +18,7 @@ pub mod race;
 pub mod replay;
 pub mod rooms;
 pub mod server;
+pub mod since;
 pub mod social;
 pub mod wait;
 pub mod war_room;

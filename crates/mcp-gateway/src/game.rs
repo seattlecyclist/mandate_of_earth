@@ -436,7 +436,9 @@ mod tools {
     }
 
     impl MoeServer {
-        /// `get_moment`'s answer for an open moment.
+        /// `get_moment`'s answer for an open moment. `diff_map` sends only the
+        /// regions that changed since the seat's previous moment.
+        #[allow(clippy::too_many_arguments)]
         fn moment_result(
             &self,
             player: &Player,
@@ -445,10 +447,26 @@ mod tools {
             blocs: &[mandate_types::PublicBloc],
             watch: &str,
             rules: Option<&str>,
+            diff_map: bool,
         ) -> CallToolResult {
             let watching = self.watchers.watching(player, id);
             let mut v = moment_json(view, rules);
             v["status"] = json!("open");
+            let me = view.moment.seat.0.as_str();
+            let now = crate::since::Snap::of(&v["situation"], me);
+            let key = format!("{}/{:?}", view.moment.season.0, view.moment.kind);
+            if let Some(before) = self.since.saw(player, id, &key, now.clone()) {
+                let events = v["situation"]["digest"]["events"].clone();
+                v["last_window_summary"] = crate::since::summary(me, &before, &now, &events);
+                if diff_map {
+                    let changed = crate::since::changed_regions(&before, &now);
+                    if let Some(c) = v["situation"]["context"].as_object_mut() {
+                        c.remove("regions");
+                        c.insert("changed_regions".into(), json!(changed));
+                    }
+                    v["map_note"] = json!(crate::since::CHANGED_NOTE);
+                }
+            }
             let (race, threat) = crate::race::race(blocs, &view.moment.seat);
             if !blocs.is_empty() {
                 v["race"] = race;
@@ -832,6 +850,7 @@ mod tools {
                                 &blocs,
                                 &watch,
                                 m.rules_version.as_deref(),
+                                !m.from_board && !m.full_map,
                             );
                         }
                         if late {
@@ -1309,6 +1328,10 @@ pub struct MomentArgs {
     /// moment you have not answered to open. Use 40 between moments.
     #[serde(default)]
     pub wait_secs: u32,
+    /// After your first moment, get_moment sends only the regions that changed
+    /// hands (changed_regions). Pass true to get every region again.
+    #[serde(default)]
+    pub full_map: bool,
 }
 
 use crate::phone::unix_now;

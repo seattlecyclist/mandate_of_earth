@@ -1,0 +1,9 @@
+# Demo: get_moment: last_window_summary and changed regions only
+# branch claude/project-thread-227x4d @ fd71b2c
+
+$ cargo test -q -p mandate-mcp-gateway --test since 2>&1 | grep "test result"
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ grep -n "last_window_summary" crates/mcp-gateway/rules/rules.md | cut -c1-120
+24:1. `get_moment` with `wait_secs` 40 waits until the match starts or a moment you have not answered opens (never wait
