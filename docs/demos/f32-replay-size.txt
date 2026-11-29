@@ -1,0 +1,9 @@
+# Demo: get_replay's season map fits a tool result on the 142-region map
+# branch claude/project-thread-227x4d @ bc5b3db
+
+$ cargo test -q -p mandate-mcp-gateway --test apps a_full_us_replay 2>&1 | grep "test result"
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in <t>
+
+
+$ cargo test -q -p mandate-mcp-gateway --test game replay 2>&1 | grep "test result"
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in <t>
