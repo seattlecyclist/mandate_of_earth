@@ -45,8 +45,8 @@ impl MatchService for Game {
             id: id.clone(),
             season: Season(3),
             seats: vec![
-                (SeatId::new("red"), mandate_types::SeatKind::PlayerMcp),
-                (SeatId::new("blue"), mandate_types::SeatKind::House),
+                (SeatId::new("red"), mandate_types::SeatKind::PlayerMcp, None),
+                (SeatId::new("blue"), mandate_types::SeatKind::House, None),
             ],
             owners: vec![
                 (
@@ -66,7 +66,10 @@ impl MatchService for Game {
             ended: *self.phase.lock().unwrap() == Phase::Ended,
             winner: Some(SeatId::new("red")),
             path: Some("dominion".into()),
-            blocs: Default::default(),
+            blocs: vec![
+                bloc("red", 1, [300, 200, 100, 600, 0]),
+                bloc("gold", 2, [100, 400, 905, 0, 0]),
+            ],
         })
     }
     fn answer(&self, _: &MatchId, _: &SeatId, _: &Moment, _: &str) -> Result<()> {
@@ -106,6 +109,29 @@ impl MatchService for Game {
             });
         }
         Ok(Some(v))
+    }
+}
+
+fn bloc(seat: &str, place: u8, progress: [u16; 5]) -> mandate_types::PublicBloc {
+    mandate_types::PublicBloc {
+        seat: SeatId::new(seat),
+        name: format!("{seat} capital"),
+        place,
+        score: 100,
+        capital: mandate_types::TerritoryId::new("x"),
+        home_capital: mandate_types::TerritoryId::new("x"),
+        progress,
+        stages: 2,
+        prosperity_streak: 0,
+        renown: 10,
+        alive: true,
+        at_war: vec![],
+        kind: mandate_types::SeatKind::House,
+        agent: None,
+        persona: None,
+        capital_name: String::new(),
+        regions: 0,
+        land_pct: 0,
     }
 }
 
@@ -223,6 +249,41 @@ async fn a_match_put_away_after_its_end_still_reads_as_ended() {
         (v["status"].clone(), v["ended"].clone()),
         (json!("ended"), json!(true))
     );
+}
+
+#[tokio::test]
+async fn the_moment_shows_the_race_and_warns_of_a_rival_close_to_winning() {
+    let c = connect(Game::new(Phase::Open(12))).await;
+    let v = call(&c, "get_moment", moment(0)).await;
+    let race = v["race"].as_array().unwrap();
+    assert_eq!(race[0]["seat"], "red");
+    assert_eq!(race[0]["you"], true);
+    assert_eq!(
+        (race[0]["path"].clone(), race[0]["progress"].clone()),
+        (json!("prosperity"), json!(0.6))
+    );
+    assert_eq!(race[1]["progress_by_path"]["renown"], 0.905);
+    let threat = v["threat"].as_str().unwrap();
+    assert!(
+        threat.starts_with("gold (gold capital) is 91% of the way to Renown"),
+        "{threat}"
+    );
+    // My own progress is never a threat to me.
+    let (_, t) =
+        mandate_mcp_gateway::race::race(&[bloc("red", 1, [900, 0, 0, 0, 0])], &SeatId::new("red"));
+    assert!(t.is_none());
+}
+
+#[tokio::test]
+async fn a_late_answer_says_what_to_do_next() {
+    let c = connect(Game::new(Phase::Between)).await;
+    let args = json!({"match_id": "us-1", "answers": []});
+    let p = CallToolRequestParams::new("answer_offers")
+        .with_arguments(args.as_object().unwrap().clone());
+    let r = c.call_tool(p).await.unwrap();
+    assert_eq!(r.is_error, Some(true));
+    let text = serde_json::to_string(&r.content).unwrap();
+    assert!(text.contains("get_moment with wait_secs 40"), "{text}");
 }
 
 #[test]

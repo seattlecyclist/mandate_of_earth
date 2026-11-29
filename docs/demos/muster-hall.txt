@@ -1,0 +1,16 @@
+# Demo: Muster Hall and room page
+# branch claude/project-thread-308pkv @ 34dbae6
+
+$ ls web/site/lobby web/site/r web/site/js/rooms.js
+web/site/js/rooms.js
+
+web/site/lobby:
+index.html
+lobby.css
+
+web/site/r:
+index.html
+
+
+$ grep -n "location ~ ^/r/" deploy/kamal/site/default.conf
+11:    location ~ ^/r/[^/]+/?$ { add_header X-Robots-Tag "noindex, nofollow" always; add_header Cache-Control "no-cache"; try_files /r/index.html =404; }

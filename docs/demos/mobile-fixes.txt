@@ -1,0 +1,44 @@
+# Demo: Mobile fixes: board header, map swipe, consent banner, gzip
+# branch claude/project-thread-xoou3f @ 0cc2e63
+
+$ /tmp/claude-0/audit/sizes.sh
+/board/data/us/cities.json         before     878 KB   after    207 KB
+/board/data/us/world.json          before     549 KB   after    119 KB
+/board/data/us/resources.json      before     147 KB   after     30 KB
+/board/js/render/art/terrain.js    before     100 KB   after     30 KB
+
+
+$ node /tmp/claude-0/audit/verify-fixes.mjs https://mandateofearth.com   # before: live site
+iPhone SE (3rd gen)  board header: screen 375px, SHOW DAY ends at 400px -> CLIPPED
+                     landing: swipe up over the hero map scrolls the page 0px -> STUCK
+                     /signin/                   analytics banner: shown
+                     /oauth/consent/?request=x  analytics banner: shown
+                     /account/                  analytics banner: shown
+iPhone 15            board header: screen 393px, SHOW DAY ends at 400px -> CLIPPED
+                     landing: swipe up over the hero map scrolls the page 0px -> STUCK
+                     /signin/                   analytics banner: shown
+                     /oauth/consent/?request=x  analytics banner: shown
+                     /account/                  analytics banner: shown
+Pixel 8 Pro          board header: screen 448px, SHOW DAY ends at 432px -> fits
+                     landing: swipe up over the hero map scrolls the page 0px -> STUCK
+                     /signin/                   analytics banner: shown
+                     /oauth/consent/?request=x  analytics banner: shown
+                     /account/                  analytics banner: shown
+
+
+$ node /tmp/claude-0/audit/verify-fixes.mjs http://localhost:8080        # after: this branch, served by its nginx config
+iPhone SE (3rd gen)  board header: screen 375px, SHOW DAY ends at 359px -> fits
+                     landing: swipe up over the hero map scrolls the page 218px -> scrolls
+                     /signin/                   analytics banner: not shown
+                     /oauth/consent/?request=x  analytics banner: not shown
+                     /account/                  analytics banner: shown
+iPhone 15            board header: screen 393px, SHOW DAY ends at 377px -> fits
+                     landing: swipe up over the hero map scrolls the page 235px -> scrolls
+                     /signin/                   analytics banner: not shown
+                     /oauth/consent/?request=x  analytics banner: not shown
+                     /account/                  analytics banner: shown
+Pixel 8 Pro          board header: screen 448px, SHOW DAY ends at 432px -> fits
+                     landing: swipe up over the hero map scrolls the page 235px -> scrolls
+                     /signin/                   analytics banner: not shown
+                     /oauth/consent/?request=x  analytics banner: not shown
+                     /account/                  analytics banner: shown

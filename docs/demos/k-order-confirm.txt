@@ -1,0 +1,29 @@
+# Demo: Red Phone: order delivered, header and panel agree
+# branch claude/project-thread-xkwqlq @ 2e8104b
+
+$ git diff --stat origin/main...HEAD
+ web/mcp-apps/src/views/match-live/main.js  | 2 ++
+ web/mcp-apps/src/views/match-live/phone.js | 3 ++-
+ 2 files changed, 4 insertions(+), 1 deletion(-)
+
+
+$ grep -n 'Delivered to your agent' web/mcp-apps/src/views/match-live/phone.js
+129:      } else if (args.order) { form.order.value = ""; note = `Delivered to your agent: “${args.order}”`; }
+
+
+$ grep -n -B1 'phone?.update(null)' web/mcp-apps/src/views/match-live/main.js
+123-  ui.over = true;
+124:  ui.phone?.update(null);
+--
+169-const elect = supersession("match-live", () => {
+170:  ui.phone?.stop(); ui.phone?.update(null);
+--
+182-    // No moment open: the phone's line is closed too, so the two panels never disagree.
+183:    ui.phone?.update(null);
+
+
+$ cd web/mcp-apps && npm test --silent 2>&1 | tail -4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1171.147115

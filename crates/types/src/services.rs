@@ -6,6 +6,7 @@ use crate::{
     FeedbackReport, FeedbackUpdate, JoinRequest, MatchId, MatchState, Moment, MomentView, PlayerId,
     Result, RoomInfo, SeasonOwners, SeatId, Ticket, World,
 };
+use crate::{LiveMatch, PrivateRoom, RecentMatch, RoomView};
 
 /// Runs matches; implemented by `match-server`. Every method is non-blocking.
 ///
@@ -23,6 +24,40 @@ pub trait MatchService {
     /// Rooms open for joining, soonest first.
     fn rooms(&self) -> Result<Vec<RoomInfo>> {
         Err(Error::NotFound("rooms".into()))
+    }
+    /// Public rooms for Muster Hall, with their seats, soonest first. Never lists private rooms.
+    fn room_views(&self) -> Result<Vec<RoomView>> {
+        Err(Error::NotFound("rooms".into()))
+    }
+    /// Matches in progress, for the lobby's live board.
+    fn live_matches(&self) -> Result<Vec<LiveMatch>> {
+        Err(Error::NotFound("matches".into()))
+    }
+    /// The last `limit` finished matches, newest first.
+    fn recent_matches(&self, limit: usize) -> Result<Vec<RecentMatch>> {
+        let _ = limit;
+        Err(Error::NotFound("matches".into()))
+    }
+    /// Open a private room with the host in it. One open private room per player (`Limit` otherwise).
+    /// An empty `req.civ` means the host's saved agent name.
+    fn create_private(&self, host: &PlayerId, req: &JoinRequest) -> Result<PrivateRoom> {
+        let _ = (host, req);
+        Err(Error::NotFound("private rooms".into()))
+    }
+    /// Take a seat in a private room by its code (`NotFound("unknown")` or `NotFound("closed")`).
+    fn join_code(&self, player: &PlayerId, code: &str, req: &JoinRequest) -> Result<Ticket> {
+        let _ = (player, code, req);
+        Err(Error::NotFound("private rooms".into()))
+    }
+    /// Start the host's private room now; empty seats get house agents. `Forbidden` unless the host.
+    fn start_private(&self, host: &PlayerId) -> Result<()> {
+        let _ = host;
+        Err(Error::NotFound("private rooms".into()))
+    }
+    /// A private room by code, for `/r/<code>`. `NotFound("closed")` once closed, `NotFound("unknown")` if never seen.
+    fn private_view(&self, code: &str) -> Result<RoomView> {
+        let _ = code;
+        Err(Error::NotFound("unknown".into()))
     }
     /// Take a seat in the country's next room. One seat per player per room.
     fn join(&self, player: &PlayerId, req: &JoinRequest) -> Result<Ticket> {
@@ -58,9 +93,18 @@ pub trait MatchService {
         let _ = (id, seat, moment, draft);
         Err(Error::NotFound("draft".into()))
     }
+    /// Red Phone: the seat's player has the live view open. Call it whenever the
+    /// view polls; a seat watched in the last minute gets the longer window
+    /// and the 25 s pick clock.
+    fn watching(&self, id: &MatchId, seat: &SeatId) -> Result<()> {
+        let _ = (id, seat);
+        Ok(())
+    }
     /// Red Phone: the player's pick or order on the seat's open moment.
-    /// Errors: `NotFound` with no open window, `Invalid("too_late")` after
-    /// two thirds of the window (20 s of 30 s), `Invalid("no_such_option")`.
+    /// Orders are taken from the moment the window opens; picks once a draft
+    /// exists. Errors: `NotFound` with no open window, `Invalid("no_draft")`
+    /// for a pick before the draft, `Invalid("too_late")` once the 25 s after
+    /// the draft have passed, `Invalid("no_such_option")`.
     fn command(&self, id: &MatchId, seat: &SeatId, command: &Command) -> Result<()> {
         let _ = (id, seat, command);
         Err(Error::NotFound("command".into()))
@@ -72,6 +116,13 @@ pub trait MatchService {
     /// Region owners after every season of the ended match, replayed from its log.
     /// Empty when the service can't replay it.
     fn replay_seasons(&self, id: &MatchId) -> Result<Vec<SeasonOwners>> {
+        let _ = id;
+        Ok(vec![])
+    }
+    /// The public state after every season of an ended match (index 0 is
+    /// after season 1), same shape as [`MatchService::state`], for stepping
+    /// a replay. Empty when the service can't rebuild it.
+    fn history(&self, id: &MatchId) -> Result<Vec<MatchState>> {
         let _ = id;
         Ok(vec![])
     }

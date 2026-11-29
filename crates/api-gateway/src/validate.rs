@@ -37,6 +37,11 @@ pub fn token_shape(t: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
 }
 
+/// Exactly six ASCII digits.
+pub fn code_shape(s: &str) -> bool {
+    s.len() == 6 && s.bytes().all(|b| b.is_ascii_digit())
+}
+
 /// Match ids are short and plain: letters, digits, `-` and `_`.
 pub fn match_id(s: &str) -> bool {
     !s.is_empty()

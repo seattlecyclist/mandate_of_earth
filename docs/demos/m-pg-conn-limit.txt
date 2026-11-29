@@ -1,0 +1,16 @@
+# Demo: M: moe_app connection limit 20 (live server already altered)
+# branch claude/pg-conn-limit @ 319a252
+
+$ grep -n "CONNECTION LIMIT" deploy/kamal/game/postgres-init.sh
+7:CREATE ROLE moe_app LOGIN PASSWORD :'app_pw' CONNECTION LIMIT 20;
+8:CREATE ROLE moe_pii LOGIN PASSWORD :'pii_pw' CONNECTION LIMIT 4;
+
+
+$ ssh -o BatchMode=yes kamal@$(grep MOE_HOST ~/.config/moe/deploy.env | cut -d= -f2) "docker exec moe-game-postgres psql -U postgres -Atc \"select rolname, rolconnlimit from pg_roles where rolname like 'moe%'\""
+moe_pii|4
+moe_app|20
+
+
+$ deploy/tests/check.sh
+
+deploy checks passed

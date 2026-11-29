@@ -1,0 +1,13 @@
+# Demo: E26: seats and blocs name who plays them: agent name, house persona, capital, land share
+# branch claude/project-thread-xd46xf @ 2831734
+
+$ cargo test -p mandate-match-server --test actor seats_and_blocs
+
+running 1 test
+test seats_and_blocs_name_who_plays_them ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in <t>
+
+   Compiling mandate-match-server v0.0.0 (/home/user/mandate_of_earth/crates/match-server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in <t>
+     Running tests/actor.rs (target/debug/deps/actor-1457930f201abbe2)

@@ -44,6 +44,7 @@ fn setup() -> Setup {
         house: Arc::new(ScriptedHouse),
         signer: Arc::new(Signer::from_seed([1; 32])),
         pace: Pace::LIVE,
+        journal: None,
     }
 }
 
@@ -98,6 +99,8 @@ fn player(h: Handle, calls: Arc<Mutex<Vec<(u32, &'static str)>>>) {
     tokio::spawn(async move {
         let mut seen = Vec::new();
         while h.replay().is_err() {
+            // The live view polls, which marks the seat as watched.
+            h.watching(&red);
             if let Some(v) = h.moment(&red).filter(|v| v.draft.is_some()) {
                 let s = v.moment.season.0;
                 if !seen.contains(&s) {

@@ -4,7 +4,6 @@
 //! is read by the house proxy itself.
 
 use std::path::PathBuf;
-use std::time::Duration;
 
 use mandate_api_gateway::Config as GatewayConfig;
 use mandate_match_server::actor::Pace;
@@ -52,6 +51,8 @@ pub struct Settings {
     pub room_interval_secs: u64,
     /// Seconds from a room's first join to its start.
     pub join_wait_secs: u64,
+    /// Seconds a private room waits for its host to start it before closing.
+    pub private_wait_secs: u64,
     /// Most play-now matches running at once.
     pub max_instant: usize,
     /// Match timings.
@@ -115,11 +116,7 @@ fn num<T: std::str::FromStr>(k: &str, default: T) -> Result<T, String> {
 pub fn pace(name: &str) -> Result<Pace, String> {
     match name {
         "live" => Ok(Pace::LIVE),
-        "fast" => Ok(Pace {
-            season: Duration::from_millis(20),
-            player: Duration::from_secs(3),
-            house: Duration::from_millis(500),
-        }),
+        "fast" => Ok(Pace::FAST),
         _ => Err(format!("MOE_PACE must be live or fast, not {name:?}")),
     }
 }
@@ -154,6 +151,7 @@ impl Settings {
             rp_id: var("GATEWAY_RP_ID").unwrap_or(defaults.rp_id.clone()),
             client_ip_header: var("GATEWAY_CLIENT_IP_HEADER"),
             behind_cloudflare: var("GATEWAY_BEHIND_CLOUDFLARE").is_some_and(|v| v == "1"),
+            site_url: site.clone(),
             ..defaults
         };
         let mail = match secret("MAIL_API_KEY_FILE")? {
@@ -191,6 +189,7 @@ impl Settings {
             countries: list(&var("MOE_COUNTRIES").unwrap_or_else(|| "us".into())),
             room_interval_secs: num("MOE_ROOM_INTERVAL_SECS", 1_800)?,
             join_wait_secs: num("MOE_JOIN_WAIT_SECS", 60)?,
+            private_wait_secs: num("MOE_PRIVATE_WAIT_SECS", 1_800)?,
             max_instant: num("MOE_MAX_INSTANT", 5)?,
             pace: pace(&var("MOE_PACE").unwrap_or_else(|| "live".into()))?,
             max_live: num("MOE_MAX_LIVE", 20)?,

@@ -3,8 +3,10 @@
 //! Every request is treated as hostile: bodies are size-capped and strictly parsed, state-changing calls need a
 //! trusted `Origin`, secrets are stored only as hashes, and responses never reveal whether an email has an account.
 
+mod agent;
 mod authz;
 pub mod cloudflare;
+mod lobby;
 pub mod mailer;
 pub mod oauth;
 mod passkey;
@@ -44,11 +46,15 @@ pub const SESSION_COOKIE: &str = "__Host-mandate_session";
 pub trait Mailer: Send + Sync {
     /// Deliver a sign-in token to `to`. Implementations must never log the token.
     fn send_login(&self, to: &str, token: &str);
+    /// Deliver the link and a 6-digit code that can be typed instead. The default sends the link only.
+    fn send_login_code(&self, to: &str, token: &str, _code: &str) {
+        self.send_login(to, token);
+    }
 }
 
 /// Test mailer that remembers what it was asked to send.
 #[derive(Default)]
-pub struct Outbox(pub Mutex<Vec<(String, String)>>);
+pub struct Outbox(pub Mutex<Vec<(String, String)>>, pub Mutex<Vec<String>>);
 
 impl Mailer for Outbox {
     fn send_login(&self, to: &str, token: &str) {
@@ -56,6 +62,13 @@ impl Mailer for Outbox {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .push((to.into(), token.into()));
+    }
+    fn send_login_code(&self, to: &str, token: &str, code: &str) {
+        self.send_login(to, token);
+        self.1
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push(code.into());
     }
 }
 
@@ -69,6 +82,8 @@ pub struct Config {
     /// Behind Cloudflare and then a proxy that sets `client_ip_header`: when that header holds a Cloudflare
     /// address, the visitor is in `CF-Connecting-IP`; otherwise `CF-Connecting-IP` is ignored (it could be forged).
     pub behind_cloudflare: bool,
+    /// The public site origin, used to build room invite links.
+    pub site_url: String,
     /// Login token lifetime in seconds.
     pub token_ttl: u64,
     /// Session lifetime in seconds.
@@ -91,6 +106,7 @@ impl Default for Config {
             allowed_origins: vec!["https://mandateofearth.com".into()],
             client_ip_header: None,
             behind_cloudflare: false,
+            site_url: "https://mandateofearth.com".into(),
             token_ttl: 15 * 60,
             session_ttl: 7 * 24 * 3600,
             ip_per_minute: 120,
@@ -112,6 +128,7 @@ pub struct AppState {
     clock: Box<dyn Fn() -> u64 + Send + Sync>,
     matches: Option<Arc<dyn MatchService + Send + Sync>>,
     streams: sse::Streams,
+    lobby: lobby::Lobby,
     passkeys: passkey::Passkeys,
     oauth: Option<Arc<oauth::OAuth>>,
     codes: authz::Codes,
@@ -119,6 +136,7 @@ pub struct AppState {
     persister: Option<persist::Persister>,
     social: Option<Arc<mandate_social_gateway::SocialService>>,
     on_signup: Option<SignupHook>,
+    world: Option<Arc<dyn mandate_types::services::WorldStore + Send + Sync>>,
 }
 
 /// Called once with each new player, right after their first email sign-in creates the account.
@@ -155,6 +173,7 @@ impl AppState {
             clock,
             matches: None,
             streams: Default::default(),
+            lobby: Default::default(),
             passkeys: Default::default(),
             oauth: None,
             codes: Default::default(),
@@ -162,6 +181,7 @@ impl AppState {
             persister: None,
             social: None,
             on_signup: None,
+            world: None,
         }
     }
 
@@ -200,6 +220,15 @@ impl AppState {
     /// Turn on the OAuth authorization server for the MCP connector.
     pub fn with_oauth(mut self, o: oauth::OAuth) -> Self {
         self.oauth = Some(Arc::new(o));
+        self
+    }
+
+    /// Keep players' agent names and looks in this world store.
+    pub fn with_world(
+        mut self,
+        w: Arc<dyn mandate_types::services::WorldStore + Send + Sync>,
+    ) -> Self {
+        self.world = Some(w);
         self
     }
 
@@ -276,8 +305,10 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/healthz", get(|| async { "ok" }))
         .route("/v1/auth/request", post(auth_request))
         .route("/v1/auth/verify", post(auth_verify))
+        .route("/v1/auth/verify-code", post(auth_verify_code))
         .route("/v1/auth/logout", post(auth_logout))
         .route("/v1/me", get(me))
+        .route("/v1/me/agent", post(agent::set))
         .route(
             "/.well-known/oauth-authorization-server",
             get(oauth::metadata),
@@ -297,6 +328,14 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/v1/auth/passkey/finish", post(passkey::login_finish))
         .route("/v1/matches/{id}/events", get(sse::events))
         .route("/v1/matches/{id}/spectate", get(spectate::spectate))
+        .route("/v1/rooms", get(lobby::rooms))
+        .route("/v1/rooms/events", get(lobby::rooms_events))
+        .route("/v1/rooms/private", post(lobby::create))
+        .route("/v1/rooms/private/start", post(lobby::start))
+        .route("/v1/r/{code}", get(lobby::room_by_code))
+        .route("/v1/r/{code}/events", get(lobby::room_events))
+        .route("/v1/matches/live", get(lobby::live))
+        .route("/v1/matches/recent", get(lobby::recent))
         .route("/v1/share/draft", post(social::draft))
         .route("/v1/share/approve", post(social::approve))
         .route("/v1/share/reject", post(social::reject))
@@ -488,13 +527,18 @@ async fn auth_request(
     let email = validate::email(&b.email).ok_or(BAD_REQUEST)?;
     limited(&st, format!("login-ip:{ip}"), 10, 900)?;
     limited(&st, format!("login-email:{}", hex(&sha(&email))), 3, 900)?;
-    let token = st
+    let (token, request, code) = st
         .store
-        .issue_token(&email, st.cfg.token_ttl, st.now())
+        .issue_login(&email, st.cfg.token_ttl, st.now())
         .map_err(|_| BUSY)?;
     let mailer = st.mailer.clone();
-    blocking(move || mailer.send_login(&email, &token)).await?;
-    Ok((StatusCode::ACCEPTED, Json(json!({ "status": "sent" }))))
+    blocking(move || mailer.send_login_code(&email, &token, &code)).await?;
+    // `request` is the handle for typing the emailed code in this browser (`/v1/auth/verify-code`); it is
+    // useless without the code, which only the inbox sees. Every valid address gets one, so it reveals nothing.
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(json!({ "status": "sent", "request": request })),
+    ))
 }
 
 /// Trade a sign-in token for a session cookie. Creates the account on first sign-in.
@@ -513,6 +557,37 @@ async fn auth_verify(
         .store
         .consume_token(&b.token, st.now())
         .ok_or(UNAUTHORIZED)?;
+    sign_in_email(&st, email).await
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CodeBody {
+    request: String,
+    code: String,
+}
+
+/// `POST /v1/auth/verify-code`: sign in with the request handle and the 6-digit code from the email.
+async fn auth_verify_code(
+    State(st): State<Arc<AppState>>,
+    Extension(ClientIp(ip)): Extension<ClientIp>,
+    h: HeaderMap,
+    body: Bytes,
+) -> Result<Response, ApiError> {
+    let b: CodeBody = json_body(&h, &body)?;
+    limited(&st, format!("code-ip:{ip}"), 30, 900)?;
+    if !validate::token_shape(&b.request) || !validate::code_shape(&b.code) {
+        return Err(UNAUTHORIZED);
+    }
+    let email = st
+        .store
+        .consume_code(&b.request, &b.code, st.now())
+        .ok_or(UNAUTHORIZED)?;
+    sign_in_email(&st, email).await
+}
+
+/// Find or create the player behind a verified address and start their session.
+async fn sign_in_email(st: &Arc<AppState>, email: String) -> Result<Response, ApiError> {
     let vault = st.vault.clone();
     let hook = st.on_signup.clone();
     let player = blocking(move || match vault.find_by_email(&email) {
@@ -529,9 +604,8 @@ async fn auth_verify(
     })
     .await?
     .map_err(|_| internal())?;
-    start_session(&st, &player)
+    start_session(st, &player)
 }
-
 /// Open a session for `player` and answer with its cookie.
 pub(crate) fn start_session(st: &AppState, player: &PlayerId) -> Result<Response, ApiError> {
     let session = st
@@ -588,7 +662,16 @@ async fn me(
     h: HeaderMap,
 ) -> Result<Json<serde_json::Value>, ApiError> {
     let (_, p) = authed(&st, &h)?;
-    Ok(Json(json!({ "player": p })))
+    let agent = match st.world.clone() {
+        Some(w) => {
+            let q = p.clone();
+            blocking(move || agent::agent_of(&w, &q))
+                .await?
+                .unwrap_or(serde_json::Value::Null)
+        }
+        None => serde_json::Value::Null,
+    };
+    Ok(Json(json!({ "player": p, "agent": agent })))
 }
 
 async fn auth_logout(State(st): State<Arc<AppState>>, h: HeaderMap) -> Result<Response, ApiError> {

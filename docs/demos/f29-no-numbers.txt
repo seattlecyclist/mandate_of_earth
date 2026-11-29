@@ -1,0 +1,9 @@
+# Demo: Server instructions describe the victory paths without tuning numbers
+# branch claude/project-thread-227x4d @ c26542f
+
+$ sed -n 7p crates/mcp-gateway/rules/instructions.md
+Victory paths (any ends the match; else top score in the last season): Dominion (take rival capitals or rival land), Ascendancy (climb the Frontier stages), Renown (far outshine the next rival in culture), Prosperity (grow your home land's share of output while your people do no worse), Concord (pacts with all rivals, then a vote). Exact thresholds change with balance updates and live only in get_rules; quote them from there, never from memory.
+
+
+$ cargo test -q -p mandate-mcp-gateway --lib onboarding 2>&1 | grep "test result"
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in <t>

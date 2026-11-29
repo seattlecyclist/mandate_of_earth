@@ -20,7 +20,9 @@ async fn main() {
     let pace = Pace {
         season: Duration::from_millis(5),
         player: Duration::from_millis(200),
+        player_unwatched: Duration::from_millis(200),
         house: Duration::from_millis(200),
+        ..Pace::FAST
     };
     let signer = Arc::new(Signer::from_seed([9; 32]));
     let s = MatchServer::new(

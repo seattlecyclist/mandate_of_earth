@@ -333,7 +333,7 @@ impl crate::services::WorldStore for MemoryWorld {
             .iter()
             .any(|(n, (p, _))| p != player && name_key(n) == key)
         {
-            return Err(Error::Invalid("that civilization name is taken".into()));
+            return Err(Error::Invalid("that name is taken by another agent".into()));
         }
         let current = r
             .civs

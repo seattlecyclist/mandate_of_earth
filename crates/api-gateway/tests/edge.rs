@@ -183,7 +183,14 @@ async fn request_response_does_not_reveal_accounts() {
         post("/v1/auth/request", r#"{"email":"stranger@example.com"}"#),
     )
     .await;
-    assert_eq!((a.0, a.2), (b.0, b.2));
+    // The only difference allowed is the random request handle, which every address gets.
+    let shape = |s: &str| {
+        let mut v: serde_json::Value = serde_json::from_str(s).unwrap();
+        assert_eq!(v["request"].as_str().map(str::len), Some(43));
+        v["request"] = serde_json::Value::Null;
+        v
+    };
+    assert_eq!((a.0, shape(&a.2)), (b.0, shape(&b.2)));
 }
 
 #[tokio::test]

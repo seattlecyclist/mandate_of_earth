@@ -55,15 +55,35 @@ struct Watch {
 
 /// Tick the match server about once a second and log what its matches do.
 /// Replaces [`MatchServer::run`].
+///
+/// Ticking and watching run on the blocking pool: an ended match's log is
+/// read from the log store, a blocking Postgres client that panics on an
+/// async worker. A panic in one step is logged and the loop carries on, so
+/// rooms never stop starting.
 pub async fn run(matches: MatchServer) {
     let mut w = Watcher::default();
     let mut last_tick: Option<Instant> = None;
     loop {
-        if last_tick.is_none_or(|t| t.elapsed() >= Duration::from_secs(1)) {
+        let due = last_tick.is_none_or(|t| t.elapsed() >= Duration::from_secs(1));
+        if due {
             last_tick = Some(Instant::now());
-            matches.tick(now());
         }
-        w.step(&matches);
+        let m = matches.clone();
+        w = match tokio::task::spawn_blocking(move || {
+            if due {
+                m.tick(now());
+            }
+            w.step(&m);
+            w
+        })
+        .await
+        {
+            Ok(w) => w,
+            Err(e) => {
+                eprintln!("moe-server: watcher step failed ({e}); carrying on");
+                Watcher::default()
+            }
+        };
         tokio::time::sleep(Duration::from_millis(250)).await;
     }
 }
@@ -114,7 +134,12 @@ impl Watcher {
 fn start(matches: &MatchServer, id: &MatchId) -> Watch {
     let kinds: HashMap<String, SeatKind> = matches
         .state(id)
-        .map(|s| s.seats.into_iter().map(|(seat, k)| (seat.0, k)).collect())
+        .map(|s| {
+            s.seats
+                .into_iter()
+                .map(|(seat, k, _)| (seat.0, k))
+                .collect()
+        })
         .unwrap_or_default();
     let mut seats: Vec<String> = kinds
         .iter()
@@ -181,6 +206,7 @@ fn follow(matches: &MatchServer, id: &MatchId, w: &mut Watch) -> bool {
                     ],
                 );
             }
+            Event::MomentExtended(_, seat, deadline_ms) => extended(id, &seat, deadline_ms, w),
             Event::MomentClosed(_, seat) => closed(id, &seat, w),
             Event::MatchEnded(_) => w.ended = Some(0),
             _ => {}
@@ -209,6 +235,29 @@ fn follow(matches: &MatchServer, id: &MatchId, w: &mut Watch) -> bool {
     }
 }
 
+/// A Red Phone draft or order moved the seat's deadline: log it and keep the
+/// new window length (seconds from open) for the closed line.
+fn extended(id: &MatchId, seat: &SeatId, deadline_ms: u64, w: &mut Watch) {
+    let Some((opened, deadline, _)) = w.opened.get_mut(&seat.0) else {
+        return;
+    };
+    let now_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as u64);
+    let left = Duration::from_millis(deadline_ms.saturating_sub(now_ms));
+    *deadline = (opened.elapsed() + left).as_secs() as u32;
+    line(
+        "moment",
+        &[
+            ("event", &"extended"),
+            ("match", &id.0),
+            ("seat", &seat.0),
+            ("deadline_s", &*deadline),
+            ("left_s", &secs(left)),
+        ],
+    );
+}
+
 fn closed(id: &MatchId, seat: &SeatId, w: &mut Watch) {
     // House seats get a `house` line per call instead.
     let Some((opened, deadline, round)) = w.opened.remove(&seat.0) else {
@@ -216,9 +265,13 @@ fn closed(id: &MatchId, seat: &SeatId, w: &mut Watch) {
     };
     let answered =
         take_answer(&id.0, &seat.0, round).filter(|t| *t + Duration::from_secs(1) >= opened);
-    let (source, after) = match answered {
-        Some(t) => ("player", secs(t.saturating_duration_since(opened))),
-        None => ("deadline", deadline.to_string()),
+    // A Red Phone pick or order during this window.
+    let commanded =
+        take_answer(&id.0, &seat.0, "command").filter(|t| *t + Duration::from_secs(1) >= opened);
+    let (source, after) = match (answered, commanded) {
+        (Some(t), _) => ("player", secs(t.saturating_duration_since(opened))),
+        (None, Some(t)) => ("commander", secs(t.saturating_duration_since(opened))),
+        (None, None) => ("deadline", deadline.to_string()),
     };
     let player = w.kinds.get(&seat.0).map_or("-", |k| kind(*k));
     line(
@@ -422,6 +475,34 @@ mod tests {
         // Writes: info house match=us-1 seat=blue persona=steward outcome=model ... in=120 out=30
         assert!(model.complete("prompt").is_ok());
         assert_eq!(USAGE.with(|u| u.take()), None);
+    }
+
+    #[test]
+    fn an_extension_moves_the_seat_deadline_and_a_command_counts_as_commander() {
+        let mut w = Watch {
+            cursor: 0,
+            kinds: HashMap::from([("red".into(), SeatKind::PlayerMcp)]),
+            opened: HashMap::from([("red".into(), (Instant::now(), 60, "propose"))]),
+            ended: None,
+        };
+        let now_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as u64;
+        let (id, seat) = (MatchId::new("m-ext"), SeatId::new("red"));
+        extended(&id, &seat, now_ms + 95_000, &mut w);
+        let d = w.opened["red"].1;
+        assert!((94..=95).contains(&d), "deadline {d}");
+        // Another seat's extension is ignored.
+        extended(&id, &SeatId::new("blue"), now_ms + 1_000, &mut w);
+        assert_eq!(w.opened.len(), 1);
+        note_answer("m-ext", "red", "command");
+        closed(&id, &seat, &mut w);
+        assert!(w.opened.is_empty());
+        assert!(
+            take_answer("m-ext", "red", "command").is_none(),
+            "taken by the close"
+        );
     }
 
     #[test]

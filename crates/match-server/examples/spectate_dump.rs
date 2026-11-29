@@ -55,8 +55,11 @@ async fn main() {
         pace: Pace {
             season: Duration::from_secs(4),
             player: Duration::from_secs(20),
+            player_unwatched: Duration::from_secs(20),
             house: Duration::from_secs(5),
+            ..Pace::LIVE
         },
+        journal: None,
     };
     let h = spawn(setup).unwrap();
     // The player's agent: arm, then declare war on the strongest rival at each moment.
@@ -108,7 +111,7 @@ async fn main() {
             .iter()
             .map(|(_, s)| {
                 s.as_ref()
-                    .and_then(|s| st.seats.iter().position(|(x, _)| x == s))
+                    .and_then(|s| st.seats.iter().position(|(x, _, _)| x == s))
                     .map_or(-1, |i| i as i64)
             })
             .collect();

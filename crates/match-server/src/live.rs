@@ -21,6 +21,8 @@ use mandate_types::{
 use tokio::sync::Notify;
 use tokio::time::Instant;
 
+use crate::actor::Pace;
+
 /// Largest answer accepted, in bytes.
 pub const MAX_ANSWER_BYTES: usize = 16 * 1024;
 /// Longest directive, in characters.
@@ -35,7 +37,7 @@ pub const MAX_CALLS: u8 = 8;
 pub const MAX_EVENTS: usize = 4_096;
 
 /// A validated answer.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Answer {
     /// To a propose moment.
     Propose(Box<ValidPropose>),
@@ -54,8 +56,15 @@ pub struct Open {
     pub view: String,
     /// When the window opened.
     pub opened: Instant,
-    /// When the window closes.
+    /// When the window closes. Moves later on a late draft or an order,
+    /// never past `opened + pace.cap`.
     pub closes: Instant,
+    /// Timings.
+    pub pace: Pace,
+    /// The seat's player has the live view open (Red Phone).
+    pub watched: bool,
+    /// When the first draft arrived; the player's pick clock starts here.
+    pub draft_at: Option<Instant>,
     /// The agent's latest answer. It may be replaced until the deadline,
     /// unless the player has picked an option.
     pub answer: Option<Answer>,
@@ -74,20 +83,30 @@ pub struct Open {
 }
 
 impl Open {
-    /// A fresh window.
+    /// A fresh window: `pace.player` long when the player watches, else
+    /// `pace.player_unwatched`.
     pub fn new(
         moment: Moment,
         ctx: MomentContext,
         view: String,
         opened: Instant,
-        closes: Instant,
+        pace: Pace,
+        watched: bool,
     ) -> Open {
+        let len = if watched {
+            pace.player
+        } else {
+            pace.player_unwatched
+        };
         Open {
             moment,
             ctx,
             view,
             opened,
-            closes,
+            closes: opened + len.min(pace.cap),
+            pace,
+            watched,
+            draft_at: None,
             answer: None,
             draft: None,
             options: Vec::new(),
@@ -98,17 +117,119 @@ impl Open {
         }
     }
 
-    /// When picks and orders stop: two thirds into the window (20 s of 30 s).
-    pub fn pick_until(&self) -> Instant {
-        self.opened + (self.closes - self.opened) * 2 / 3
+    /// When picks and orders stop: `pace.pick` after the draft arrived.
+    /// `None` before a draft (picks wait, orders are taken).
+    pub fn pick_until(&self) -> Option<Instant> {
+        self.draft_at.map(|d| d + self.pace.pick)
     }
 
-    /// Nothing more is expected before the deadline: the agent answered and
-    /// offered its player no choice, or the player picked, or the agent
-    /// answered again after the player's order.
-    pub fn settled(&self) -> bool {
-        let picked = self.commander.as_ref().is_some_and(|c| c.pick.is_some());
-        picked || (self.answer.is_some() && (self.options.len() <= 1 || self.after_order))
+    /// The latest the window may close.
+    pub fn cap(&self) -> Instant {
+        self.opened + self.pace.cap
+    }
+
+    /// Move the deadline to `to` if that is later, within the cap. True if it moved.
+    fn extend(&mut self, to: Instant) -> bool {
+        let to = to.min(self.cap());
+        if to > self.closes {
+            self.closes = to;
+            true
+        } else {
+            false
+        }
+    }
+
+    fn order_pending(&self) -> bool {
+        self.commander.as_ref().is_some_and(|c| c.order.is_some()) && !self.after_order
+    }
+
+    /// The seat has a final answer at `now`: the player picked; or the agent
+    /// answered, no order waits on it, and either the player's order was
+    /// answered, nobody watches, there was no choice to make, or the
+    /// player's pick time is over.
+    pub fn settled(&self, now: Instant) -> bool {
+        let call = self.commander.as_ref();
+        if call.is_some_and(|c| c.pick.is_some()) {
+            return true;
+        }
+        if self.answer.is_none() || self.order_pending() {
+            return false;
+        }
+        call.is_some_and(|c| c.order.is_some())
+            || !self.watched
+            || self.options.len() <= 1
+            || self.pick_until().is_some_and(|p| now >= p)
+    }
+
+    /// Settled, or past its deadline.
+    pub fn done(&self, now: Instant) -> bool {
+        now >= self.closes || self.settled(now)
+    }
+
+    /// When this window next needs a look: its deadline, or the end of the
+    /// pick time if that comes first.
+    pub fn next_check(&self, now: Instant) -> Instant {
+        match self.pick_until().filter(|p| *p > now) {
+            Some(p) => p.min(self.closes),
+            None => self.closes,
+        }
+    }
+
+    /// The deadline in unix milliseconds.
+    pub fn deadline_ms(&self) -> u64 {
+        let now = Instant::now();
+        let now_ms = unix_ms();
+        if self.closes >= now {
+            now_ms + (self.closes - now).as_millis() as u64
+        } else {
+            now_ms.saturating_sub((now - self.closes).as_millis() as u64)
+        }
+    }
+
+    /// The window as it stands at `now`, with its clock as offsets from `now`,
+    /// so another process can carry it on with the same time left.
+    pub fn freeze(&self, now: Instant) -> Frozen {
+        let ms = |d: std::time::Duration| d.as_millis() as u64;
+        Frozen {
+            moment: self.moment.clone(),
+            ctx: self.ctx.clone(),
+            view: self.view.clone(),
+            watched: self.watched,
+            opened_ago_ms: ms(now.saturating_duration_since(self.opened)),
+            left_ms: ms(self.closes.saturating_duration_since(now)),
+            draft_ago_ms: self.draft_at.map(|d| ms(now.saturating_duration_since(d))),
+            answer: self.answer.clone(),
+            draft: self.draft.clone(),
+            options: self.options.clone(),
+            commander: self.commander.clone(),
+            submissions: self.submissions,
+            calls: self.calls,
+            after_order: self.after_order,
+        }
+    }
+
+    /// Carry on a frozen window as if `at` were the instant it was frozen:
+    /// the same time left, pick clock and cap, shifted by the pause.
+    pub fn thaw(f: Frozen, at: Instant, pace: Pace) -> Open {
+        let ms = std::time::Duration::from_millis;
+        let back = |ago: u64| at.checked_sub(ms(ago)).unwrap_or(at);
+        Open {
+            moment: f.moment,
+            ctx: f.ctx,
+            view: f.view,
+            opened: back(f.opened_ago_ms),
+            closes: at + ms(f.left_ms),
+            pace,
+            watched: f.watched,
+            draft_at: f.draft_ago_ms.map(back),
+            answer: f.answer,
+            draft: f.draft,
+            options: f.options,
+            commander: f.commander,
+            submissions: f.submissions,
+            calls: f.calls,
+            after_order: f.after_order,
+        }
     }
 
     /// The answer the engine plays: the player's pick, else the agent's latest.
@@ -147,6 +268,39 @@ fn unix_ms() -> u64 {
         .unwrap_or(0)
 }
 
+/// An open window saved during a handover; see [`Open::freeze`].
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Frozen {
+    /// The moment as shown to the seat.
+    pub moment: Moment,
+    /// What answers are validated against.
+    pub ctx: MomentContext,
+    /// The `get_moment` view.
+    pub view: String,
+    /// The seat's player had the live view open.
+    pub watched: bool,
+    /// Milliseconds the window had been open.
+    pub opened_ago_ms: u64,
+    /// Milliseconds it had left.
+    pub left_ms: u64,
+    /// Milliseconds since the first draft, if one arrived.
+    pub draft_ago_ms: Option<u64>,
+    /// The agent's latest answer.
+    pub answer: Option<Answer>,
+    /// The draft as shown.
+    pub draft: Option<Draft>,
+    /// The draft's validated options.
+    pub options: Vec<ValidPropose>,
+    /// The player's call.
+    pub commander: Option<Commander>,
+    /// Answers and drafts so far.
+    pub submissions: u8,
+    /// Picks and orders so far.
+    pub calls: u8,
+    /// The agent answered again after an order.
+    pub after_order: bool,
+}
+
 /// Shared match data.
 #[derive(Debug)]
 pub struct Live {
@@ -160,11 +314,16 @@ pub struct Live {
     pub players: BTreeMap<PlayerId, SeatId>,
     /// Directives waiting for each seat's next moment.
     pub directives: BTreeMap<SeatId, String>,
+    /// When each seat's player last had the live view open.
+    pub watched: BTreeMap<SeatId, Instant>,
     /// The signed log as JSON, once the match has ended.
     pub log: Option<String>,
     /// Each player seat's per-match pseudonym and stable player key, once the
     /// match has ended. Private: saved beside the log, never served.
     pub links: Vec<(String, String)>,
+    /// The match was saved for another process and stopped here; calls get
+    /// a "try again" answer until the new process has it.
+    pub moved: bool,
 }
 
 impl Live {
@@ -201,8 +360,10 @@ impl Handle {
                 open: BTreeMap::new(),
                 players,
                 directives: BTreeMap::new(),
+                watched: BTreeMap::new(),
                 log: None,
                 links: Vec::new(),
+                moved: false,
             })),
             answered: Arc::new(Notify::new()),
         }
@@ -241,7 +402,10 @@ impl Handle {
         let o = l.open.get(seat)?;
         let now = Instant::now();
         let left = o.closes.saturating_duration_since(now);
-        let pick_left = o.pick_until().saturating_duration_since(now);
+        let pick_left = o
+            .pick_until()
+            .map(|p| p.saturating_duration_since(now))
+            .unwrap_or_default();
         let now_ms = unix_ms();
         let mut v = MomentView::new(
             Moment {
@@ -252,8 +416,14 @@ impl Handle {
         );
         v.draft = o.draft.clone();
         v.commander = o.commander.clone();
+        v.draft_at_ms = o
+            .draft_at
+            .map(|d| now_ms.saturating_sub(now.saturating_duration_since(d).as_millis() as u64));
         v.pick_until_secs = pick_left.as_secs() as u32;
-        v.pick_until_ms = now_ms + pick_left.as_millis() as u64;
+        v.pick_until_ms = match o.pick_until() {
+            Some(_) => now_ms + pick_left.as_millis() as u64,
+            None => 0,
+        };
         v.deadline_ms = now_ms + left.as_millis() as u64;
         v.now_ms = now_ms;
         Some(v)
@@ -335,15 +505,31 @@ impl Handle {
         };
         o.answer = Some(Answer::Propose(Box::new(o.options[0].clone())));
         o.draft = Some(shown);
-        l.push(Event::DraftReady(mid, seat.clone(), summary));
+        // The player's pick clock starts with the first draft; a late one
+        // stretches the window so the player still gets the full pick time.
+        let mut moved = None;
+        if o.draft_at.is_none() {
+            let now = Instant::now();
+            o.draft_at = Some(now);
+            let (pick, apply) = (o.pace.pick, o.pace.apply);
+            if o.watched && o.extend(now + pick + apply) {
+                moved = Some(o.deadline_ms());
+            }
+        }
+        l.push(Event::DraftReady(mid.clone(), seat.clone(), summary));
+        if let Some(ms) = moved {
+            l.push(Event::MomentExtended(mid, seat.clone(), ms));
+        }
         drop(l);
         self.answered.notify_one();
         Ok(())
     }
 
-    /// Red Phone: the player's pick or order on the seat's open moment, until
-    /// two thirds into the window. The latest call wins; a pick locks the
-    /// agent's answer, an order is for the agent to follow when it answers again.
+    /// Red Phone: the player's pick or order on the seat's open moment. Orders
+    /// are taken from the first second; picks once a draft exists. Both stop
+    /// `pace.pick` after the draft. The latest call wins; a pick locks the
+    /// agent's answer; an order after the draft gives the agent `pace.reorder`
+    /// more to answer it.
     pub fn command(&self, seat: &SeatId, c: &Command) -> Result<()> {
         let mut l = self.lock();
         let mid = l.state.id.clone();
@@ -352,8 +538,11 @@ impl Handle {
             .get_mut(seat)
             .ok_or_else(|| Error::NotFound("no moment is open for this seat".into()))?;
         let now = Instant::now();
-        if now >= o.pick_until() {
+        if now >= o.closes || o.pick_until().is_some_and(|p| now >= p) {
             return Err(Error::Invalid("too_late".into()));
+        }
+        if matches!(c, Command::Pick(_)) && o.draft.is_none() {
+            return Err(Error::Invalid("no_draft".into()));
         }
         if o.calls >= MAX_CALLS {
             return Err(Error::Limit("too_many_calls".into()));
@@ -394,10 +583,47 @@ impl Handle {
         };
         o.calls += 1;
         o.commander = Some(call);
-        l.push(Event::CommanderPicked(mid, seat.clone(), cmd));
+        let reorder = o.pace.reorder;
+        let moved =
+            (matches!(cmd, Command::Order(_)) && o.draft.is_some() && o.extend(now + reorder))
+                .then(|| o.deadline_ms());
+        l.push(Event::CommanderPicked(mid.clone(), seat.clone(), cmd));
+        if let Some(ms) = moved {
+            l.push(Event::MomentExtended(mid, seat.clone(), ms));
+        }
         drop(l);
         self.answered.notify_one();
         Ok(())
+    }
+
+    /// The seat's player has the live view open. A window already open for
+    /// the seat gets the watched length and pick clock from now on.
+    pub fn watching(&self, seat: &SeatId) {
+        let mut l = self.lock();
+        let now = Instant::now();
+        l.watched.insert(seat.clone(), now);
+        let mid = l.state.id.clone();
+        let moved = l.open.get_mut(seat).and_then(|o| {
+            if o.watched {
+                return None;
+            }
+            o.watched = true;
+            let full = o.opened + o.pace.player;
+            o.extend(full).then(|| o.deadline_ms())
+        });
+        if let Some(ms) = moved {
+            l.push(Event::MomentExtended(mid, seat.clone(), ms));
+        }
+        drop(l);
+        self.answered.notify_one();
+    }
+
+    /// Whether the seat's player watched within the last minute.
+    pub fn watched(&self, seat: &SeatId) -> bool {
+        self.lock()
+            .watched
+            .get(seat)
+            .is_some_and(|t| t.elapsed() < std::time::Duration::from_secs(60))
     }
 
     /// Store the player's directive for the seat's next moment (cleaned, capped).

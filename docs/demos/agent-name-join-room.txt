@@ -1,0 +1,15 @@
+# Demo: join_room plays under the saved agent name
+# branch claude/project-thread-a6sr9e @ ebab22c
+
+$ cargo test -p mandate-mcp-gateway --test game 2>&1 | grep -E "^test |result"
+test a_seat_asked_for_in_words_is_found ... ok
+test a_replay_keeps_the_signed_log_and_adds_season_owners ... ok
+test anyone_can_get_the_watch_link_for_a_match ... ok
+test a_moment_from_room_to_answer ... ok
+test every_spec_tool_is_listed_with_schemas ... ok
+test join_room_plays_under_the_saved_agent_name ... ok
+test player_tools_need_a_signed_in_player ... ok
+test the_world_before_the_first_era_has_the_same_shape ... ok
+test play_now_starts_a_match_at_once_and_passes_limits_through ... ok
+test the_world_fills_from_civilizations_and_recorded_matches ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>

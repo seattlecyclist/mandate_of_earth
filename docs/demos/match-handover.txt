@@ -1,0 +1,19 @@
+# Demo: A deploy hands a running match over mid moment
+# branch claude/project-thread-bx6z18 @ 188551a
+
+$ cargo test -p mandate-match-server --test survive --test durable -- --test-threads=1 2>&1 | grep -E "^test |test result"
+test a_row_under_the_wrong_id_is_refused ... ok
+test a_sealed_snapshot_round_trips_and_refuses_changes ... ok
+test a_snapshot_signature_is_not_a_match_log_signature ... ok
+test postgres_keeps_one_row_per_running_match ... ok
+test the_journal_keeps_the_newest_snapshot_and_stops_after_close ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+test a_match_killed_between_seasons_ends_exactly_as_if_it_never_stopped ... ok
+test a_match_killed_inside_an_open_moment_reopens_it_and_ends_the_same ... ok
+test handover::a_handover_mid_moment_keeps_the_answer_the_time_left_and_every_house_call ... ok
+test server::a_new_server_picks_up_the_running_match_and_cleans_up_after_it ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ git diff --stat origin/main...HEAD | tail -1
+ 8 files changed, 580 insertions(+), 35 deletions(-)

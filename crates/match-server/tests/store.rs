@@ -27,6 +27,18 @@ fn exercise(s: &dyn LogStore, tag: &str) {
     s.link(&id, &[("pa".into(), "forged".into())]).unwrap();
     assert!(s.link(&id, &[("p".repeat(65), "k".into())]).is_err());
     s.link(&evil, &[("'; --".into(), "k".into())]).unwrap();
+    // Public archives: first write wins, capped, hostile ids are data.
+    assert_eq!(s.load_public(&id).unwrap(), None);
+    s.save_public(&id, r#"{"a":1}"#).unwrap();
+    s.save_public(&id, r#"{"a":2}"#).unwrap();
+    assert_eq!(s.load_public(&id).unwrap().as_deref(), Some(r#"{"a":1}"#));
+    assert!(matches!(
+        s.save_public(&id, &" ".repeat(MAX_LOG_BYTES + 1)),
+        Err(mandate_types::Error::Limit(_))
+    ));
+    s.save_public(&evil, "{}").unwrap();
+    assert_eq!(s.load_public(&evil).unwrap().as_deref(), Some("{}"));
+    assert_eq!(s.load_public(&MatchId::new("z".repeat(500))).unwrap(), None);
 }
 
 #[test]

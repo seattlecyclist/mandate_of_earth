@@ -37,7 +37,8 @@ const data = {
       return { loader: "js", resolveDir: lib, contents: `import { gunzip } from "./gz.js";
 export const world = await gunzip(${gz(read("world"))}).json();
 export const cities = await gunzip(${gz(JSON.stringify(cities))}).json();
-export const nation = ${read("nation")};` };
+export const nation = ${read("nation")};
+export const regions = ${read("regions")};` };
     });
     // `import { countries, W, H } from "moe-data:earth"`: Natural Earth 1:110m countries (world-atlas, public
     // domain data) as Equal Earth SVG paths, projected here so the view ships no geometry code.

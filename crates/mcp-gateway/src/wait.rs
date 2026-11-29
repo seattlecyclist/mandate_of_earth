@@ -86,8 +86,8 @@ pub fn wanted(secs: u32) -> Duration {
 
 /// What one look at the seat found.
 pub enum Poll {
-    /// A moment is open.
-    Open(Box<MomentView>),
+    /// A moment is open, with the seats' public standing.
+    Open(Box<MomentView>, Vec<mandate_types::PublicBloc>),
     /// The match runs, with no moment open for the seat.
     Idle,
     /// The match is over; its final state when the server still has it.

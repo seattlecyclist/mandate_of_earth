@@ -1,9 +1,38 @@
-.rooms { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-top: 14px; }
-.room { background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; padding: 14px; display: grid; gap: 10px; }
-.room h2 { font-size: 24px; }
-.when { font: 600 22px/1 var(--mono); color: var(--head); }
-.when small { display: block; font: 500 10px/1.4 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin-bottom: 4px; }
-.seats { display: flex; gap: 5px; }
-.seats i { flex: 1; height: 8px; border-radius: 2px; background: var(--well); border: 1px solid var(--rule2); }
+:root { --sl: 0px; --sr: 0px; }
+/* Inline carousel: same-size cards, scroll-snap, the next card peeks, no vertical scroll. */
+.carousel { display: flex; gap: 10px; margin: 14px -16px 0; padding: 4px calc(16px + var(--sr)) 8px calc(16px + var(--sl));
+  overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-padding-inline: calc(16px + var(--sl)) calc(16px + var(--sr)); overscroll-behavior-x: contain; }
+.card { flex: 0 0 min(76%, 260px); scroll-snap-align: start; background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.card:focus-within { border-color: var(--brass2); }
+.card h2 { font-size: 24px; }
+.map { height: 96px; border-radius: 3px; background: var(--well); display: grid; place-items: center; padding: 6px; }
+.map svg { width: 100%; height: 100%; }
+.map path { fill: var(--rule2); stroke: var(--brass2); stroke-width: 1.2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.nomap { font: 600 22px var(--mono); color: var(--dim); }
+.card p.line { margin: 0; font: 500 11px/1.4 var(--mono); color: var(--body); }
+.card .when b { font-weight: 600; color: var(--head); }
+.card .mode { color: var(--dim); }
+.seats { display: inline-flex; gap: 3px; margin-right: 8px; vertical-align: 1px; }
+.seats i { width: 10px; height: 8px; border-radius: 2px; background: var(--well); border: 1px solid var(--rule2); }
 .seats i.taken { background: var(--brass2); border-color: var(--brass2); }
-.room button { justify-self: start; }
+.card button { margin-top: auto; min-height: 44px; width: 100%; }
+/* Narrow frames: start times and seat counts at 12 px. */
+@media (max-width: 480px) { .card p.line { font-size: 12px; } }
+@media (min-width: 700px) { .carousel { margin-inline: 0; padding-inline: var(--sl) var(--sr); scroll-padding-inline: var(--sl) var(--sr); } }
+/* A private room: the code to read out, the link to copy, the seats, Start. */
+.priv { margin-top: 14px; background: var(--panel); border: 1px solid var(--brass2); border-radius: 4px; padding: 14px; display: grid; gap: 10px; max-width: 520px; }
+.priv .code { font: 800 44px/1 var(--display); letter-spacing: .12em; color: #f1ece0; }
+.priv .line { margin: 0; font: 13px/1.45 var(--sans); color: var(--body); }
+.priv .line q { color: var(--ink); }
+.priv .dim { font: 12px var(--mono); color: var(--dim); }
+.priv .url { display: flex; gap: 6px; }
+.priv .url input { flex: 1; min-width: 0; font: 13px var(--mono); background: var(--well); color: var(--ink); border: 1px solid var(--rule2); border-radius: 3px; padding: 0 10px; min-height: 44px; }
+.priv .acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.priv button { min-height: 44px; }
+.pseats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pseats li { display: flex; align-items: center; gap: 8px; border: 1px solid var(--rule); border-radius: 3px; padding: 6px 8px; font: 12px var(--mono); color: var(--body); min-width: 0; }
+.pseats li i { width: 8px; height: 22px; flex: none; }
+.pseats li b { font-weight: 600; color: var(--head); }
+.pseats li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pseats li.open span { color: var(--dim); font-style: italic; }
+@media (max-width: 420px) { .pseats { grid-template-columns: 1fr; } .priv .code { font-size: 36px; } }

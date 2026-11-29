@@ -16,6 +16,7 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use mandate_agents::budget::SeatBudget;
 use mandate_agents::harness::{self, Source};
 use mandate_agents::moment::{MomentContext, ValidPropose, ValidRespond};
 use mandate_agents::persona::Persona;
@@ -23,13 +24,15 @@ use mandate_agents::prompt::Digest;
 use mandate_engine::{Charter, Due, Map, Match, MatchLog, Pledge, SeasonEvent, Tuning};
 use mandate_types::services::HouseModel;
 use mandate_types::{
-    Commander, Event, Happening, MatchState, Moment, MomentKind, PublicBloc, Result, Season,
+    Commander, Error, Event, Happening, MatchState, Moment, MomentKind, PublicBloc, Result, Season,
     SeatId, SeatKind,
 };
+use tokio::sync::watch;
 use tokio::time::{sleep, sleep_until, timeout_at, Instant};
 
 use crate::bridge::{self, seat};
 use crate::digest::digest;
+use crate::durable::{seal, FrozenRound, Journal, Saved, SAVED_VERSION};
 use crate::house::{self, House};
 use crate::live::{Answer, Handle, Open};
 use crate::log::{CallRecord, MomentRecord, OptionRecord, Record, SeatRecord, Signer, BUILD};
@@ -40,18 +43,45 @@ use crate::rooms::{Occupant, Started};
 pub struct Pace {
     /// Pause after each season, for watchers.
     pub season: Duration,
-    /// A player seat's moment window.
+    /// A player seat's moment window while its player watches (Red Phone).
     pub player: Duration,
+    /// A player seat's moment window when nobody watches.
+    pub player_unwatched: Duration,
     /// A house seat's deadline for its model call.
     pub house: Duration,
+    /// Red Phone: the player's time to pick, from the draft's arrival.
+    pub pick: Duration,
+    /// Red Phone: time after the pick clock for the agent to apply a call.
+    pub apply: Duration,
+    /// Red Phone: the deadline after an order that follows a draft.
+    pub reorder: Duration,
+    /// Red Phone: no window outlasts this, from its opening.
+    pub cap: Duration,
 }
 
 impl Pace {
     /// Live rooms: about five minutes a match.
     pub const LIVE: Pace = Pace {
         season: Duration::from_secs(4),
-        player: Duration::from_secs(30),
+        player: Duration::from_secs(90),
+        player_unwatched: Duration::from_secs(60),
         house: Duration::from_secs(15),
+        pick: Duration::from_secs(25),
+        apply: Duration::from_secs(10),
+        reorder: Duration::from_secs(30),
+        cap: Duration::from_secs(120),
+    };
+
+    /// Seconds-scale timings for local end-to-end runs and examples.
+    pub const FAST: Pace = Pace {
+        season: Duration::from_millis(20),
+        player: Duration::from_secs(3),
+        player_unwatched: Duration::from_secs(3),
+        house: Duration::from_millis(500),
+        pick: Duration::from_secs(2),
+        apply: Duration::from_millis(500),
+        reorder: Duration::from_secs(1),
+        cap: Duration::from_secs(4),
     };
 }
 
@@ -75,6 +105,9 @@ pub struct Setup {
     pub signer: Arc<Signer>,
     /// Timings.
     pub pace: Pace,
+    /// Where the match's snapshot goes after every season, so it survives a
+    /// restart. `None` keeps it in memory only.
+    pub journal: Option<Journal>,
 }
 
 fn pledge(key: &str) -> Option<Pledge> {
@@ -102,6 +135,36 @@ struct Actor {
     calls: BTreeMap<usize, CallRecord>,
     /// The latest "what your call did" line per player bloc: (season, line).
     last_call: BTreeMap<usize, (u32, String)>,
+    /// A round to carry on first, from the process that handed the match over.
+    frozen: Option<FrozenRound>,
+    /// Becomes true when the server hands its matches to the next process.
+    drain: Option<watch::Receiver<bool>>,
+}
+
+/// Extra time a carried-on window gets, for agents to find the new process.
+pub const RESUME_GRACE: Duration = Duration::from_secs(10);
+
+/// Wait until a drain starts; never, without a journal.
+async fn drained(rx: Option<watch::Receiver<bool>>) {
+    let Some(mut rx) = rx else {
+        return std::future::pending().await;
+    };
+    while !*rx.borrow_and_update() {
+        if rx.changed().await.is_err() {
+            return std::future::pending().await;
+        }
+    }
+}
+
+/// The source names a frozen house answer carries.
+fn source(s: &str) -> &'static str {
+    match s {
+        "model" => "model",
+        "scripted" => "scripted",
+        "failed" => "failed",
+        "player" => "player",
+        _ => "deadline",
+    }
 }
 
 /// The call a closed window recorded.
@@ -156,17 +219,23 @@ fn call_line(c: &CallRecord) -> String {
 /// Times a crashed match is rebuilt from its last season before it is ended.
 pub const MAX_RESTARTS: u32 = 3;
 
-/// What survives a crash: the state at the end of the last season.
+/// What survives a crash or a restart: the state at the end of the last season.
 #[derive(Debug, Clone, Default)]
 struct Checkpoint {
     log: Option<MatchLog>,
     moments: Vec<MomentRecord>,
     statements: BTreeMap<SeatId, String>,
     k: u32,
+    budgets: BTreeMap<u8, SeatBudget>,
+    last_call: BTreeMap<u8, (u32, String)>,
 }
 
-/// Rebuild a match by replaying its own engine log. Pure and deterministic.
-fn restore(setup: &Setup, log: &MatchLog) -> Result<Match> {
+/// Most engine events kept for digests.
+const RECENT: usize = 256;
+
+/// Rebuild a match by replaying its own engine log, and the recent engine
+/// events digests quote. Pure and deterministic.
+fn restore(setup: &Setup, log: &MatchLog) -> Result<(Match, Vec<SeasonEvent>)> {
     let st = &setup.started;
     let mut m = Match::new(
         setup.map.clone(),
@@ -174,26 +243,41 @@ fn restore(setup: &Setup, log: &MatchLog) -> Result<Match> {
         st.seed,
         st.seats.len(),
     )?;
+    let mut recent = Vec::new();
     let mut inputs = log.inputs.iter().peekable();
     for season in 0..log.hashes.len() as u32 {
         while let Some(li) = inputs.next_if(|li| li.season == season) {
             m.apply(li.bloc as usize, li.input.clone())?;
         }
-        m.step()?;
+        recent.extend(m.step()?);
+        let cut = recent.len().saturating_sub(RECENT);
+        recent.drain(..cut);
     }
-    Ok(m)
+    // Inputs of a season not yet played (a moment in progress).
+    for li in inputs {
+        m.apply(li.bloc as usize, li.input.clone())?;
+    }
+    if m.log().hashes != log.hashes {
+        return Err(mandate_types::Error::Invalid(
+            "saved log does not replay".into(),
+        ));
+    }
+    Ok((m, recent))
 }
 
 fn build(setup: &Setup, h: &Handle, ck: &Checkpoint) -> Result<Actor> {
     let st = &setup.started;
-    let mut m = match &ck.log {
+    let (mut m, recent) = match &ck.log {
         Some(log) => restore(setup, log)?,
-        None => Match::new(
-            setup.map.clone(),
-            setup.tuning.clone(),
-            st.seed,
-            st.seats.len(),
-        )?,
+        None => (
+            Match::new(
+                setup.map.clone(),
+                setup.tuning.clone(),
+                st.seed,
+                st.seats.len(),
+            )?,
+            Vec::new(),
+        ),
     };
     let mut ctl = Vec::new();
     for (b, o) in st.seats.iter().enumerate() {
@@ -211,7 +295,13 @@ fn build(setup: &Setup, h: &Handle, ck: &Checkpoint) -> Result<Actor> {
                 }
                 Ctl::Player
             }
-            Occupant::House(p) => Ctl::House(*p, Arc::new(Mutex::new(house::seat(*p)))),
+            Occupant::House(p) => {
+                let mut s = house::seat(*p);
+                if let Some(b) = ck.budgets.get(&(b as u8)) {
+                    s.budget = *b;
+                }
+                Ctl::House(*p, Arc::new(Mutex::new(s)))
+            }
         });
     }
     Ok(Actor {
@@ -220,18 +310,78 @@ fn build(setup: &Setup, h: &Handle, ck: &Checkpoint) -> Result<Actor> {
         ctl,
         setup: setup.clone(),
         statements: ck.statements.clone(),
-        recent: Vec::new(),
+        recent,
         moments: ck.moments.clone(),
         k: ck.k,
         ck: Arc::new(Mutex::new(ck.clone())),
         calls: BTreeMap::new(),
-        last_call: BTreeMap::new(),
+        last_call: ck
+            .last_call
+            .iter()
+            .map(|(b, l)| (*b as usize, l.clone()))
+            .collect(),
+        frozen: None,
+        drain: setup.journal.as_ref().map(Journal::draining),
     })
 }
 
 /// Start a match on the current tokio runtime and return its handle. A
 /// supervisor rebuilds the match from its last season if the actor panics.
 pub fn spawn(setup: Setup) -> Result<Handle> {
+    let (h, actor) = start(&setup, &Checkpoint::default(), Vec::new(), BTreeMap::new())?;
+    h.lock().push(Event::MatchStarting(
+        setup.started.id.clone(),
+        setup.started.starts_at,
+    ));
+    actor.save();
+    tokio::spawn(supervise(setup, h.clone(), actor));
+    Ok(h)
+}
+
+/// Carry on a match saved by another process (or before a crash), from its
+/// last season, with the same seats, events and cursors. `setup.started` must
+/// be the saved room.
+pub fn resume(setup: Setup, saved: Saved) -> Result<Handle> {
+    if saved.started != setup.started {
+        return Err(mandate_types::Error::Invalid(
+            "snapshot is another room".into(),
+        ));
+    }
+    let ck = Checkpoint {
+        log: saved.log,
+        moments: saved.moments,
+        statements: saved.statements,
+        k: saved.k,
+        budgets: saved.budgets,
+        last_call: saved.last_call,
+    };
+    let (h, mut actor) = start(&setup, &ck, saved.events, saved.directives)?;
+    let mut round = saved.round;
+    if let Some(r) = &mut round {
+        // Open the carried windows now, so the first call after start finds them.
+        let at = Instant::now() + RESUME_GRACE;
+        let mut l = h.lock();
+        for (b, fz) in std::mem::take(&mut r.open) {
+            let o = Open::thaw(fz, at, setup.pace);
+            l.push(Event::MomentExtended(
+                setup.started.id.clone(),
+                seat(b as usize),
+                o.deadline_ms(),
+            ));
+            l.open.insert(seat(b as usize), o);
+        }
+    }
+    actor.frozen = round;
+    tokio::spawn(supervise(setup, h.clone(), actor));
+    Ok(h)
+}
+
+fn start(
+    setup: &Setup,
+    ck: &Checkpoint,
+    events: Vec<Event>,
+    directives: BTreeMap<SeatId, String>,
+) -> Result<(Handle, Actor)> {
     let st = &setup.started;
     let players = st
         .seats
@@ -256,13 +406,15 @@ pub fn spawn(setup: Setup) -> Result<Handle> {
         },
         players,
     );
-    let actor = build(&setup, &blank, &Checkpoint::default())?;
+    let actor = build(setup, &blank, ck)?;
     let h = blank;
-    h.lock().state = snapshot(&actor.m, &st.id, &actor.ctl, setup.tuning.seasons);
-    h.lock()
-        .push(Event::MatchStarting(st.id.clone(), st.starts_at));
-    tokio::spawn(supervise(setup, h.clone(), actor));
-    Ok(h)
+    {
+        let mut l = h.lock();
+        l.state = snapshot(&actor.m, &st.id, st, setup.tuning.seasons);
+        l.events = events;
+        l.directives = directives;
+    }
+    Ok((h, actor))
 }
 
 async fn supervise(setup: Setup, h: Handle, mut actor: Actor) {
@@ -290,8 +442,101 @@ async fn supervise(setup: Setup, h: Handle, mut actor: Actor) {
     }
 }
 
-fn snapshot(m: &Match, id: &mandate_types::MatchId, ctl: &[Ctl], seasons: u32) -> MatchState {
-    let n = ctl.len();
+/// A seat's public identity: who controls it, its agent name or persona.
+#[derive(Debug, Clone)]
+struct SeatMeta {
+    kind: SeatKind,
+    agent: Option<String>,
+    persona: Option<String>,
+}
+
+impl SeatMeta {
+    /// The civilization name shown beside the seat.
+    fn civ(&self) -> Option<String> {
+        self.agent.clone().or_else(|| self.persona.clone())
+    }
+}
+
+/// "Industrialist" for a persona key such as `industrialist`.
+fn persona_word(key: &str) -> Option<String> {
+    Persona::ALL
+        .iter()
+        .find(|p| p.key() == key)
+        .map(|p| p.name().trim_start_matches("The ").to_owned())
+}
+
+fn metas(st: &Started) -> Vec<SeatMeta> {
+    st.seats
+        .iter()
+        .map(|o| match o {
+            Occupant::Player(_, c) => SeatMeta {
+                kind: SeatKind::PlayerMcp,
+                agent: c.as_ref().map(|c| c.civ.clone()).filter(|c| !c.is_empty()),
+                persona: None,
+            },
+            Occupant::House(p) => SeatMeta {
+                kind: SeatKind::House,
+                agent: None,
+                persona: persona_word(p.key()),
+            },
+        })
+        .collect()
+}
+
+fn snapshot(m: &Match, id: &mandate_types::MatchId, st: &Started, seasons: u32) -> MatchState {
+    snapshot_of(m, id, &metas(st), seasons)
+}
+
+/// The public state of an ended match after each season (index 0 is after
+/// season 1), rebuilt from its signed record, for replays on the watch page.
+/// Each season's hash is checked against the log.
+pub fn season_states(r: &Record, map: Arc<Map>, tuning: Arc<Tuning>) -> Result<Vec<MatchState>> {
+    let log = &r.engine;
+    if log.map_id != map.id || r.seats.len() != log.blocs as usize {
+        return Err(Error::Invalid(
+            "log does not match this map or seats".into(),
+        ));
+    }
+    let tuning = r.tuning.clone().map(Arc::new).unwrap_or(tuning);
+    if log.hashes.len() > tuning.seasons as usize {
+        return Err(Error::Invalid("log has more seasons than its rules".into()));
+    }
+    let kinds: Vec<SeatMeta> = r
+        .seats
+        .iter()
+        .map(|s| SeatMeta {
+            kind: s.kind,
+            agent: match s.kind {
+                SeatKind::PlayerMcp => s.civ.clone(),
+                _ => None,
+            },
+            persona: s.persona.as_deref().and_then(persona_word),
+        })
+        .collect();
+    let seasons = tuning.seasons;
+    let mut m = Match::new(map, tuning, log.seed, log.blocs as usize)?;
+    let mut inputs = log.inputs.iter().peekable();
+    let mut out = Vec::with_capacity(log.hashes.len());
+    for (season, &want) in log.hashes.iter().enumerate() {
+        while let Some(li) = inputs.next_if(|li| li.season as usize == season) {
+            m.apply(li.bloc as usize, li.input.clone())?;
+        }
+        m.step()?;
+        if m.state().hash() != want {
+            return Err(Error::Invalid(format!("season {} diverged", season + 1)));
+        }
+        out.push(snapshot_of(&m, &r.match_id, &kinds, seasons));
+    }
+    Ok(out)
+}
+
+fn snapshot_of(
+    m: &Match,
+    id: &mandate_types::MatchId,
+    kinds: &[SeatMeta],
+    seasons: u32,
+) -> MatchState {
+    let n = kinds.len();
     let ended = m.is_over();
     let (winner, path) = match (ended, m.outcome()) {
         (false, _) => (None, None),
@@ -316,19 +561,10 @@ fn snapshot(m: &Match, id: &mandate_types::MatchId, ctl: &[Ctl], seasons: u32) -
         path,
         id: id.clone(),
         season: Season(m.state().season),
-        seats: ctl
+        seats: kinds
             .iter()
             .enumerate()
-            .map(|(b, c)| {
-                (
-                    seat(b),
-                    if matches!(c, Ctl::Player) {
-                        SeatKind::PlayerMcp
-                    } else {
-                        SeatKind::House
-                    },
-                )
-            })
+            .map(|(b, k)| (seat(b), k.kind, k.civ()))
             .collect(),
         owners: m
             .state()
@@ -342,7 +578,7 @@ fn snapshot(m: &Match, id: &mandate_types::MatchId, ctl: &[Ctl], seasons: u32) -
                 )
             })
             .collect(),
-        blocs: public_blocs(m),
+        blocs: public_blocs(m, kinds),
     }
 }
 
@@ -350,15 +586,18 @@ fn permille(x: mandate_engine::Fx) -> u16 {
     (x.to_f64().clamp(0.0, 1.0) * 1000.0).round() as u16
 }
 
-fn public_blocs(m: &Match) -> Vec<PublicBloc> {
+fn public_blocs(m: &Match, meta: &[SeatMeta]) -> Vec<PublicBloc> {
     let s = m.state();
     let n = s.blocs.len();
     let region = |i: u16| m.map().regions[i as usize].id.clone();
     let standings = m.standings();
+    let total = s.regions.len().max(1);
     (0..n)
         .map(|b| {
             let st = standings.iter().find(|x| x.bloc as usize == b);
             let bl = &s.blocs[b];
+            let held = s.regions.iter().filter(|r| r.owner as usize == b).count();
+            let me = meta.get(b);
             PublicBloc {
                 seat: seat(b),
                 name: m.bloc_name(b).to_owned(),
@@ -375,6 +614,12 @@ fn public_blocs(m: &Match) -> Vec<PublicBloc> {
                     .filter(|&o| bl.at_war & (1 << o) != 0)
                     .map(seat)
                     .collect(),
+                kind: me.map_or(SeatKind::House, |x| x.kind),
+                agent: me.and_then(|x| x.agent.clone()),
+                persona: me.and_then(|x| x.persona.clone()),
+                capital_name: m.map().regions[bl.capital as usize].name.clone(),
+                regions: held as u32,
+                land_pct: (held * 100 / total) as u8,
             }
         })
         .collect()
@@ -517,6 +762,72 @@ pub(crate) fn happenings(
 type Played = (usize, Option<Answer>, &'static str, u64);
 
 impl Actor {
+    /// The state at the end of the season just played.
+    fn checkpoint(&self) -> Checkpoint {
+        Checkpoint {
+            log: Some(self.m.log().clone()),
+            moments: self.moments.clone(),
+            statements: self.statements.clone(),
+            k: self.k,
+            budgets: self
+                .ctl
+                .iter()
+                .enumerate()
+                .filter_map(|(b, c)| match c {
+                    Ctl::House(_, s) => {
+                        Some((b as u8, s.lock().unwrap_or_else(|e| e.into_inner()).budget))
+                    }
+                    Ctl::Player => None,
+                })
+                .collect(),
+            last_call: self
+                .last_call
+                .iter()
+                .map(|(b, l)| (*b as u8, l.clone()))
+                .collect(),
+        }
+    }
+
+    /// Queue this season's snapshot for the journal, if there is one.
+    fn save(&self) {
+        self.save_with(None);
+    }
+
+    /// Stop here for a handover: save, with the round cut short if any, and
+    /// tell callers to try again on the next process.
+    fn hand_over(&self, round: Option<FrozenRound>) {
+        self.save_with(round);
+        self.h.lock().moved = true;
+    }
+
+    fn save_with(&self, round: Option<FrozenRound>) {
+        let Some(j) = &self.setup.journal else {
+            return;
+        };
+        let ck = self.checkpoint();
+        let (events, directives) = {
+            let l = self.h.lock();
+            (l.events.clone(), l.directives.clone())
+        };
+        let saved = Saved {
+            v: SAVED_VERSION,
+            started: self.setup.started.clone(),
+            log: ck.log,
+            moments: ck.moments,
+            statements: ck.statements,
+            k: ck.k,
+            budgets: ck.budgets,
+            last_call: ck.last_call,
+            directives,
+            events,
+            round,
+        };
+        match seal(&self.setup.signer, &saved) {
+            Ok(s) => j.put(&saved.started.id, s),
+            Err(e) => eprintln!("moe-server: match {} not saved: {e}", saved.started.id.0),
+        }
+    }
+
     /// Push the public part of moment events to watchers, dated to the coming season.
     fn publish(
         &self,
@@ -537,11 +848,25 @@ impl Actor {
 
     async fn run(mut self) {
         let id = self.h.id();
+        let mut carry = self.frozen.take();
         while !self.m.is_over() {
-            let due = self.m.moments_due().to_vec();
-            if !due.is_empty() {
-                self.k += 1;
-                self.moment(self.k, &due).await;
+            let played = match carry.take() {
+                Some(f) => {
+                    let due: Vec<(u8, Due)> = f.why.iter().map(|(b, d)| (*b, *d)).collect();
+                    self.moment(self.k, &due, Some(f)).await
+                }
+                None => {
+                    let due = self.m.moments_due().to_vec();
+                    if due.is_empty() {
+                        true
+                    } else {
+                        self.k += 1;
+                        self.moment(self.k, &due, None).await
+                    }
+                }
+            };
+            if !played {
+                return;
             }
             let season = self.m.state().season + 1;
             self.h
@@ -552,9 +877,9 @@ impl Actor {
             let Ok(ev) = self.m.step() else { break };
             let news = happenings(&self.m, &ev, &pending, &pacts);
             self.recent.extend(ev);
-            let cut = self.recent.len().saturating_sub(256);
+            let cut = self.recent.len().saturating_sub(RECENT);
             self.recent.drain(..cut);
-            let snap = snapshot(&self.m, &id, &self.ctl, self.setup.tuning.seasons);
+            let snap = snapshot(&self.m, &id, &self.setup.started, self.setup.tuning.seasons);
             {
                 let mut l = self.h.lock();
                 for n in news {
@@ -571,21 +896,33 @@ impl Actor {
                 }
                 l.state = snap;
             }
-            *self.ck.lock().unwrap_or_else(|e| e.into_inner()) = Checkpoint {
-                log: Some(self.m.log().clone()),
-                moments: self.moments.clone(),
-                statements: self.statements.clone(),
-                k: self.k,
-            };
-            sleep(self.setup.pace.season).await;
+            *self.ck.lock().unwrap_or_else(|e| e.into_inner()) = self.checkpoint();
+            self.save();
+            tokio::select! {
+                _ = sleep(self.setup.pace.season) => {}
+                _ = drained(self.drain.clone()) => return self.hand_over(None),
+            }
         }
         self.finish();
     }
 
-    async fn moment(&mut self, k: u32, due: &[(u8, Due)]) {
+    /// Play one moment; `carry` is a round frozen by the previous process.
+    /// False when the match was handed over mid moment.
+    async fn moment(&mut self, k: u32, due: &[(u8, Due)], carry: Option<FrozenRound>) -> bool {
         let why: BTreeMap<usize, Due> = due.iter().map(|(b, d)| (*b as usize, *d)).collect();
         let id = format!("m{k}");
-        for (b, a, source, cost) in self.round(MomentKind::Propose, &id, &why).await {
+        let (propose, respond) = match carry {
+            Some(f) if f.kind == MomentKind::Respond => (None, Some(f)),
+            other => (Some(other), None),
+        };
+        let proposed = match propose {
+            Some(c) => match self.round(MomentKind::Propose, &id, &why, &why, c).await {
+                Some(r) => r,
+                None => return false,
+            },
+            None => Vec::new(),
+        };
+        for (b, a, source, cost) in proposed {
             let p = match a {
                 Some(Answer::Propose(p)) => *p,
                 _ => ValidPropose {
@@ -623,14 +960,23 @@ impl Actor {
             });
         }
         let s = self.m.state();
-        let offered: BTreeMap<usize, Due> = (0..s.blocs.len())
-            .filter(|&b| s.blocs[b].alive && s.pending.iter().any(|p| p.to as usize == b))
-            .map(|b| (b, why.get(&b).copied().unwrap_or(Due::Scheduled)))
-            .collect();
+        let offered: BTreeMap<usize, Due> = match &respond {
+            Some(f) => f.blocs.iter().map(|(b, d)| (*b as usize, *d)).collect(),
+            None => (0..s.blocs.len())
+                .filter(|&b| s.blocs[b].alive && s.pending.iter().any(|p| p.to as usize == b))
+                .map(|b| (b, why.get(&b).copied().unwrap_or(Due::Scheduled)))
+                .collect(),
+        };
         if offered.is_empty() {
-            return;
+            return true;
         }
-        for (b, a, source, cost) in self.round(MomentKind::Respond, &id, &offered).await {
+        let Some(responded) = self
+            .round(MomentKind::Respond, &id, &offered, &why, respond)
+            .await
+        else {
+            return false;
+        };
+        for (b, a, source, cost) in responded {
             if let Some(Answer::Respond(r)) = &a {
                 let (pending, pacts) =
                     (self.m.state().pending.clone(), self.m.state().pacts.clone());
@@ -649,31 +995,48 @@ impl Actor {
                 call: None,
             });
         }
+        true
     }
 
-    /// Open one round for `blocs`, wait for answers or deadlines, and return
-    /// what each seat decided, in seat order.
+    /// Open one round for `blocs` (or carry on a frozen one), wait for
+    /// answers or deadlines, and return what each seat decided, in seat
+    /// order. `None` when a drain froze the round and handed the match over.
     async fn round(
         &mut self,
         kind: MomentKind,
         id: &str,
         blocs: &BTreeMap<usize, Due>,
-    ) -> Vec<Played> {
+        why: &BTreeMap<usize, Due>,
+        carry: Option<FrozenRound>,
+    ) -> Option<Vec<Played>> {
         let pace = self.setup.pace;
         let (start, mid) = (Instant::now(), self.h.id());
         let mut tasks = Vec::new();
-        for (&b, &due) in blocs {
+        let mut out: BTreeMap<usize, Played> = BTreeMap::new();
+        let carried = carry.is_some();
+        if let Some(f) = carry {
+            // Its windows were opened again by `resume`.
+            for (b, (a, src, cost)) in f.house {
+                out.insert(b as usize, (b as usize, a, source(&src), cost));
+            }
+        }
+        for (&b, &due) in blocs.iter().filter(|_| !carried) {
             let ctx = bridge::context(&self.m, b, id);
             let directive = self.h.lock().directives.remove(&seat(b));
             let d = digest(&self.m, b, due, &self.statements, &self.recent, directive);
             match &self.ctl[b] {
                 Ctl::Player => {
+                    let watched = self.h.watched(&seat(b));
                     let moment = Moment {
                         match_id: mid.clone(),
                         seat: seat(b),
                         season: Season(self.m.state().season),
                         kind,
-                        deadline_secs: pace.player.as_secs() as u32,
+                        deadline_secs: if watched {
+                            pace.player.as_secs() as u32
+                        } else {
+                            pace.player_unwatched.as_secs() as u32
+                        },
                     };
                     let mut view = serde_json::json!({ "context": ctx, "digest": d });
                     if let Some((season, line)) = self.last_call.get(&b) {
@@ -682,10 +1045,8 @@ impl Actor {
                     let view = view.to_string();
                     let mut l = self.h.lock();
                     l.push(Event::MomentOpened(moment.clone()));
-                    l.open.insert(
-                        seat(b),
-                        Open::new(moment, ctx, view, start, start + pace.player),
-                    );
+                    l.open
+                        .insert(seat(b), Open::new(moment, ctx, view, start, pace, watched));
                 }
                 Ctl::House(p, s) => {
                     let model = self.setup.house.model(&mid, &seat(b), *p);
@@ -698,14 +1059,40 @@ impl Actor {
                 }
             }
         }
-        self.wait_players(start + pace.player).await;
-        let mut out: BTreeMap<usize, Played> = BTreeMap::new();
+        let done = tokio::select! {
+            _ = self.wait_players() => true,
+            _ = drained(self.drain.clone()) => false,
+        };
+        // House calls already made are waited for and kept, even in a drain,
+        // so no call is paid for twice.
         for (b, t) in tasks {
             let r = match timeout_at(start + pace.house, t).await {
                 Ok(Ok((a, src, cost))) => (b, Some(a), src, cost),
                 _ => (b, None, "deadline", 0),
             };
             out.insert(b, r);
+        }
+        if !done {
+            let now = Instant::now();
+            let open = {
+                let mut l = self.h.lock();
+                blocs
+                    .keys()
+                    .filter_map(|&b| l.open.remove(&seat(b)).map(|o| (b as u8, o.freeze(now))))
+                    .collect()
+            };
+            let narrow = |m: &BTreeMap<usize, Due>| m.iter().map(|(b, d)| (*b as u8, *d)).collect();
+            self.hand_over(Some(FrozenRound {
+                kind,
+                why: narrow(why),
+                blocs: narrow(blocs),
+                open,
+                house: out
+                    .into_values()
+                    .map(|(b, a, src, cost)| (b as u8, (a, src.to_owned(), cost)))
+                    .collect(),
+            }));
+            return None;
         }
         let mut l = self.h.lock();
         for &b in blocs.keys() {
@@ -719,18 +1106,28 @@ impl Actor {
             }
             l.push(Event::MomentClosed(mid.clone(), seat(b)));
         }
-        out.into_values().collect()
+        Some(out.into_values().collect())
     }
 
-    async fn wait_players(&self, deadline: Instant) {
+    /// Wait until every open window is done: answered and settled, or past
+    /// its (possibly extended) deadline. Wakes on any answer, or at the next
+    /// instant a window could change state.
+    async fn wait_players(&self) {
         loop {
             let notified = self.h.answered.notified();
-            if self.h.lock().open.values().all(|o| o.settled()) {
-                return;
-            }
+            let now = Instant::now();
+            let next = {
+                let l = self.h.lock();
+                l.open
+                    .values()
+                    .filter(|o| !o.done(now))
+                    .map(|o| o.next_check(now))
+                    .min()
+            };
+            let Some(next) = next else { return };
             tokio::select! {
                 _ = notified => {}
-                _ = sleep_until(deadline) => return,
+                _ = sleep_until(next) => {}
             }
         }
     }
@@ -788,7 +1185,7 @@ impl Actor {
             .collect();
         let mut l = self.h.lock();
         l.links = links;
-        l.state = snapshot(&self.m, &st.id, &self.ctl, self.setup.tuning.seasons);
+        l.state = snapshot(&self.m, &st.id, st, self.setup.tuning.seasons);
         l.log = Some(log);
         l.push(Event::MatchEnded(st.id.clone()));
     }

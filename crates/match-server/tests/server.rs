@@ -11,7 +11,7 @@ use mandate_match_server::server::{Config, MatchServer};
 use mandate_match_server::store::MemoryStore;
 use mandate_social_gateway::invite::SeatAllocator;
 use mandate_types::services::MatchService;
-use mandate_types::{Error, Event, JoinRequest, MatchId, PlayerId};
+use mandate_types::{Error, Event, JoinRequest, MatchId, PlayerId, SeatId};
 
 fn server(cfg: Config) -> MatchServer {
     let map = Arc::new(Map::load(&testmap::grid(8, 6, 1)).unwrap());
@@ -160,11 +160,13 @@ async fn empty_rooms_are_skipped_and_ended_matches_are_evicted() {
     let s = server(Config::default());
     s.tick(1_000);
     assert!(s.tick(1_800).is_empty(), "nobody joined, nothing runs");
+    let store = Arc::new(MemoryStore::default());
     let s = server(Config {
         run_empty: true,
         keep_ended: 1,
         ..Config::default()
-    });
+    })
+    .with_store(store.clone());
     s.tick(1_000);
     let a = s.tick(1_800);
     let b = s.tick(3_600);
@@ -176,7 +178,7 @@ async fn empty_rooms_are_skipped_and_ended_matches_are_evicted() {
     let gone = |s: &MatchServer| {
         [&a[0], &b[0]]
             .into_iter()
-            .filter(|id| s.state(id).is_err())
+            .filter(|id| s.moment(id, &SeatId::new("red")).is_err())
             .count()
     };
     for _ in 0..2_000 {
@@ -197,6 +199,39 @@ async fn empty_rooms_are_skipped_and_ended_matches_are_evicted() {
             "replays come from memory or the store"
         );
     }
+    // Watch links outlive eviction and restarts: the public archive keeps the
+    // final state and the spectator feed.
+    let fresh = server(Config::default()).with_store(store.clone());
+    for srv in [&s, &fresh] {
+        for id in [&a[0], &b[0]] {
+            let st = srv.state(id).unwrap();
+            assert!(st.ended && st.winner.is_some(), "final state");
+            let ev = srv.events_since(id, 0).unwrap();
+            assert!(matches!(ev.last(), Some(Event::MatchEnded(_))));
+            assert!(ev.iter().any(|e| matches!(e, Event::SeasonStarted(..))));
+            assert!(!ev
+                .iter()
+                .any(|e| matches!(e, Event::DraftReady(..) | Event::CommanderPicked(..))));
+            let n = ev.len() as u64;
+            assert_eq!(srv.events_since(id, n - 1).unwrap().len(), 1);
+            assert!(srv.events_since(id, u64::MAX).unwrap().is_empty());
+            // Season by season for the replay board, ending on the final state.
+            let h = srv.history(id).unwrap();
+            assert!(!h.is_empty() && h.len() as u32 == st.season.0);
+            assert_eq!(h.last().unwrap(), &st);
+            assert!(h
+                .iter()
+                .enumerate()
+                .all(|(i, s)| s.season.0 == i as u32 + 1));
+            assert!(h[..h.len() - 1].iter().all(|s| !s.ended));
+        }
+    }
+    let nobody = MatchId::new("us-nope");
+    assert!(matches!(fresh.state(&nobody), Err(Error::NotFound(_))));
+    assert!(matches!(
+        fresh.events_since(&nobody, 0),
+        Err(Error::NotFound(_))
+    ));
     let capped = server(Config {
         run_empty: true,
         max_live: 0,
@@ -226,6 +261,20 @@ fn the_world_lists_every_country_with_nobody_holding_it_yet() {
     assert!(us.population > 0);
     assert!(us.holder.is_none() && us.shares.is_empty());
     assert!(w.dominance.is_empty() && w.civs.is_empty() && w.you.is_none());
+}
+
+/// A fresh process serves players before its first tick: ids and start times
+/// must still come from the real clock, or they repeat after a restart.
+#[tokio::test(start_paused = true)]
+async fn calls_before_the_first_tick_use_the_real_clock() {
+    let s = server(Config::default());
+    let t = s.play_now(&PlayerId::new("ana"), &req()).unwrap();
+    let j = s.join(&PlayerId::new("bo"), &req()).unwrap();
+    for id in [&t.match_id.0, &j.match_id.0] {
+        assert!(!id.contains("-0-"), "{id}");
+    }
+    let year_2020 = 1_577_836_800;
+    assert!(t.starts_at > year_2020 && j.starts_at > year_2020);
 }
 
 #[tokio::test(start_paused = true)]
@@ -317,4 +366,106 @@ async fn red_phone_calls_reach_the_seats_open_moment() {
         s.command(&MatchId::new("us-0"), &t.seat, &Command::Pick(0)),
         Err(Error::NotFound(_))
     ));
+}
+
+/// Knows one saved agent: ana is "Cascadia", emblem "orca".
+struct Names;
+impl mandate_types::services::WorldStore for Names {
+    fn record_match(&self, _: &mandate_types::MatchInfluence) -> mandate_types::Result<()> {
+        Ok(())
+    }
+    fn tallies(&self, _: &str) -> mandate_types::Result<Vec<mandate_types::CountryTally>> {
+        Ok(vec![])
+    }
+    fn save_civ(
+        &self,
+        _: &PlayerId,
+        _: &str,
+        _: &mandate_types::CivLook,
+    ) -> mandate_types::Result<()> {
+        Ok(())
+    }
+    fn civ_of(&self, p: &PlayerId) -> mandate_types::Result<Option<String>> {
+        Ok((p.0 == "ana").then(|| "Cascadia".to_string()))
+    }
+    fn owner_of(&self, _: &str) -> mandate_types::Result<Option<PlayerId>> {
+        Ok(None)
+    }
+    fn looks(
+        &self,
+        names: &[String],
+    ) -> mandate_types::Result<BTreeMap<String, mandate_types::CivLook>> {
+        Ok(names
+            .iter()
+            .filter(|n| *n == "Cascadia")
+            .map(|n| {
+                let look = mandate_types::CivLook {
+                    color: "#336699".into(),
+                    emblem: "orca".into(),
+                };
+                (n.clone(), look)
+            })
+            .collect())
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn friends_play_a_private_room_and_it_shows_live_then_in_results() {
+    use mandate_types::{RoomState, SeatFill};
+    let s = server(Config::default()).with_world(Arc::new(Names));
+    s.tick(1_000);
+    let (ana, bo) = (PlayerId::new("ana"), PlayerId::new("bo"));
+    // No civ given: the saved agent name and its emblem are used.
+    let saved = JoinRequest {
+        civ: String::new(),
+        ..req()
+    };
+    let pr = s.create_private(&ana, &saved).unwrap();
+    assert_eq!(pr.view.host_name.as_deref(), Some("Cascadia"));
+    // Looks come from Postgres off the request path: none yet, then the next
+    // tick fetches them on a blocking thread.
+    assert_eq!(pr.view.seats[0].emblem, None);
+    let mut emblem = None;
+    for _ in 0..2_000 {
+        s.tick(1_000);
+        emblem = s.private_view(&pr.code).unwrap().seats[0].emblem.clone();
+        if emblem.is_some() {
+            break;
+        }
+        tokio::task::yield_now().await;
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    assert_eq!(emblem.as_deref(), Some("orca"));
+    assert!(
+        matches!(s.create_private(&bo, &saved), Err(Error::Invalid(_))),
+        "no saved name and none given"
+    );
+    let t = s.join_code(&bo, &pr.code, &req()).unwrap();
+    assert_eq!(t.match_id, pr.ticket.match_id);
+    assert!(s.room_views().unwrap().iter().all(|r| r.room != t.match_id));
+    assert!(matches!(s.start_private(&bo), Err(Error::Forbidden(_))));
+    s.start_private(&ana).unwrap();
+    let id = t.match_id.clone();
+    assert!(s.state(&id).is_ok(), "started at once");
+    assert_eq!(s.private_view(&pr.code).unwrap().state, RoomState::Started);
+    let live = s.live_matches().unwrap();
+    let m = live.iter().find(|m| m.match_id == id).unwrap();
+    assert_eq!(m.seats[0].agent_name.as_deref(), Some("Cascadia"));
+    assert_eq!(m.seats[1].agent_name.as_deref(), Some("Gulf League"));
+    assert_eq!(m.seats[2].kind, SeatFill::House);
+    assert!(m.seats.iter().all(|x| x.regions.is_some()));
+    wait_end(&s, &id).await;
+    for _ in 0..2_000 {
+        s.tick(1_001);
+        if !s.recent_matches(20).unwrap().is_empty() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    let recent = s.recent_matches(20).unwrap();
+    let r = recent.iter().find(|r| r.match_id == id).unwrap();
+    assert!(r.winner_colour.is_some() && r.path.is_some() && r.ended_at > 0);
+    let held: u32 = r.seats.iter().filter_map(|x| x.regions).sum();
+    assert!(held > 0);
+    assert!(s.live_matches().unwrap().iter().all(|m| m.match_id != id));
 }

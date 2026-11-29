@@ -1,0 +1,16 @@
+# Demo: Replay: frames from season_changes
+# branch k-next @ 554bddd
+
+$ git diff --stat origin/main...HEAD
+ web/mcp-apps/src/lib/frames.js        | 24 +++++++++++++++++++++++
+ web/mcp-apps/src/views/replay/main.js | 21 ++++++++------------
+ web/mcp-apps/test/frames.test.mjs     | 36 +++++++++++++++++++++++++++++++++++
+ 3 files changed, 68 insertions(+), 13 deletions(-)
+
+
+$ cd web/mcp-apps && node --test test/frames.test.mjs 2>&1 | grep -E '^(ok|not ok)|^# (pass|fail)'
+ok 1 - season_changes rebuild the same frames as the full seasons list
+ok 2 - lost regions drop out, and seasons with no change repeat the last frame
+ok 3 - the old array and nothing at all still work
+# pass 3
+# fail 0

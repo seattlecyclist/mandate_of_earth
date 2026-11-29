@@ -13,9 +13,13 @@ pub mod game;
 pub mod identity;
 pub mod onboarding;
 pub mod phone;
+pub mod race;
+pub mod replay;
+pub mod rooms;
 pub mod server;
 pub mod social;
 pub mod wait;
+pub mod war_room;
 pub mod webhook;
 pub mod world;
 

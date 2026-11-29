@@ -1,7 +1,10 @@
-// World (ui://charter/world, opened by get_world): every country in play on a world map, coloured by the
-// civilization holding it this era, with the dominance board and influence shares per country.
+// World (ui://charter/world, opened by get_world and open_war_room): every country in play on a world map,
+// coloured by the civilization holding it this era, with the dominance board and influence shares per country.
+// open_war_room is Claude's entry point (Artifacts page, sidebar pin): it opens this view full screen with {}
+// args and adds your standing and the next rooms, each with a Join that asks Claude in the conversation.
 import { connect, resultData, resultError } from "../../lib/bridge.js";
 import { $, esc } from "../../lib/dom.js";
+import { standing, rooms, startsIn, joinText, layout, FOUND_TEXT, ROOMS_TEXT } from "./war-room.js";
 import { countries, W, H } from "moe-data:earth";
 
 // Game country ids to ISO 3166 numeric ids in the Natural Earth data; names are the fallback.
@@ -54,8 +57,57 @@ function show(data) {
       <div class="shares">${shares.length ? shares.map((s) => `${civName(s.civ)} ${pct(s.share_permille)}`).join(" · ") : "No influence yet."}</div>
       <button data-play="${esc(c.id)}">Play for ${esc(c.name)}</button></div>`;
   }).join("") || '<p class="empty">No countries are in play yet.</p>';
+  showWarRoom();
   status("");
 }
+
+// Your standing and the next rooms (open_war_room's payload; get_world gives only the standing).
+function showWarRoom() {
+  const s = standing(w), box = $("#standing");
+  box.hidden = !s;
+  if (s?.state === "ranked" || s?.state === "unranked") {
+    const line = s.state === "ranked"
+      ? `Rank ${s.rank} of ${s.of} on Earth · ${pct(s.score_permille)} dominance · holds ${s.countries} ${s.countries === 1 ? "country" : "countries"}`
+      : "Not on the dominance board yet this era. Win influence in a match to get on it.";
+    box.innerHTML = `<div class="k">Your standing</div><h2><span class="sw" style="background:${colour(s.civ)}"></span>${emblem(s.civ)} ${esc(s.civ)}</h2><p>${esc(line)}</p>`;
+  } else if (s?.state === "no-civ") {
+    box.innerHTML = `<div class="k">Your standing</div><h2>No civilization yet</h2><p>Found one to play: a name, a colour and an emblem.</p><button class="primary" data-ask="found">Found my civilization</button>`;
+  } else if (s?.state === "signed-out") {
+    box.innerHTML = `<div class="k">Your standing</div><h2>Not signed in</h2><p>Connect Mandate of Earth with your account to see your civilization and play.</p>`;
+  }
+  const list = rooms(w), panel = $("#rooms-panel");
+  panel.hidden = !list;
+  document.body.classList.toggle("war", !!list);
+  if (!list) return;
+  $("#kicker").textContent = $("#kicker").textContent.replace("· World", "· War Room");
+  $("#rooms").innerHTML = list.length ? list.map((r) => `<div class="room" data-m="${esc(r.match_id)}">
+      <div class="grow"><h4>${esc(r.name)}</h4><small data-at="${r.starts_at}">${esc(startsIn(r.starts_at))}</small> <small>· ${r.players} of ${r.seats} seats taken by players</small></div>
+      <button class="primary" data-join="${esc(r.match_id)}">Join</button></div>`).join("")
+    : `<p class="empty">No rooms are open right now.</p><button data-ask="rooms">Ask for the rooms</button>`;
+}
+setInterval(() => { for (const el of document.querySelectorAll("[data-at]")) el.textContent = startsIn(+el.dataset.at); }, 15000);
+
+// Every message to Claude is from a click, and says only what the person chose.
+const sent = (b) => { b.disabled = true; b.textContent = "Asked"; status("Sent to the conversation.", "ok"); };
+const ask = (b, text) => { if (!app) return; app.message(text).then(() => sent(b), () => status("Claude didn't take the message. Ask in the conversation instead.", "bad")); };
+$(".side").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b || b.disabled) return;
+  if (b.dataset.join) { const r = rooms(w)?.find((x) => x.match_id === b.dataset.join); if (r) ask(b, joinText(r)); }
+  else if (b.dataset.ask === "found") ask(b, FOUND_TEXT);
+  else if (b.dataset.ask === "rooms") ask(b, ROOMS_TEXT);
+});
+
+// Inline grows with its content; full screen fills the host's container with the War Room beside the map.
+function arrange(ctx) {
+  const l = layout(ctx);
+  document.body.classList.toggle("fs", l.fullscreen);
+  document.body.style.setProperty("--fs-h", l.height ? l.height + "px" : "100vh");
+  const { top, right, bottom, left } = l.insets;
+  document.body.style.padding = `${16 + top}px ${16 + right}px ${16 + bottom}px ${16 + left}px`;
+  $("#fs").hidden = !l.canFullscreen;
+}
+$("#fs").addEventListener("click", () => app?.fullscreen().then((r) => arrange({ ...app.hostContext(), displayMode: r?.mode })).catch(() => {}));
 
 svg.addEventListener("mousemove", (e) => {
   const tip = $("#tip"), id = e.target.dataset?.c, c = id && w?.countries?.find((x) => x.id === id);
@@ -76,11 +128,12 @@ $("#countries").addEventListener("mouseover", (e) => {
   for (const p of paths) p.classList.toggle("on", !!id && p.dataset.c === id);
 });
 
-app = await connect({ name: "mandate-world", version: "1" }, {
-  result: (r) => {
-    const err = resultError(r);
-    if (err) { status(err, "bad"); return; }
-    const d = resultData(r);
-    if (d?.countries) show(d); else status("The game sent no world map.", "bad");
-  },
-});
+const take = (r) => {
+  const err = resultError(r);
+  if (err) { status(err, "bad"); return; }
+  const d = resultData(r);
+  if (d?.countries) show(d); else status("The game sent no world map.", "bad");
+};
+app = await connect({ name: "mandate-world", version: "1" }, { result: take, context: arrange });
+// Opened from an entry point the host calls open_war_room for us; if no result comes, ask the server once.
+setTimeout(() => { if (!w && app.host?.hostCapabilities?.serverTools) app.call("open_war_room", {}).then(take, () => {}); }, 6000);

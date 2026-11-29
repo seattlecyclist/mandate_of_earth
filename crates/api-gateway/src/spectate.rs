@@ -37,20 +37,28 @@ pub async fn spectate(
     Extension(ClientIp(ip)): Extension<ClientIp>,
 ) -> Result<Json<Value>, ApiError> {
     let from = cursor(&uri).ok_or(BAD_REQUEST)?;
+    let want_history = uri
+        .query()
+        .is_some_and(|q| q.split('&').any(|kv| kv == "history=1"));
     if !validate::match_id(&id) {
         return Err(BAD_REQUEST);
     }
     limited(&st, format!("spectate:{ip}"), POLLS_PER_MINUTE, 60)?;
     let matches = st.matches.clone().ok_or(not_found())?;
     let id = MatchId::new(id);
-    let (state, events) = blocking(move || {
+    let (state, events, history) = blocking(move || {
         let events = matches.events_since(&id, from)?;
         let state = match matches.state(&id) {
             Ok(s) => Some(s),
             Err(Error::NotFound(_)) => None,
             Err(e) => return Err(e),
         };
-        Ok((state, events))
+        // Ended matches only, on the first page and only when asked: about 40 states.
+        let history = match &state {
+            Some(s) if s.ended && want_history && from == 0 => matches.history(&id).ok(),
+            _ => None,
+        };
+        Ok((state, events, history))
     })
     .await?
     .map_err(|e| match e {
@@ -64,9 +72,11 @@ pub async fn spectate(
         .into_iter()
         .filter(|e| !matches!(e, Event::DraftReady(..) | Event::CommanderPicked(..)))
         .collect();
-    Ok(Json(
-        json!({ "state": state, "events": events, "cursor": cursor }),
-    ))
+    let mut body = json!({ "state": state, "events": events, "cursor": cursor });
+    if let Some(h) = history {
+        body["history"] = json!(h);
+    }
+    Ok(Json(body))
 }
 
 fn not_found() -> ApiError {

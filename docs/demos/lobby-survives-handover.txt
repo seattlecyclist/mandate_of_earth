@@ -1,0 +1,15 @@
+# Demo: Seats in waiting rooms and play-now matches survive a handover
+# branch claude/project-thread-bx6z18 @ cc39089
+
+$ cargo test -p mandate-match-server --test survive -- --test-threads=1 2>&1 | grep -E "^test |test result"
+test a_match_killed_between_seasons_ends_exactly_as_if_it_never_stopped ... ok
+test a_match_killed_inside_an_open_moment_reopens_it_and_ends_the_same ... ok
+test handover::a_handover_mid_moment_keeps_the_answer_the_time_left_and_every_house_call ... ok
+test instant::a_play_now_match_is_still_the_players_after_a_handover ... ok
+test lobby::seats_in_a_room_waiting_to_start_survive_a_handover ... ok
+test server::a_new_server_picks_up_the_running_match_and_cleans_up_after_it ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ git diff --stat origin/main...HEAD | tail -1
+ 5 files changed, 246 insertions(+), 8 deletions(-)

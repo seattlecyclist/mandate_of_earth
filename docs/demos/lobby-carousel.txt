@@ -1,0 +1,13 @@
+Lobby carousel demo: dev host (npm run dev), scenario "lobby", Playwright at 1100 px desktop and a 390 px phone frame
+(safeAreaInsets left/right 12 via ?safe=12).
+Per width: card count, card sizes (all identical), Join button height, vertical scroll, scroll-padding, ArrowRight x2 moves
+focus to the third card, and Join sends the ui/message.
+
+desktop {"cards":4,"sizes":["260x267"],"btnH":44,"scrollW":1070,"clientW":782,"vScroll":false,"pads":"0px","snap":"x mandatory","maps":4} errors=0
+desktop after 2x ArrowRight focus index=2
+desktop user message: Join the next United States room (match us-4473) with my charter. If I don't have one yet, help me write it first.
+phone-390 {"cards":4,"sizes":["252x267"],"btnH":44,"scrollW":1095,"clientW":388,"vScroll":false,"pads":"28px","snap":"x mandatory","maps":4} errors=0
+phone-390 after 2x ArrowRight focus index=2
+phone-390 user message: Join the next United States room (match us-4473) with my charter. If I don't have one yet, help me write it first.
+
+Screenshots: lobby-carousel-desktop.png, lobby-carousel-phone-390.png, and -keyboard variants (focus on the third card's Join).

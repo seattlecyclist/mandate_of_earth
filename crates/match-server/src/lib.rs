@@ -11,6 +11,7 @@
 pub mod actor;
 pub mod bridge;
 pub mod digest;
+pub mod durable;
 pub mod house;
 pub mod live;
 pub mod log;

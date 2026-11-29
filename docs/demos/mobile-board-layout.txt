@@ -1,0 +1,45 @@
+# Demo: Board on phones: standings strip, honest map label, timeline labels, 16px directive
+# branch claude/project-thread-xoou3f @ 28b02c5
+
+$ cat /tmp/claude-0/work/board-layout/checks.txt   # Playwright on iPhone 15, iPhone SE, Pixel 8 Pro, desktop 1280: sample, replay, live mock
+node --check web/site/board/board.js: OK
+[before] iPhone 15 sample: overflow=no (393/393) oob=none blocs=0 sheet="UNITED STATES · LIVE MATCH" textarea=13.5px trackTitle="SEASONS 1–40 · ◆ MOMENTS · ▲ WAR COUNCILS / DOMINANCE BY BLOC" h=28px clipped=false
+    strip: 
+[before] iPhone 15 replay: overflow=no (393/393) oob=none blocs=0 sheet="UNITED STATES · LIVE MATCH" textarea=13.5px trackTitle="SEASONS 1–40 · ▲ WAR DECLARED / DOMINANCE BY BLOC" h=28px clipped=false
+    strip: 
+[before] iPhone 15 live: overflow=no (393/393) oob=grid blocs=4 sheet="UNITED STATES · LIVE MATCH" textarea=13.5px trackTitle="SEASONS · TERRITORY SHARE BY BLOC / DOMINANCE BY BLOC" h=28px clipped=false
+    strip: RED · PLAYER ATLANTA Player's agent 1ST 14.8% land | BLUE · HOUSE NEW YORK House agent 2ND 11.3% land | GREEN · HOUSE LOS ANGELES House agent 3RD 43.7% land | GOLD · HOUSE DALLAS House agent 4TH 30.3% land
+[before] iPhone SE sample: overflow=no (375/375) oob=none blocs=0 sheet="UNITED STATES · LIVE MATCH" textarea=13.5px trackTitle="SEASONS 1–40 · ◆ MOMENTS · ▲ WAR COUNCILS / DOMINANCE BY BLOC" h=28px clipped=false
+    strip: 
+[before] iPhone SE replay: overflow=no (375/375) oob=none blocs=0 sheet="UNITED STATES · LIVE MATCH" textarea=13.5px trackTitle="SEASONS 1–40 · ▲ WAR DECLARED / DOMINANCE BY BLOC" h=28px clipped=false
+    strip: 
+[before] iPhone SE live: overflow=no (375/375) oob=grid blocs=4 sheet="UNITED STATES · LIVE MATCH" textarea=13.5px trackTitle="SEASONS · TERRITORY SHARE BY BLOC / DOMINANCE BY BLOC" h=28px clipped=false
+    strip: RED · PLAYER ATLANTA Player's agent 1ST 14.8% land | BLUE · HOUSE NEW YORK House agent 2ND 11.3% land | GREEN · HOUSE LOS ANGELES House agent 3RD 43.7% land | GOLD · HOUSE DALLAS House agent 4TH 30.3% land
+[before] Pixel 8 Pro sample: overflow=no (448/448) oob=none blocs=0 sheet="UNITED STATES · LIVE MATCH" textarea=13.5px trackTitle="SEASONS 1–40 · ◆ MOMENTS · ▲ WAR COUNCILS / DOMINANCE BY BLOC" h=28px clipped=false
+    strip: 
+[before] Pixel 8 Pro replay: overflow=no (448/448) oob=none blocs=0 sheet="UNITED STATES · LIVE MATCH" textarea=13.5px trackTitle="SEASONS 1–40 · ▲ WAR DECLARED / DOMINANCE BY BLOC" h=14px clipped=false
+    strip: 
+[before] Pixel 8 Pro live: overflow=no (448/448) oob=grid blocs=4 sheet="UNITED STATES · LIVE MATCH" textarea=13.5px trackTitle="SEASONS · TERRITORY SHARE BY BLOC / DOMINANCE BY BLOC" h=14px clipped=false
+    strip: RED · PLAYER ATLANTA Player's agent 1ST 14.8% land | BLUE · HOUSE NEW YORK House agent 2ND 11.3% land | GREEN · HOUSE LOS ANGELES House agent 3RD 43.7% land | GOLD · HOUSE DALLAS House agent 4TH 30.3% land
+[before] desktop 1280 sample: overflow=no (1280/1280) oob=none blocs=0 sheet="UNITED STATES · LIVE MATCH" textarea=13.5px trackTitle="SEASONS 1–40 · ◆ MOMENTS · ▲ WAR COUNCILS / DOMINANCE BY BLOC" h=14px clipped=false
+... (9 lines trimmed) ...
+[after] iPhone 15 live: overflow=no (393/393) oob=grid blocs=4 sheet="UNITED STATES · LIVE MATCH" textarea=16px trackTitle="SEASONS · TERRITORY SHARE BY BLOC" h=14px clipped=false
+    strip: RED · PLAYER ATLANTA Player's agent 1ST 14.8% land | BLUE · HOUSE NEW YORK House agent 2ND 11.3% land | GREEN · HOUSE LOS ANGELES House agent 3RD 43.7% land | GOLD · HOUSE DALLAS House agent 4TH 30.3% land
+[after] iPhone SE sample: overflow=no (375/375) oob=grid blocs=4 sheet="UNITED STATES · EXAMPLE MATCH" textarea=16px trackTitle="SEASONS 1–40 · ◆ MOMENTS · ▲ WAR COUNCILS" h=14px clipped=false
+    strip: 1STYOU ATLANTIC 31.4 | 2ND CENTRAL 28.9 | 3RD WEST 24.2 | 4TH GREAT LAKES 15.5
+[after] iPhone SE replay: overflow=no (375/375) oob=grid blocs=4 sheet="UNITED STATES · REPLAY · SEED 233" textarea=16px trackTitle="SEASONS 1–40 · ▲ WAR DECLARED" h=14px clipped=false
+    strip: 1ST HOUSTON, TX 32.4 | 2ND NEW YORK, NY 28.7 | 3RD CHICAGO, IL 25.6 | 4TH LOS ANGELES, CA 13.3
+[after] iPhone SE live: overflow=no (375/375) oob=grid blocs=4 sheet="UNITED STATES · LIVE MATCH" textarea=16px trackTitle="SEASONS · TERRITORY SHARE BY BLOC" h=14px clipped=false
+    strip: RED · PLAYER ATLANTA Player's agent 1ST 14.8% land | BLUE · HOUSE NEW YORK House agent 2ND 11.3% land | GREEN · HOUSE LOS ANGELES House agent 3RD 43.7% land | GOLD · HOUSE DALLAS House agent 4TH 30.3% land
+[after] Pixel 8 Pro sample: overflow=no (448/448) oob=grid blocs=4 sheet="UNITED STATES · EXAMPLE MATCH" textarea=16px trackTitle="SEASONS 1–40 · ◆ MOMENTS · ▲ WAR COUNCILS" h=14px clipped=false
+    strip: 1STYOU ATLANTIC 31.4 | 2ND CENTRAL 28.9 | 3RD WEST 24.2 | 4TH GREAT LAKES 15.5
+[after] Pixel 8 Pro replay: overflow=no (448/448) oob=grid blocs=4 sheet="UNITED STATES · REPLAY · SEED 233" textarea=16px trackTitle="SEASONS 1–40 · ▲ WAR DECLARED" h=14px clipped=false
+    strip: 1ST HOUSTON, TX 32.4 | 2ND NEW YORK, NY 28.7 | 3RD CHICAGO, IL 25.6 | 4TH LOS ANGELES, CA 13.3
+[after] Pixel 8 Pro live: overflow=no (448/448) oob=grid blocs=4 sheet="UNITED STATES · LIVE MATCH" textarea=16px trackTitle="SEASONS · TERRITORY SHARE BY BLOC" h=14px clipped=false
+    strip: RED · PLAYER ATLANTA Player's agent 1ST 14.8% land | BLUE · HOUSE NEW YORK House agent 2ND 11.3% land | GREEN · HOUSE LOS ANGELES House agent 3RD 43.7% land | GOLD · HOUSE DALLAS House agent 4TH 30.3% land
+[after] desktop 1280 sample: overflow=no (1280/1280) oob=none blocs=0 sheet="UNITED STATES · EXAMPLE MATCH" textarea=13.5px trackTitle="SEASONS 1–40 · ◆ MOMENTS · ▲ WAR COUNCILS / DOMINANCE BY BLOC" h=14px clipped=false
+    strip: 
+[after] desktop 1280 replay: overflow=no (1280/1280) oob=none blocs=0 sheet="UNITED STATES · REPLAY · SEED 233" textarea=13.5px trackTitle="SEASONS 1–40 · ▲ WAR DECLARED / DOMINANCE BY BLOC" h=14px clipped=false
+    strip: 
+[after] desktop 1280 live: overflow=no (1280/1280) oob=grid blocs=4 sheet="UNITED STATES · LIVE MATCH" textarea=13.5px trackTitle="SEASONS · TERRITORY SHARE BY BLOC / DOMINANCE BY BLOC" h=14px clipped=false
+    strip: RED · PLAYER ATLANTA Player's agent 1ST 14.8% land | BLUE · HOUSE NEW YORK House agent 2ND 11.3% land | GREEN · HOUSE LOS ANGELES House agent 3RD 43.7% land | GOLD · HOUSE DALLAS House agent 4TH 30.3% land

@@ -21,7 +21,11 @@ impl MatchService for Fake {
             "us-2" => Ok(MatchState {
                 id: id.clone(),
                 season: Season(40),
-                seats: vec![(SeatId::new("red"), SeatKind::PlayerMcp)],
+                seats: vec![(
+                    SeatId::new("red"),
+                    SeatKind::PlayerMcp,
+                    Some("Cascadia".into()),
+                )],
                 owners: vec![(TerritoryId::new("us-ca"), Some(SeatId::new("red")))],
                 seasons: 40,
                 ended: true,
@@ -46,6 +50,17 @@ impl MatchService for Fake {
             Event::MatchEnded(id.clone()),
         ];
         Ok(all.into_iter().skip(cursor as usize).collect())
+    }
+    fn history(&self, id: &MatchId) -> Result<Vec<MatchState>> {
+        let end = self.state(id)?;
+        Ok(vec![
+            MatchState {
+                season: Season(1),
+                ended: false,
+                ..end.clone()
+            },
+            end,
+        ])
     }
 }
 
@@ -86,6 +101,7 @@ async fn anyone_can_follow_a_match_without_signing_in() {
     assert_eq!(v["state"]["path"], "dominion");
     assert_eq!(v["state"]["seasons"], 40);
     assert_eq!(v["state"]["owners"][0][0], "us-ca");
+    assert_eq!(v["state"]["seats"][0][2], "Cascadia", "the seat's civ name");
     assert_eq!(
         v["events"][1]["Statement"][2], "<b>hi</b>",
         "text passes through as data"
@@ -100,6 +116,27 @@ async fn anyone_can_follow_a_match_without_signing_in() {
     assert_eq!(code, StatusCode::OK);
     assert!(v["state"].is_null());
     assert_eq!(v["events"][0]["MatchStarting"][1], 1_800);
+}
+
+#[tokio::test]
+async fn ended_matches_send_their_season_history_on_request() {
+    let app = app();
+    let (_, v) = get(&app, "/v1/matches/us-2/spectate?history=1").await;
+    let h = v["history"].as_array().unwrap();
+    assert_eq!(h.len(), 2);
+    assert_eq!(
+        (h[0]["season"].as_u64(), h[1]["ended"].as_bool()),
+        (Some(1), Some(true))
+    );
+    assert_eq!(v["cursor"], 4, "the feed is unchanged");
+    for path in [
+        "/v1/matches/us-2/spectate",
+        "/v1/matches/us-2/spectate?cursor=2&history=1",
+        "/v1/matches/us-1/spectate?history=1",
+    ] {
+        let (_, v) = get(&app, path).await;
+        assert!(v.get("history").is_none(), "{path}");
+    }
 }
 
 #[tokio::test]

@@ -32,6 +32,33 @@ const REPLAY = await fetch("/dev/fixtures/us-4471-replay.json").then((r) => r.te
 // Who held each state each season, as the server would add it (replayed on the engine from that log).
 const RULES = await fetch("/dev/fixtures/rules.md").then((r) => r.text()); // a copy of crates/mcp-gateway/rules/rules.md
 const SEASONS = await fetch("/dev/fixtures/us-4471-replay-seasons-142.json").then((r) => r.json());
+// "Which bloc is mine": season 20 on the 142-region map, with the public feed's seats and blocs (persona and
+// agent names as the match server will add them).
+const OWN20 = SEASONS.seasons[19].owners, held = (seat) => Object.keys(OWN20).find((k) => OWN20[k] === seat);
+const WHO_MOMENT = (() => {
+  const m = structuredClone(MOMENTS[13]);
+  m.situation.context.regions = OWN20;
+  m.situation.digest.events = ["storm hit texas", "blue took Dallas, TX from red", "red took Rhode Island from blue"];
+  m.situation.digest.directive = "Hold the Atlantic seaboard, keep every pact, and win by conquest if it comes cheap.";
+  return m;
+})();
+// Map Reactions: each spectate poll steps one season of the recorded 142-region match, with a war and a storm.
+function reactionFeed() {
+  let i = 17;
+  return () => {
+    i = Math.min(i + 1, SEASONS.seasons.length - 1);
+    const season = i + 1, owners = SEASONS.seasons[i].owners;
+    const events = season === 19 ? [{ Happened: [1, season, { type: "war", by: "blue", on: "red" }] }]
+      : season === 21 ? [{ Happened: [2, season, { type: "shock", territory: "us-fl-miami", hazard: "storm", avoided_permille: 400 }] }] : [];
+    return ok({ cursor: season, events, state: { ...WHO_STATE, season, owners: Object.entries(owners) } });
+  };
+}
+const WHO_STATE = {
+  season: 20, owners: Object.entries(OWN20),
+  seats: [{ seat: "red", kind: "player", agent_name: "Tidewater" }, { seat: "blue", kind: "house", persona: "Industrialist" },
+    { seat: "green", kind: "player" }, { seat: "gold", kind: "house", persona: "Scholar" }],
+  blocs: [["red", "Atlantic League"], ["blue", "Northwind"], ["green", "Pacifica"], ["gold", "Sun Belt"]].map(([seat, name], i) => ({ seat, name, place: i + 1, score: 0, capital: held(seat) })),
+};
 
 // The shape asked of get_world (mocked until the game serves it): holders, influence shares, dominance, era.
 const WORLD = () => {
@@ -77,6 +104,14 @@ export const SCENARIOS = {
     args: { match_id: "us-4471" },
     tools: redPhoneSim(MOMENTS, 13),
   },
+  "red phone: gateway without draft_at": {
+    view: "match-live",
+    ask: "How is our match going?",
+    agent: "Here's the live match. Your moment just opened.",
+    tool: "get_moment",
+    args: { match_id: "us-4471" },
+    tools: redPhoneSim(MOMENTS, 13, { legacy: true }),
+  },
   "live match: a moment": {
     view: "match-live",
     ask: "How is our match going?",
@@ -84,6 +119,22 @@ export const SCENARIOS = {
     tool: "get_moment",
     args: { match_id: "us-4471" },
     tools: { get_moment: replayMoments(13) },
+  },
+  "live match: which bloc is mine": {
+    view: "match-live",
+    ask: "How is our match going?",
+    agent: "Here's the live match. It's season 20 and I'm choosing our plan.",
+    tool: "get_moment",
+    args: { match_id: "us-4471" },
+    tools: { get_moment: () => ok(WHO_MOMENT), spectate: () => ok({ cursor: 1, events: [], state: WHO_STATE }) },
+  },
+  "live match: map reactions": {
+    view: "match-live",
+    ask: "How is our match going?",
+    agent: "Here's the live match.",
+    tool: "get_moment",
+    args: { match_id: "us-4471" },
+    tools: { get_moment: () => ok(WHO_MOMENT), spectate: reactionFeed() },
   },
   "live match: the match is over": {
     view: "match-live",
@@ -95,6 +146,22 @@ export const SCENARIOS = {
       get_moment: () => ok({ status: "ended", match_id: "us-4471", winner: "blue", path: "prosperity", season: 30, watch_url: "https://mandateofearth.com/board/?match=us-4471",
         standings: MOMENTS[14].situation.digest.standings.map((x) => ({ ...x, place: x.rank })) }),
       spectate: () => ok({ cursor: 1, events: [], state: { season: 30, ended: true, winner: "blue", path: "prosperity", owners: Object.entries(SEASONS.seasons[SEASONS.seasons.length - 1].owners) } }),
+      get_replay: () => ({ content: [{ type: "text", text: REPLAY }], structuredContent: SEASONS }),
+    },
+  },
+  // The board join_room opened knows the charter, so its result screen offers charter-<civ>.md too.
+  "live match: joined, then the match ends": {
+    view: "match-live",
+    ask: "Join the next United States room with that charter.",
+    agent: "Done. We have a seat in the next United States room.",
+    tool: "join_room",
+    args: { country: "us", civilization: "Tidewater", charter: { brief: "Hold the Atlantic seaboard.\nTrade with every port; fight only to defend.", pledges: ["keep_every_pact"], risk: 3, victory: "prosperity" } },
+    tools: {
+      join_room: () => ok({ ticket: { match_id: "us-4471", seat: "red", starts_at: Math.floor(Date.now() / 1000) + 2 }, watch_url: "https://mandateofearth.com/board/?match=us-4471&seat=red" }),
+      get_moment: () => ok({ status: "ended", match_id: "us-4471", winner: "blue", path: "prosperity", season: 30, watch_url: "https://mandateofearth.com/board/?match=us-4471", replay_url: "https://mandateofearth.com/board/?match=us-4471&replay=1",
+        standings: MOMENTS[14].situation.digest.standings.map((x) => ({ ...x, place: x.rank })) }),
+      spectate: () => ok({ cursor: 1, events: [], state: { season: 30, ended: true, winner: "blue", path: "prosperity", owners: Object.entries(SEASONS.seasons[SEASONS.seasons.length - 1].owners) } }),
+      get_replay: () => ({ content: [{ type: "text", text: REPLAY }], structuredContent: SEASONS }),
     },
   },
   "live match: your agent decides": {
@@ -112,6 +179,22 @@ export const SCENARIOS = {
     tool: "join_room",
     args: { country: "us", civilization: "Tidewater", charter: { brief: "Hold the Atlantic seaboard.", pledges: ["keep_every_pact"], risk: 3, victory: "dominion" } },
     tools: { join_room: () => ok({ ticket: { match_id: "us-4471", seat: "red", starts_at: Math.floor(Date.now() / 1000) + 600 } }), get_moment: () => fail("no moment is open for your seat") },
+  },
+  "lobby: a private room": {
+    view: "lobby",
+    ask: "Set up a private room in the United States so my friends can play.",
+    agent: "Your private room is open. Send this link to your friends.",
+    tool: "create_private_room",
+    args: { country: "us" },
+    tools: {
+      create_private_room: () => ok({ code: "K7QX2M", room_url: "https://mandateofearth.com/r/K7QX2M", join_line: "Join Mandate of Earth private room K7QX2M",
+        invite_text: "Join my Mandate of Earth private room: https://mandateofearth.com/r/K7QX2M\nIn Claude, add the Mandate of Earth connector and say: \"Join Mandate of Earth private room K7QX2M\".",
+        closes_in_secs: 1800, watch_url: "https://mandateofearth.com/board/?match=us-5120",
+        room: { room: "us-5120", country: "us", kind: "private", state: "open", host_name: "Tidewater", seats: [
+          { colour: "red", kind: "player", agent_name: "Tidewater" }, { colour: "blue", kind: "player", agent_name: "Northwind" },
+          { colour: "green", kind: "open" }, { colour: "gold", kind: "open" }] } }),
+      start_room: () => ok({ started: true, next: "Call get_moment with wait_secs 40." }),
+    },
   },
   rules: {
     view: "rules",
@@ -137,13 +220,30 @@ export const SCENARIOS = {
     args: {},
     tools: { get_world: () => ok({ ...WORLD(), you: null, civs: {}, dominance: [], countries: WORLD().countries.map((c) => ({ ...c, holder: null, shares: [], matches: 0 })) }) },
   },
+  "war room: entry point": {
+    view: "world",
+    entry: true,
+    tool: "open_war_room",
+    args: {},
+    tools: { open_war_room: () => { const t = Math.floor(Date.now() / 1000); return ok({ ...WORLD(),
+      standing: { civ: "Iron Prairie", rank: 2, score_permille: 389, countries: 1 },
+      rooms: [{ match_id: "us-4472", country: "us", starts_at: t + 260, seats: 4, players: 2 }, { match_id: "brazil-912", country: "brazil", starts_at: t + 1980, seats: 4, players: 0 }, { match_id: "us-4473", country: "us", starts_at: t + 4200, seats: 4, players: 1 }],
+      war_room: { country: null, signed_in: true }, next: "This is the War Room." }); } },
+  },
+  "war room: no civilization yet": {
+    view: "world",
+    entry: true,
+    tool: "open_war_room",
+    args: {},
+    tools: { open_war_room: () => ok({ ...WORLD(), you: null, standing: null, rooms: [], war_room: { country: null, signed_in: true } }) },
+  },
   lobby: {
     view: "lobby",
     ask: "What rooms can we play?",
     agent: "Here are the next live rooms.",
     tool: "list_countries",
     args: {},
-    tools: { list_countries: () => { const t = Math.floor(Date.now() / 1000); return ok({ rooms: [{ match_id: "us-4472", country: "us", starts_at: t + 1260, seats: 4, players: 2 }, { match_id: "brazil-912", country: "brazil", starts_at: t + 4980, seats: 4, players: 0 }] }); } },
+    tools: { list_countries: () => { const t = Math.floor(Date.now() / 1000); return ok({ rooms: [{ match_id: "us-4472", country: "us", starts_at: t + 1260, seats: 4, players: 2 }, { match_id: "brazil-912", country: "brazil", starts_at: t + 4980, seats: 4, players: 0 }, { match_id: "us-4473", country: "us", starts_at: t + 6300, seats: 4, players: 1 }, { match_id: "brazil-913", country: "brazil", starts_at: t + 9600, seats: 4, players: 3 }] }); } },
   },
   "charter editor": {
     view: "editor",
