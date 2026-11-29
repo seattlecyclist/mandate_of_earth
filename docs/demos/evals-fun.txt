@@ -1,0 +1,53 @@
+# Demo: Fun metrics on 400 scripted matches, US and Brazil
+# branch claude/project-thread-5u8vh1 @ c8313ca
+
+$ target/release/moe-eval synth --matches 400 --out /tmp/f.jsonl
+wrote 400 matches to <tmp>
+
+
+$ target/release/moe-eval fun /tmp/f.jsonl --json /tmp/f.json | head -60
+{
+  "matches": 400,
+  "paths": {
+    "Ascendancy": 0.135,
+    "Concord": 0.125,
+    "Dominion": 0.4475,
+    "Prosperity": 0.125,
+    "Renown": 0.1025,
+    "Score": 0.065
+  },
+  "seats": {
+    "connector": [
+      0.21333333333333335,
+      300
+    ],
+    "industrialist": [
+      0.14,
+      300
+    ],
+    "opportunist": [
+... (19 lines trimmed) ...
+    "comeback": 0.63,
+    "deals": 30.595,
+    "decisive": 0.34583333333333355,
+    "late_drama": 0.7325,
+    "lead_changes": 2.885,
+    "path_variety": 0.8713074585926671,
+    "regions_changed_share": 0.8425,
+    "seasons": 25.7425,
+    "start_pieces": 1.0,
+    "war_share": 1.0
+  },
+  "fun": 0.8026661453899226,
+  "penalty": 0.38083333333333336,
+  "flags": [
+    "Dominion ends 45% of matches (want 4 to 35%)",
+    "industrialist wins 14% of 300 (fair 25%)",
+    "opportunist wins 59% of 300 (fair 25%)",
+    "scholar wins 11% of 300 (fair 25%)"
+  ]
+}
+
+
+$ cargo test -q -p mandate-evals --test fun 2>&1 | grep result
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
