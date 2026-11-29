@@ -16,4 +16,6 @@
 .seats i { width: 10px; height: 8px; border-radius: 2px; background: var(--well); border: 1px solid var(--rule2); }
 .seats i.taken { background: var(--brass2); border-color: var(--brass2); }
 .card button { margin-top: auto; min-height: 44px; width: 100%; }
+/* Narrow frames: start times and seat counts at 12 px. */
+@media (max-width: 480px) { .card p.line { font-size: 12px; } }
 @media (min-width: 700px) { .carousel { margin-inline: 0; padding-inline: var(--sl) var(--sr); scroll-padding-inline: var(--sl) var(--sr); } }
