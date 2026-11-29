@@ -1,5 +1,5 @@
 # Demo: Views complete the MCP Apps handshake with hosts built on the official SDK
-# branch claude/project-thread-xkwqlq @ b95e826
+# branch claude/project-thread-xkwqlq @ 61d6c2e
 
 $ cd web/mcp-apps && npm test 2>&1 | grep -E '^# (pass|fail)'
 # pass 3
