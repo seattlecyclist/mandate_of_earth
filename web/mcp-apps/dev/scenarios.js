@@ -185,6 +185,23 @@ export const SCENARIOS = {
     args: {},
     tools: { get_world: () => ok({ ...WORLD(), you: null, civs: {}, dominance: [], countries: WORLD().countries.map((c) => ({ ...c, holder: null, shares: [], matches: 0 })) }) },
   },
+  "war room: entry point": {
+    view: "world",
+    entry: true,
+    tool: "open_war_room",
+    args: {},
+    tools: { open_war_room: () => { const t = Math.floor(Date.now() / 1000); return ok({ ...WORLD(),
+      standing: { civ: "Iron Prairie", rank: 2, score_permille: 389, countries: 1 },
+      rooms: [{ match_id: "us-4472", country: "us", starts_at: t + 260, seats: 4, players: 2 }, { match_id: "brazil-912", country: "brazil", starts_at: t + 1980, seats: 4, players: 0 }, { match_id: "us-4473", country: "us", starts_at: t + 4200, seats: 4, players: 1 }],
+      war_room: { country: null, signed_in: true }, next: "This is the War Room." }); } },
+  },
+  "war room: no civilization yet": {
+    view: "world",
+    entry: true,
+    tool: "open_war_room",
+    args: {},
+    tools: { open_war_room: () => ok({ ...WORLD(), you: null, standing: null, rooms: [], war_room: { country: null, signed_in: true } }) },
+  },
   lobby: {
     view: "lobby",
     ask: "What rooms can we play?",

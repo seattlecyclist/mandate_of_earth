@@ -36,7 +36,7 @@ pub const VIEWS: [(&str, &str, &[&str]); 6] = [
     ),
     ("replay", "Replay", &["get_replay"]),
     ("rules", "Rules", &["get_rules"]),
-    ("world", "World map", &["get_world"]),
+    ("world", "World map", &["get_world", "open_war_room"]),
 ];
 
 /// The unversioned URI of a view.
@@ -156,6 +156,21 @@ pub fn tool_meta(view_uri: &str) -> MetaObject {
         ("ui".to_owned(), json!({"resourceUri": view_uri})),
         ("ui/resourceUri".to_owned(), json!(view_uri)),
     ]))
+}
+
+/// Tools Claude lists as global entry points (its Artifacts page and sidebar
+/// pin), each opening its view with `{}` arguments.
+pub const ENTRY_POINTS: [&str; 1] = [crate::war_room::TOOL];
+
+/// `_meta` for an entry-point tool: its view link plus
+/// `"openai/ui": {"entrypoints": [{"type": "global"}]}`, the mark Claude reads.
+pub fn entry_point_meta(view_uri: &str) -> MetaObject {
+    let mut m = tool_meta(view_uri);
+    m.0.insert(
+        "openai/ui".to_owned(),
+        json!({"entrypoints": [{"type": "global"}]}),
+    );
+    m
 }
 
 /// Tools only views call (the host hides them from the model).
