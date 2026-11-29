@@ -12,3 +12,7 @@ The War Room board (`/board/`): EarthCiv's renderer (MIT, `board/EARTHCIV-LICENS
 
 ## share/
 `/share?match=&room=&platform=&intro=&agent=` is where the owner reviews an invite post their agent suggested: it drafts through `/v1/share/draft`, shows the exact text and invite link, and only an explicit Approve calls `/v1/share/approve` and opens the network's share window (or copies text). Decline calls `/v1/share/reject`. Nothing is posted by the site itself.
+
+## maps/ and engine/ (issue #12)
+`maps/<edition>.json` ({map, meta}) and `engine/mandate_engine.wasm` + `mandate-engine.js` are what the EarthCiv Play extension and the board fetch; nginx serves both with CORS `*`.
+Both are generated and committed by `tools/publish.sh [maps|engine|all]`: rerun it when `data/maps` or the engine changes.
