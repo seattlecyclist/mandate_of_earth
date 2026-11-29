@@ -356,7 +356,11 @@ function drawTrack() {
 
 // ---------------- start ----------------
 let visible = true;
-if ("IntersectionObserver" in window) new IntersectionObserver((es) => { visible = es[0].isIntersecting; if (visible) { request(); startIntro(); } }).observe(canvas);
+// Browsers may drop the memory of an off-screen canvas while the map is scrolled out of view or the tab is hidden.
+// Rebuild the cached terrain layer whenever the map comes back, so it never shows overlays on a blank sea.
+const refresh = () => { cache.vp = null; request(); };
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+if ("IntersectionObserver" in window) new IntersectionObserver((es) => { const was = visible; visible = es[0].isIntersecting; if (visible) { if (!was) refresh(); request(); startIntro(); } }).observe(canvas);
 new ResizeObserver(() => { resize(); drawTrack(); }).observe(canvas);
 $("loading").remove();
 resize(); drawTrack();
