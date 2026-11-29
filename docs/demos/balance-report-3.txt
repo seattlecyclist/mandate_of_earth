@@ -1,0 +1,45 @@
+# Demo: Balance report 3
+# branch claude/project-thread-bdt5ji @ f6bf724
+
+$ MAPS=data/maps/us.json,data/maps/brazil.json balance/run.sh 500
+# Balance report
+
+500 matches on 2 map(s), mean length 34.1 seasons.
+
+## How matches end
+
+| Path | Share | Flag |
+|---|---|---|
+| Ascendancy | 30.8% |  |
+| Concord | 18.4% |  |
+| Dominion | 7.4% |  |
+| Prosperity | 5.2% |  |
+| Renown | 11.2% |  |
+| Score | 27.0% |  |
+
+## Seats
+
+Fair win rate with 4 blocs is 25%.
+
+| Seat | Matches | Wins | Mean place | Mean score | Flag |
+... (4 lines trimmed) ...
+| scholar | 400 | 34.8% | 2.38 | 36.2 |  |
+| steward | 400 | 33.2% | 2.39 | 32.7 |  |
+
+## Starting position
+
+| Starting output rank | Win rate | Mean place | Flag |
+|---|---|---|---|
+| 1 | 24.0% | 2.50 |  |
+| 2 | 30.4% | 2.46 |  |
+| 3 | 21.0% | 2.63 |  |
+| 4 | 24.6% | 2.41 |  |
+
+## Maps
+
+| Map | Matches | Mean score | Score spread | Mean length | Wars per match |
+|---|---|---|---|---|---|
+| data/maps/us.json | 250 | 40.7 | 17.4 | 31.7 | 1.36 |
+| data/maps/brazil.json | 250 | 39.5 | 26.5 | 36.6 | 1.49 |
+
+Deals accepted per match: 28.6.
