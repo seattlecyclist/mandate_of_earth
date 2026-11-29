@@ -1,0 +1,29 @@
+header { margin-bottom: 10px; }
+h1 { font-size: 28px; margin: 2px 0 8px; }
+.status { margin-top: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 500 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; border: 1px solid var(--rule); border-radius: 3px; padding: 6px 8px; color: var(--body); }
+.chip b { color: var(--head); margin-left: 6px; font-weight: 600; }
+.chip.you { border-color: var(--brass2); color: var(--ink); }
+.stage { position: relative; height: 420px; border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; background: #0d1a14; }
+canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+.zoom { position: absolute; right: 10px; top: 10px; display: grid; gap: 4px; }
+.zoom button { width: 32px; height: 32px; padding: 0; font-size: 16px; background: rgba(23, 36, 28, .9); }
+.tip { position: absolute; pointer-events: none; background: rgba(12, 18, 14, .95); border: 1px solid var(--rule2); border-radius: 3px; padding: 6px 9px; font: 12px/1.4 var(--sans); color: var(--ink); }
+.moment { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; }
+@media (max-width: 640px) { .moment { grid-template-columns: 1fr; } .stage { height: 320px; } }
+.moment h2 { font-size: 19px; margin-top: 2px; }
+.moment h3 { font-size: 14px; margin: 14px 0 6px; color: var(--ink); }
+.moment h3 .k { margin-left: 6px; font-size: 9.5px; }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+.facts small { display: block; font: 500 10px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.facts b { font: 600 15px/1.4 var(--mono); color: var(--head); }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.list li { color: var(--body); font-size: 13px; border-left: 2px solid var(--rule2); padding-left: 8px; }
+.list q { color: var(--ink); font-style: normal; }
+.list.events li { font: 12px/1.45 var(--mono); border-color: var(--rule); }
+.states { width: 100%; border-collapse: collapse; font: 12.5px var(--sans); color: var(--body); }
+.states th { font: 500 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); text-align: left; padding: 4px 0; border-bottom: 1px solid var(--rule); }
+.states td { padding: 5px 0; border-bottom: 1px solid rgba(47, 74, 57, .5); }
+.states td + td, .states th + th { text-align: right; font-family: var(--mono); }
+.chip .seat { margin-left: 4px; }

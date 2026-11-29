@@ -11,7 +11,22 @@ function saveCharter(c) {
   return ok({ charter: c, next: "Join a room with join_room." });
 }
 
+// A real US match: every moment the player's seat (red) got, from the engine with house rivals.
+const MOMENTS = await fetch("/dev/fixtures/us-4471-moments.json").then((r) => r.json());
+/** get_moment that walks forward through the recorded match, one moment per call, from `start`. */
+function replayMoments(start) {
+  let i = start;
+  return () => ok(MOMENTS[Math.min(i++, MOMENTS.length - 1)]);
+}
 export const SCENARIOS = {
+  "live match: a moment": {
+    view: "match-live",
+    ask: "How is our match going?",
+    agent: "Here's the live match. It's season 20 and I'm choosing our plan.",
+    tool: "get_moment",
+    args: { match_id: "us-4471" },
+    tools: { get_moment: replayMoments(10) },
+  },
   "charter editor": {
     view: "editor",
     ask: "Write us a charter for the United States. I want to win on the economy, but don't start wars.",

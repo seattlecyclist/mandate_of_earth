@@ -7,6 +7,7 @@ the agent calls the tool. MCP Apps spec: ext-apps `2026-01-26`.
 | View | Opened by | What the player sees |
 |---|---|---|
 | `editor` | `save_charter` | The charter the agent drafted, editable: brief, victory path, risk, pledges. Saving checks it with the game and tells the agent. |
+| `match-live` | `get_moment` | The real map (EarthCiv renderer and data from `web/site/board`) with who holds each state, states taken, fronts and armies; standings; the moment your agent is deciding: offers, rivals' words, recent events. It refreshes itself with `get_moment`. |
 
 ## Build and run
 
@@ -37,4 +38,5 @@ inside the view; real hosts never allow that.
 - `src/lib/bridge.js`: the view side of the protocol (no SDK, nothing remote).
 - `src/lib/theme.css`: the approved War Room palette and type. `fonts/`: Barlow Condensed and IBM Plex (OFL).
 - `src/views/<view>/`: `index.html`, `main.js`, `style.css`.
-- `dev/`: the test host and its scenarios.
+- `src/lib/board.js`: the War Room map for views, on the website board's renderer (imported, not copied); the build inlines the US data.
+- `dev/`: the test host and its scenarios; `dev/fixtures/` holds every moment the player's seat got in a real US match run on the engine.

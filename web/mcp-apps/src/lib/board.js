@@ -1,0 +1,153 @@
+// The War Room map for views: EarthCiv's renderer (MIT, web/site/board/js, built on Karpathy's usaciv) drawing
+// the real United States, with our match layers on top: who holds each state, states taken, fronts and armies.
+// Same renderer and layer style as the website board (web/site/board/board.js), driven by real moment data.
+import { Camera } from "../../../site/board/js/camera.js";
+import { prepareWorld, applyLens } from "../../../site/board/js/world.js";
+import { drawStatic, drawOverlay, OCEAN_BG } from "../../../site/board/js/render/map.js";
+import { drawBanners } from "../../../site/board/js/render/banners.js";
+import { world, cities, nation } from "moe-data:us";
+import { seatColor } from "./dom.js";
+
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const w = prepareWorld(world, cities, {});
+applyLens(w, null);
+const { grid } = w;
+const n = grid.size;
+const abbrs = world.states.map((s) => s.abbr);
+const bigCity = new Map(); // state abbr -> its largest city centred in it (a metro's first state)
+for (const c of cities) { const s = c.states?.[0]; if (s && (!bigCity.has(s) || bigCity.get(s).population < c.population)) bigCity.set(s, c); }
+/** Pairs of state abbreviations that share a border on the hex grid. */
+export const neighbours = new Map(abbrs.map((a) => [a, new Set()]));
+for (let i = 0; i < n; i++) {
+  const o = world.owner[i]; if (o < 0) continue;
+  for (let d = 0; d < 6; d++) { const j = grid.neighbour(i, d); const p = j >= 0 ? world.owner[j] : -1; if (p >= 0 && p !== o) neighbours.get(abbrs[o]).add(abbrs[p]); }
+}
+export const stateName = (abbr) => world.states[abbrs.indexOf(abbr)]?.name || abbr;
+const byLower = new Map(world.states.map((s) => [s.name.toLowerCase(), s.name]));
+/** Engine text names places in lower case ("storm hit west virginia"); give them their proper names. */
+export const properNames = (t) => { const m = /^(.*? (?:hit|took) )(.+)$/.exec(t); const s = m && byLower.get(m[2].toLowerCase()); return (s ? m[1] + s : t).replace(/^./, (c) => c.toUpperCase()); };
+
+/** Draw the map into `canvas`. Returns { set(match), home() }. match: { owners: {AB: seat}, me, taken: [AB], fronts: [{from, to, seat}], forces: {AB: n} }. */
+export function board(canvas, { onHover } = {}) {
+  const ctx = canvas.getContext("2d");
+  const cam = new Camera(world.width, world.height);
+  const state = { cities, lens: null, band: null, hoverCell: -1, selectedCity: null, selectedState: null, showResources: false, highlight: null, resourceFilter: null };
+  let match = { owners: {}, me: null, taken: [], fronts: [], forces: {} }, paths = null, sig = 0, dpr = 1, queued = false, touched = false;
+
+  function build() {
+    const seats = [...new Set(Object.values(match.owners))].filter(Boolean);
+    const cellSeat = new Array(n).fill(null);
+    for (let i = 0; i < n; i++) { const o = world.owner[i]; if (o >= 0) cellSeat[i] = match.owners[abbrs[o]] || null; }
+    const fill = Object.fromEntries(seats.map((s) => [s, new Path2D()])), edge = Object.fromEntries(seats.map((s) => [s, new Path2D()]));
+    const outer = new Path2D(), taken = new Path2D(), takenSet = new Set(match.taken);
+    const hex = (p, i, f = 1) => { const x = grid.cx(i), y = grid.cy(i); p.moveTo(x + grid.corners[0][0] * f, y + grid.corners[0][1] * f); for (let k = 1; k < 6; k++) p.lineTo(x + grid.corners[k][0] * f, y + grid.corners[k][1] * f); p.closePath(); };
+    for (let i = 0; i < n; i++) {
+      const s = cellSeat[i]; if (!s) continue;
+      hex(fill[s], i); if (takenSet.has(abbrs[world.owner[i]])) hex(taken, i);
+      const cx = grid.cx(i), cy = grid.cy(i);
+      for (let d = 0; d < 6; d++) {
+        const j = grid.neighbour(i, d); if (j < 0 || cellSeat[j] === s || !cellSeat[j]) continue;
+        const [ax, ay] = grid.corners[d], [bx, by] = grid.corners[(d + 1) % 6], f = 0.8;
+        if (j > i) { outer.moveTo(cx + ax, cy + ay); outer.lineTo(cx + bx, cy + by); }
+        edge[s].moveTo(cx + ax * f, cy + ay * f); edge[s].lineTo(cx + bx * f, cy + by * f);
+      }
+    }
+    paths = { seats, fill, edge, outer, taken }; sig++;
+  }
+  const layer = {
+    id: "mandate-seats", z: 55, visible: () => !!paths, sig: () => "m" + sig,
+    draw(c, vp, _w, o) {
+      const s = o.s; c.save();
+      for (const k of paths.seats) { c.globalAlpha = k === match.me ? 0.34 : 0.26; c.fillStyle = seatColor(k); c.fill(paths.fill[k]); }
+      c.globalAlpha = 1; c.save(); c.clip(paths.taken);
+      c.strokeStyle = "rgba(255,240,220,.18)"; c.lineWidth = 1.2 / s; c.beginPath();
+      for (let x = vp.x0 - (vp.y1 - vp.y0); x < vp.x1; x += 9 / s) { c.moveTo(x, vp.y0); c.lineTo(x + (vp.y1 - vp.y0), vp.y1); }
+      c.stroke(); c.restore();
+      c.lineJoin = c.lineCap = "round";
+      c.strokeStyle = "rgba(8,10,8,.75)"; c.lineWidth = Math.max(3.2 / s, grid.R * 0.13); c.stroke(paths.outer);
+      for (const k of paths.seats) { c.strokeStyle = seatColor(k); c.globalAlpha = .95; c.lineWidth = Math.max(2.4 / s, grid.R * 0.09); c.stroke(paths.edge[k]); }
+      c.restore();
+    },
+  };
+  // ---- static cache, as on the website board ----
+  const cache = { cv: document.createElement("canvas"), vp: null, key: "" }, cctx = cache.cv.getContext("2d"), MARGIN = 160;
+  const keyNow = () => `${sig}|${dpr}|${cam.w}x${cam.h}`;
+  function renderStatic() {
+    const s = cam.scale, v = cam.view(), m = MARGIN / s;
+    const vp = { x0: v.x0 - m, y0: v.y0 - m, x1: v.x1 + m, y1: v.y1 + m, s, dpr, cssW: cam.w + 2 * MARGIN, cssH: cam.h + 2 * MARGIN };
+    const W = Math.ceil(vp.cssW * dpr), H = Math.ceil(vp.cssH * dpr);
+    if (cache.cv.width !== W || cache.cv.height !== H) { cache.cv.width = W; cache.cv.height = H; }
+    drawStatic(cctx, vp, w, { lens: null, showResources: false, resourceFilter: null, selectedCity: null, layers: [layer], hits: {} });
+    cache.vp = vp; cache.key = keyNow();
+  }
+  function home(animate) {
+    const M = world.margin || 200, x0 = M * 0.6, y0 = M * 0.7, x1 = world.width - M * 0.6, y1 = world.height - M * 0.5;
+    if (animate) cam.flyTo((x0 + x1) / 2, (y0 + y1) / 2, Math.min(cam.w / (x1 - x0), cam.h / (y1 - y0)), 600); else cam.fit(x0, y0, x1, y1, 6);
+    cam.minScale = cam.fitScale * 0.8; cam.maxScale = cam.fitScale * 14; request();
+  }
+  function resize() {
+    const r = canvas.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.round(r.width * dpr)); canvas.height = Math.max(1, Math.round(r.height * dpr));
+    cam.resize(r.width, r.height); if (!touched) home(false); request();
+  }
+  const front = (f) => { const a = bigCity.get(f.from), b = bigCity.get(f.to); if (!a || !b) return null; return { a, b, mx: (a.x + b.x) / 2 + (b.y - a.y) * 0.22, my: (a.y + b.y) / 2 - (b.x - a.x) * 0.22 }; };
+  function drawFronts(now) {
+    const s = cam.scale;
+    for (const f of match.fronts) {
+      const g = front(f); if (!g) continue;
+      const { a, b, mx, my } = g, col = seatColor(f.seat), you = f.seat === match.me, ang = Math.atan2(b.y - my, b.x - mx), head = 16 / s;
+      ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo(mx, my, b.x - Math.cos(ang) * head * 0.6, b.y - Math.sin(ang) * head * 0.6);
+      ctx.strokeStyle = "rgba(10,8,6,.8)"; ctx.lineWidth = (you ? 13 : 10) / s; ctx.stroke();
+      ctx.strokeStyle = col; ctx.lineWidth = (you ? 8 : 5.5) / s; ctx.stroke();
+      ctx.strokeStyle = "rgba(255,250,235,.85)"; ctx.lineWidth = 1.4 / s; ctx.setLineDash([6 / s, 10 / s]); ctx.lineDashOffset = reduced ? 0 : -(now / 1000) * 26 / s; ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - Math.cos(ang - .42) * head, b.y - Math.sin(ang - .42) * head); ctx.lineTo(b.x - Math.cos(ang + .42) * head, b.y - Math.sin(ang + .42) * head); ctx.closePath();
+      ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = "rgba(10,8,6,.85)"; ctx.lineWidth = 1.6 / s; ctx.stroke();
+    }
+  }
+  function drawArmies() {
+    ctx.font = '600 11px "IBM Plex Mono",monospace'; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (const [ab, k] of Object.entries(match.forces)) {
+      const c = bigCity.get(ab); if (!c || !k) continue;
+      const [sx, sy] = cam.toScreen(c.x, c.y + 40), col = seatColor(match.owners[ab]);
+      ctx.beginPath(); ctx.moveTo(sx - 11, sy - 11); ctx.lineTo(sx + 11, sy - 11); ctx.lineTo(sx + 11, sy + 2); ctx.quadraticCurveTo(sx + 11, sy + 10, sx, sy + 15); ctx.quadraticCurveTo(sx - 11, sy + 10, sx - 11, sy + 2); ctx.closePath();
+      ctx.fillStyle = "rgba(12,14,12,.92)"; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = "#f4efe2"; ctx.fillText("×" + k, sx, sy);
+    }
+    ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
+  }
+  let last = 0;
+  function request() { if (!queued) { queued = true; requestAnimationFrame(frame); } }
+  function frame(now) {
+    queued = false; const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60; last = now;
+    const moving = cam.step(dt);
+    if (cam.w > 1) {
+      const v = cam.view(), c = cache.vp, ratio = c ? cam.scale / c.s : 1;
+      const covers = c && cache.key === keyNow() && v.x0 >= c.x0 && v.y0 >= c.y0 && v.x1 <= c.x1 && v.y1 <= c.y1;
+      if (!covers || (!moving && Math.abs(ratio - 1) > 1e-3) || ratio > 2) renderStatic();
+      const vp = cache.vp, k = cam.scale / vp.s;
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = OCEAN_BG; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const [dx, dy] = cam.toScreen(vp.x0, vp.y0); ctx.drawImage(cache.cv, dx, dy, vp.cssW * k, vp.cssH * k);
+      const s = cam.scale; ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (cam.w / 2 - cam.x * s), dpr * (cam.h / 2 - cam.y * s));
+      drawOverlay(ctx, cam, w, state); drawFronts(now);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); state.bannerBounds = { x0: 0, x1: cam.w, y0: 30, y1: cam.h - 30 };
+      drawBanners(ctx, cam, w, state, nation.yields, nation); drawArmies();
+    }
+    if (moving || (!reduced && match.fronts.length)) request();
+  }
+  // ---- input: drag to pan, wheel or buttons to zoom ----
+  let drag = null;
+  canvas.addEventListener("pointerdown", (e) => { touched = true; canvas.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY }; });
+  canvas.addEventListener("pointermove", (e) => {
+    if (drag) { cam.panBy(e.clientX - drag.x, e.clientY - drag.y); drag = { x: e.clientX, y: e.clientY }; request(); return; }
+    const r = canvas.getBoundingClientRect(), [wx, wy] = cam.toWorld(e.clientX - r.left, e.clientY - r.top), i = grid.cellAt(wx, wy);
+    onHover?.(i >= 0 && world.owner[i] >= 0 ? abbrs[world.owner[i]] : null, e.clientX - r.left, e.clientY - r.top);
+  });
+  canvas.addEventListener("pointerup", () => { drag = null; });
+  canvas.addEventListener("pointerleave", () => onHover?.(null));
+  canvas.addEventListener("wheel", (e) => { e.preventDefault(); touched = true; const r = canvas.getBoundingClientRect(); cam.zoomBy(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0022)); request(); }, { passive: false });
+  new ResizeObserver(resize).observe(canvas);
+  return {
+    set(m) { match = { owners: {}, taken: [], fronts: [], forces: {}, ...m }; build(); request(); },
+    zoom(f) { touched = true; cam.zoomBy(cam.w / 2, cam.h / 2, f); request(); },
+    home() { touched = false; home(true); },
+  };
+}

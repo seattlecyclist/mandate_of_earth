@@ -19,8 +19,32 @@ const fontCss = FONTS.map(([f, w, file]) => {
   return `@font-face{font-family:"${f}";font-weight:${w};font-style:normal;font-display:block;src:url(data:font/woff2;base64,${b64}) format("woff2")}`;
 }).join("");
 
+// `import { world, cities, nation } from "moe-data:us"`: the website board's EarthCiv data, cities trimmed
+// to the fields the renderer draws, so a map view fits the cap.
+const CITY_KEYS = ["id", "name", "states", "metro", "capital", "x", "y", "cell", "population", "yields", "jobs", "growth"];
+const data = {
+  name: "moe-data",
+  setup(b) {
+    b.onResolve({ filter: /^moe-data:/ }, (a) => ({ path: a.path.slice(9), namespace: "moe-data" }));
+    b.onLoad({ filter: /.*/, namespace: "moe-data" }, (a) => {
+      const dir = join(here, "../site/board/data", a.path), read = (f) => JSON.parse(readFileSync(join(dir, f + ".json"), "utf8"));
+      const cities = read("cities").map((c) => Object.fromEntries(CITY_KEYS.filter((k) => k in c).map((k) => [k, c[k]])));
+      return { loader: "js", contents: `export const world=${JSON.stringify(read("world"))};export const cities=${JSON.stringify(cities)};export const nation=${JSON.stringify(read("nation"))};` };
+    });
+    // EarthCiv's edition modules fetch their manifest at load; a view can't fetch, so inline the US edition.
+    b.onLoad({ filter: /board[\\/]js[\\/]app[\\/]edition(-index)?\.js$/ }, () => {
+      const dir = join(here, "../site/board/data"), read = (f) => readFileSync(join(dir, f), "utf8");
+      const ed = JSON.parse(read("us/edition.json"));
+      return { loader: "js", contents: `const index=${read("editions.json")};export const EDITIONS=index.editions;export const DEFAULT_EDITION="us";export const EDITION_ID="us";
+export const DATA_URL=new URL("moe:/data/");export const EDITION_URL=new URL("moe:/data/us/");export const edition=${JSON.stringify(ed)};
+export const TEXT=${ed.text ? read("us/" + ed.text) : "{}"};const files=new Set(edition.files||[]);export const declares=(n)=>files.has(n);
+export const dataURL=(n)=>new URL(n+".json",EDITION_URL);export async function loadJSON(){throw new Error("views load no data at run time")}` };
+    });
+  },
+};
+
 async function bundle(entry, loader) {
-  const r = await build({ entryPoints: [entry], bundle: true, minify: true, write: false, format: "esm", target: "es2022", loader, legalComments: "none" });
+  const r = await build({ entryPoints: [entry], bundle: true, minify: true, write: false, format: "esm", target: "es2022", loader, legalComments: "none", plugins: [data] });
   return r.outputFiles[0].text;
 }
 
