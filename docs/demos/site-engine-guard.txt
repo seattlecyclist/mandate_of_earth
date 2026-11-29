@@ -1,5 +1,5 @@
 # Demo: Engine guard on a reproducible build
-# branch claude/project-thread-308pkv @ 7826322
+# branch claude/project-thread-308pkv @ 49ae2bb
 
 $ BASE= web/site/tools/check-engine.sh
 committed engine matches a fresh build
