@@ -1,5 +1,5 @@
 # Demo: get_replay returns per-season owners
-# branch claude/project-thread-227x4d @ a556f7b
+# branch claude/project-thread-227x4d @ e27df46
 
 $ cargo test -p mandate-mcp-gateway --test game replay 2>&1 | grep -E '^test '
 test a_replay_keeps_the_signed_log_and_adds_season_owners ... ok
