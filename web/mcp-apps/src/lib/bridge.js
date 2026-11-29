@@ -60,7 +60,7 @@ export function connect(info, on = {}, win = window) {
   };
   return request("ui/initialize", {
     protocolVersion: PROTOCOL,
-    clientInfo: info,
+    appInfo: info,
     appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] },
   }).then((init) => {
     hostContext = init?.hostContext || {};
