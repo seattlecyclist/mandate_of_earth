@@ -1,10 +1,11 @@
 //! `moe-eval`: archive corpora and regression evals for Mandate of Earth.
-use mandate_evals::{case, knobs, sim, synth, Res};
+use mandate_evals::{case, fun, knobs, sim, synth, Res};
 use std::collections::HashMap;
 
 const USAGE: &str =
     "usage: moe-eval synth --maps M1,M2 --matches N [--seed S] [--blocs 4] --out corpus.jsonl
-       moe-eval replay corpus.jsonl --maps M1,M2 [--mode exact|resim|replay] [--tuning t.json] [--set k=v,..]";
+       moe-eval replay corpus.jsonl --maps M1,M2 [--mode exact|resim|replay] [--tuning t.json] [--set k=v,..]
+       moe-eval fun corpus.jsonl --maps M1,M2 [--mode resim|replay] [--json out.json]";
 
 fn flags(raw: &[String]) -> Res<(HashMap<String, String>, Vec<String>)> {
     let (mut f, mut pos) = (HashMap::new(), vec![]);
@@ -79,6 +80,25 @@ fn run(raw: &[String]) -> Res<String> {
                 );
             }
             Ok(out)
+        }
+        Some("fun") => {
+            let path = pos.first().ok_or(USAGE)?;
+            let mode = match f.get("mode").map(String::as_str) {
+                Some("replay") => sim::Mode::Replay,
+                _ => sim::Mode::Resim,
+            };
+            let cases = case::read(path)?;
+            let mut profiles = vec![];
+            for c in &cases {
+                let (map, _) = maps.get(c)?;
+                profiles.push(fun::measure(c, map, tuning.clone(), mode)?.1);
+            }
+            let s = fun::summarize(&cases, &profiles);
+            if let Some(p) = f.get("json") {
+                let j = serde_json::json!({"summary": s, "matches": profiles});
+                std::fs::write(p, j.to_string()).map_err(|e| e.to_string())?;
+            }
+            Ok(serde_json::to_string_pretty(&s).map_err(|e| e.to_string())? + "\n")
         }
         _ => Err(USAGE.into()),
     }
