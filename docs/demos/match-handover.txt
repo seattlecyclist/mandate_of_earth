@@ -1,5 +1,5 @@
 # Demo: A deploy hands a running match over mid moment
-# branch claude/project-thread-bx6z18 @ 1e3dc58
+# branch claude/project-thread-bx6z18 @ abe4a6c
 
 $ cargo test -p mandate-match-server --test survive --test durable -- --test-threads=1 2>&1 | grep -E "^test |test result"
 test a_row_under_the_wrong_id_is_refused ... ok
