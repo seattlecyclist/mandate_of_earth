@@ -29,6 +29,7 @@ One process instead of five keeps the footprint small on the shared server and l
 | `MOE_JOIN_WAIT_SECS` | Seconds from a room's first join to its start (default 60); a full room starts at once |
 | `MOE_MAX_INSTANT` | Most play-now matches running at once (default 5, one per player) |
 | `MOE_WORKERS` | Async worker threads (default 2) |
+| `MOE_ADMIN_EMAILS_FILE` | Admin console emails, comma separated (a secret: personal data). Unset: no console. See "Admin console" |
 | `MOE_LOG` | `off` silences the operations logs below (default on) |
 | `MOE_DEV_MAIL_FILE` | Dev only, loopback only: write sign-in tokens to this file instead of mailing |
 
@@ -46,6 +47,10 @@ One `logfmt` line on stderr per event, starting `info <kind>`:
 - `info house match= seat= persona= outcome= ms= usd= in= out= cache_read= cache_write=`: one line per house model call. `outcome` is `model`, or `scripted:<reason>` when a fund cap, the kill switch or a backend error sent the seat to its scripted persona. The token counts come from the model's reported usage.
 
 Lines never carry tokens, emails, client addresses, tool arguments other than `match_id`, or player text.
+
+## Admin console
+
+`/v1/admin/` is the operator console (`src/admin.rs`); `/v1/admin/api/metrics` is its JSON. Every admin route checks on the server, per request, that the session cookie from the normal email sign-in belongs to a player whose email is in `MOE_ADMIN_EMAILS` (resolved through the pii-vault's blind index, at most once a minute while someone unknown knocks). Signed-out visitors and other players get the same bare 404 as an unknown path, and each refusal writes `info admin outcome=denied`. Admin routes allow 60 requests a minute per client address and send a strict CSP (own-origin scripts only, no framing, `no-store`). The console shows pseudonymous ids and aggregates, never emails.
 
 ## End-to-end test
 

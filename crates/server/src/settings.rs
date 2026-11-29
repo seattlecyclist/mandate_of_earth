@@ -66,6 +66,9 @@ pub struct Settings {
     pub mcp_views: Option<PathBuf>,
     /// Async worker threads.
     pub workers: usize,
+    /// Emails whose players may open the admin console (`MOE_ADMIN_EMAILS`, a
+    /// secret: personal data, never in git). Empty turns the console off.
+    pub admin_emails: Vec<String>,
 }
 
 fn var(k: &str) -> Option<String> {
@@ -126,6 +129,18 @@ pub fn is_loopback(addr: &str) -> bool {
     addr.starts_with("127.0.0.1:") || addr.starts_with("[::1]:") || addr.starts_with("localhost:")
 }
 
+/// Admin emails, comma separated, normalised like sign-in does. A malformed
+/// entry is an error (without echoing it), so a typo can't silently lock out.
+pub fn admin_emails(v: &str) -> Result<Vec<String>, String> {
+    list(v)
+        .iter()
+        .map(|e| {
+            mandate_api_gateway::validate::email(e)
+                .ok_or_else(|| "MOE_ADMIN_EMAILS has a malformed address".to_owned())
+        })
+        .collect()
+}
+
 impl Settings {
     /// Read the environment. Fails closed: a missing secret is an error, and
     /// the dev mail file is refused unless the server listens on loopback.
@@ -183,6 +198,7 @@ impl Settings {
             house_ledger,
             mcp_views: var("MOE_MCP_VIEWS").map(PathBuf::from),
             workers: num("MOE_WORKERS", 2)?,
+            admin_emails: admin_emails(&secret("MOE_ADMIN_EMAILS_FILE")?.unwrap_or_default())?,
             listen,
             site,
         })

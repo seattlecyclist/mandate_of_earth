@@ -7,6 +7,7 @@
 //! process only holds a caller token for it. Configuration is environment
 //! variables and secret files only (see `README.md`).
 
+pub mod admin;
 pub mod mail;
 pub mod obs;
 pub mod settings;
@@ -55,6 +56,8 @@ pub struct Game {
     pub mcp_hosts: Vec<String>,
     /// Operator surface for the house fund, kept alive while it runs.
     pub operator: Option<OperatorServer>,
+    /// The admin console (`/v1/admin/`), off when no admin email is set.
+    pub admin: Arc<admin::Console>,
 }
 
 /// Load each country's map from `dir/<country>.json` (adapter output).
@@ -117,7 +120,10 @@ pub fn build(s: &Settings, mailer: Arc<dyn Mailer>) -> Result<Game, String> {
     let mut matches = MatchServer::new(cfg, maps, Arc::new(Tuning::default()), house, signer);
 
     let vault: Arc<dyn PiiVault + Send + Sync> = Arc::new(s.vault()?);
-    let mut api = AppState::new(s.gateway.clone(), vault.clone(), mailer);
+    let admins = Arc::new(admin::Admins::new(s.admin_emails.clone(), vault.clone()));
+    let seen = admins.clone();
+    let mut api = AppState::new(s.gateway.clone(), vault.clone(), mailer)
+        .with_signup_hook(Arc::new(move |_| seen.refresh_soon()));
     let mut feedback: Option<Arc<dyn FeedbackStore + Send + Sync>> = None;
     let mut world: Arc<dyn mandate_types::services::WorldStore + Send + Sync> =
         Arc::new(mandate_types::mocks::MemoryWorld::default());
@@ -159,9 +165,11 @@ pub fn build(s: &Settings, mailer: Arc<dyn Mailer>) -> Result<Game, String> {
         api = api.with_social(social.clone());
         mcp = mcp.with_social(social);
     }
+    let api = Arc::new(api);
     Ok(Game {
         matches,
-        api: Arc::new(api),
+        admin: Arc::new(admin::Console::new(api.clone(), admins)),
+        api,
         mcp,
         auth,
         mcp_hosts: s.mcp_hosts.clone(),
@@ -217,5 +225,6 @@ pub fn router(g: &Game) -> axum::Router {
         );
     mandate_api_gateway::router(g.api.clone())
         .merge(mcp)
+        .merge(admin::router(g.admin.clone()))
         .layer(axum::middleware::from_fn(obs::http))
 }

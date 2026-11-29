@@ -1,0 +1,14 @@
+# Demo: Admin console gate: only the seeded admin's session gets in
+# branch claude/project-thread-9ej16w @ b8882c6
+
+$ cargo test -p mandate-server --test admin 2>&1 | grep -E "^test "
+test admin_emails_are_normalised_and_typos_fail_closed ... ok
+test no_admin_configured_means_no_console ... ok
+test signed_out_and_non_admins_get_a_bare_404 ... ok
+test the_seeded_admin_gets_in_with_strict_headers ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ grep -n "ADMIN" deploy/kamal/game/secrets deploy/kamal/game/deploy.yml
+deploy/kamal/game/secrets:20:MOE_ADMIN_EMAILS=$(security find-generic-password -s moe-secrets -w | jq -r '.admin_emails // ""')
+deploy/kamal/game/deploy.yml:80:    - MOE_ADMIN_EMAILS

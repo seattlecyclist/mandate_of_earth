@@ -77,6 +77,7 @@ env:
     - MOE_OPERATOR_TOKEN
     - PII_VAULT_TOKEN
     - DATABASE_URL
+    - MOE_ADMIN_EMAILS
 
 volumes:
   - moe-game-data:/data
