@@ -1,0 +1,10 @@
+# Demo: Read the instructions button
+# branch claude/project-thread-308pkv @ 1394528
+
+$ grep -c "READ THE INSTRUCTIONS" web/site/index.html
+1
+
+
+$ grep -n "gs-read" web/site/style.css | head -3
+121:.gs-read{border:1px solid var(--brass);color:var(--brass2);padding:11px 16px;font:600 12px/1 var(--mono);letter-spacing:.14em;text-decoration:none}
+122:.gs-read:hover{background:rgba(185,138,46,.14)}.gs-read:focus-visible{outline:2px solid var(--brass2);outline-offset:2px}
