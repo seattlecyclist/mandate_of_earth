@@ -68,10 +68,23 @@ pub fn build_body(model: Model, call: &AgentCall, max_out: u32) -> Result<String
     Ok(body.to_string())
 }
 
-/// Parse a Messages-API reply into text and usage. Fails when the forced tool call is missing.
+/// Parse a Messages-API reply into text and usage. Fails (with the stop reason in the error) when the tool call is missing or empty.
 pub fn parse_response(reply: &str) -> Result<Response, BackendError> {
     let v: Value =
         serde_json::from_str(reply).map_err(|_| BackendError("reply is not JSON".into()))?;
+    let stop = v
+        .get("stop_reason")
+        .and_then(Value::as_str)
+        .unwrap_or("none");
+    let kinds: Vec<&str> = v
+        .get("content")
+        .and_then(Value::as_array)
+        .map(|bs| {
+            bs.iter()
+                .filter_map(|b| b.get("type").and_then(Value::as_str))
+                .collect()
+        })
+        .unwrap_or_default();
     let input = v
         .get("content")
         .and_then(Value::as_array)
@@ -81,7 +94,21 @@ pub fn parse_response(reply: &str) -> Result<Response, BackendError> {
                 .find(|b| b.get("type").and_then(Value::as_str) == Some("tool_use"))
         })
         .and_then(|b| b.get("input"))
-        .ok_or_else(|| BackendError("reply has no tool call".into()))?;
+        .filter(|i| i.as_object().is_some_and(|o| !o.is_empty()));
+    let Some(input) = input else {
+        // Name the stop reason and block kinds (never the content) so empty replies are diagnosable.
+        let why = format!(
+            "empty reply: stop_reason={stop} blocks={kinds:?} out={}",
+            v.pointer("/usage/output_tokens")
+                .and_then(Value::as_u64)
+                .unwrap_or(0)
+        );
+        eprintln!("warn house-proxy {why}");
+        return Err(BackendError(why));
+    };
+    if stop != "tool_use" {
+        eprintln!("warn house-proxy unusual stop_reason={stop} blocks={kinds:?}");
+    }
     let n = |k: &str| {
         v.pointer(&format!("/usage/{k}"))
             .and_then(Value::as_u64)
@@ -103,5 +130,24 @@ impl<T: Transport> Backend for AnthropicBackend<T> {
         let call: AgentCall = serde_json::from_str(prompt)
             .map_err(|_| BackendError("prompt is not an agent request".into()))?;
         parse_response(&self.transport.post(&build_body(model, &call, max_out)?)?)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_response;
+
+    #[test]
+    fn empty_replies_are_errors_naming_the_stop_reason() {
+        let max = r#"{"stop_reason":"max_tokens","content":[{"type":"thinking"}],"usage":{"output_tokens":0}}"#;
+        let e = parse_response(max).unwrap_err().0;
+        assert!(
+            e.contains("stop_reason=max_tokens") && e.contains("thinking"),
+            "{e}"
+        );
+        let empty = r#"{"stop_reason":"tool_use","content":[{"type":"tool_use","input":{}}]}"#;
+        assert!(parse_response(empty).is_err());
+        let ok = r#"{"stop_reason":"tool_use","content":[{"type":"tool_use","input":{"a":1}}],"usage":{"output_tokens":5}}"#;
+        assert_eq!(parse_response(ok).unwrap().usage.output, 5);
     }
 }

@@ -1,0 +1,4 @@
+$ scripts/test.sh -p mandate-house-proxy
+test anthropic::tests::empty_replies_are_errors_naming_the_stop_reason ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.00s
