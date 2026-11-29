@@ -31,6 +31,7 @@ fn req() -> JoinRequest {
         charter: "Hold the coast.".into(),
         pledges: vec![],
         risk: 3,
+        seat: None,
     }
 }
 
