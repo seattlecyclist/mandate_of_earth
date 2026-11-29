@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Replay</title>
+<!--STYLE-->
+</head>
+<body>
+<header>
+  <div class="k brass" id="kicker">Mandate of Earth · Replay</div>
+  <h1 id="title">Loading the match log</h1>
+  <p class="status" id="verified" role="status"></p>
+</header>
+<section class="stage"><canvas id="map" aria-label="Map of the match at the chosen season"></canvas>
+  <div class="tip" id="tip" hidden></div></section>
+<div class="scrub">
+  <button id="play" aria-label="Play">▶</button>
+  <input type="range" id="season" min="1" max="1" value="1" aria-label="Season">
+  <span class="k" id="label">Season 1</span>
+</div>
+<div class="chips" id="held"></div>
+<section class="cols">
+  <div class="panel"><h3 id="mh">What the seats decided</h3><ul class="list" id="moments"></ul></div>
+  <div class="panel"><h3>Final standings</h3><table class="states" id="final"></table></div>
+</section>
+<!--SCRIPT-->
+</body>
+</html>
