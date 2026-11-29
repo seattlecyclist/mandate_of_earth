@@ -126,6 +126,10 @@ fn stream_events(
         for ev in batch.into_iter().take(100) {
             c.next += 1;
             c.done |= matches!(ev, Event::MatchEnded(_));
+            // Red Phone drafts and calls belong to the seat owner only.
+            if matches!(ev, Event::DraftReady(..) | Event::CommanderPicked(..)) {
+                continue;
+            }
             if let Ok(e) = Sse::default().id(c.next.to_string()).json_data(&ev) {
                 out.push(Ok(e));
             }
