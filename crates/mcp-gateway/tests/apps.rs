@@ -62,4 +62,8 @@ fn views_load_from_a_directory() {
         vec![("list_countries", "ui://charter/lobby".to_owned())]
     );
     std::fs::remove_dir_all(&dir).unwrap();
+    assert!(
+        Views::load(&dir).is_err(),
+        "a missing directory is an error, not zero views"
+    );
 }
