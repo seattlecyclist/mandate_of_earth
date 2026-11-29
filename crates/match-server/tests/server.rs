@@ -241,7 +241,8 @@ async fn play_now_starts_at_once_and_is_capped() {
     assert!(s.state(&t.match_id).is_ok(), "running without a tick");
     assert_eq!(s.running(), vec![t.match_id.clone()], "listed as running");
     assert_eq!(s.seat_of(&t.match_id, &ana).unwrap(), Some(t.seat.clone()));
-    assert!(matches!(s.play_now(&ana, &req()), Err(Error::Limit(_))));
+    let again = s.play_now(&ana, &req()).unwrap();
+    assert_eq!(again, t, "asking again rejoins the running match");
     assert!(matches!(s.play_now(&bo, &req()), Err(Error::Limit(_))));
     // Scheduled rooms are unaffected and still open to Bo.
     assert_ne!(s.join(&bo, &req()).unwrap().match_id, t.match_id);

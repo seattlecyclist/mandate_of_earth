@@ -1,0 +1,18 @@
+# Demo: E21: play now rejoins your running quick match instead of refusing
+# branch claude/project-thread-xd46xf @ 6b9a49a
+
+$ cargo test -p mandate-match-server --test server -- --nocapture
+
+running 6 tests
+test play_now_starts_at_once_and_is_capped ... ok
+test a_player_joins_plays_through_the_service_and_gets_a_replay ... ok
+test red_phone_calls_reach_the_seats_open_moment ... ok
+test the_world_lists_every_country_with_nobody_holding_it_yet ... ok
+test an_ended_match_records_its_influence_once_its_log_is_saved ... ok
+test empty_rooms_are_skipped_and_ended_matches_are_evicted ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+   Compiling mandate-match-server v0.0.0 (/home/user/mandate_of_earth/crates/match-server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in <t>
+     Running tests/server.rs (target/debug/deps/server-afed30e3f11bdc16)
