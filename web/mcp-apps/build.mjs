@@ -24,6 +24,15 @@ for(const[f,w,b]of F){const ff=new FontFace(f,Uint8Array.from(atob(b),c=>c.charC
 // `import { world, cities, nation } from "moe-data:us"`: the website board's EarthCiv data, cities trimmed
 // to the fields the renderer draws, so a map view fits the cap.
 const CITY_KEYS = ["id", "name", "states", "metro", "capital", "x", "y", "cell", "population", "yields", "jobs", "growth"];
+const BOARD = join(here, "../site/board/data");
+// Gzipped base64 keeps the map views under the cap; src/lib/gz.js unpacks it at load.
+const gz64 = (text) => gzipSync(text, { level: 9 }).toString("base64");
+/** One country's board data as views use it, and exactly as get_board_data's structuredContent carries it. */
+export function boardData(country) {
+  const read = (f) => readFileSync(join(BOARD, country, f + ".json"), "utf8");
+  const cities = JSON.parse(read("cities")).map((c) => Object.fromEntries(CITY_KEYS.filter((k) => k in c).map((k) => [k, c[k]])));
+  return { country, world_gz: gz64(read("world")), cities_gz: gz64(JSON.stringify(cities)), regions: JSON.parse(read("regions")), nation: JSON.parse(read("nation")) };
+}
 const data = {
   name: "moe-data",
   setup(b) {
@@ -32,13 +41,12 @@ const data = {
     const gz = (text) => JSON.stringify(gzipSync(text, { level: 9 }).toString("base64"));
     const lib = join(here, "src/lib");
     b.onLoad({ filter: /^us$/, namespace: "moe-data" }, () => {
-      const dir = join(here, "../site/board/data/us"), read = (f) => readFileSync(join(dir, f + ".json"), "utf8");
-      const cities = JSON.parse(read("cities")).map((c) => Object.fromEntries(CITY_KEYS.filter((k) => k in c).map((k) => [k, c[k]])));
+      const d = boardData("us");
       return { loader: "js", resolveDir: lib, contents: `import { gunzip } from "./gz.js";
-export const world = await gunzip(${gz(read("world"))}).json();
-export const cities = await gunzip(${gz(JSON.stringify(cities))}).json();
-export const nation = ${read("nation")};
-export const regions = ${read("regions")};` };
+export const world = await gunzip(${JSON.stringify(d.world_gz)}).json();
+export const cities = await gunzip(${JSON.stringify(d.cities_gz)}).json();
+export const nation = ${JSON.stringify(d.nation)};
+export const regions = ${JSON.stringify(d.regions)};` };
     });
     // `import { countries, W, H } from "moe-data:earth"`: Natural Earth 1:110m countries (world-atlas, public
     // domain data) as Equal Earth SVG paths, projected here so the view ships no geometry code.
@@ -96,5 +104,15 @@ for (const v of views) {
   if (size > MAX) { console.error(`${v}: ${size} bytes is over the ${MAX} byte cap`); failed = true; }
   writeFileSync(join(out, v + ".html"), html);
   console.log(`${v}.html ${(size / 1024).toFixed(0)} KB`);
+}
+// Every country's board data for the gateway's app-only get_board_data tool (it loads <views>/board-data/*.json):
+// only the US is inlined in the views, so any other country's map is fetched by the view at run time.
+mkdirSync(join(out, "board-data"), { recursive: true });
+for (const c of readdirSync(BOARD, { withFileTypes: true }).filter((e) => e.isDirectory() && /^[a-z_]{2,24}$/.test(e.name)).map((e) => e.name)) {
+  if (!["world", "cities", "regions", "nation"].every((f) => existsSync(join(BOARD, c, f + ".json")))) { console.log(`board-data: ${c} skipped, incomplete`); continue; }
+  const text = JSON.stringify(boardData(c)), size = Buffer.byteLength(text);
+  if (size > 4 * 1024 * 1024) { console.error(`board-data/${c}.json: ${size} bytes is over the gateway's 4 MB cap`); failed = true; }
+  writeFileSync(join(out, "board-data", c + ".json"), text);
+  console.log(`board-data/${c}.json ${(size / 1024).toFixed(0)} KB`);
 }
 if (failed) process.exit(1);

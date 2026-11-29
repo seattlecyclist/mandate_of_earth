@@ -128,6 +128,24 @@ export const SCENARIOS = {
     args: { match_id: "us-4471" },
     tools: { get_moment: () => ok(WHO_MOMENT), spectate: () => ok({ cursor: 1, events: [], state: WHO_STATE }) },
   },
+  "live match: a country whose map isn't here yet": {
+    view: "match-live",
+    ask: "How is our match in Peru going?",
+    agent: "Here's the live match in Peru.",
+    tool: "get_moment",
+    args: { match_id: "peru-0001" },
+    tools: { get_moment: () => ok({ ...WHO_MOMENT, match_id: "peru-0001" }), spectate: () => ok({ cursor: 1, events: [], state: WHO_STATE }),
+      get_board_data: ({ country }) => fail(`unknown_country: ${country}; known: us`) },
+  },
+  "live match: a map fetched by country": {
+    view: "match-live",
+    ask: "How is our match in Canada going?",
+    agent: "Here's the live match in Canada.",
+    tool: "get_moment",
+    args: { match_id: "canada-0001" },
+    // get_board_data falls through to the host's copy of the build's dist/board-data/canada.json.
+    tools: { get_moment: () => ok({ ...WHO_MOMENT, match_id: "canada-0001" }), spectate: () => ok({ cursor: 1, events: [], state: WHO_STATE }) },
+  },
   "live match: map reactions": {
     view: "match-live",
     ask: "How is our match going?",

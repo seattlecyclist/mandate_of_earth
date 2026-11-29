@@ -5,7 +5,7 @@ name: Game image
 on:
   push:
     branches: [main]
-    paths: ["crates/**", "web/mcp-apps/**", "data/maps/**", "deploy/kamal/game/**", "Cargo.lock", "Cargo.toml"]
+    paths: ["crates/**", "web/mcp-apps/**", "web/site/board/data/**", "data/maps/**", "deploy/kamal/game/**", "Cargo.lock", "Cargo.toml"]
   workflow_dispatch: {}
 permissions:
   contents: read

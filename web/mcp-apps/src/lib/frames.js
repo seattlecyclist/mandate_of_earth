@@ -1,5 +1,5 @@
 // Replay frames: who holds each region, season by season, from what get_replay's structuredContent carries.
-const abbr = (id) => id.replace(/^us-/, "").toUpperCase();
+import { abbr } from "./countries.js";
 
 /**
  * One frame per season: who holds each state. From the server's season_changes (the start, then only the
