@@ -195,3 +195,27 @@ fn scripted_is_deterministic_and_personas_differ() {
     policies.dedup();
     assert_eq!(policies.len(), Persona::ALL.len());
 }
+
+/// Concord counts only pacts held for most of the last ten seasons, so the
+/// Steward signs the longest truces allowed and, over the scheduled moments,
+/// offers one to every rival.
+#[test]
+fn steward_signs_lasting_truces_with_every_rival() {
+    let ctx = gulf_context();
+    let mut covered = std::collections::BTreeSet::new();
+    for season in [0, 9, 19, 29] {
+        let mut d = gulf_digest();
+        d.season = season;
+        let r = play_scripted(Persona::Steward, &ctx, &d, ScriptedReason::FundEmpty);
+        let truces: Vec<_> = r
+            .propose
+            .offers
+            .iter()
+            .filter(|o| matches!(o.terms, ValidOffer::BorderTruce { seasons: 10 }))
+            .collect();
+        assert_eq!(truces.len(), 2, "season {season}");
+        assert_ne!(truces[0].to, truces[1].to);
+        covered.extend(truces.iter().map(|o| o.to.clone()));
+    }
+    assert_eq!(covered, ctx.rivals);
+}

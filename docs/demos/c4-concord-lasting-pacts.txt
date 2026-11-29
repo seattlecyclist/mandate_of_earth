@@ -1,0 +1,56 @@
+$ cargo test -p mandate-agents
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+$ git stash  # main, personas sign short pacts
+$ MAPS=data/maps/us.json,data/maps/brazil.json balance/run.sh 2000
+## How matches end
+
+| Path | Share | Flag |
+|---|---|---|
+| Ascendancy | 31.9% |  |
+| Dominion | 10.0% |  |
+| Prosperity | 5.8% |  |
+| Renown | 11.7% |  |
+| Score | 40.6% |  |
+| Concord | 0.0% | nearly unreachable |
+
+## Seats
+
+Fair win rate with 4 blocs is 25%.
+
+| Seat | Matches | Wins | Mean place | Mean score | Flag |
+|---|---|---|---|---|---|
+| connector | 1600 | 32.4% | 2.20 | 44.3 |  |
+| industrialist | 1600 | 9.9% | 2.59 | 46.0 | too weak |
+| opportunist | 1600 | 36.9% | 2.37 | 45.3 |  |
+| scholar | 1600 | 35.6% | 2.37 | 36.9 |  |
+| steward | 1600 | 10.1% | 2.98 | 31.9 | too weak |
+
+== after: Steward signs 10-season truces, Connector 10-season coalitions, Scholar 10-season truce
+$ MAPS=data/maps/us.json,data/maps/brazil.json balance/run.sh 2000
+## How matches end
+
+| Path | Share | Flag |
+|---|---|---|
+| Ascendancy | 29.0% |  |
+| Concord | 18.1% |  |
+| Dominion | 6.2% |  |
+| Prosperity | 4.1% |  |
+| Renown | 11.8% |  |
+| Score | 30.8% |  |
+
+## Seats
+
+Fair win rate with 4 blocs is 25%.
+
+| Seat | Matches | Wins | Mean place | Mean score | Flag |
+|---|---|---|---|---|---|
+| connector | 1600 | 25.3% | 2.35 | 43.2 |  |
+| industrialist | 1600 | 6.1% | 2.70 | 45.3 | too weak |
+| opportunist | 1600 | 26.8% | 2.67 | 42.9 |  |
+| scholar | 1600 | 35.1% | 2.39 | 36.7 |  |
+| steward | 1600 | 31.7% | 2.39 | 33.6 |  |
