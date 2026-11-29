@@ -26,6 +26,8 @@ One process instead of five keeps the footprint small on the shared server and l
 | `MOE_ROOM_INTERVAL_SECS`, `MOE_PACE`, `MOE_RUN_EMPTY` | Room spacing (1800), `live` or `fast`, run house-only rooms (`1`; off to protect the fund) |
 | `MOE_MCP_VIEWS` | Folder of built MCP App views |
 | `MOE_MAX_LIVE` | Most house-only matches running at once (default 20); player rooms always start |
+| `MOE_JOIN_WAIT_SECS` | Seconds from a room's first join to its start (default 60); a full room starts at once |
+| `MOE_MAX_INSTANT` | Most play-now matches running at once (default 5, one per player) |
 | `MOE_WORKERS` | Async worker threads (default 2) |
 | `MOE_DEV_MAIL_FILE` | Dev only, loopback only: write sign-in tokens to this file instead of mailing |
 

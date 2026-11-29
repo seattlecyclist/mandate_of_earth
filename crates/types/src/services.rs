@@ -28,6 +28,12 @@ pub trait MatchService {
         let _ = (player, req);
         Err(Error::NotFound("rooms".into()))
     }
+    /// Start a match for this player at once, against house agents in every
+    /// other seat, instead of waiting for a room. Limited per player and server.
+    fn play_now(&self, player: &PlayerId, req: &JoinRequest) -> Result<Ticket> {
+        let _ = (player, req);
+        Err(Error::NotFound("play now".into()))
+    }
     /// The seat a player holds in a match, if any.
     fn seat_of(&self, id: &MatchId, player: &PlayerId) -> Result<Option<SeatId>> {
         let _ = (id, player);

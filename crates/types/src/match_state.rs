@@ -104,7 +104,10 @@ pub struct RoomInfo {
     pub match_id: MatchId,
     /// Country map id, such as `us`.
     pub country: String,
-    /// Start time, unix seconds. The match starts on time; house agents fill empty seats.
+    /// Start time, unix seconds. A room starts one minute (the server's join
+    /// wait) after its first player joins, or at once when every seat is
+    /// taken; house agents fill empty seats. For a room nobody has joined yet,
+    /// this is when it would start if someone joined now.
     pub starts_at: u64,
     /// Seats in the match (4).
     pub seats: u8,

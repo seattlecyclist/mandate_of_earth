@@ -1,7 +1,10 @@
-//! Rooms (spec §3 "Live match format"): each playable country opens a room on a
-//! fixed interval; players queue a charter for its next room; at start time the
-//! room becomes a match and house personas fill every empty seat. A match starts
-//! on time even with no players, so nobody waits.
+//! Rooms (spec §3 "Live match format"): each playable country has one open
+//! room. The first player to join starts a short countdown (`join_wait_secs`,
+//! one minute by default) so friends and other players can take seats; the room
+//! starts when it runs out, or at once when every seat is taken, and house
+//! personas fill every empty seat. A room nobody joins starts on the fixed
+//! interval (the server runs those only when house-only rooms are allowed).
+//! "Play now" makes a private room for one player that starts at once.
 //!
 //! Pure and clock-free: the caller passes `now` (unix seconds) and a seed.
 //! Every player text is cleaned and capped here before it is stored.
@@ -30,8 +33,10 @@ pub const MAX_ROOMS_PER_PLAYER: usize = 2;
 pub struct RoomConfig {
     /// Playable country map ids, such as `us`.
     pub countries: Vec<String>,
-    /// Seconds between a country's rooms (1800 at launch).
+    /// Seconds between a country's rooms when nobody joins (1800 at launch).
     pub interval_secs: u64,
+    /// Seconds from a room's first join to its start (60 at launch).
+    pub join_wait_secs: u64,
     /// Seats per match.
     pub seats: u8,
 }
@@ -41,6 +46,7 @@ impl Default for RoomConfig {
         RoomConfig {
             countries: vec!["us".into()],
             interval_secs: 1_800,
+            join_wait_secs: 60,
             seats: 4,
         }
     }
@@ -88,6 +94,8 @@ struct Room {
     country: String,
     starts_at: u64,
     seats: Vec<Option<(PlayerId, Option<Charter>)>>,
+    /// A play-now room: one player, starts at once, never offered to others.
+    instant: bool,
 }
 
 /// Every room not yet started.
@@ -95,6 +103,10 @@ struct Room {
 pub struct Lobby {
     cfg: RoomConfig,
     rooms: BTreeMap<MatchId, Room>,
+    /// The time of the last tick.
+    now: u64,
+    /// Makes room ids unique within a second.
+    seq: u64,
 }
 
 fn charter_of(req: &JoinRequest) -> Charter {
@@ -119,7 +131,19 @@ impl Lobby {
         Lobby {
             cfg,
             rooms: BTreeMap::new(),
+            now: 0,
+            seq: 0,
         }
+    }
+
+    /// The time of the last tick; joins are timed from it.
+    pub fn now(&self) -> u64 {
+        self.now
+    }
+
+    fn new_id(&mut self, country: &str) -> MatchId {
+        self.seq += 1;
+        MatchId::new(format!("{country}-{}-{}", self.now, self.seq))
     }
 
     fn slot_start(&self, now: u64) -> u64 {
@@ -128,13 +152,15 @@ impl Lobby {
     }
 
     /// Open each country's next room if missing, and hand back every room
-    /// whose start time has come, with empty seats filled by house personas.
-    /// `seed` gives each started room its seed (from the OS RNG in production).
+    /// whose start time has come or whose seats are all taken, with empty seats
+    /// filled by house personas. `seed` gives each started room its seed (from
+    /// the OS RNG in production).
     pub fn tick(&mut self, now: u64, mut seed: impl FnMut() -> u64) -> Vec<Started> {
+        self.now = self.now.max(now);
         let due: Vec<MatchId> = self
             .rooms
             .iter()
-            .filter(|(_, r)| r.starts_at <= now)
+            .filter(|(_, r)| r.starts_at <= now || r.seats.iter().all(Option::is_some))
             .map(|(id, _)| id.clone())
             .collect();
         let mut out = Vec::new();
@@ -153,34 +179,82 @@ impl Lobby {
             out.push(Started {
                 id,
                 country: r.country,
-                starts_at: r.starts_at,
+                starts_at: r.starts_at.min(now),
                 seed,
                 seats,
             });
         }
         let start = self.slot_start(now);
         for c in self.cfg.countries.clone() {
-            let id = MatchId::new(format!("{c}-{start}"));
-            self.rooms.entry(id).or_insert_with(|| Room {
-                country: c,
-                starts_at: start,
-                seats: vec![None; self.cfg.seats as usize],
-            });
+            if self.rooms.values().any(|r| r.country == c && !r.instant) {
+                continue;
+            }
+            let id = self.new_id(&c);
+            self.rooms.insert(
+                id,
+                Room {
+                    country: c,
+                    starts_at: start,
+                    seats: vec![None; self.cfg.seats as usize],
+                    instant: false,
+                },
+            );
         }
         out
     }
 
+    /// A private room for `player` that starts on the next tick, with house
+    /// agents in every other seat.
+    pub fn play_now(&mut self, player: &PlayerId, req: &JoinRequest) -> Result<Ticket> {
+        if !self.cfg.countries.contains(&req.country) {
+            return Err(Error::NotFound("country".into()));
+        }
+        let c = charter_of(req);
+        if c.civ.is_empty() {
+            return Err(Error::Invalid("civilization name is empty".into()));
+        }
+        if self.held_by(player).len() >= MAX_ROOMS_PER_PLAYER {
+            return Err(Error::Limit("seats in too many upcoming rooms".into()));
+        }
+        let id = self.new_id(&req.country);
+        let mut seats = vec![None; self.cfg.seats.max(1) as usize];
+        seats[0] = Some((player.clone(), Some(c)));
+        self.rooms.insert(
+            id.clone(),
+            Room {
+                country: req.country.clone(),
+                starts_at: self.now,
+                seats,
+                instant: true,
+            },
+        );
+        Ok(Ticket {
+            match_id: id,
+            seat: seat(0),
+            starts_at: self.now,
+        })
+    }
+
     /// Rooms open for joining, soonest first.
     pub fn rooms(&self) -> Vec<RoomInfo> {
+        let soon = self.now + self.cfg.join_wait_secs;
         let mut v: Vec<RoomInfo> = self
             .rooms
             .iter()
-            .map(|(id, r)| RoomInfo {
-                match_id: id.clone(),
-                country: r.country.clone(),
-                starts_at: r.starts_at,
-                seats: self.cfg.seats,
-                players: r.seats.iter().filter(|s| s.is_some()).count() as u8,
+            .filter(|(_, r)| !r.instant)
+            .map(|(id, r)| {
+                let players = r.seats.iter().filter(|s| s.is_some()).count() as u8;
+                RoomInfo {
+                    match_id: id.clone(),
+                    country: r.country.clone(),
+                    starts_at: if players == 0 {
+                        r.starts_at.min(soon)
+                    } else {
+                        r.starts_at
+                    },
+                    seats: self.cfg.seats,
+                    players,
+                }
             })
             .collect();
         v.sort_by_key(|r| r.starts_at);
@@ -211,9 +285,11 @@ impl Lobby {
         if self.held_by(player).len() >= MAX_ROOMS_PER_PLAYER {
             return Err(Error::Limit("seats in too many upcoming rooms".into()));
         }
+        let soon = self.now + self.cfg.join_wait_secs;
         let r = self
             .rooms
             .get_mut(room)
+            .filter(|r| !r.instant)
             .ok_or_else(|| Error::NotFound("room".into()))?;
         let i = r
             .seats
@@ -221,6 +297,8 @@ impl Lobby {
             .position(Option::is_none)
             .ok_or_else(|| Error::Limit("room is full".into()))?;
         r.seats[i] = Some((player.clone(), c));
+        // The first seat taken starts the countdown; later ones never delay it.
+        r.starts_at = r.starts_at.min(soon);
         Ok(seat(i))
     }
 
@@ -237,19 +315,20 @@ impl Lobby {
         let mut ids: Vec<(u64, MatchId)> = self
             .rooms
             .iter()
-            .filter(|(_, r)| r.country == req.country)
+            .filter(|(_, r)| r.country == req.country && !r.instant)
             .map(|(id, r)| (r.starts_at, id.clone()))
             .collect();
         ids.sort();
         let mut last = Error::NotFound("room".into());
-        for (starts_at, id) in ids {
+        for (_, id) in ids {
             match self.take(&id, player, Some(c.clone())) {
                 Ok(seat) => {
+                    let starts_at = self.rooms[&id].starts_at;
                     return Ok(Ticket {
                         match_id: id,
                         seat,
                         starts_at,
-                    })
+                    });
                 }
                 Err(e) => last = e,
             }
