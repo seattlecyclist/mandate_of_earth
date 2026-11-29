@@ -31,6 +31,24 @@ pub fn json_result(v: Value) -> CallToolResult {
     CallToolResult::success(vec![ContentBlock::text(v.to_string())])
 }
 
+/// A result that opens the live board: the JSON as text, and the same JSON
+/// plus `board: {createdAt, seq}` as structuredContent, so the boards a host
+/// keeps mounted can tell which one is newest. `createdAt` is server
+/// milliseconds and `seq` only grows.
+pub fn board_result(v: Value) -> CallToolResult {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static SEQ: AtomicU64 = AtomicU64::new(0);
+    let created = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0);
+    let mut s = v.clone();
+    s["board"] = json!({"createdAt": created, "seq": SEQ.fetch_add(1, Ordering::Relaxed) + 1});
+    let mut r = json_result(v);
+    r.structured_content = Some(s);
+    r
+}
+
 /// A failed tool result the agent can read.
 pub fn error_result(t: impl Into<String>) -> CallToolResult {
     CallToolResult::error(vec![ContentBlock::text(t)])
@@ -77,6 +95,10 @@ pub struct JoinArgs {
     /// joining the next room.
     #[serde(default)]
     pub play_now: bool,
+    /// Preferred seat colour: red, blue, green or gold. Granted if free,
+    /// otherwise you get the first free seat.
+    #[serde(default)]
+    pub seat: Option<String>,
 }
 
 /// Arguments naming one match.
@@ -149,9 +171,15 @@ pub fn join_request(a: &JoinArgs) -> JoinRequest {
         charter: format!("[{}] {}", a.charter.victory, a.charter.brief.trim()),
         pledges: a.charter.pledges.clone(),
         risk: a.charter.risk,
-        seat: None,
+        seat: a
+            .seat
+            .as_deref()
+            .map(|s| mandate_types::SeatId::new(s.trim().to_ascii_lowercase())),
     }
 }
+
+/// Seat colours a player may ask for.
+pub const SEAT_COLOURS: [&str; 4] = ["red", "blue", "green", "gold"];
 
 /// Input schema of a moment tool: the agents crate's schema plus `match_id`.
 pub fn moment_schema(kind: MomentKind) -> Arc<JsonObject> {
@@ -386,7 +414,7 @@ mod tools {
         }
 
         #[tool(
-            description = "Queue your civilization and charter for a country's next live room. A room starts a minute after its first join; pass play_now to start a private match against house agents at once. Returns the match id, your seat (assigned; a seat colour cannot be chosen), the start time and tell_player_now: send that to your human in a message right away, before any other tool call, because it has the live watch link. Watch for match.starting and match.moment events, or poll get_moment. When your human asks to watch, call get_moment: it opens the live match board in the chat.",
+            description = "Queue your civilization and charter for a country's next live room. A room starts a minute after its first join; pass play_now to start a private match against house agents at once. Returns the match id, your seat (pass seat to ask for red, blue, green or gold; granted if free), the start time and tell_player_now: send that to your human in a message right away, before any other tool call, because it has the live watch link. Watch for match.starting and match.moment events, or poll get_moment. When your human asks to watch, call get_moment: it opens the live match board in the chat.",
             annotations(
                 title = "Join a room",
                 read_only_hint = false,
@@ -410,6 +438,15 @@ mod tools {
             if let Err(e) = check_civ(&civ).and_then(|_| check_charter(&a.charter)) {
                 return error_result(e);
             }
+            if let Some(s) = &a.seat {
+                if !SEAT_COLOURS.contains(&s.trim().to_ascii_lowercase().as_str()) {
+                    return error_result(format!(
+                        "seat must be one of {}",
+                        SEAT_COLOURS.join(", ")
+                    ));
+                }
+            }
+            let asked = a.seat.as_deref().map(|s| s.trim().to_ascii_lowercase());
             let req = join_request(&a);
             let now = a.play_now;
             let world = self.world.clone();
@@ -426,14 +463,15 @@ mod tools {
                 Ok(t) => {
                     let watch = watch_url(&t.match_id.0);
                     let secs = t.starts_at.saturating_sub(unix_now());
-                    json_result(json!({
+                    let seat_note = seat_note(asked.as_deref(), &t.seat.0);
+                    board_result(json!({
                         "tell_player_now": tell_player(&watch, Some(secs)),
                         "ticket": t,
                         "starts_in_secs": secs,
                         "next": "First send your player a message with tell_player_now (it has the watch link), before any other tool call. Then wait for the match to start and call get_moment.",
                         "watch_url": watch,
                         "watch_note": WATCH_NOTE,
-                        "seat_note": SEAT_NOTE,
+                        "seat_note": seat_note,
                     }))
                 }
                 Err(e) => e,
@@ -475,9 +513,9 @@ mod tools {
                     if view.moment.kind == MomentKind::Propose {
                         crate::phone::annotate(&mut v, &view, watching);
                     }
-                    json_result(v)
+                    board_result(v)
                 }
-                Ok(None) => json_result(
+                Ok(None) => board_result(
                     json!({"open": false, "rules_version": RULES_VERSION, "watch_url": watch_url(&id.0), "note": "No moment is open for your seat. Wait for match.moment."}),
                 ),
                 Err(e) => e,
@@ -528,6 +566,101 @@ mod tools {
             ctx: RequestContext<RoleServer>,
         ) -> CallToolResult {
             self.answer(ctx, MomentKind::Respond, args).await
+        }
+
+        #[tool(
+            description = "Called by the live board only: the public feed of a match (state, region owners and public events after cursor), the same as the website's watch page. Pass back the returned cursor.",
+            annotations(
+                title = "Follow a match",
+                read_only_hint = true,
+                open_world_hint = false
+            )
+        )]
+        async fn spectate(
+            &self,
+            Parameters(a): Parameters<crate::board::SpectateArgs>,
+            ctx: RequestContext<RoleServer>,
+        ) -> CallToolResult {
+            let Some(player) = player_of(&ctx, self.dev_player.as_ref()) else {
+                return sign_in();
+            };
+            let id = a.match_id.trim().to_owned();
+            if id.is_empty() || id.len() > 64 {
+                return error_result("match_id must be 1 to 64 characters");
+            }
+            if !self.limits.spectate.allow(&player) {
+                return error_result("limit: at most 45 calls a minute; poll every 2 seconds");
+            }
+            let id = MatchId::new(id);
+            let from = a.cursor;
+            let (m, p) = (id.clone(), player.clone());
+            let got = self
+                .game(move |s| {
+                    let events = s.events_since(&m, from)?;
+                    let state = match s.state(&m) {
+                        Ok(st) => Some(st),
+                        Err(mandate_types::Error::NotFound(_)) => None,
+                        Err(e) => return Err(e),
+                    };
+                    let seated = s.seat_of(&m, &p).ok().flatten().is_some();
+                    Ok((state, events, seated))
+                })
+                .await;
+            match got {
+                Ok((state, events, seated)) => {
+                    if seated {
+                        self.watchers.saw(&player, &id);
+                    }
+                    let read = events.len().min(crate::board::MAX_EVENTS);
+                    let events: Vec<_> = events
+                        .into_iter()
+                        .take(read)
+                        .filter(crate::board::public)
+                        .collect();
+                    let v = json!({"state": state, "events": events, "cursor": from + read as u64});
+                    let mut r = json_result(v.clone());
+                    r.structured_content = Some(v);
+                    r
+                }
+                Err(e) => e,
+            }
+        }
+
+        #[tool(
+            description = "Called by the game's views only: report how far a view got (booted, initialized, rendered or error) so the server log shows what happens inside the host's frame.",
+            annotations(
+                title = "Log a view event",
+                read_only_hint = false,
+                destructive_hint = false,
+                idempotent_hint = true,
+                open_world_hint = false
+            )
+        )]
+        async fn view_log(
+            &self,
+            Parameters(a): Parameters<crate::board::ViewLogArgs>,
+            ctx: RequestContext<RoleServer>,
+        ) -> CallToolResult {
+            let Some(player) = player_of(&ctx, self.dev_player.as_ref()) else {
+                return sign_in();
+            };
+            if !self.limits.view_log.allow(&player) {
+                return json_result(json!({"ok": false, "dropped": true}));
+            }
+            let client = ctx
+                .client_info()
+                .map_or("-".to_owned(), |i| format!("{}/{}", i.name, i.version));
+            let (view, stage, msg) = a.fields();
+            crate::apps::log_line(
+                "view_event",
+                &[
+                    ("client", &client),
+                    ("view", &view),
+                    ("stage", &stage),
+                    ("msg", &msg),
+                ],
+            );
+            json_result(json!({"ok": true}))
         }
 
         #[tool(
@@ -629,8 +762,18 @@ pub const WATCH_PAGE: &str = "https://mandateofearth.com/board/";
 /// What agents tell their human about the watch page.
 pub const WATCH_NOTE: &str = "Give your human this link to watch the match live in a browser: the map, scores and every public statement. It is public, needs no sign-in, and never shows charters, policies or private reasons. The full replay is available from get_replay once the match ends.";
 
-/// What a player cannot choose about their seat.
-pub const SEAT_NOTE: &str = "Seats are named by colour (red, blue, green, gold) and assigned in the order players join; a seat colour cannot be requested. If your player asked for a colour, say which seat they got, and use their colour for the civilization (create_civilization), which is how the world map draws them.";
+/// How seats are given out.
+pub const SEAT_NOTE: &str = "Seats are named by colour (red, blue, green, gold). Pass seat to join_room to ask for one: it is granted if free, otherwise you get the first free seat. Your civilization's own colour (create_civilization) is how the world map draws you.";
+
+/// What join_room says about the seat: whether the one asked for was granted.
+pub fn seat_note(asked: Option<&str>, got: &str) -> String {
+    match asked {
+        Some(want) if want != got => format!(
+            "Your player asked for {want}, but it was taken, so they play {got}. Tell them. {SEAT_NOTE}"
+        ),
+        _ => SEAT_NOTE.to_owned(),
+    }
+}
 
 /// The line an agent sends its player so they can watch.
 pub fn tell_player(watch: &str, starts_in_secs: Option<u64>) -> String {

@@ -33,6 +33,20 @@ async fn connect_gives_instructions() {
         info.server_info.as_ref().map(|s| s.name.as_str()),
         Some("mandate-of-earth")
     );
+    // The app icon: one PNG data URI, 64 to 128 px, under 10 KB.
+    let icons = info
+        .server_info
+        .as_ref()
+        .and_then(|s| s.icons.clone())
+        .unwrap();
+    assert_eq!(icons.len(), 1);
+    assert!(icons[0].src.starts_with("data:image/png;base64,"));
+    assert!(
+        icons[0].src.len() < 10 * 1024 * 4 / 3 + 64,
+        "{} bytes",
+        icons[0].src.len()
+    );
+    assert_eq!(icons[0].sizes.as_deref(), Some(&["128x128".to_owned()][..]));
 }
 
 #[tokio::test]

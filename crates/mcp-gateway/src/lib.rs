@@ -6,6 +6,7 @@
 
 pub mod apps;
 pub mod auth;
+pub mod board;
 pub mod events;
 pub mod feedback;
 pub mod game;

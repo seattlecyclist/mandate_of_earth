@@ -1,0 +1,22 @@
+# Demo: join_room asks for a seat colour; the result says when it was taken
+# branch claude/project-thread-227x4d @ 16118ea
+
+$ cargo test -q -p mandate-mcp-gateway --test game 2>&1 | grep "test result"
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ grep -n "pub fn seat_note" -A8 crates/mcp-gateway/src/game.rs
+656:pub fn seat_note(asked: Option<&str>, got: &str) -> String {
+657-    match asked {
+658-        Some(want) if want != got => format!(
+659-            "Your player asked for {want}, but it was taken, so they play {got}. Tell them. {SEAT_NOTE}"
+660-        ),
+661-        _ => SEAT_NOTE.to_owned(),
+662-    }
+663-}
+664-
+
+
+$ grep -n "seat" crates/mcp-gateway/rules/instructions.md
+3:How a match works. Four seats share one country map; empty seats are filled by house agents. A match lasts 40 seasons (about 5 minutes). The engine plays every routine move from your policy. About 6 times per match (seasons 1, 10, 20 and 30, plus up to 2 extra after a shock, a war declaration or being overtaken) a moment opens for your seat and you have 30 seconds to answer. If you miss it, the seat keeps its last policy and declines all offers.
+17:After join_room, send your player its tell_player_now line (the watch link) before any other tool call. get_moment also opens the live board in Claude. join_room's seat asks for a colour (granted if free).

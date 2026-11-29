@@ -71,7 +71,7 @@ struct Inner {
     /// Ended matches with a save in flight.
     saving: Mutex<BTreeSet<MatchId>>,
     /// Play-now matches and their players, while they run.
-    instant: Mutex<BTreeMap<MatchId, PlayerId>>,
+    instant: Mutex<BTreeMap<MatchId, (PlayerId, Ticket)>>,
     store: Arc<dyn LogStore>,
     /// Per-season owners of recently replayed matches, newest last. An ended
     /// match's log never changes, so each is replayed once while cached.
@@ -91,6 +91,13 @@ pub struct MatchServer(Arc<Inner>);
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// A match still playing: no log yet and no end event (a match whose
+/// rebuild failed ends without a log).
+fn running(h: &Handle) -> bool {
+    let l = h.lock();
+    l.log.is_none() && !matches!(l.events.last(), Some(Event::MatchEnded(_)))
 }
 
 /// Unix seconds now.
@@ -232,19 +239,19 @@ impl MatchServer {
     }
 
     /// Start a private match for `player` at once, house agents in the other
-    /// seats. One per player at a time, `max_instant` across the server.
+    /// seats. One per player at a time, `max_instant` across the server. While
+    /// the player's play-now match is still running, asking again hands back
+    /// its ticket (with `starts_at` in the past) so the agent can rejoin it.
     fn start_now(&self, player: &PlayerId, req: &JoinRequest) -> Result<Ticket> {
         let s = &self.0;
         let ticket = {
             let mut instant = lock(&s.instant);
             {
                 let matches = lock(&s.matches);
-                instant.retain(|id, _| matches.get(id).is_some_and(|h| h.lock().log.is_none()));
+                instant.retain(|id, _| matches.get(id).is_some_and(running));
             }
-            if instant.values().any(|p| p == player) {
-                return Err(Error::Limit(
-                    "you already have a play-now match running; finish it first".into(),
-                ));
+            if let Some((_, t)) = instant.values().find(|(p, _)| p == player) {
+                return Ok(t.clone());
             }
             if instant.len() >= s.cfg.max_instant {
                 return Err(Error::Limit(
@@ -252,7 +259,7 @@ impl MatchServer {
                 ));
             }
             let t = lock(&s.lobby).play_now(player, req)?;
-            instant.insert(t.match_id.clone(), player.clone());
+            instant.insert(t.match_id.clone(), (player.clone(), t.clone()));
             t
         };
         let now = lock(&s.lobby).now();
