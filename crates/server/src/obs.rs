@@ -176,6 +176,8 @@ pub async fn mcp(
             let round = match call.tool.as_deref() {
                 Some("submit_moment") => Some("propose"),
                 Some("answer_offers") => Some("respond"),
+                // Red Phone: the human picked a card or sent an order.
+                Some("command") => Some("command"),
                 _ => None,
             };
             if let (true, Some(r), Some(m), Some(s)) =
