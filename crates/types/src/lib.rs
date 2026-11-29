@@ -11,6 +11,7 @@ pub mod map;
 pub mod match_state;
 pub mod mocks;
 pub mod services;
+pub mod world;
 
 pub use error::{Error, Result};
 pub use feedback::{
@@ -23,6 +24,8 @@ pub use match_state::{
     Event, JoinRequest, MatchState, Moment, MomentKind, MomentView, Offer, RoomInfo, Season,
     SeasonOwners, SeatKind, Ticket,
 };
+
+pub use world::{CivLook, CountryShares, Dominance, Era, Share, World, WorldCountry};
 
 /// Wire protocol version shared by engine, servers and clients.
 pub const PROTOCOL_VERSION: &str = "0.1";

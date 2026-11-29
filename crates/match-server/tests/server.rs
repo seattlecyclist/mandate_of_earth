@@ -185,3 +185,15 @@ async fn empty_rooms_are_skipped_and_ended_matches_are_evicted() {
         "house-only rooms wait for room under the cap"
     );
 }
+
+#[test]
+fn the_world_lists_every_country_with_nobody_holding_it_yet() {
+    let s = server(Config::default());
+    let w = s.world(None).unwrap();
+    assert_eq!(w.countries.len(), 1);
+    let us = &w.countries[0];
+    assert_eq!(us.id, "us");
+    assert!(us.population > 0);
+    assert!(us.holder.is_none() && us.shares.is_empty());
+    assert!(w.dominance.is_empty() && w.civs.is_empty() && w.you.is_none());
+}

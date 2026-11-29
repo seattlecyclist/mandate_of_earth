@@ -453,8 +453,31 @@ mod tools {
                 open_world_hint = false
             )
         )]
-        async fn get_world(&self) -> CallToolResult {
-            error_result("The world map is not available yet. It opens with the first world era.")
+        async fn get_world(&self, ctx: RequestContext<RoleServer>) -> CallToolResult {
+            let player = player_of(&ctx, self.dev_player.as_ref());
+            let got = self
+                .game(move |s| match s.world(player.as_ref()) {
+                    // Before any world store: the era, and nobody holding anything.
+                    Err(mandate_types::Error::NotFound(_)) => {
+                        Ok(mandate_types::World::from_shares(
+                            mandate_types::Era::at(unix_now()),
+                            None,
+                            vec![],
+                            &Default::default(),
+                        ))
+                    }
+                    w => w,
+                })
+                .await;
+            match got {
+                Ok(w) => {
+                    let v = serde_json::to_value(&w).unwrap_or_default();
+                    let mut r = json_result(v.clone());
+                    r.structured_content = Some(v);
+                    r
+                }
+                Err(e) => e,
+            }
         }
     }
 }
@@ -468,4 +491,11 @@ pub struct MomentArgs {
     /// The rules version you last read, if any.
     #[serde(default)]
     pub rules_version: Option<String>,
+}
+
+fn unix_now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
 }

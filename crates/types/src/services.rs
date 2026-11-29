@@ -3,7 +3,7 @@
 use crate::{
     Error, Event, FeedbackConsent, FeedbackContext, FeedbackId, FeedbackReceipt, FeedbackReport,
     FeedbackUpdate, JoinRequest, MatchId, MatchState, Moment, MomentView, PlayerId, Result,
-    RoomInfo, SeasonOwners, SeatId, Ticket,
+    RoomInfo, SeasonOwners, SeatId, Ticket, World,
 };
 
 /// Runs matches; implemented by `match-server`. Every method is non-blocking.
@@ -52,6 +52,11 @@ pub trait MatchService {
     fn replay_seasons(&self, id: &MatchId) -> Result<Vec<SeasonOwners>> {
         let _ = id;
         Ok(vec![])
+    }
+    /// The world map this era (see [`World::from_shares`]); `player` names the caller.
+    fn world(&self, player: Option<&PlayerId>) -> Result<World> {
+        let _ = player;
+        Err(Error::NotFound("world".into()))
     }
 }
 
