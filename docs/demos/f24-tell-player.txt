@@ -1,0 +1,20 @@
+# Demo: join_room hands the agent a line with the watch link to send first
+# branch claude/project-thread-227x4d @ 1e1d02f
+
+$ cargo test -q -p mandate-mcp-gateway --test game --test phone 2>&1 | grep "test result"
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ grep -n "tell_player_now\|Seat colours" crates/mcp-gateway/rules/instructions.md
+17:Right after join_room, send your player its tell_player_now line (the live watch link) before any other tool call. get_moment also opens the live board in Claude. Seat colours are assigned, never chosen.
+
+
+$ grep -n "pub fn tell_player" -A6 crates/mcp-gateway/src/game.rs
+635:pub fn tell_player(watch: &str, starts_in_secs: Option<u64>) -> String {
+636-    match starts_in_secs {
+637-        Some(s) => format!("Your match starts in about {s} seconds. Watch it live here: {watch}"),
+638-        None => format!("Watch the match live here: {watch}"),
+639-    }
+640-}
+641-
