@@ -20,20 +20,32 @@ function replayMoments(start) {
 }
 const PLAN = {
   match_id: "us-4471",
-  policy: { weights: { military: 0.5, invest: 0.3, fortify: 0.2 }, reserve: 0.1, targets: ["us-oh"], war: { declare_war_on: [], push: [{ from: "us-wv", to: "us-oh" }], raise: ["us-pa"], hold: ["us-ny"] } },
-  offers: [{ to: "green", terms: { type: "border_truce", seasons: 4 } }],
-  statement: "The Atlantic holds its coast. Green, we have no quarrel with you.",
-  reason: "Charter line 1: take the rust belt. Blue is already at war with us, so push into Ohio and keep Green quiet with a truce.",
+  policy: { weights: { military: 0.5, invest: 0.3, fortify: 0.2 }, reserve: 0.1, targets: ["us-in"], war: { declare_war_on: [], push: [{ from: "us-il", to: "us-in" }], raise: ["us-mo"], hold: ["us-tx"] } },
+  offers: [{ to: "gold", terms: { type: "border_truce", seasons: 4 } }],
+  statement: "The heartland holds. Gold, we have no quarrel with you.",
+  reason: "Charter line 1: take the rust belt. Blue is already at war with us, so push into Indiana and keep Gold quiet with a truce.",
 };
 
+const REPLAY = await fetch("/dev/fixtures/us-4471-replay.json").then((r) => r.text());
+// Who held each state each season, as the server would add it (replayed on the engine from that log).
+const SEASONS = await fetch("/dev/fixtures/us-4471-replay-seasons.json").then((r) => r.json());
+
 export const SCENARIOS = {
+  replay: {
+    view: "replay",
+    ask: "Show me how that match went.",
+    agent: "Here's the replay of match us-4471.",
+    tool: "get_replay",
+    args: { match_id: "us-4471" },
+    tools: { get_replay: () => ({ content: [{ type: "text", text: REPLAY }], structuredContent: SEASONS }) },
+  },
   "live match: a moment": {
     view: "match-live",
     ask: "How is our match going?",
     agent: "Here's the live match. It's season 20 and I'm choosing our plan.",
     tool: "get_moment",
     args: { match_id: "us-4471" },
-    tools: { get_moment: replayMoments(10) },
+    tools: { get_moment: replayMoments(13) },
   },
   "live match: your agent decides": {
     view: "match-live",
@@ -41,7 +53,7 @@ export const SCENARIOS = {
     agent: "Sending our plan for season 20.",
     tool: "submit_moment",
     args: PLAN,
-    tools: { submit_moment: () => ok({ accepted: true }), get_moment: () => ok(MOMENTS[10]) },
+    tools: { submit_moment: () => ok({ accepted: true }), get_moment: () => ok(MOMENTS[13]) },
   },
   "live match: joined a room": {
     view: "match-live",

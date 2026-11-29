@@ -4,6 +4,7 @@
 import { build } from "esbuild";
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
+import { gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -26,10 +27,16 @@ const data = {
   name: "moe-data",
   setup(b) {
     b.onResolve({ filter: /^moe-data:/ }, (a) => ({ path: a.path.slice(9), namespace: "moe-data" }));
-    b.onLoad({ filter: /.*/, namespace: "moe-data" }, (a) => {
-      const dir = join(here, "../site/board/data", a.path), read = (f) => JSON.parse(readFileSync(join(dir, f + ".json"), "utf8"));
-      const cities = read("cities").map((c) => Object.fromEntries(CITY_KEYS.filter((k) => k in c).map((k) => [k, c[k]])));
-      return { loader: "js", contents: `export const world=${JSON.stringify(read("world"))};export const cities=${JSON.stringify(cities)};export const nation=${JSON.stringify(read("nation"))};` };
+    // Gzipped base64 keeps the map views under the cap; src/lib/gz.js unpacks it at load.
+    const gz = (text) => JSON.stringify(gzipSync(text, { level: 9 }).toString("base64"));
+    const lib = join(here, "src/lib");
+    b.onLoad({ filter: /^us$/, namespace: "moe-data" }, () => {
+      const dir = join(here, "../site/board/data/us"), read = (f) => readFileSync(join(dir, f + ".json"), "utf8");
+      const cities = JSON.parse(read("cities")).map((c) => Object.fromEntries(CITY_KEYS.filter((k) => k in c).map((k) => [k, c[k]])));
+      return { loader: "js", resolveDir: lib, contents: `import { gunzip } from "./gz.js";
+export const world = await gunzip(${gz(read("world"))}).json();
+export const cities = await gunzip(${gz(JSON.stringify(cities))}).json();
+export const nation = ${read("nation")};` };
     });
     // EarthCiv's edition modules fetch their manifest at load; a view can't fetch, so inline the US edition.
     b.onLoad({ filter: /board[\\/]js[\\/]app[\\/]edition(-index)?\.js$/ }, () => {
