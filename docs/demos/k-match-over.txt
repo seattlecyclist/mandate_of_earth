@@ -1,0 +1,21 @@
+# Demo: Match over, Red Phone v2, board memory
+# branch claude/project-thread-xkwqlq @ 4ff224b
+
+$ git diff --stat origin/main...HEAD | tail -14
+ docs/demos/k-match-over.png                        | Bin 0 -> 560095 bytes
+ docs/demos/k-red-phone-v2.png                      | Bin 0 -> 343917 bytes
+ docs/demos/k-replay-142.png                        | Bin 0 -> 547634 bytes
+ .../dev/fixtures/us-4471-replay-seasons-142.json   |   1 +
+ web/mcp-apps/dev/red-phone.js                      |  47 ++++++---
+ web/mcp-apps/dev/scenarios.js                      |  14 ++-
+ web/mcp-apps/src/lib/board.js                      |  12 ++-
+ web/mcp-apps/src/views/match-live/main.js          |  69 +++++++++++--
+ web/mcp-apps/src/views/match-live/phone.js         | 114 ++++++++++++++-------
+ web/mcp-apps/src/views/match-live/style.css        |   7 +-
+ web/mcp-apps/src/views/replay/main.js              |  11 +-
+ 11 files changed, 206 insertions(+), 69 deletions(-)
+
+
+$ cd web/mcp-apps && node --test test/*.test.mjs 2>&1 | grep -E '^# (pass|fail)'
+# pass 5
+# fail 0
