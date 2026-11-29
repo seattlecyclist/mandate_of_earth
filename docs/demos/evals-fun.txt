@@ -1,5 +1,5 @@
 # Demo: Fun metrics on 400 scripted matches, US and Brazil
-# branch claude/project-thread-5u8vh1 @ c8313ca
+# branch claude/project-thread-5u8vh1 @ 10783d1
 
 $ target/release/moe-eval synth --matches 400 --out /tmp/f.jsonl
 wrote 400 matches to <tmp>
