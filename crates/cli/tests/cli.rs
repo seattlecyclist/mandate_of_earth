@@ -86,3 +86,13 @@ fn set_changes_constants_in_plain_units() {
     assert!(cmd::run(&args(&["--set", "nope=1"])).is_err());
     assert!(cmd::run(&args(&["--set", "tax"])).is_err());
 }
+
+#[test]
+fn presets_report_lists_every_preset_and_is_deterministic() {
+    let a = args(&["--maps", "grid:10x8:7", "--matches", "6"]);
+    let r = cmd::presets(&a).unwrap();
+    assert_eq!(r, cmd::presets(&a).unwrap());
+    for p in ["builder", "trader", "fortress", "conqueror"] {
+        assert!(r.contains(p), "missing {p}");
+    }
+}
