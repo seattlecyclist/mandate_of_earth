@@ -529,6 +529,11 @@ function newCanvas(w, h) {
   return cv;
 }
 
+/** Drop every cached banner bitmap, e.g. after the browser discarded canvas memory. */
+export function clearBannerSprites() {
+  sprites.clear();
+}
+
 function bannerSprite(key, m, L, col, W, H, scale, flags) {
   let sp = sprites.get(key);
   if (sp && sp.m === m) {
