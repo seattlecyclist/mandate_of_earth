@@ -1,0 +1,5 @@
+# Demo: Board clock says what it counts
+# branch claude/project-thread-308pkv @ ee0174f
+
+$ node --check web/site/board/board.js && echo board.js ok
+board.js ok
