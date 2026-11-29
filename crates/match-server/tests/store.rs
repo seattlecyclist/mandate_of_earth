@@ -22,11 +22,22 @@ fn exercise(s: &dyn LogStore, tag: &str) {
     assert_eq!(s.load(&evil).unwrap().as_deref(), Some("{}"));
     assert_eq!(s.load(&MatchId::new("z".repeat(500))).unwrap(), None);
     assert!(s.load(&id).unwrap().is_some());
+    let links = [("pa".to_string(), "ka".to_string())];
+    s.link(&id, &links).unwrap();
+    s.link(&id, &[("pa".into(), "forged".into())]).unwrap();
+    assert!(s.link(&id, &[("p".repeat(65), "k".into())]).is_err());
+    s.link(&evil, &[("'; --".into(), "k".into())]).unwrap();
 }
 
 #[test]
 fn memory_store() {
-    exercise(&MemoryStore::default(), "mem");
+    let s = MemoryStore::default();
+    exercise(&s, "mem");
+    assert_eq!(
+        s.links(&MatchId::new("us-mem")),
+        vec![("pa".to_string(), "ka".to_string())],
+        "first write wins"
+    );
 }
 
 #[test]

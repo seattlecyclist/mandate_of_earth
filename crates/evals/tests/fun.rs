@@ -54,3 +54,30 @@ fn a_match_without_war_is_flagged() {
         s.flags
     );
 }
+
+#[test]
+fn returning_players_are_counted_from_private_keys_only() {
+    let map = Arc::new(Map::load(&testmap::grid(8, 6, 1)).unwrap());
+    let t = Arc::new(Tuning::default());
+    let mut cases = synth::corpus(std::slice::from_ref(&map), &t, 1, 6, 3).unwrap();
+    let profiles: Vec<MatchFun> = cases
+        .iter()
+        .map(|c| {
+            fun::measure(c, map.clone(), t.clone(), Mode::Resim)
+                .unwrap()
+                .1
+        })
+        .collect();
+    assert!(!fun::summarize(&cases, &profiles)
+        .mean
+        .contains_key("return_rate"));
+    // Key "a" plays matches 0, 1 and 2 from the seat that lost each one;
+    // key "b" plays match 3 once, also losing.
+    for (i, key) in ["a", "a", "a", "b"].iter().enumerate() {
+        let lost = (profiles[i].winner.0 as usize + 1) % cases[i].seats.len();
+        cases[i].seats[lost].player_key = Some(key.to_string());
+    }
+    let s = fun::summarize(&cases, &profiles);
+    assert_eq!(s.mean["return_rate"], 0.5);
+    assert_eq!(s.mean["rematch_after_loss"], 0.5, "2 of 4 losses came back");
+}

@@ -1,0 +1,40 @@
+# Demo: A private link that follows one player across matches
+# branch claude/project-thread-5u8vh1 @ f2b0621
+
+$ MOE_MATCH_TEST_DATABASE_URL='host=/var/tmp/moepg port=5499 user=moe dbname=postgres' cargo test -q -p mandate-match-server --test server --test store --test log 2>&1 | grep result
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ # The server test plays a match as player 'ana' and checks her stable key is saved beside the log, never inside the served replay
+
+
+
+$ psql 'host=/var/tmp/moepg port=5499 user=moe dbname=postgres' -tAc "select match_id, pseudonym, player_key from match_player_links where match_id like 'us-%' limit 2"
+us-13923|pa|ka
+
+
+$ MOE_EVALS_TEST_DATABASE_URL='host=/var/tmp/moepg port=5499 user=moe dbname=postgres' cargo test -q -p mandate-evals --test pull 2>&1 | grep result
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ target/release/moe eval pull --db-url-file /tmp/archive-url --out /tmp/real.jsonl
+pulled 1 matches (3 feedback reports) to <tmp>
+
+
+$ python3 -c "import json; c=json.loads(open('/tmp/real.jsonl').readline()); print([(s['seat'], s.get('player'), s.get('player_key')) for s in c['seats']])"
+[('red', 'psynth4', 'kstable'), ('blue', None, None), ('green', None, None), ('gold', None, None)]
+
+
+$ # Same player in a second match (and a different code name there): the summary now reports who comes back
+
+
+
+$ python3 -c "import json; c=json.loads(open('/tmp/real.jsonl').readline()); c['match_id']+='-b'; c['seats'][0]['player']='pother'; open('/tmp/real.jsonl','a').write(json.dumps(c)+'\n')"
+
+
+
+$ target/release/moe eval fun /tmp/real.jsonl --maps grid:8x6:1 | grep -E 'return_rate|rematch_after_loss'
+    "rematch_after_loss": 0.5,
+    "return_rate": 1.0,

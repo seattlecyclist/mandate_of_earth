@@ -483,7 +483,19 @@ impl Actor {
             standings: self.m.standings(),
         };
         let log = serde_json::to_string(&self.setup.signer.sign(&record)).expect("serialises");
+        let links = st
+            .seats
+            .iter()
+            .filter_map(|o| match o {
+                Occupant::Player(p, _) => Some((
+                    self.setup.signer.pseudonym(&st.id, &p.0),
+                    self.setup.signer.player_key(&p.0),
+                )),
+                Occupant::House(_) => None,
+            })
+            .collect();
         let mut l = self.h.lock();
+        l.links = links;
         l.state = snapshot(&self.m, &st.id, &self.ctl);
         l.log = Some(log);
         l.push(Event::MatchEnded(st.id.clone()));

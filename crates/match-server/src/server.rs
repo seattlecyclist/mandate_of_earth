@@ -177,7 +177,7 @@ impl MatchServer {
     /// as live, which holds back house-only rooms while the store is down.
     fn retire(&self) {
         let s = &self.0;
-        let todo: Vec<(MatchId, String)> = {
+        let todo: Vec<(MatchId, String, Links)> = {
             let matches = lock(&s.matches);
             let ended = lock(&s.ended);
             let mut saving = lock(&s.saving);
@@ -186,18 +186,24 @@ impl MatchServer {
                 if ended.contains(id) || saving.contains(id) {
                     continue;
                 }
-                if let Some(log) = h.lock().log.clone() {
+                let l = h.lock();
+                if let Some(log) = l.log.clone() {
                     saving.insert(id.clone());
-                    todo.push((id.clone(), log));
+                    todo.push((id.clone(), log, l.links.clone()));
                 }
             }
             todo
         };
-        for (id, log) in todo {
+        for (id, log, links) in todo {
             let me = self.clone();
             tokio::task::spawn_blocking(move || {
                 let done = match me.0.store.save(&id, &log) {
-                    Ok(()) | Err(Error::Limit(_)) => true,
+                    // The private link is best effort: evals only, never replays.
+                    Ok(()) => {
+                        let _ = me.0.store.link(&id, &links);
+                        true
+                    }
+                    Err(Error::Limit(_)) => true,
                     Err(_) => false,
                 };
                 me.saved(id, done);
@@ -236,6 +242,9 @@ impl MatchServer {
             .ok_or_else(|| Error::NotFound("match".into()))
     }
 }
+
+/// Player seats' (pseudonym, player key) pairs for the private link table.
+type Links = Vec<(String, String)>;
 
 impl MatchService for MatchServer {
     fn state(&self, id: &MatchId) -> Result<MatchState> {
