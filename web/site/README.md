@@ -18,9 +18,9 @@ The War Room board (`/board/`): EarthCiv's renderer (MIT, `board/EARTHCIV-LICENS
 Both are generated and committed by `tools/publish.sh [maps|engine|all]`: rerun it when `data/maps` or the engine changes.
 
 ## Recorded real matches (`?source=replay`)
-`board/?source=replay` replays `replays/us-seed174.json` (a `moe run --log` recording: scripted house agents, 5 wars, 6 lead changes, Ascendancy win in season 30)
+`board/?source=replay` replays `replays/us-seed258.json` (a `moe run --log` recording: scripted house agents, 9 wars, 8 lead changes, Renown win in season 31)
 through the wasm engine, applying each logged input at its season; blocs are named after their capital regions. The log's hashes match the replay.
-Regenerate with `moe run --map data/maps/us.json --seed 174 --seats opportunist,scholar,industrialist,steward --log web/site/replays/us-seed174.json`.
+Regenerate with `moe run --map data/maps/us.json --seed 258 --seats connector,opportunist,scholar,industrialist --log web/site/replays/us-seed258.json`.
 The header, mandate card and timeline still show the sample story; only the map, scores and dispatches come from the replay.
 
 ## Keeping the engine in step
