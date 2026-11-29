@@ -1,5 +1,5 @@
 # Demo: Board rebuilds terrain on return
-# branch claude/project-thread-308pkv @ d6685c2
+# branch claude/project-thread-308pkv @ 88b546a
 
 $ grep -n "refresh" web/site/board/board.js | cut -c1-140
 361:const refresh = () => { cache.vp = null; request(); };
