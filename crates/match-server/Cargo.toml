@@ -22,4 +22,4 @@ postgres = "0.19"
 mandate-social-gateway = { path = "../social-gateway" }
 
 [dev-dependencies]
-tokio = { version = "1", features = ["rt", "sync", "time", "macros", "test-util"] }
+tokio = { version = "1", features = ["rt", "sync", "time", "macros", "test-util", "rt-multi-thread"] }

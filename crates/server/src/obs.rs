@@ -148,11 +148,17 @@ pub async fn mcp(
         )
     };
     let seat = match (&call.match_id, &player) {
-        (Some(m), Some(p)) => matches
-            .seat_of(&MatchId(m.clone()), p)
-            .ok()
-            .flatten()
-            .map(|s| s.0),
+        // An ended match is looked up in the log store (blocking Postgres),
+        // which must never run on an async worker.
+        (Some(m), Some(p)) => {
+            let (ms, id, p) = (matches.clone(), MatchId(m.clone()), p.clone());
+            tokio::task::spawn_blocking(move || ms.seat_of(&id, &p))
+                .await
+                .ok()
+                .and_then(|r| r.ok())
+                .flatten()
+                .map(|s| s.0)
+        }
         _ => None,
     };
     let res = next.run(req).await;

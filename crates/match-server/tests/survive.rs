@@ -210,7 +210,7 @@ mod server {
             let rt = paused();
             let out = rt.block_on(async {
                 let s = server(first.clone(), logs.clone());
-                assert_eq!(s.resume().unwrap(), (vec![], 0), "nothing saved yet");
+                assert_eq!(s.resume().await.unwrap(), (vec![], 0), "nothing saved yet");
                 let t = s.play_now(&ana, &req).unwrap();
                 let h = &t.match_id;
                 for _ in 0..4_000 {
@@ -236,7 +236,7 @@ mod server {
         let rt = paused();
         rt.block_on(async {
             let s = server(Journal::new(live.clone()), logs.clone());
-            let (resumed, bad) = s.resume().unwrap();
+            let (resumed, bad) = s.resume().await.unwrap();
             assert_eq!((resumed, bad), (vec![id.clone()], 0));
             assert_eq!(s.seat_of(&id, &ana).unwrap(), Some(SeatId::new("red")));
             assert!(s.state(&id).unwrap().season.0 >= 5);
@@ -420,7 +420,7 @@ mod lobby {
         let first = Journal::new(live.clone());
         let room = paused().block_on(async {
             let s = server(first.clone());
-            s.resume().unwrap();
+            s.resume().await.unwrap();
             s.tick(1_000);
             let t = s.join(&ana, &req()).unwrap();
             assert_eq!(s.drain(Duration::from_secs(5)).await, (0, true));
@@ -429,7 +429,7 @@ mod lobby {
 
         paused().block_on(async {
             let s = server(Journal::new(live.clone()));
-            s.resume().unwrap();
+            s.resume().await.unwrap();
             assert_eq!(s.seat_of(&room, &ana).unwrap(), Some(SeatId::new("red")));
             assert!(s.rooms().unwrap().iter().any(|r| r.match_id == room));
             // Its countdown carries on and the match starts with ana in it.
@@ -456,7 +456,7 @@ mod instant {
         let first = Journal::new(live.clone());
         let id = paused().block_on(async {
             let s = server(first.clone());
-            s.resume().unwrap();
+            s.resume().await.unwrap();
             let t = s.play_now(&ana, &req()).unwrap();
             tokio::time::sleep(Duration::from_secs(10)).await;
             assert_eq!(s.drain(Duration::from_secs(20)).await, (1, true));
@@ -464,7 +464,7 @@ mod instant {
         });
         paused().block_on(async {
             let s = server(Journal::new(live.clone()));
-            assert_eq!(s.resume().unwrap(), (vec![id.clone()], 0));
+            assert_eq!(s.resume().await.unwrap(), (vec![id.clone()], 0));
             let again = s.play_now(&ana, &req()).unwrap();
             assert_eq!(
                 again.match_id, id,
@@ -503,5 +503,89 @@ mod server_parts {
             risk: 3,
             seat: None,
         }
+    }
+}
+
+/// Startup as production runs it: a blocking store (the Postgres client
+/// starts its own runtime on every call, so it panics on an async worker)
+/// read from a multi-thread runtime. Without this, resume panicked at boot
+/// and the server never ticked a room.
+mod on_a_real_runtime {
+    use super::server_parts::*;
+    use super::*;
+    use mandate_match_server::durable::PgLive;
+    use mandate_types::services::MatchService;
+
+    /// Behaves like the blocking Postgres client: every call blocks on a
+    /// fresh runtime, which panics if the caller is a runtime worker.
+    #[derive(Default)]
+    struct BlockingLive(MemoryLive);
+
+    fn block<T>(f: impl FnOnce() -> T) -> T {
+        tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap()
+            .block_on(async { f() })
+    }
+
+    impl LiveStore for BlockingLive {
+        fn put(&self, id: &MatchId, sealed: &str) -> mandate_types::Result<()> {
+            block(|| self.0.put(id, sealed))
+        }
+        fn remove(&self, id: &MatchId) -> mandate_types::Result<()> {
+            block(|| self.0.remove(id))
+        }
+        fn all(&self) -> mandate_types::Result<Vec<(MatchId, String)>> {
+            block(|| self.0.all())
+        }
+    }
+
+    fn multi() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(2)
+            .enable_all()
+            .build()
+            .unwrap()
+    }
+
+    /// Start, play, hand over and resume with `live`, all on multi-thread runtimes.
+    fn hand_over_and_resume(live: Arc<dyn LiveStore>) {
+        let ana = PlayerId::new("ana");
+        let id = multi().block_on(async {
+            let s = server(Journal::new(live.clone()));
+            s.resume().await.unwrap();
+            let t = s.play_now(&ana, &req()).unwrap();
+            tokio::time::sleep(Duration::from_millis(300)).await;
+            assert_eq!(s.drain(Duration::from_secs(20)).await, (1, true));
+            t.match_id
+        });
+        multi().block_on(async {
+            let s = server(Journal::new(live.clone()));
+            let (resumed, _) = s.resume().await.unwrap();
+            assert!(resumed.contains(&id), "the match came over");
+            assert!(s.seat_of(&id, &ana).unwrap().is_some());
+            s.tick(mandate_match_server::server::now());
+            assert!(s.drain(Duration::from_secs(20)).await.1);
+        });
+    }
+
+    #[test]
+    fn a_blocking_store_is_never_read_on_an_async_worker() {
+        hand_over_and_resume(Arc::new(BlockingLive::default()));
+    }
+
+    #[test]
+    fn postgres_resume_and_drain_run_on_the_real_runtime() {
+        let Ok(url) = std::env::var("MOE_MATCH_TEST_DATABASE_URL") else {
+            eprintln!("MOE_MATCH_TEST_DATABASE_URL unset: skipped");
+            return;
+        };
+        // As production builds it: the live store shares the log store's connection.
+        let logs = mandate_match_server::store::PgStore::connect(&url).unwrap();
+        let live = Arc::new(PgLive::sharing(&logs).unwrap());
+        for (id, _) in live.all().unwrap() {
+            live.remove(&id).unwrap();
+        }
+        hand_over_and_resume(live);
     }
 }

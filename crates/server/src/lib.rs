@@ -177,9 +177,10 @@ pub fn build(s: &Settings, mailer: Arc<dyn Mailer>) -> Result<Game, String> {
         let snapshot = db.load(mandate_match_server::server::now())?;
         api = api.with_persistence(Persister::spawn(db), snapshot);
         let logs = mandate_match_server::store::PgStore::connect(url).map_err(|e| e.to_string())?;
-        matches = matches.with_store(Arc::new(logs));
+        // One connection for signed logs and live snapshots.
         let live =
-            mandate_match_server::durable::PgLive::connect(url).map_err(|e| e.to_string())?;
+            mandate_match_server::durable::PgLive::sharing(&logs).map_err(|e| e.to_string())?;
+        matches = matches.with_store(Arc::new(logs));
         matches = matches.with_journal(mandate_match_server::durable::Journal::new(Arc::new(live)));
         let consent = format!("{}/feedback/consent", s.site);
         let fb = mandate_feedback::PgStore::connect(url, consent).map_err(|e| e.to_string())?;

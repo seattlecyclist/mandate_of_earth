@@ -278,21 +278,30 @@ impl MatchServer {
     }
 
     /// Carry on every match the journal holds, from its last season, with the
-    /// same seats, events and cursors. Call once at start, on a tokio runtime,
-    /// before ticking. Returns the matches resumed and how many snapshots were
-    /// refused (changed, another key or version, or a country with no map);
-    /// refused snapshots stay in the store for an operator to look at.
-    pub fn resume(&self) -> Result<(Vec<MatchId>, usize)> {
+    /// same seats, events and cursors. Call once at start, before ticking.
+    /// Returns the matches resumed and how many snapshots were refused
+    /// (changed, another key or version, or a country with no map); refused
+    /// snapshots stay in the store for an operator to look at.
+    ///
+    /// The store may be a blocking client (Postgres), which panics if called
+    /// on a runtime worker, so it is read on the blocking pool.
+    pub async fn resume(&self) -> Result<(Vec<MatchId>, usize)> {
         let s = &self.0;
-        let Some(j) = &s.journal else {
+        let Some(j) = s.journal.clone() else {
             return Ok((Vec::new(), 0));
         };
         let _done = AtomicBoolReset(&s.resuming);
-        let (all, mut bad) = j.load(&s.signer)?;
-        let rooms = j.load_rooms(&s.signer).unwrap_or_else(|_| {
-            bad += 1;
-            None
-        });
+        let signer = s.signer.clone();
+        let (all, mut bad, rooms) = tokio::task::spawn_blocking(move || {
+            let (all, mut bad) = j.load(&signer)?;
+            let rooms = j.load_rooms(&signer).unwrap_or_else(|_| {
+                bad += 1;
+                None
+            });
+            Ok::<_, Error>((all, bad, rooms))
+        })
+        .await
+        .map_err(|e| Error::Internal(format!("resume: {e}")))??;
         let mut out = Vec::new();
         for saved in all {
             let Some(map) = s.maps.get(&saved.started.country).cloned() else {
@@ -376,6 +385,11 @@ impl MatchServer {
     /// Call about once a second on a tokio runtime. Returns the matches started.
     pub fn tick(&self, now: u64) -> Vec<MatchId> {
         let s = &self.0;
+        // Until this process owns the matches (or after it handed them over),
+        // nothing starts here: the owner would never see it.
+        if s.resuming.load(Ordering::SeqCst) {
+            return Vec::new();
+        }
         self.retire();
         self.fetch_looks();
         let started = lock(&s.lobby).tick(now, os_seed);

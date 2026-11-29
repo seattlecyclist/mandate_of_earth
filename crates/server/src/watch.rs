@@ -55,15 +55,35 @@ struct Watch {
 
 /// Tick the match server about once a second and log what its matches do.
 /// Replaces [`MatchServer::run`].
+///
+/// Ticking and watching run on the blocking pool: an ended match's log is
+/// read from the log store, a blocking Postgres client that panics on an
+/// async worker. A panic in one step is logged and the loop carries on, so
+/// rooms never stop starting.
 pub async fn run(matches: MatchServer) {
     let mut w = Watcher::default();
     let mut last_tick: Option<Instant> = None;
     loop {
-        if last_tick.is_none_or(|t| t.elapsed() >= Duration::from_secs(1)) {
+        let due = last_tick.is_none_or(|t| t.elapsed() >= Duration::from_secs(1));
+        if due {
             last_tick = Some(Instant::now());
-            matches.tick(now());
         }
-        w.step(&matches);
+        let m = matches.clone();
+        w = match tokio::task::spawn_blocking(move || {
+            if due {
+                m.tick(now());
+            }
+            w.step(&m);
+            w
+        })
+        .await
+        {
+            Ok(w) => w,
+            Err(e) => {
+                eprintln!("moe-server: watcher step failed ({e}); carrying on");
+                Watcher::default()
+            }
+        };
         tokio::time::sleep(Duration::from_millis(250)).await;
     }
 }

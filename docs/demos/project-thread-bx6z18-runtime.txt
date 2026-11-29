@@ -1,0 +1,14 @@
+# Demo: Matches survive a deploy: no Postgres on async workers
+# branch claude/project-thread-bx6z18 @ e690cbf
+
+$ cat /var/tmp/handover-e2e.txt
+A owns, running us-1795924518-1
+PASS: B resumed us-1795924518-1 after A handed over; /v1/matches/live 200 on both
+info handover event=owner resumed=0 refused=0
+info handover event=drained why=requested matches=1 saved=true
+info handover event=released
+info handover event=owner resumed=1 refused=0
+
+
+$ MOE_MATCH_TEST_DATABASE_URL="host=/tmp port=55432 user=moe dbname=postgres" cargo test -q -p mandate-match-server --test survive on_a_real_runtime 2>&1 | grep -E "^test |test result"
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in <t>
