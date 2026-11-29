@@ -4,8 +4,7 @@ import { readFileSync } from "node:fs";
 import { MandateEngine } from "../js/mandate-engine.js";
 
 const [wasm, file] = process.argv.slice(2);
-const { map, logs } = JSON.parse(readFileSync(file, "utf8"));
-const raw = readFileSync(file, "utf8");
+const { map, logs, persona_seats: seats, persona_seed: seed } = JSON.parse(readFileSync(file, "utf8"));
 const eng = await MandateEngine.load(wasm);
 const info = eng.loadMap(map);
 const out = { map_hash: info.hash, scenarios: [] };
@@ -28,6 +27,19 @@ for (const log of logs) {
     live_hashes: live,
     log_equal: JSON.stringify(logBack) === JSON.stringify(log),
   });
+}
+
+// Scripted personas playing every seat through the wasm API, as `moe run` plays them natively.
+{
+  eng.newMatch({ seed, blocs: seats.length });
+  const hashes = [];
+  let s = eng.snapshot();
+  while (!s.over) {
+    for (const phase of ["propose", "respond"]) seats.forEach((p, b) => eng.personaMoment(b, p, phase));
+    s = eng.step().snapshot;
+    hashes.push(s.hash);
+  }
+  out.persona_hashes = hashes;
 }
 
 // A tampered log must be rejected inside wasm with the same message the native engine gives.

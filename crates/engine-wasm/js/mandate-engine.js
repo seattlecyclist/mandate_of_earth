@@ -61,4 +61,5 @@ export class MandateEngine {
   snapshot() { return this.call("snapshot"); }
   log() { return this.call("log"); }
   replay(log) { return this.call("replay", log); }
+  personaMoment(bloc, persona, phase = "") { return this.call("persona_moment", { bloc, persona, phase }); } // scripted house persona plays the bloc
 }

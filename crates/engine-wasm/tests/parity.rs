@@ -5,6 +5,7 @@
 //!
 //! Needs `rustup target add wasm32-unknown-unknown` (rust-toolchain.toml lists it) and `node`.
 
+use mandate_cli::seats::Seat;
 use mandate_engine::{
     replay, testmap, Map, Match, MatchLog, MomentInput, OfferInput, PolicyInput, Tuning,
 };
@@ -12,6 +13,8 @@ use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Arc;
+
+const PERSONAS: [&str; 4] = ["connector", "scholar", "industrialist", "opportunist"];
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -144,7 +147,10 @@ fn wasm_and_native_agree_on_every_season_hash() {
     logs.push(war_and_diplomacy_log());
     let map = Arc::new(Map::load(&map_data()).unwrap());
     let tuning = Arc::new(Tuning::default());
-    let got = run_node(&build_wasm(), &json!({ "map": map_data(), "logs": logs }));
+    let got = run_node(
+        &build_wasm(),
+        &json!({ "map": map_data(), "logs": logs, "persona_seats": PERSONAS, "persona_seed": 5 }),
+    );
     assert_eq!(
         got["map_hash"],
         format!("{:016x}", map.hash),
@@ -174,6 +180,15 @@ fn wasm_and_native_agree_on_every_season_hash() {
             "scenario {i}: wasm wrote a different log"
         );
     }
+    // Scripted personas playing all four seats give the same season hashes natively and through wasm.
+    let seats: Vec<Seat> = PERSONAS.iter().map(|p| Seat::parse(p).unwrap()).collect();
+    let mut m = Match::new(map.clone(), tuning.clone(), 5, 4).unwrap();
+    let mut native = Vec::new();
+    mandate_cli::seats::play_with(&mut m, &seats, |m| {
+        native.push(format!("{:016x}", m.state().hash()))
+    })
+    .unwrap();
+    assert_eq!(got["persona_hashes"], json!(native), "persona play differs");
     // Both engines refuse a tampered log with the same message.
     let mut bad = logs[0].clone();
     bad.hashes[3] = 0;

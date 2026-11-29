@@ -6,6 +6,7 @@
 //! | `version` | none | engine and log versions |
 //! | `load_map` | `MapData` | map id, hash, regions, adjacency |
 //! | `new_match` | `{seed, blocs}` | snapshot |
+//! | `persona_moment` | `{bloc, persona, phase?}` | snapshot (the scripted persona proposes when a moment is due and answers offers) |
 //! | `set_charter` | `{bloc, charter}` (before season 1) | snapshot |
 //! | `set_policy` | `{bloc, policy}` (a `PolicyInput`) | snapshot |
 //! | `apply` | `{bloc, input}` (a `MomentInput`) | events |
@@ -16,6 +17,8 @@
 //! | `log` | none | the `MatchLog` so far |
 //! | `replay` | a `MatchLog` | per-season hashes and final snapshot |
 
+use mandate_agents::persona::Persona;
+use mandate_cli::seats::Seat;
 use mandate_engine::{game::LOG_VERSION, Tuning};
 use mandate_engine::{
     replay, Charter, Map, Match, MatchLog, MomentInput, OfferInput, PolicyInput, State,
@@ -36,6 +39,15 @@ pub struct Session {
 struct NewMatch {
     seed: u64,
     blocs: usize,
+}
+
+#[derive(Deserialize)]
+struct PersonaMoment {
+    bloc: usize,
+    persona: String,
+    /// `propose`, `respond` or empty for both.
+    #[serde(default)]
+    phase: String,
 }
 
 #[derive(Deserialize)]
@@ -105,6 +117,23 @@ impl Session {
                 let snap = view(&m);
                 self.game = Some(m);
                 Ok(snap)
+            }
+            "persona_moment" => {
+                let a: PersonaMoment = parse(arg)?;
+                let p = Persona::from_key(&a.persona).ok_or("unknown persona")?;
+                let g = self.game()?;
+                if a.bloc >= g.state().blocs.len() {
+                    return Err(format!("no bloc {}", a.bloc));
+                }
+                // As `moe run` plays it: propose only when a moment is due, answering offers in a second phase.
+                let due = g.moments_due().iter().any(|(b, _)| *b as usize == a.bloc);
+                if due && a.phase != "respond" {
+                    Seat::House(p).propose(g, a.bloc)?;
+                }
+                if a.phase != "propose" {
+                    Seat::House(p).respond(g, a.bloc)?;
+                }
+                Ok(view(g))
             }
             "set_charter" => {
                 let a: SetCharter = parse(arg)?;

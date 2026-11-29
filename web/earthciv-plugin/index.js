@@ -12,7 +12,7 @@
 // <base> is https://mandateofearth.com, or ?moe=<origin> on localhost for development. No cookies, no data sent about the visitor.
 import { EDITION_ID } from "../../app/edition.js";
 import { MandateEngine } from "./mandate-engine.js";
-import { PRESETS, HOUSE_ORDER, BLOC_COLORS, PATHS, describeEvent } from "./strategies.js";
+import { PRESETS, housesFor, BLOC_COLORS, PATHS, describeEvent } from "./strategies.js";
 
 const MODE = "mandate";
 const SEASON_MS = 650;
@@ -62,24 +62,22 @@ export async function install(app) {
     const seed = 1 + Math.floor(Math.random() * 1e9);
     snap = engine.newMatch({ seed, blocs: 4 });
     mine = 0;
-    snap = applyStrategies();
+    seats = [picked, ...housesFor(picked, seed)];
     paint();
   }
 
-  const houseStrategy = (b) => HOUSE_ORDER[(b + 2) % HOUSE_ORDER.length];
-
-  function applyStrategies() {
-    let s = snap;
-    for (let b = 0; b < 4; b++) s = engine.setPolicy(b, PRESETS[b === mine ? picked : houseStrategy(b)].policy);
-    return s;
+  /** Every seat's persona plays its moment (as `moe run` does): proposals first, then answers to offers. */
+  function moments() {
+    for (const phase of ["propose", "respond"]) seats.forEach((p, b) => { snap = engine.personaMoment(b, p, phase); });
   }
 
   function step() {
     if (snap.over) return stop();
-    // The house conqueror picks a fight with you in season 8 (Hard mode only: it eliminates a peaceful player by season 20).
+    moments();
+    // Hard mode: House 1 picks a fight with you in season 8.
     if (hard && snap.season === 8) {
-      const h = [...snap.blocs.keys()].find((b) => b !== mine && PRESETS[houseStrategy(b)].name === "Conqueror");
-      if (h !== undefined && !(snap.blocs[h].at_war & (1 << mine))) log.unshift({ season: snap.season, text: describeEvent(engine.apply(h, { type: "declare_war", target: mine })[0], names, who) });
+      const h = 1;
+      if (!(snap.blocs[h].at_war & (1 << mine))) log.unshift({ season: snap.season, text: describeEvent(engine.apply(h, { type: "declare_war", target: mine })[0], names, who) });
     }
     const r = engine.step();
     snap = r.snapshot;
@@ -120,11 +118,11 @@ export async function install(app) {
     }).join("");
     panel.innerHTML = `
       <header><h2>Mandate of Earth</h2><p>${esc(bundle.map.name)} · season <b>${snap.season}</b> of 40</p></header>
-      <label class="moe-field">Your strategy
+      <label class="moe-field">Your style
         <select id="moe-strategy">${Object.entries(PRESETS).map(([k, p]) => `<option value="${k}" ${k === picked ? "selected" : ""}>${p.name}</option>`).join("")}</select>
       </label>
-      <p class="moe-note">${esc(PRESETS[picked].blurb)} Change it any time; it takes effect next season.</p>
-      <label class="moe-note"><input type="checkbox" id="moe-hard" ${hard ? "checked" : ""}> Hard mode: the House conqueror attacks you in season 8</label>
+      <p class="moe-note">${esc(PRESETS[picked].blurb)} Change it any time; it takes effect at the next moment.</p>
+      <label class="moe-note"><input type="checkbox" id="moe-hard" ${hard ? "checked" : ""}> Hard mode: House 1 attacks you in season 8</label>
       <div class="moe-row">
         <button id="moe-play" class="btn">${timer ? "Pause" : over ? "Match over" : "Play seasons"}</button>
         <button id="moe-step" class="btn" ${over ? "disabled" : ""}>Next season</button>
@@ -140,7 +138,7 @@ export async function install(app) {
         <a class="btn" href="${esc(base)}/play?map=${encodeURIComponent(EDITION_ID)}" target="_blank" rel="noopener">Play live with your agent</a>
       </div>
       <p class="moe-hash">State hash <code>${esc(snap.hash)}</code> (identical on the game server).</p>`;
-    panel.querySelector("#moe-strategy").onchange = (e) => { picked = e.target.value; snap = applyStrategies(); paint(); };
+    panel.querySelector("#moe-strategy").onchange = (e) => { picked = e.target.value; seats[mine] = picked; paint(); };
     panel.querySelector("#moe-hard").onchange = (e) => { hard = e.target.checked; };
     panel.querySelector("#moe-play").onclick = toggle;
     panel.querySelector("#moe-step").onclick = () => { stop(); step(); };
