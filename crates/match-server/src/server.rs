@@ -4,7 +4,8 @@
 //! Memory stays bounded: house-only rooms start only while fewer than
 //! `max_live` matches run, and only the newest `keep_ended`
 //! ended matches stay in memory; every ended match's signed log is saved to
-//! the [`LogStore`], which serves replays after that.
+//! the [`LogStore`], which serves replays after that, beside a public
+//! archive (final state and spectator events) that keeps watch links working.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -76,6 +77,8 @@ struct Inner {
     /// Per-season owners of recently replayed matches, newest last. An ended
     /// match's log never changes, so each is replayed once while cached.
     owners: Mutex<VecDeque<(MatchId, Arc<Vec<SeasonOwners>>)>>,
+    /// Public archives of recently watched evicted matches, newest last.
+    archives: Mutex<VecDeque<(MatchId, Arc<Archive>)>>,
     /// Held while replaying, so replays use at most one core.
     replaying: Mutex<()>,
     /// Where each ended match's influence goes, if anywhere.
@@ -84,6 +87,33 @@ struct Inner {
 
 /// Matches whose per-season owners stay cached.
 const OWNERS_CACHED: usize = 64;
+
+/// Evicted matches whose public archives stay cached.
+const ARCHIVES_CACHED: usize = 32;
+
+/// What spectators see of an ended match, kept after it leaves memory: the
+/// final state and the public events (never the owner-only Red Phone ones).
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct Archive {
+    /// Final state.
+    pub state: MatchState,
+    /// Public events, in order.
+    pub events: Vec<Event>,
+}
+
+impl Archive {
+    /// The public view of a match's handle.
+    pub fn of(h: &Handle) -> Archive {
+        Archive {
+            state: h.state(),
+            events: h
+                .events_since(0)
+                .into_iter()
+                .filter(|e| !matches!(e, Event::DraftReady(..) | Event::CommanderPicked(..)))
+                .collect(),
+        }
+    }
+}
 
 /// The server. Cheap to clone.
 #[derive(Clone)]
@@ -138,6 +168,7 @@ impl MatchServer {
             instant: Mutex::new(BTreeMap::new()),
             store: Arc::new(MemoryStore::default()),
             owners: Mutex::new(VecDeque::new()),
+            archives: Mutex::new(VecDeque::new()),
             replaying: Mutex::new(()),
             world: None,
         }))
@@ -279,7 +310,7 @@ impl MatchServer {
     /// as live, which holds back house-only rooms while the store is down.
     fn retire(&self) {
         let s = &self.0;
-        let todo: Vec<(MatchId, String, Links)> = {
+        let todo: Vec<(MatchId, String, Links, Archive)> = {
             let matches = lock(&s.matches);
             let ended = lock(&s.ended);
             let mut saving = lock(&s.saving);
@@ -288,18 +319,29 @@ impl MatchServer {
                 if ended.contains(id) || saving.contains(id) {
                     continue;
                 }
-                let l = h.lock();
-                if let Some(log) = l.log.clone() {
+                let (log, links) = {
+                    let l = h.lock();
+                    (l.log.clone(), l.links.clone())
+                };
+                if let Some(log) = log {
                     saving.insert(id.clone());
-                    todo.push((id.clone(), log, l.links.clone()));
+                    todo.push((id.clone(), log, links, Archive::of(h)));
                 }
             }
             todo
         };
-        for (id, log, links) in todo {
+        for (id, log, links, archive) in todo {
             let me = self.clone();
             tokio::task::spawn_blocking(move || {
-                let done = match me.0.store.save(&id, &log) {
+                let public = serde_json::to_string(&archive).unwrap_or_default();
+                let saved = me.0.store.save(&id, &log).and_then(|()| {
+                    match me.0.store.save_public(&id, &public) {
+                        // Too large to archive: replays still work, watching ends.
+                        Err(Error::Limit(_)) => Ok(()),
+                        r => r,
+                    }
+                });
+                let done = match saved {
                     Ok(()) => {
                         // Both best effort: the private link is for evals only, and a
                         // world store outage must not hold up retiring.
@@ -345,6 +387,33 @@ impl MatchServer {
             .cloned()
             .ok_or_else(|| Error::NotFound("match".into()))
     }
+
+    /// An evicted match's public archive, from the cache or the store.
+    fn archived(&self, id: &MatchId) -> Result<Arc<Archive>> {
+        let cached = lock(&self.0.archives)
+            .iter()
+            .find(|(m, _)| m == id)
+            .map(|(_, a)| a.clone());
+        if let Some(a) = cached {
+            return Ok(a);
+        }
+        let json = self
+            .0
+            .store
+            .load_public(id)?
+            .ok_or_else(|| Error::NotFound("match".into()))?;
+        let a: Archive = serde_json::from_str(&json)
+            .map_err(|e| Error::Internal(format!("stored archive: {e}")))?;
+        let a = Arc::new(a);
+        let mut c = lock(&self.0.archives);
+        if !c.iter().any(|(m, _)| m == id) {
+            if c.len() >= ARCHIVES_CACHED {
+                c.pop_front();
+            }
+            c.push_back((id.clone(), a.clone()));
+        }
+        Ok(a)
+    }
 }
 
 /// Player seats' (pseudonym, player key) pairs for the private link table.
@@ -352,7 +421,11 @@ type Links = Vec<(String, String)>;
 
 impl MatchService for MatchServer {
     fn state(&self, id: &MatchId) -> Result<MatchState> {
-        Ok(self.handle(id)?.state())
+        match self.handle(id) {
+            Ok(h) => Ok(h.state()),
+            Err(e) if lock(&self.0.lobby).starts_at(id).is_some() => Err(e),
+            Err(_) => Ok(self.archived(id)?.state.clone()),
+        }
     }
     fn answer(&self, id: &MatchId, seat: &SeatId, moment: &Moment, answer: &str) -> Result<()> {
         self.handle(id)?.answer(seat, moment, answer)
@@ -362,10 +435,15 @@ impl MatchService for MatchServer {
             Ok(h) => Ok(h.events_since(cursor)),
             // An upcoming room has one event so far: the actor's first event
             // is the same `MatchStarting`, so cursors carry over at start.
-            Err(e) => match lock(&self.0.lobby).starts_at(id) {
+            Err(_) => match lock(&self.0.lobby).starts_at(id) {
                 Some(at) if cursor == 0 => Ok(vec![Event::MatchStarting(id.clone(), at)]),
                 Some(_) => Ok(Vec::new()),
-                None => Err(e),
+                // Evicted or from before a restart: the public archive.
+                None => {
+                    let a = self.archived(id)?;
+                    let from = (cursor.min(a.events.len() as u64)) as usize;
+                    Ok(a.events[from..].to_vec())
+                }
             },
         }
     }

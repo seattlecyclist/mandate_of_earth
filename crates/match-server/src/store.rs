@@ -28,11 +28,25 @@ pub trait LogStore: Send + Sync {
     fn link(&self, _id: &MatchId, _links: &[(String, String)]) -> Result<()> {
         Ok(())
     }
+    /// Save an ended match's public archive (final state and spectator
+    /// events, JSON), so watch links keep working after eviction and
+    /// restarts. Saving twice keeps the first. Stores without it keep nothing.
+    fn save_public(&self, _id: &MatchId, _archive: &str) -> Result<()> {
+        Ok(())
+    }
+    /// The public archive JSON, if stored.
+    fn load_public(&self, _id: &MatchId) -> Result<Option<String>> {
+        Ok(None)
+    }
 }
 
 /// In-memory store for tests and single-process runs.
 #[derive(Debug, Default)]
-pub struct MemoryStore(Mutex<BTreeMap<MatchId, String>>, Mutex<LinkMap>);
+pub struct MemoryStore(
+    Mutex<BTreeMap<MatchId, String>>,
+    Mutex<LinkMap>,
+    Mutex<BTreeMap<MatchId, String>>,
+);
 
 type LinkMap = BTreeMap<MatchId, Vec<(String, String)>>;
 
@@ -67,6 +81,22 @@ impl LogStore for MemoryStore {
         m.entry(id.clone()).or_insert_with(|| links.to_vec());
         Ok(())
     }
+    fn save_public(&self, id: &MatchId, archive: &str) -> Result<()> {
+        if archive.len() > MAX_LOG_BYTES {
+            return Err(Error::Limit("archive too large".into()));
+        }
+        let mut m = self.2.lock().unwrap_or_else(|e| e.into_inner());
+        m.entry(id.clone()).or_insert_with(|| archive.to_owned());
+        Ok(())
+    }
+    fn load_public(&self, id: &MatchId) -> Result<Option<String>> {
+        Ok(self
+            .2
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(id)
+            .cloned())
+    }
 }
 
 fn check_links(links: &[(String, String)]) -> Result<()> {
@@ -86,6 +116,11 @@ CREATE TABLE IF NOT EXISTS match_player_links (
     pseudonym  TEXT NOT NULL CHECK (length(pseudonym) <= 64),
     player_key TEXT NOT NULL CHECK (length(player_key) <= 64),
     PRIMARY KEY (match_id, pseudonym)
+);
+CREATE TABLE IF NOT EXISTS match_public (
+    match_id TEXT PRIMARY KEY CHECK (length(match_id) <= 128),
+    archive  TEXT NOT NULL,
+    saved_at TIMESTAMPTZ NOT NULL DEFAULT now()
 )";
 
 /// Postgres store: one row per match, parameterised queries only.
@@ -162,5 +197,30 @@ impl LogStore for PgStore {
             .map_err(db)?;
         }
         Ok(())
+    }
+    fn save_public(&self, id: &MatchId, archive: &str) -> Result<()> {
+        if archive.len() > MAX_LOG_BYTES || id.0.len() > 128 {
+            return Err(Error::Limit("archive too large".into()));
+        }
+        self.client()
+            .execute(
+                "INSERT INTO match_public (match_id, archive) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+                &[&id.0, &archive],
+            )
+            .map_err(db)?;
+        Ok(())
+    }
+    fn load_public(&self, id: &MatchId) -> Result<Option<String>> {
+        if id.0.len() > 128 {
+            return Ok(None);
+        }
+        let row = self
+            .client()
+            .query_opt(
+                "SELECT archive FROM match_public WHERE match_id = $1",
+                &[&id.0],
+            )
+            .map_err(db)?;
+        Ok(row.map(|r| r.get(0)))
     }
 }
