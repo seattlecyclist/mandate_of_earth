@@ -22,3 +22,7 @@ Both are generated and committed by `tools/publish.sh [maps|engine|all]`: rerun 
 through the wasm engine, applying each logged input at its season; blocs are named after their capital regions. The log's hashes match the replay.
 Regenerate with `moe run --map data/maps/us.json --seed 473 --seats connector,opportunist,scholar,industrialist --log web/site/replays/us-seed473.json`.
 The header, mandate card and timeline still show the sample story; only the map, scores and dispatches come from the replay.
+
+## Keeping the engine in step
+`web/site/tools/check-engine.sh` (CI job `site-engine`, a required gate) fails a PR that changes `crates/engine` or `crates/engine-wasm` without republishing
+`web/site/engine` (`web/site/tools/publish.sh engine`), or that leaves a recording in `replays/` that no longer verifies. Re-record with `moe run`.

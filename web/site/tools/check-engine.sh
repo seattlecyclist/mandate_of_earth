@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Guard: the committed browser engine (web/site/engine) must equal a fresh build, and the recorded replays must still verify on it.
+# Skips when no engine or site-engine file changed (BASE=origin/main, as the other PR scripts). Fix with: web/site/tools/publish.sh engine
+set -euo pipefail
+root=$(cd "$(dirname "$0")/../../.." && pwd); cd "$root"
+if [ -n "${BASE:-}" ] && git rev-parse -q --verify "$BASE" >/dev/null &&
+   git diff --quiet "$(git merge-base "$BASE" HEAD)" HEAD -- crates/engine crates/engine-wasm web/site/engine web/site/replays Cargo.lock; then
+  echo "engine and site engine untouched: skipping"; exit 0
+fi
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+crates/engine-wasm/build.sh "$tmp" >/dev/null
+for f in mandate_engine.wasm mandate-engine.js; do
+  cmp -s "$tmp/$f" "web/site/engine/$f" || { echo "web/site/engine/$f is stale: run web/site/tools/publish.sh engine and commit it" >&2; exit 1; }
+done
+echo "committed engine matches a fresh build"
+node web/site/tools/verify-replays.mjs
