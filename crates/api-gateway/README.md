@@ -6,6 +6,7 @@ Public HTTP edge (axum). Treats every request as hostile.
 |---|---|
 | `POST /v1/auth/request` | Email a single-use sign-in token. Same 202 answer for any valid email. |
 | `POST /v1/auth/verify` | Redeem token, set `__Host-mandate_session` cookie. |
+| `POST /v1/auth/verify-code` | `{request, code}`: sign in with the 6-digit code from the email, in the browser that asked for the link. `request` comes back from `/v1/auth/request`. Single use, bound to that request, 5 wrong guesses burn it (and its emailed link), 30 tries per IP per 15 minutes; every failure is a plain 401. Using the link or the code spends the other. |
 | `POST /v1/auth/logout` | Revoke the session. |
 | `GET /v1/me` | Current player. |
 | `GET /v1/matches/{id}/events` | SSE stream of match events; resume with `Last-Event-ID`. Signed-in only, 3 open streams per player. |
