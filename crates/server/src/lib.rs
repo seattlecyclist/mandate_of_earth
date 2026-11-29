@@ -120,6 +120,7 @@ pub fn build(s: &Settings, mailer: Arc<dyn Mailer>) -> Result<Game, String> {
     cfg.rooms.countries = s.countries.clone();
     cfg.rooms.interval_secs = s.room_interval_secs;
     cfg.rooms.join_wait_secs = s.join_wait_secs;
+    cfg.rooms.private_wait_secs = s.private_wait_secs;
     let signer = Arc::new(Signer::from_hex(&s.log_key).map_err(|e| e.to_string())?);
     let mut matches = MatchServer::new(cfg, maps, Arc::new(Tuning::default()), house, signer);
 

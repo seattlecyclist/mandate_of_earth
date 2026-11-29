@@ -1,0 +1,16 @@
+# Demo: E25: private rooms with invite codes, named room seats, live and recent matches for Muster Hall
+# branch claude/project-thread-xd46xf @ e26f18e
+
+$ cargo test -p mandate-match-server --test rooms private
+
+running 4 tests
+test a_full_private_room_starts_at_once ... ok
+test an_unstarted_private_room_closes_and_frees_its_code ... ok
+test a_private_room_is_unlisted_joined_by_code_and_started_by_its_host ... ok
+test a_full_room_starts_at_once_and_play_now_is_private ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in <t>
+
+   Compiling mandate-match-server v0.0.0 (/home/user/mandate_of_earth/crates/match-server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in <t>
+     Running tests/rooms.rs (target/debug/deps/rooms-6fa5c3c49c07bbae)
