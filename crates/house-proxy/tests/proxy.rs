@@ -647,6 +647,20 @@ mod operator {
         );
     }
 
+    #[test]
+    fn token_can_come_from_the_environment() {
+        let addr = "127.0.0.1:0".parse().unwrap();
+        assert!(OperatorConfig::with_token(addr, TOKEN).is_ok());
+        assert!(OperatorConfig::with_token(addr, "short").is_err());
+        assert!(OperatorConfig::with_token("8.8.8.8:1".parse().unwrap(), TOKEN).is_err());
+        std::env::set_var("MOE_OPERATOR_TOKEN", TOKEN);
+        assert!(OperatorConfig::from_env().unwrap().is_some());
+        std::env::set_var("MOE_OPERATOR_TOKEN", "short");
+        assert!(OperatorConfig::from_env().is_err());
+        std::env::remove_var("MOE_OPERATOR_TOKEN");
+        assert!(OperatorConfig::from_env().unwrap().is_none());
+    }
+
     fn http(addr: std::net::SocketAddr, raw: &str) -> String {
         let mut s = TcpStream::connect(addr).unwrap();
         s.write_all(raw.as_bytes()).unwrap();
