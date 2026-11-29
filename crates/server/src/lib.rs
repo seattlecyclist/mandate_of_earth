@@ -119,7 +119,11 @@ pub fn build(s: &Settings, mailer: Arc<dyn Mailer>) -> Result<Game, String> {
     let vault: Arc<dyn PiiVault + Send + Sync> = Arc::new(s.vault()?);
     let mut api = AppState::new(s.gateway.clone(), vault.clone(), mailer);
     let mut feedback: Option<Arc<dyn FeedbackStore + Send + Sync>> = None;
+    let mut world: Arc<dyn mandate_types::services::WorldStore + Send + Sync> =
+        Arc::new(mandate_types::mocks::MemoryWorld::default());
     if let Some(url) = &s.database_url {
+        world =
+            Arc::new(mandate_mcp_gateway::world::PgWorld::connect(url).map_err(|e| e.to_string())?);
         let mut db = PgBackend::connect(url)?;
         let snapshot = db.load(mandate_match_server::server::now())?;
         api = api.with_persistence(Persister::spawn(db), snapshot);
@@ -129,6 +133,7 @@ pub fn build(s: &Settings, mailer: Arc<dyn Mailer>) -> Result<Game, String> {
         let fb = mandate_feedback::PgStore::connect(url, consent).map_err(|e| e.to_string())?;
         feedback = Some(Arc::new(fb));
     }
+    let matches = matches.with_world(world.clone());
     let shared: Arc<dyn MatchService + Send + Sync> = Arc::new(matches.clone());
     let oauth = OAuth::from_seed_text(&s.oauth_seed, &s.site, &s.mcp_resource)?;
     let auth = Arc::new(AuthConfig {
@@ -140,6 +145,7 @@ pub fn build(s: &Settings, mailer: Arc<dyn Mailer>) -> Result<Game, String> {
 
     let mut mcp = MoeServer::new()
         .with_matches(shared)
+        .with_world(world)
         .with_state_key(&s.mcp_state_key)?;
     if let Some(dir) = &s.mcp_views {
         mcp =

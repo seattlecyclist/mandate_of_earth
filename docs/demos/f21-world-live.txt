@@ -1,0 +1,13 @@
+# Demo: get_world fills from the world store
+# branch claude/project-thread-227x4d @ 057e413
+
+$ cargo test -p mandate-mcp-gateway --test game world 2>&1 | grep -E '^test '
+test the_world_before_the_first_era_has_the_same_shape ... ok
+test the_world_fills_from_civilizations_and_recorded_matches ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in <t>
+
+
+$ MOE_WORLD_TEST_DATABASE_URL=postgres://moe@127.0.0.1:55432/postgres cargo test -p mandate-mcp-gateway --test world_store 2>&1 | grep -E '^test '
+test memory_store_keeps_the_contract ... ok
+test postgres_store_keeps_the_contract ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>

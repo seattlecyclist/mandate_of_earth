@@ -214,6 +214,21 @@ impl mandate_types::services::MatchService for Ended {
             _ => Err(mandate_types::Error::NotFound(id.0.clone())),
         }
     }
+    fn world(&self, _: Option<&PlayerId>) -> mandate_types::Result<mandate_types::World> {
+        let us = mandate_types::CountryShares {
+            id: "us".into(),
+            name: "United States".into(),
+            population: 335_000_000,
+            matches: 0,
+            shares: vec![],
+        };
+        Ok(mandate_types::World::from_shares(
+            mandate_types::Era::at(0),
+            None,
+            vec![us],
+            &Default::default(),
+        ))
+    }
     fn replay_seasons(
         &self,
         _: &mandate_types::MatchId,
@@ -326,4 +341,82 @@ async fn play_now_starts_a_match_at_once_and_passes_limits_through() {
     let r = call(&c, "join_room", join).await;
     assert_eq!(r.is_error, Some(true));
     assert!(body(&r).as_str().unwrap().contains("join a room instead"));
+}
+
+#[tokio::test]
+async fn the_world_fills_from_civilizations_and_recorded_matches() {
+    use mandate_types::services::WorldStore;
+    let world = std::sync::Arc::new(mandate_types::mocks::MemoryWorld::default());
+    let (s, c) = tokio::io::duplex(64 * 1024);
+    let server = MoeServer::new()
+        .with_dev_player(PlayerId::new("p1"))
+        .with_matches(std::sync::Arc::new(Ended))
+        .with_world(world.clone());
+    tokio::spawn(async move {
+        if let Ok(r) = server.serve(s).await {
+            let _ = r.waiting().await;
+        }
+    });
+    let c = ().serve(c).await.unwrap();
+    let civ = json!({"name": "Iron Prairie", "color": "#C0392B", "emblem": "star"});
+    let r = call(&c, "create_civilization", civ.clone()).await;
+    assert_ne!(r.is_error, Some(true), "{r:?}");
+    // Someone else's name and the house's names are taken.
+    world
+        .save_civ(
+            &PlayerId::new("p2"),
+            "Lagos Rising",
+            &mandate_types::CivLook {
+                color: "#2e86c1".into(),
+                emblem: "sun".into(),
+            },
+        )
+        .unwrap();
+    let mine = |n: &str| json!({"name": n, "color": "#c0392b", "emblem": "star"});
+    let r = call(&c, "create_civilization", mine("Lagos Rising")).await;
+    assert_eq!(r.is_error, Some(true));
+    let r = call(&c, "create_civilization", mine("The Steward")).await;
+    assert_eq!(r.is_error, Some(true));
+    let join = json!({"country": "us", "civilization": "Lagos Rising", "charter": charter()});
+    let r = call(&c, "join_room", join).await;
+    assert!(body(&r).as_str().unwrap().contains("taken"), "{r:?}");
+    let era = mandate_types::Era::at(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs(),
+    );
+    let share = |c: &str, p: u32| mandate_types::Share {
+        civ: c.into(),
+        share_permille: p,
+    };
+    world
+        .record_match(&mandate_types::MatchInfluence {
+            match_id: mandate_types::MatchId::new("us-7"),
+            country: "us".into(),
+            era: era.id.clone(),
+            influence: vec![share("Iron Prairie", 600), share("Lagos Rising", 400)],
+        })
+        .unwrap();
+    let r = call(&c, "get_world", json!({})).await;
+    let w = r.structured_content.clone().unwrap();
+    assert_eq!(body(&r), w);
+    assert_eq!(w["era"]["id"], era.id.as_str());
+    assert_eq!(w["you"], "Iron Prairie");
+    assert_eq!(
+        w["countries"][0],
+        json!({"id": "us", "name": "United States", "population": 335_000_000u64, "matches": 1,
+            "holder": "Iron Prairie",
+            "shares": [{"civ": "Iron Prairie", "share_permille": 600},
+                       {"civ": "Lagos Rising", "share_permille": 400}]})
+    );
+    assert_eq!(
+        w["dominance"][0],
+        json!({"rank": 1, "civ": "Iron Prairie", "score_permille": 600, "countries": 1})
+    );
+    assert_eq!(
+        w["civs"]["Iron Prairie"],
+        json!({"color": "#c0392b", "emblem": "star"})
+    );
+    assert_eq!(w["civs"]["Lagos Rising"]["emblem"], "sun");
 }
