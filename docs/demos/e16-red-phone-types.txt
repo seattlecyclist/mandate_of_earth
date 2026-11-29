@@ -1,5 +1,5 @@
 # Demo: E16: Red Phone contract types (Draft, Command, Commander, owner-only events)
-# branch claude/project-thread-xd46xf @ 531acd3
+# branch claude/project-thread-xd46xf @ 5904003
 
 $ cargo test -p mandate-types
 
