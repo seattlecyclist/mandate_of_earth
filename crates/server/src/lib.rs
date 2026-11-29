@@ -132,6 +132,8 @@ pub fn build(s: &Settings, mailer: Arc<dyn Mailer>) -> Result<Game, String> {
         )?)),
         _ => None,
     };
+    // The gateway calls this hook inside its blocking vault task (spawn_blocking),
+    // so the synchronous Postgres insert never runs on an async worker.
     let (seen, log) = (admins.clone(), insights.clone());
     let mut api = AppState::new(s.gateway.clone(), vault.clone(), mailer).with_signup_hook(
         Arc::new(move |p| {
