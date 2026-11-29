@@ -54,4 +54,4 @@ createServer(async (req, res) => {
   } catch (e) {
     res.writeHead(e.code === "ENOENT" ? 404 : 500, { "content-type": "text/plain" }).end(String(e.message));
   }
-}).listen(8791, "127.0.0.1", () => console.log(`test host: http://127.0.0.1:8791/dev/host.html${gateway ? " (gateway " + gateway + ")" : ""}`));
+}).listen(+process.env.PORT || 8791, "127.0.0.1", () => console.log(`test host: http://127.0.0.1:${+process.env.PORT || 8791}/dev/host.html${gateway ? " (gateway " + gateway + ")" : ""}`));

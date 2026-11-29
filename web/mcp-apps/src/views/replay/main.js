@@ -6,6 +6,7 @@ import { connect, resultError } from "../../lib/bridge.js";
 import { $, esc, seatChip } from "../../lib/dom.js";
 import { board, stateName } from "../../lib/board.js";
 import { framesOf } from "../../lib/frames.js";
+import { spoils, fromReplay } from "../../lib/endgame.js";
 
 const PATH = { dominion: "military conquest", ascendancy: "science", renown: "culture", prosperity: "the economy", concord: "diplomacy" };
 const COUNTRY = { us: "United States" };
@@ -61,6 +62,7 @@ function load(text, sc) {
   $("#verified").textContent = `Signed by the game server (key ${signed.key_id}).` + (have ? "" : " The season-by-season map isn't available for this match yet.");
   $(".stage").hidden = !have;
   show(0);
+  spoils(document.body, { app: () => app, replayText: () => text, result: () => fromReplay(rec, ui.frames, player()) });
 }
 
 $("#season").addEventListener("input", (e) => { stop(); show(+e.target.value - 1); });
@@ -72,7 +74,8 @@ $("#play").onclick = () => {
   ui.timer = setInterval(() => (ui.at < ui.frames.length - 1 ? show(ui.at + 1) : stop()), 700);
 };
 
-await connect({ name: "mandate-replay", version: "1" }, {
+let app = null;
+app = await connect({ name: "mandate-replay", version: "1" }, {
   result: (r) => {
     const err = resultError(r);
     if (err) { $("#title").textContent = err; return; }
