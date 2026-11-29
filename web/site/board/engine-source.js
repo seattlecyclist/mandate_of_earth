@@ -20,7 +20,7 @@ export async function engineMatch({ BLOCS, seed, seasons }) {
   const start = eng.newMatch({ seed, blocs: BLOCS.length });
   PRESETS.forEach((p, i) => eng.setPolicy(i, p));
   const names = map.regions.map((r) => r.name);
-  const abbr = map.regions.map((r) => r.id.replace(/^us-/, "").toUpperCase());
+  const abbr = map.regions.map((r) => r.id.replace(/^[a-z]+-/, "").toUpperCase());
   const who = (i) => BLOCS[i]?.name ?? `Bloc ${i}`;
   const lines = [];
   let last = start;
@@ -53,7 +53,7 @@ export async function replayMatch({ BLOCS, url }) {
   eng.loadMap(map);
   const start = eng.newMatch({ seed: log.seed, blocs: log.blocs });
   const names = map.regions.map((r) => r.name);
-  const abbr = map.regions.map((r) => r.id.replace(/^us-/, "").toUpperCase());
+  const abbr = map.regions.map((r) => r.id.replace(/^[a-z]+-/, "").toUpperCase());
   BLOCS = BLOCS.map((b, i) => { const n = names[start.blocs[i].capital]; return { ...b, name: n, short: n.toUpperCase() }; }); // each bloc is named after its capital region
   const who = (i) => BLOCS[i]?.name ?? `Bloc ${i}`;
   const lines = [];

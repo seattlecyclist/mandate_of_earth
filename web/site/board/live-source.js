@@ -1,3 +1,4 @@
+import { guessCountry, slugOf } from "./country.js";
 // Follows a live server match for the board (`/board/?match=<id>`): polls the public spectate feed and keeps the board's match data current.
 // Feed (MCP gateway thread): GET /v1/matches/{id}/spectate?cursor=N -> { state, events, cursor } with
 //   state  { id, season, seats: [[seat, kind]], owners: [[territory, seat|null]], seasons, ended, winner, path } (null before the start)
@@ -18,10 +19,11 @@ export async function realFeed(id, cursor, { history = false } = {}) {
 }
 
 // Region display names and populations ("us-ky-covington" -> "Covington, KY", 1.7M), from board/data/us/regions.json.
-let REGIONS = null;
-async function regionInfo() {
-  if (REGIONS) return REGIONS;
-  try { REGIONS = new Map((await fetch(new URL("./data/us/regions.json", import.meta.url)).then((r) => r.json())).map((r) => [r.id, r])); }
+let REGIONS = null, REGIONS_OF = null;
+async function regionInfo(country) {
+  if (REGIONS && REGIONS_OF === country) return REGIONS;
+  REGIONS_OF = country;
+  try { REGIONS = new Map((await fetch(new URL(`./data/${country}/regions.json`, import.meta.url)).then((r) => r.json())).map((r) => [r.id, r])); }
   catch { REGIONS = new Map(); }
   return REGIONS;
 }
@@ -55,7 +57,7 @@ export function replayFeed(feed = realFeed) {
 
 export function liveMatch({ id, feed = realFeed, every = 3000, base, seat: watchSeat = null }) {
   const BLOCS = [], STATE_BLOC = {}, TAKEN = {}, DISPATCHES = [], FRONTS = [];
-  const META = { kind: "live", id, series: [[], [], [], []], wars: [], season: 0, seasons: 40, over: false, outcome: null, lead: 0, status: "waiting", startsAt: null, missing: false };
+  const META = { kind: "live", id, country: guessCountry(), series: [[], [], [], []], wars: [], season: 0, seasons: 40, over: false, outcome: null, lead: 0, status: "waiting", startsAt: null, missing: false };
   let seats = [], owners = new Map(), cursor = 0, listeners = [], polls = [], timer = null, first = true, prevState = null;
   const abbr = (t) => String(t).replace(/^[a-z]+-/, "").toUpperCase(); // "us-ca" -> "CA", the board's state key
   const idx = (s) => seats.findIndex((x) => x === s);
@@ -117,7 +119,7 @@ export function liveMatch({ id, feed = realFeed, every = 3000, base, seat: watch
     if (META.season > 0 && total) BLOCS.forEach((b, i) => { const row = META.series[i]; row[Math.max(0, META.season - 1)] = b.score; for (let j = 0; j < row.length; j++) if (row[j] == null) row[j] = row[j - 1] ?? b.score; });
   }
   async function poll() {
-    await regionInfo();
+    await regionInfo(META.country);
     let res = null;
     try { res = await feed(id, cursor); } catch { res = null; }
     if (!res) return;
@@ -125,6 +127,7 @@ export function liveMatch({ id, feed = realFeed, every = 3000, base, seat: watch
     if (res.missing) { notify(); return; }
     const st = res.state;
     if (st && JSON.stringify(st.seats) !== seatSig) setSeats(st.seats);
+    if (st && slugOf(st.country) && slugOf(st.country) !== META.country) { META.country = slugOf(st.country); await regionInfo(META.country); }
     if (st) { META.season = Number(st.season) || META.season; META.seasons = Number(st.seasons) || META.seasons; META.blocs = Array.isArray(st.blocs) ? st.blocs : null; enrich(); }
     applyEvents(res.events ?? [], META.season); // against the previous owners, so a change reads as "took X from Y"
     if (st) { // the snapshot is authoritative: reconcile anything the events missed
