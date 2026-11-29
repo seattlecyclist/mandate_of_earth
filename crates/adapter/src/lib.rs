@@ -217,7 +217,7 @@ mod tests {
         );
         w(
             "wonders.json",
-            r#"{"wonders":[{"state":"AA","kind":"university"},{"state":"AA","kind":"natural"},{"state":"BB","kind":"landmark"}]}"#,
+            r#"{"wonders":[{"state":"AA","kind":"university"},{"state":"AA","kind":"natural"},{"state":"BB","kind":"landmark","rule":"world_heritage"},{"state":"AA","kind":"landmark","rule":"landmark"}]}"#,
         );
         w(
             "military.json",
@@ -236,10 +236,15 @@ mod tests {
         assert_eq!(a.hub_sites, [HubKind::Port, HubKind::Campus, HubKind::Park]);
         assert_eq!(
             (a.port, a.universities, a.culture_sites, a.military_base),
-            (true, 1, 1, false)
+            (true, 1, 2, false)
         );
-        assert_eq!(b.hub_sites, [HubKind::Plant]);
+        assert_eq!(
+            b.hub_sites,
+            [HubKind::Plant, HubKind::Park],
+            "a World Heritage landmark is a Park hub; an ordinary landmark (region AA) is not"
+        );
         assert!(b.military_base && b.culture_sites == 1);
+        assert_eq!(a.culture_sites, 2,);
         assert!(!b
             .fallbacks
             .iter()
