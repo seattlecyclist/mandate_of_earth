@@ -93,13 +93,6 @@ export class HexMap {
   }
 }
 
-// Share of the land a bloc holds beyond its starting regions, as a share of what it did not start with.
-export function takenShare(owner, b) {
-  let taken = 0, notStart = 0;
-  for (let i = 0; i < N; i++) { if (BASE[i] < 0) continue; if (BASE[i] !== b) { notStart++; if (owner[i] === b) taken++; } }
-  return taken / notStart;
-}
-
 export function arrow(c, m, a, b, col, f, wd = 2.5) {
   const p = m.P(a), q = m.P(b), mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2 - Math.hypot(q[0] - p[0], q[1] - p[1]) * 0.22;
   f = Math.max(0, Math.min(1, f));

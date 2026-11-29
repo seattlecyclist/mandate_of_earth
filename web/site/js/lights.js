@@ -1,27 +1,28 @@
 // "Ways to win": one US map relit for each victory path, with a chart of how close the visitor's bloc is to that
-// win line. Rules follow crates/engine/src/victory.rs and tuning.rs. The match shown is example data.
-import { HexMap, BLOCS, YOU, BASE, CELLS, LAND, TEX, CAPITALS, CAPITAL_NAMES, STILL, city, mix, rgba, takenShare,
+// win line. The match shown is example data. Rule text lives only in PATHS below (and the no-JS list in index.html):
+// it follows crates/engine/src/victory.rs in plain words, with no tuning numbers, so balance changes don't stale it.
+import { HexMap, BLOCS, YOU, BASE, CELLS, LAND, TEX, CAPITALS, CAPITAL_NAMES, STILL, city, mix, rgba,
   arrow, pulse, capMark, label, dashLine, animate } from "./hexmap.js";
 
 const PATHS = [
   { id: "dominion", n: "Dominion", by: "force", c: "#e46b54",
-    rule: "Hold every rival's home capital, or take 15% of the regions you did not start with.",
+    rule: "Hold every rival's home capital, or conquer a large share of the regions you did not start with.",
     data: "Population and industry raise armies. Real terrain helps defenders, and military bases supply garrisons.",
     ex: "Strike first. Take Chicago, then hold the river crossings." },
   { id: "ascendancy", n: "Ascendancy", by: "science", c: "#7cc4d8",
-    rule: "Finish all five stages of the Frontier research track.",
+    rule: "Be the first to reach the last stage of the Frontier research track.",
     data: "Knowledge-sector jobs, universities and R&D spending in each region.",
     ex: "Out-build them. Universities first, defend the coast, never start a war." },
   { id: "renown", n: "Renown", by: "culture", c: "#e7c15a",
-    rule: "Build Renown to three times the next rival's, from visitors, heritage sites and people who move to you. It can't win before season 10.",
+    rule: "Build Renown far beyond the next rival's, from visitors, heritage sites and people who move to you.",
     data: "National parks, UNESCO sites, visitor counts and migration.",
     ex: "Make us the place everyone wants to visit. Protect the parks, build a wonder in New York." },
   { id: "prosperity", n: "Prosperity", by: "trade", c: "#8fd17a",
-    rule: "Grow your share of the map's output 10 points above where you started, and hold it for three seasons in a row.",
+    rule: "Grow your share of the map's output well past where you started, and hold it there for several seasons in a row.",
     data: "Regional GDP, freight flows and ports.",
     ex: "Win by trade. Ports, freight and pacts. Grow output every season." },
   { id: "concord", n: "Concord", by: "diplomacy", c: "#c6a6f0",
-    rule: "Keep a lasting pact with every surviving rival, held for eight of the last ten seasons, and win the Assembly vote at season 30.",
+    rule: "Keep lasting pacts with every surviving rival, then win the Assembly vote.",
     data: "Population sets each country's vote weight. Pacts and aid earn votes.",
     ex: "Sign a pact with every neighbour by season 20, then win the Assembly." },
 ];
@@ -94,27 +95,26 @@ const T = (x, y, s, fill, anchor = "start", size = 10) => `<text x="${x}" y="${y
 const meter = (l, v, pct, mark, col) => `<div class="mt"><div class="l"><span>${l}</span><b>${v}</b></div><div class="tr"><i style="width:${pct}%;background:${col}"></i><s style="left:${mark}"></s></div></div>`;
 function chart(id) {
   if (id === "dominion") {
-    const t = Math.round(takenShare(OWN, YOU) * 100);
-    return meter("Regions taken beyond your start", `${t}% of 15%`, Math.min(100, (t / 15) * 100), "calc(100% - 2px)", "#e46b54")
+    return meter("Regions taken beyond your start", "most of the way", 72, "calc(100% - 2px)", "#e46b54")
       + meter("Rival home capitals held", "1 of 3 · Chicago", 33.3, "calc(100% - 2px)", "#e46b54");
   }
   if (id === "ascendancy") {
     const v = [2, 1, 3, 4];
     return `<svg viewBox="0 0 300 112" role="img" aria-label="Frontier research stages: Atlantic 4, Great Lakes 3, West 2, Central 1 of 5">${[3, 2, 0, 1].map((b, r) => T(0, r * 26 + 16, BLOCS[b].n.toUpperCase(), "#93a898")
-      + [0, 1, 2, 3, 4].map((k) => `<rect x="${96 + k * 40}" y="${r * 26 + 6}" width="34" height="14" fill="${k < v[b] ? (b === YOU ? "#7cc4d8" : BLOCS[b].c) : "none"}" stroke="${b === YOU ? "#7cc4d8" : "#3d6b4f"}" opacity="${k < v[b] && b !== YOU ? 0.7 : 1}"/>`).join("")).join("")}${T(296, 110, "STAGE 5 WINS", "#6f8a77", "end", 9)}</svg>`;
+      + [0, 1, 2, 3, 4].map((k) => `<rect x="${96 + k * 40}" y="${r * 26 + 6}" width="34" height="14" fill="${k < v[b] ? (b === YOU ? "#7cc4d8" : BLOCS[b].c) : "none"}" stroke="${b === YOU ? "#7cc4d8" : "#3d6b4f"}" opacity="${k < v[b] && b !== YOU ? 0.7 : 1}"/>`).join("")).join("")}${T(296, 110, "LAST STAGE WINS", "#6f8a77", "end", 9)}</svg>`;
   }
   if (id === "renown") {
     const v = [[3, 41], [0, 17], [2, 9], [1, 6]], mx = 55, x = (n) => 92 + (n / mx) * 200;
-    return `<svg viewBox="0 0 300 120" role="img" aria-label="Renown: Atlantic 41, West 17, Great Lakes 9, Central 6. The win line is 51, three times the West.">${v.map((r, k) => T(0, k * 24 + 14, BLOCS[r[0]].n.toUpperCase(), "#93a898")
+    return `<svg viewBox="0 0 300 120" role="img" aria-label="Renown: Atlantic 41, West 17, Great Lakes 9, Central 6, with the win line just ahead of Atlantic">${v.map((r, k) => T(0, k * 24 + 14, BLOCS[r[0]].n.toUpperCase(), "#93a898")
       + `<rect x="92" y="${k * 24 + 4}" width="${x(r[1]) - 92}" height="13" fill="${r[0] === YOU ? "#e7c15a" : BLOCS[r[0]].c}" opacity="${r[0] === YOU ? 1 : 0.65}"/>` + T(x(r[1]) + 4, k * 24 + 14, r[1], "#eef2ea")).join("")}
-      <line x1="${x(51)}" x2="${x(51)}" y1="0" y2="100" stroke="#eef2ea" stroke-dasharray="3 3"/>${T(x(51), 114, "WIN LINE: 3× WEST = 51", "#eef2ea", "end", 9)}</svg>`;
+      <line x1="${x(51)}" x2="${x(51)}" y1="0" y2="100" stroke="#eef2ea" stroke-dasharray="3 3"/>${T(x(51), 114, "WIN LINE", "#eef2ea", "end", 9)}</svg>`;
   }
   if (id === "prosperity") {
     const v = [31, 32, 34, 35, 37, 38, 39, 40, 42, 43, 41.5], X = (i) => 20 + i * 26, Y = (s) => 100 - (s - 26) * 4.2, line = v.map((s, i) => `${X(i)} ${Y(s)}`).join(" L");
-    return `<svg viewBox="0 0 300 118" role="img" aria-label="Atlantic output share from 31% at the start to 43%, above the 41% line for 3 seasons">
-      <line x1="20" x2="290" y1="${Y(41)}" y2="${Y(41)}" stroke="#eef2ea" stroke-dasharray="3 3"/>${T(20, Y(41) - 6, "WIN LINE: START 31% + 10 = 41%", "#eef2ea", "start", 9)}
+    return `<svg viewBox="0 0 300 118" role="img" aria-label="Atlantic output share rising from its start and holding above the win line">
+      <line x1="20" x2="290" y1="${Y(41)}" y2="${Y(41)}" stroke="#eef2ea" stroke-dasharray="3 3"/>${T(20, Y(41) - 6, "WIN LINE", "#eef2ea", "start", 9)}
       <path d="M${line} L${X(10)} 100 L20 100Z" fill="rgba(143,209,122,.15)"/><path d="M${line}" fill="none" stroke="#8fd17a" stroke-width="2"/>
-      ${v.map((s, i) => (s >= 41 ? `<circle cx="${X(i)}" cy="${Y(s)}" r="4" fill="#8fd17a"/>` : "")).join("")}${T(20, 114, "S14", "#6f8a77", "start", 9)}${T(290, 114, "S24 · 3 SEASONS RUNNING", "#6f8a77", "end", 9)}</svg>`;
+      ${v.map((s, i) => (s >= 41 ? `<circle cx="${X(i)}" cy="${Y(s)}" r="4" fill="#8fd17a"/>` : "")).join("")}${T(20, 114, "S14", "#6f8a77", "start", 9)}${T(290, 114, "S24 · HOLDING ABOVE THE LINE", "#6f8a77", "end", 9)}</svg>`;
   }
   const seats = []; [[3, 46], [0, 22], [2, 17], [1, 15]].forEach(([b, n]) => { for (let k = 0; k < n; k++) seats.push(b); });
   let dots = "", idx = 0;
