@@ -43,11 +43,12 @@ impl Args {
 }
 
 /// Constants that are whole numbers, not fixed point, in [`Tuning`].
-const WHOLE: [&str; 6] = [
+const WHOLE: [&str; 7] = [
     "seasons",
     "unrest_seasons",
     "renown_from",
     "dominion_from",
+    "prosperity_from",
     "prosperity_seasons",
     "assembly_season",
 ];

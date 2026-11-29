@@ -169,10 +169,13 @@ pub fn accrue(map: &Map, t: &Tuning, s: &mut State, migrants_before: &[Fx]) {
         }
     }
     record_pacts(s);
+    // Prosperity is growing your own economy: only land held from the start counts, and
+    // its people must be at least as well off as they started. Conquest is Dominion's path.
     for b in 0..n {
-        let share = s.bloc_output(b) / total_y.max(Fx(1));
+        let share = s.home_output(b) / total_y.max(Fx(1));
+        let content = crate::score::weighted_wellbeing(s, b) >= s.blocs[b].wellbeing0;
         let bloc = &mut s.blocs[b];
-        bloc.prosperity_streak = if share >= bloc.output_share0 + t.prosperity_gain {
+        bloc.prosperity_streak = if content && share >= bloc.output_share0 + t.prosperity_gain {
             bloc.prosperity_streak.saturating_add(1)
         } else {
             0
@@ -268,7 +271,8 @@ pub fn check(t: &Tuning, s: &State) -> Option<Outcome> {
             }
         }
     }
-    for b in (0..n).filter(|&b| n >= PROSPERITY_MIN_BLOCS && s.blocs[b].alive) {
+    let prosper = n >= PROSPERITY_MIN_BLOCS && season >= t.prosperity_from;
+    for b in (0..n).filter(|&b| prosper && s.blocs[b].alive) {
         if s.blocs[b].prosperity_streak >= t.prosperity_seasons {
             return won(b, Path::Prosperity);
         }
@@ -383,7 +387,40 @@ mod tests {
         assert_eq!(check(&t, &s), None, "renown can't win before renown_from");
         let (_, mut s, t) = state();
         s.blocs[0].prosperity_streak = t.prosperity_seasons;
+        s.season = t.prosperity_from - 1;
+        assert_eq!(check(&t, &s), None, "no Prosperity before prosperity_from");
+        s.season = t.prosperity_from;
         assert_eq!(check(&t, &s).map(|o| o.path), Some(Path::Prosperity));
+    }
+
+    #[test]
+    fn prosperity_counts_own_land_and_content_people() {
+        let (map, mut s, t) = state();
+        let none = vec![Fx::ZERO; 4];
+        // Conquest alone: taking every rival region adds no home output.
+        for r in s.regions.iter_mut().filter(|r| r.owner != 0) {
+            r.owner = 0;
+        }
+        accrue(&map, &t, &mut s, &none);
+        assert_eq!(
+            s.blocs[0].prosperity_streak, 0,
+            "captured output doesn't count"
+        );
+        // Growing its own land does count, while its people are as well off as at the start.
+        let (map, mut s, t) = state();
+        for r in s.regions.iter_mut().filter(|r| r.owner == 0) {
+            r.output = Fx::int(3) * r.output;
+        }
+        accrue(&map, &t, &mut s, &none);
+        assert_eq!(s.blocs[0].prosperity_streak, 1);
+        for r in s.regions.iter_mut().filter(|r| r.owner == 0) {
+            r.wellbeing -= Fx::int(5);
+        }
+        accrue(&map, &t, &mut s, &none);
+        assert_eq!(
+            s.blocs[0].prosperity_streak, 0,
+            "not while its people are worse off"
+        );
     }
 
     #[test]
