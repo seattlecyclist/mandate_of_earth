@@ -1,0 +1,31 @@
+{
+  "source_port": "https://github.com/anusornc/thaiciv",
+  "maker": "anusornc",
+  "hex_km": 8,
+  "attribution": [
+    "Chiang Rai Provincial Office / Pollution Control Department (PCD) / Chiang Rai PHO (via data.go.th), Surface Water Arsenic & Heavy Metal Monitoring (Kok, Sai, Ruak, Mekong & Tributaries) (Thai Government Open Data (data.go.th))",
+    "Department of Provincial Administration (DOPA), Ministry of Interior, Civil Registration Population Statistics (77 Provinces & 928 Districts) (Thai Government Open Data)",
+    "Department of Provincial Administration (DOPA), Ministry of Interior, Village-Level Disaster Risk & Hazard Database (76 Provinces) (Thai Government Open Data)",
+    "European Space Agency (ESA) WorldCover Consortium, ESA WorldCover 10m 2021 v200 (COG Overview Pyramid) (CC BY 4.0)",
+    "NOAA National Centers for Environmental Information (NCEI), ETOPO1 1 Arc-Minute Global Relief Model (via NOAA ERDDAP) (Public domain (U.S. Government))",
+    "National Statistical Office of Thailand (NSO), Household Socio-Economic Survey (SES) & Business Census by Province (Thai Government Open Data (data.go.th))",
+    "National Statistical Office of Thailand (NSO), Labor Force Survey (77 Provinces), Household Internet & Religion Survey (Thai Government Open Data (data.go.th))",
+    "Natural Earth, Natural Earth 1:10m Physical & Cultural Vectors (v5.1.2) (Public domain)",
+    "Office of the National Economic and Social Development Council (NESDC), Gross Regional and Provincial Product (GPP) 1995–2024 (Thai Government Open Data)",
+    "OurAirports (Public Domain), OurAirports Open Aviation Directory (Thailand) (Public domain)",
+    "Wikidata / Wikimedia Foundation, Wikidata Open Knowledge Graph (Thailand Parks, Universities, UNESCO Sites, Ports & Bases) (CC0 1.0 Public Domain)",
+    "World Resources Institute (WRI), Global Power Plant Database v1.3.0 (Thailand subset) (CC BY 4.0)",
+    "geoBoundaries / Royal Thai Survey Department / OCHA ROAP, Thailand Administrative Boundaries (77 Provinces & 928 Districts) (ODbL 1.0 (ADM1) / CC BY 3.0 IGO (ADM2))"
+  ],
+  "licence": {
+    "port": "MIT",
+    "redistributable": true
+  },
+  "readiness": "bronze",
+  "notes": [
+    "approximate data: some columns use fallbacks",
+    "silver needs real output, sector mix and hazards for 90% of population"
+  ],
+  "warnings": [],
+  "hexes": {}
+}

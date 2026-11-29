@@ -1,0 +1,44 @@
+{
+  "source_port": "https://github.com/MacroReds/italiaciv",
+  "maker": "MacroReds",
+  "hex_km": 25,
+  "attribution": [
+    "Agenzia delle Entrate, Osservatorio del Mercato Immobiliare, Quotazioni immobiliari OMI, 1° semestre 2026 (CC BY 4.0 (dichiarata sulla pagina Forniture dati OMI). Fonte: Agenzia delle Entrate – OMI; la media per comune è un'elaborazione di italiaciv)",
+    "European Space Agency (ESA WorldCover consortium); hosted on the AWS Open Data Registry, ESA WorldCover 10 m 2021 v200 (CC BY 4.0. © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium)",
+    "Eurostat, su dati ISTAT (Rilevazione sulle forze di lavoro), Tasso di disoccupazione annuale dell'Italia, indagine sulle forze di lavoro (Eurostat une_rt_a) (CC BY 4.0 (Decisione 2011/833/UE; ec.europa.eu/eurostat/help/copyright-notice): riuso libero citando la fonte. Fonte: Eurostat)",
+    "ISTAT, Istituto nazionale di statistica (Censimento permanente della popolazione e delle abitazioni), Popolazione residente per grado di istruzione ed età, comuni (Censimento permanente, 2024) (CC BY 4.0 (istat.it/note-legali). Fonte: Istat)",
+    "ISTAT, Istituto nazionale di statistica (Demo - Demografia in cifre, rilevazione STRASA), Popolazione straniera residente al 1° gennaio 2025 per età e sesso (comuni, province, regioni) (CC BY 4.0 (istat.it/note-legali). Fonte: Istat)",
+    "ISTAT, Istituto nazionale di statistica (I.Stat / esploradati), Conti economici territoriali: valore aggiunto ai prezzi base per branca di attività (CC BY 4.0 (istat.it/note-legali). Fonte: Istat)",
+    "ISTAT, Istituto nazionale di statistica (demo.istat.it), Popolazione residente per età, sesso e stato civile al 1° gennaio, per comune (POSAS) (CC BY 4.0 (istat.it/note-legali). Fonte: Istat)",
+    "ISTAT, Istituto nazionale di statistica, Censimento permanente della popolazione 2021: occupati residenti per comune e settore (CC BY 4.0 (istat.it/note-legali). Fonte: Istat)",
+    "ISTAT, Istituto nazionale di statistica, Confini delle unità amministrative a fini statistici al 1° gennaio 2025 (versione generalizzata) (CC BY 4.0 (istat.it/note-legali). Fonte: Istat; geometrie riproiettate da UTM 32N a WGS84)",
+    "ISTAT, Istituto nazionale di statistica, Popolazione di 15 anni e più per condizione professionale, comuni, 2024 (censimento permanente) (CC BY 4.0 (istat.it/note-legali). Fonte: Istat)",
+    "ISTAT, Istituto nazionale di statistica, Raccordo dei codici comunali 2020 e 2021 con i codici al 1° gennaio 2025 (CC BY 4.0 (istat.it/note-legali). Fonte: Istat; tabella di passaggio ricavata dalle geometrie)",
+    "ISTAT, Istituto nazionale di statistica, Registro statistico delle imprese attive (ASIA): unità locali e addetti per comune e attività, 2024 (CC BY 4.0 (istat.it/note-legali). Fonte: Istat)",
+    "ISTAT, Istituto nazionale di statistica, Registro statistico delle istituzioni pubbliche: personale in servizio per comune e attività, 2020 (CC BY 4.0 (istat.it/note-legali). Fonte: Istat)",
+    "ISTAT, Istituto nazionale di statistica, Sezioni di censimento 2021: popolazione residente e punto interno (CC BY 4.0 (istat.it/note-legali). Fonte: Istat; geometrie ridotte a un punto interno per sezione)",
+    "ISTAT, Istituto nazionale di statistica, Trasporto aereo: passeggeri, merci e movimenti per aeroporto (CC BY 4.0 (istat.it/note-legali). Fonte: Istat)",
+    "ISTAT, Istituto nazionale di statistica, Trasporto marittimo: merci e passeggeri per porto (CC BY 4.0 (istat.it/note-legali). Fonte: Istat)",
+    "MUR, Ufficio di Statistica e Studi (dati-ustat.mur.gov.it), Atenei italiani e iscritti per ateneo (MUR, USTAT) (Pubblico dominio (dataset «Iscritti» su dati.gov.it) e IODL 2.0 (anagrafica atenei). Fonte: MUR, Ufficio Statistica e Studi)",
+    "Ministero dell'Economia e delle Finanze, Dipartimento delle Finanze, Redditi e principali variabili IRPEF su base comunale, anno d'imposta 2024 (CC BY 3.0 IT (indicata nel campo «Tipo licenza» della pagina open data del Dipartimento delle Finanze))",
+    "NOAA National Centers for Environmental Information (served by NOAA NMFS SWFSC ERDDAP), ETOPO 2022 15 Arc-Second Global Relief Model (CC0 1.0 (NOAA). Citation: NOAA NCEI 2022, ETOPO 2022 15 Arc-Second Global Relief Model, doi:10.25921/fd45-gt74)",
+    "Natural Earth, Natural Earth 1:10m (countries, lakes, rivers) (Public domain)",
+    "Natural Earth, Natural Earth 1:10m roads and railroads (Public domain)",
+    "OpenStreetMap contributors, Centrali elettriche in Italia (OpenStreetMap, power=plant, potenza dichiarata) (ODbL 1.0 (© OpenStreetMap contributors, osm.org/copyright). I file derivati sono ODbL)",
+    "OurAirports (David Megginson e collaboratori), OurAirports: elenco aeroporti con coordinate (Pubblico dominio: Unlicense nel repository dei dati (github.com/davidmegginson/ourairports-data, file LICENSE); ourairports.com/data/ dichiara i dati di pubblico dominio, senza garanzie)",
+    "Wikidata (Wikimedia Foundation), Parchi nazionali italiani con codice EUAP (Wikidata) (CC0 1.0 (dati strutturati di Wikidata). Il codice EUAP è quello ufficiale del MASE (CC BY 4.0))",
+    "Wikidata (Wikimedia Foundation), Siti UNESCO Patrimonio dell'umanità in Italia (Wikidata) (CC0 1.0 (dati strutturati di Wikidata, wikidata.org/wiki/Wikidata:Licensing))",
+    "Wikidata (Wikimedia Foundation), Wikidata: coordinate dei luoghi italiani con codice UN/LOCODE (CC0 1.0 (dati strutturati di Wikidata, pubblico dominio; wikidata.org/wiki/Wikidata:Licensing). Il codice UN/LOCODE è la chiave (P1937); la lista UNECE originale NON è usata perché la sua licenza è incerta)"
+  ],
+  "licence": {
+    "port": "MIT",
+    "redistributable": true
+  },
+  "readiness": "bronze",
+  "notes": [
+    "approximate data: some columns use fallbacks",
+    "silver needs real output, sector mix and hazards for 90% of population"
+  ],
+  "warnings": [],
+  "hexes": {}
+}

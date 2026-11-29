@@ -1,0 +1,32 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Eight more countries: maps, cuts, board data</title><style>:root{color-scheme:light dark;--bg:#faf9f5;--fg:#1f1e1d;--card:#fff;--line:#e8e6dc;--ok:#2f7d4f;--bad:#b3392b}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1918;--fg:#ece9e0;--card:#262523;--line:#3a3835;--ok:#6fcf97;--bad:#ff8a78}}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}main{max-width:880px;margin:auto}
+h1{font-size:22px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0}
+h2{font-size:14px;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.n{opacity:.6}code{font:13px ui-monospace,monospace}
+pre{margin:0;overflow-x:auto;font:12.5px/1.45 ui-monospace,monospace}.ok{color:var(--ok)}.bad{color:var(--bad)}</style>
+<main><h1>Eight more countries: maps, cuts, board data</h1><p>branch <code>claude/project-thread-unodmm</code> @ <code>771d734</code></p><section><h2><span class="n">1/4</span> <code>cargo test -q -p mandate-adapter world_maps_are_playable 2&gt;&amp;1 | grep &quot;test result&quot; | head -1</code><b class=ok>ok</b></h2><pre>test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in &lt;t&gt;</pre></section><section><h2><span class="n">2/4</span> <code>for m in canada germany france italy poland turkey thailand peru; do python3 -c &quot;import json,sys;m=json.load(open(\&quot;data/maps/$m.json\&quot;));print(\&quot;$m\&quot;, m[\&quot;name\&quot;], len(m[\&quot;regions\&quot;]), \&quot;regions\&quot;, len(m[\&quot;cuts\&quot;]), \&quot;cuts\&quot;)&quot;; done</code><b class=ok>ok</b></h2><pre>canada Canada 64 regions 5 cuts
+germany Germany 72 regions 5 cuts
+france France 96 regions 5 cuts
+italy Italy 109 regions 5 cuts
+poland Poland 73 regions 5 cuts
+turkey Turkey 86 regions 5 cuts
+thailand Thailand 83 regions 5 cuts
+peru Peru 51 regions 5 cuts</pre></section><section><h2><span class="n">3/4</span> <code>head -9 docs/demos/world-countries-cuts.txt</code><b class=ok>ok</b></h2><pre>data/maps/canada.json, 4 blocs
+
+| Cut | Matches | Win spread | Blocs (capital: win rate) |
+|---|---|---|---|
+| 1 | 900 | 7 pts | Edmonton 28%, Toronto 27%, Vancouver 21%, Saint-Hyacinthe 24% |
+| 2 | 750 | 7 pts | Nova Scotia 27%, Saint-Hyacinthe 25%, Toronto 20%, Vancouver 27% |
+| 3 | 750 | 9 pts | Edmonton 21%, Vancouver 23%, Toronto 29%, Saint-Hyacinthe 27% |
+| 4 | 750 | 9 pts | Saint-Hyacinthe 25%, Winnipeg 21%, Toronto 25%, Vancouver 30% |
+| 5 | 750 | 10 pts | Vancouver 30%, Winnipeg 27%, Saint-Hyacinthe 22%, Toronto 20% |</pre></section><section><h2><span class="n">4/4</span> <code>for d in web/site/board/data/*/; do echo &quot;$d $(cat $d/world.json $d/cities.json | gzip -c | wc -c) bytes gz&quot;; done</code><b class=ok>ok</b></h2><pre>web/site/board/data/brazil/ 113182 bytes gz
+web/site/board/data/canada/ 106290 bytes gz
+web/site/board/data/france/ 112246 bytes gz
+web/site/board/data/germany/ 70428 bytes gz
+web/site/board/data/italy/ 271717 bytes gz
+web/site/board/data/peru/ 55356 bytes gz
+web/site/board/data/poland/ 226896 bytes gz
+web/site/board/data/thailand/ 93281 bytes gz
+web/site/board/data/turkey/ 89645 bytes gz
+web/site/board/data/us/ 336227 bytes gz</pre></section></main>

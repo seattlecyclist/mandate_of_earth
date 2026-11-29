@@ -1,3 +1,11 @@
 us: earthciv/earthciv@0dba6d6fa1d249a51fbb0ccefcfa5333c5c8cc97
 brazil: ciro-maciel/terra-a-vista@4978ee49511994a1a65320ac37a89a023b742474
 quakes: USGS ComCat via crates/adapter/tools/usgs_quakes.py
+canada: earthciv/earthciv@0dba6d6fa1d249a51fbb0ccefcfa5333c5c8cc97 (ca), regions by subdivide.py --target 50
+france: arthurpham/franceciv@d401cc8ca9ae11f920a9cc6ba706fa8237bee521 (franceciv-pham), regions by subdivide.py --units counties --drop GUA,GUY,REU,MTQ,MAY,NCL,PYF,STB,SMT,SPM,WAF
+italy: MacroReds/italiaciv@70af4e08ee900a489f230e0e42d4b75115c9197a (italiaciv), regions by subdivide.py --units cities
+poland: jarektkaczyk/pol-civ@3367183fd827f6ad451558fb504819915b1c4043 (pol-civ), regions by subdivide.py --target 70
+turkey: MaiStudioCO/turco.land@61adc5556c83d489cbabc19303df55cfa39d72d3 (turco-land), regions by subdivide.py --units states
+thailand: anusornc/thaiciv@2d2325d01a63618adc7432022108146bb8108f54 (thaiciv), regions by subdivide.py --units states
+peru: carlosbalarezo-spec/peruciv@0f3e7e752e247b4c3dcdb1915b0d6fe74424dcbd (peruciv), regions by subdivide.py --target 50
+germany: wdenk/deciv@db449b0842b32c024f30932c20bf2cc57f5152bf (deciv), regions by subdivide.py --target 70

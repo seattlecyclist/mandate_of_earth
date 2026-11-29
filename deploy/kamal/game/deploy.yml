@@ -57,7 +57,7 @@ env:
   clear:
     MOE_SITE_URL: https://<%= site %>
     MOE_MCP_HOSTS: <%= site %>
-    MOE_COUNTRIES: us,brazil
+    MOE_COUNTRIES: us,brazil,canada,germany,france,italy,poland,turkey,thailand,peru
     MOE_MAX_LIVE: "20"
     MOE_HOUSE_LEDGER: /data/house-ledger.json
     MAIL_FROM: "Mandate of Earth <hello@<%= site %>>"

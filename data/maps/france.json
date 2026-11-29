@@ -1,0 +1,5350 @@
+{
+  "id": "fr",
+  "name": "France",
+  "trend_growth_annual": 0.003933333333333333,
+  "regions": [
+    {
+      "id": "fr-ara-ain",
+      "name": "Ain",
+      "population": 679344.0,
+      "output": 21527.6,
+      "largest_city": 340511.0,
+      "sectors": [
+        0.025210828132906055,
+        0.24246921909259572,
+        0.26029684601113173,
+        0.38380839939281497,
+        0.020505144206442907,
+        0.06770956316410862
+      ],
+      "lq": [
+        0.8839913608047314,
+        1.1809345722095272,
+        0.9357637873193113,
+        0.9669293936458733,
+        1.1202133218994248,
+        0.9306411516172594
+      ],
+      "infrastructure": 2.04,
+      "wellbeing": 92.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.2352941176470589,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-ara-haute-savoie",
+        "fr-ara-isere",
+        "fr-ara-rhone",
+        "fr-ara-savoie",
+        "fr-bfc-jura",
+        "fr-bfc-saone-et-loire"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-ara-allier",
+      "name": "Allier",
+      "population": 333298.0,
+      "output": 10341.9,
+      "largest_city": 47611.0,
+      "sectors": [
+        0.025207339607236475,
+        0.24246487043960294,
+        0.26029822525890595,
+        0.3838081732628594,
+        0.02050620944523226,
+        0.06771518198616304
+      ],
+      "lq": [
+        0.883869039295196,
+        1.1809133923060289,
+        0.9357687456971812,
+        0.96692882395615,
+        1.1202715167929025,
+        0.9307183801029134
+      ],
+      "infrastructure": 1.53,
+      "wellbeing": 21.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0909090909090908,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-ara-loire",
+        "fr-ara-puy-de-dome",
+        "fr-bfc-nievre",
+        "fr-bfc-saone-et-loire",
+        "fr-cvl-cher",
+        "fr-naq-creuse"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-ara-ardeche",
+      "name": "Ardèche",
+      "population": 334231.0,
+      "output": 9676.9,
+      "largest_city": 100689.0,
+      "sectors": [
+        0.02521404513159812,
+        0.2424644972189131,
+        0.26029944892484635,
+        0.38380713226660723,
+        0.020508908905477328,
+        0.06770596755255782
+      ],
+      "lq": [
+        0.8841041615043559,
+        1.1809115745527596,
+        0.9357731447603751,
+        0.9669262013718698,
+        1.1204189905827973,
+        0.9305917313593515
+      ],
+      "infrastructure": 0.94,
+      "wellbeing": 42.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.4129032258064516,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-ara-drome",
+        "fr-ara-haute-loire",
+        "fr-ara-isere",
+        "fr-ara-loire",
+        "fr-occ-gard",
+        "fr-occ-lozere",
+        "fr-pac-vaucluse"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-ara-cantal",
+      "name": "Cantal",
+      "population": 144196.0,
+      "output": 4214.5,
+      "largest_city": 35079.0,
+      "sectors": [
+        0.025208080888341512,
+        0.24246637929322024,
+        0.26030472179734215,
+        0.3838024671738742,
+        0.020520053236924178,
+        0.06769829761029778
+      ],
+      "lq": [
+        0.8838950315430241,
+        1.1809207411043947,
+        0.935792100668648,
+        0.9669144485928926,
+        1.1210278148087933,
+        0.9304863110381418
+      ],
+      "infrastructure": 0.89,
+      "wellbeing": 66.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.325925925925926,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-ara-haute-loire",
+        "fr-ara-puy-de-dome",
+        "fr-naq-correze",
+        "fr-occ-aveyron",
+        "fr-occ-lot",
+        "fr-occ-lozere"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-ara-drome",
+      "name": "Drôme",
+      "population": 524207.0,
+      "output": 21343.0,
+      "largest_city": 157920.0,
+      "sectors": [
+        0.025213114754098362,
+        0.24246994535519126,
+        0.2602950819672131,
+        0.3838087431693989,
+        0.02050273224043716,
+        0.0677103825136612
+      ],
+      "lq": [
+        0.8840715387889204,
+        1.180938109436276,
+        0.9357574456042903,
+        0.966930259723021,
+        1.1200815541622948,
+        0.930652413252626
+      ],
+      "infrastructure": 1.47,
+      "wellbeing": 37.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.4070175438596493,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-ara-ardeche",
+        "fr-ara-isere",
+        "fr-pac-alpes-de-haute-provence",
+        "fr-pac-hautes-alpes",
+        "fr-pac-vaucluse"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-ara-haute-loire",
+      "name": "Haute-Loire",
+      "population": 228654.0,
+      "output": 6686.7,
+      "largest_city": 114773.0,
+      "sectors": [
+        0.025205451994387652,
+        0.24247093605933054,
+        0.26029765484064943,
+        0.3838068751252756,
+        0.020507616756865105,
+        0.06771146522349168
+      ],
+      "lq": [
+        0.8838028521218867,
+        1.180942934612739,
+        0.935766695050943,
+        0.9669255535551147,
+        1.120348399414322,
+        0.9306672946707953
+      ],
+      "infrastructure": 0.97,
+      "wellbeing": 71.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.335483870967742,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "fr-ara-ardeche",
+        "fr-ara-cantal",
+        "fr-ara-loire",
+        "fr-ara-puy-de-dome",
+        "fr-occ-lozere"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-ara-haute-savoie",
+      "name": "Haute-Savoie",
+      "population": 861158.0,
+      "output": 33921.0,
+      "largest_city": 257677.0,
+      "sectors": [
+        0.025210223795204767,
+        0.24246587189653795,
+        0.2603016312302084,
+        0.3838081109130099,
+        0.02050679901008542,
+        0.06770736315495357
+      ],
+      "lq": [
+        0.8839701703343458,
+        1.1809182698534617,
+        0.9357809901198636,
+        0.9669286668780293,
+        1.1203037252180656,
+        0.9306109133620123
+      ],
+      "infrastructure": 1.83,
+      "wellbeing": 94.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.5234567901234568,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-ara-ain",
+        "fr-ara-savoie"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-ara-isere",
+      "name": "Isère",
+      "population": 1298990.0,
+      "output": 54018.8,
+      "largest_city": 727380.0,
+      "sectors": [
+        0.025209491047014202,
+        0.2424671429831525,
+        0.2603003440063509,
+        0.38380964981917615,
+        0.0205058657493164,
+        0.06770750639498986
+      ],
+      "lq": [
+        0.8839444772842527,
+        1.180924460619172,
+        0.9357763625667814,
+        0.9669325438479146,
+        1.120252740395148,
+        0.9306128821396281
+      ],
+      "infrastructure": 1.66,
+      "wellbeing": 85.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.44822695035461,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 1,
+      "hub_sites": [
+        "plant",
+        "campus"
+      ],
+      "neighbors": [
+        "fr-ara-ain",
+        "fr-ara-ardeche",
+        "fr-ara-drome",
+        "fr-ara-loire",
+        "fr-ara-rhone",
+        "fr-ara-savoie",
+        "fr-pac-hautes-alpes"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-ara-loire",
+      "name": "Loire",
+      "population": 774133.0,
+      "output": 25880.3,
+      "largest_city": 388578.0,
+      "sectors": [
+        0.025209897465689305,
+        0.2424634876466692,
+        0.2602987593015382,
+        0.3838098656434204,
+        0.02050686213927053,
+        0.06771112780341239
+      ],
+      "lq": [
+        0.8839587279306721,
+        1.1809066574801084,
+        0.9357706655735215,
+        0.9669330875744353,
+        1.120307174018691,
+        0.9306626569653296
+      ],
+      "infrastructure": 1.45,
+      "wellbeing": 31.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.2857142857142858,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "fr-ara-allier",
+        "fr-ara-ardeche",
+        "fr-ara-haute-loire",
+        "fr-ara-isere",
+        "fr-ara-puy-de-dome",
+        "fr-ara-rhone",
+        "fr-bfc-saone-et-loire"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-ara-puy-de-dome",
+      "name": "Puy-de-Dôme",
+      "population": 664453.0,
+      "output": 26005.6,
+      "largest_city": 510668.0,
+      "sectors": [
+        0.025210917258355857,
+        0.24246539318770666,
+        0.2603001340731065,
+        0.3838069002384001,
+        0.020507580950410196,
+        0.06770907429202071
+      ],
+      "lq": [
+        0.883994485895555,
+        1.1809159383253154,
+        0.9357756078594891,
+        0.9669256168226676,
+        1.1203464432774914,
+        0.9306344322638678
+      ],
+      "infrastructure": 1.17,
+      "wellbeing": 69.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.3177304964539007,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "park"
+      ],
+      "neighbors": [
+        "fr-ara-allier",
+        "fr-ara-cantal",
+        "fr-ara-haute-loire",
+        "fr-ara-loire",
+        "fr-naq-correze",
+        "fr-naq-creuse"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-ara-rhone",
+      "name": "Rhône",
+      "population": 1914667.0,
+      "output": 111379.3,
+      "largest_city": 959697.0,
+      "sectors": [
+        0.025210423480058766,
+        0.24246649531577735,
+        0.2602997543438647,
+        0.3838100339011451,
+        0.02050525572474544,
+        0.06770803723440862
+      ],
+      "lq": [
+        0.8839771720752203,
+        1.1809213061866324,
+        0.9357742427377872,
+        0.9669335114665126,
+        1.1202194142383461,
+        0.9306201783173748
+      ],
+      "infrastructure": 2.45,
+      "wellbeing": 74.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.2526315789473683,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 2,
+      "universities": 1,
+      "hub_sites": [
+        "plant",
+        "campus"
+      ],
+      "neighbors": [
+        "fr-ara-ain",
+        "fr-ara-isere",
+        "fr-ara-loire",
+        "fr-bfc-saone-et-loire"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-ara-savoie",
+      "name": "Savoie",
+      "population": 448226.0,
+      "output": 21409.4,
+      "largest_city": 104023.0,
+      "sectors": [
+        0.025211372917425565,
+        0.24246374866593812,
+        0.26029384510183606,
+        0.38381359560830025,
+        0.020507806259066827,
+        0.06770963144743317
+      ],
+      "lq": [
+        0.8840104631049893,
+        1.1809079287617985,
+        0.9357529990892925,
+        0.9669424844836361,
+        1.120358752079427,
+        0.9306420901445341
+      ],
+      "infrastructure": 1.39,
+      "wellbeing": 97.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.656910569105691,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-ara-ain",
+        "fr-ara-haute-savoie",
+        "fr-ara-isere",
+        "fr-pac-hautes-alpes"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-bfc-cote-d-or",
+      "name": "Côte-d'Or",
+      "population": 540100.0,
+      "output": 23183.3,
+      "largest_city": 240636.0,
+      "sectors": [
+        0.04928730795463741,
+        0.2622857010739512,
+        0.2547310497901807,
+        0.3576523357571414,
+        0.014906997445175312,
+        0.06113660797891403
+      ],
+      "lq": [
+        1.7282079826784142,
+        1.2774497866310863,
+        0.9157548220514727,
+        0.9010343616678989,
+        0.814381842891848,
+        0.8402984836509616
+      ],
+      "infrastructure": 1.58,
+      "wellbeing": 79.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.1076923076923078,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 2,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-bfc-haute-saone",
+        "fr-bfc-jura",
+        "fr-bfc-nievre",
+        "fr-bfc-saone-et-loire",
+        "fr-bfc-yonne",
+        "fr-ges-aube",
+        "fr-ges-haute-marne"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-bfc-doubs",
+      "name": "Doubs",
+      "population": 547163.0,
+      "output": 18651.1,
+      "largest_city": 149274.0,
+      "sectors": [
+        0.049290511048856886,
+        0.26229124706875795,
+        0.2547313527361112,
+        0.35764291053079017,
+        0.014902976601413842,
+        0.06114100201406996
+      ],
+      "lq": [
+        1.728320295832228,
+        1.2774767981298203,
+        0.9157559111381659,
+        0.9010106166732214,
+        0.8141621808060062,
+        0.8403588779253695
+      ],
+      "infrastructure": 1.32,
+      "wellbeing": 76.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.2424242424242424,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-bfc-haute-saone",
+        "fr-bfc-jura",
+        "fr-bfc-territoire-de-belfort"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-bfc-haute-saone",
+      "name": "Haute-Saône",
+      "population": 233185.0,
+      "output": 6093.1,
+      "largest_city": 103893.0,
+      "sectors": [
+        0.049281726533945615,
+        0.2623003494303348,
+        0.25473605290991125,
+        0.35763726185854094,
+        0.014900994738462774,
+        0.061143614528804575
+      ],
+      "lq": [
+        1.7280122759905359,
+        1.27752113074043,
+        0.9157728082020513,
+        0.9009963859600805,
+        0.8140539099614994,
+        0.8403947859065706
+      ],
+      "infrastructure": 1.02,
+      "wellbeing": 55.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0551724137931036,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "fr-bfc-cote-d-or",
+        "fr-bfc-doubs",
+        "fr-bfc-jura",
+        "fr-bfc-territoire-de-belfort",
+        "fr-ges-haute-marne",
+        "fr-ges-vosges"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-bfc-jura",
+      "name": "Jura",
+      "population": 257973.0,
+      "output": 8477.2,
+      "largest_city": 70379.0,
+      "sectors": [
+        0.049290235136083646,
+        0.262292304527247,
+        0.2547408420364745,
+        0.35764162017595874,
+        0.014897196035482192,
+        0.061137802088753884
+      ],
+      "lq": [
+        1.72831062123897,
+        1.277481948430106,
+        0.9157900250499673,
+        0.9010073658792921,
+        0.8138463836138695,
+        0.8403148962181765
+      ],
+      "infrastructure": 1.53,
+      "wellbeing": 84.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.239080459770115,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-ara-ain",
+        "fr-bfc-cote-d-or",
+        "fr-bfc-doubs",
+        "fr-bfc-haute-saone",
+        "fr-bfc-saone-et-loire"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-bfc-nievre",
+      "name": "Nièvre",
+      "population": 201417.0,
+      "output": 5912.9,
+      "largest_city": 45778.0,
+      "sectors": [
+        0.049288570631451686,
+        0.2622988933320934,
+        0.2547351126817322,
+        0.3576366285377724,
+        0.014910567593539788,
+        0.06113022722341052
+      ],
+      "lq": [
+        1.7282522571222931,
+        1.2775140388845636,
+        0.9157694280939354,
+        0.9009947904335945,
+        0.8145768831080387,
+        0.8402107826915628
+      ],
+      "infrastructure": 0.96,
+      "wellbeing": 22.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.06,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-ara-allier",
+        "fr-bfc-cote-d-or",
+        "fr-bfc-saone-et-loire",
+        "fr-bfc-yonne",
+        "fr-cvl-cher",
+        "fr-cvl-loiret"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-bfc-saone-et-loire",
+      "name": "Saône-et-Loire",
+      "population": 550310.0,
+      "output": 18460.3,
+      "largest_city": 154920.0,
+      "sectors": [
+        0.049286626010494966,
+        0.26228903701602607,
+        0.25473266203375405,
+        0.3576457240107786,
+        0.01490852361367182,
+        0.061137427315274426
+      ],
+      "lq": [
+        1.728184071019214,
+        1.2774660341751738,
+        0.9157606180462203,
+        0.9010177046799027,
+        0.8144652187639726,
+        0.840309745105007
+      ],
+      "infrastructure": 1.41,
+      "wellbeing": 56.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.123456790123457,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "fr-ara-ain",
+        "fr-ara-allier",
+        "fr-ara-loire",
+        "fr-ara-rhone",
+        "fr-bfc-cote-d-or",
+        "fr-bfc-jura",
+        "fr-bfc-nievre"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-bfc-territoire-de-belfort",
+      "name": "Territoire de Belfort",
+      "population": 140255.0,
+      "output": 4530.3,
+      "largest_city": 63261.0,
+      "sectors": [
+        0.049282136894824705,
+        0.2623038397328881,
+        0.2547356705620479,
+        0.35764051196438507,
+        0.014913745130773511,
+        0.06112409571508069
+      ],
+      "lq": [
+        1.728026664866221,
+        1.2775381300897417,
+        0.9157714336664387,
+        0.9010045739592959,
+        0.8147504746470305,
+        0.8401265075359338
+      ],
+      "infrastructure": 2.4,
+      "wellbeing": 41.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.3333333333333333,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "fr-bfc-doubs",
+        "fr-bfc-haute-saone",
+        "fr-ges-haut-rhin",
+        "fr-ges-vosges"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-bfc-yonne",
+      "name": "Yonne",
+      "population": 332267.0,
+      "output": 10466.3,
+      "largest_city": 245753.0,
+      "sectors": [
+        0.04929015042609766,
+        0.2622920013905723,
+        0.25472841559320125,
+        0.35764955698997475,
+        0.014901673384634176,
+        0.06113820221551992
+      ],
+      "lq": [
+        1.728307650971774,
+        1.2774804720176336,
+        0.9157453521474773,
+        0.9010273611133103,
+        0.8140909849742087,
+        0.8403203958022372
+      ],
+      "infrastructure": 1.48,
+      "wellbeing": 26.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0695652173913044,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-bfc-cote-d-or",
+        "fr-bfc-nievre",
+        "fr-cvl-loiret",
+        "fr-ges-aube",
+        "fr-idf-seine-et-marne"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-bre-cotes-d-armor",
+      "name": "Côtes-d'Armor",
+      "population": 611859.0,
+      "output": 19442.9,
+      "largest_city": 278826.0,
+      "sectors": [
+        0.04749020249776126,
+        0.23627627511964025,
+        0.2543113824347876,
+        0.37758658873600187,
+        0.01363947117560398,
+        0.07069608003620502
+      ],
+      "lq": [
+        1.6651943565508367,
+        1.1507721389374226,
+        0.9142461233487612,
+        0.9512547715810902,
+        0.7451358137619899,
+        0.9716896441977795
+      ],
+      "infrastructure": 1.03,
+      "wellbeing": 67.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0303030303030303,
+      "military_base": false,
+      "port": true,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant"
+      ],
+      "neighbors": [
+        "fr-bre-finistere",
+        "fr-bre-ille-et-vilaine",
+        "fr-bre-morbihan"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-bre-finistere",
+      "name": "Finistère",
+      "population": 933455.0,
+      "output": 32378.2,
+      "largest_city": 381115.0,
+      "sectors": [
+        0.04749176333960287,
+        0.23627854428861764,
+        0.25431083452202125,
+        0.3775861851323546,
+        0.013639404688269229,
+        0.07069326802913442
+      ],
+      "lq": [
+        1.6652490858400253,
+        1.1507831908148758,
+        0.9142441536094683,
+        0.9512537547814824,
+        0.7451321815028175,
+        0.9716509942733634
+      ],
+      "infrastructure": 0.86,
+      "wellbeing": 76.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0421052631578946,
+      "military_base": true,
+      "port": true,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant"
+      ],
+      "neighbors": [
+        "fr-bre-cotes-d-armor",
+        "fr-bre-morbihan"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-bre-ille-et-vilaine",
+      "name": "Ille-et-Vilaine",
+      "population": 1120666.0,
+      "output": 47513.4,
+      "largest_city": 510690.0,
+      "sectors": [
+        0.04749099702967694,
+        0.23627999894855822,
+        0.25430959703493417,
+        0.3775885182556581,
+        0.013637200010514418,
+        0.0706936887206582
+      ],
+      "lq": [
+        1.6652222159827301,
+        1.1507902756655677,
+        0.9142397048594312,
+        0.9512596326244497,
+        0.7450117380976616,
+        0.9716567765118815
+      ],
+      "infrastructure": 1.3,
+      "wellbeing": 84.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-bre-cotes-d-armor",
+        "fr-bre-morbihan",
+        "fr-nor-manche",
+        "fr-pdl-loire-atlantique",
+        "fr-pdl-maine-et-loire",
+        "fr-pdl-mayenne"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-bre-morbihan",
+      "name": "Morbihan",
+      "population": 783390.0,
+      "output": 27214.9,
+      "largest_city": 213024.0,
+      "sectors": [
+        0.04748904807565758,
+        0.23627954199334425,
+        0.25431026378626354,
+        0.3775885084701149,
+        0.013638671103841165,
+        0.07069396657077857
+      ],
+      "lq": [
+        1.6651538779453345,
+        1.1507880500873595,
+        0.9142421018218175,
+        0.9512596079717079,
+        0.7450921051668121,
+        0.9716605954518349
+      ],
+      "infrastructure": 0.74,
+      "wellbeing": 78.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0130081300813008,
+      "military_base": true,
+      "port": true,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant"
+      ],
+      "neighbors": [
+        "fr-bre-cotes-d-armor",
+        "fr-bre-finistere",
+        "fr-bre-ille-et-vilaine",
+        "fr-pdl-loire-atlantique"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-cor-corse-du-sud",
+      "name": "Corse-du-Sud",
+      "population": 168306.0,
+      "output": 7029.1,
+      "largest_city": 122675.0,
+      "sectors": [
+        0.03798009857714126,
+        0.1856970147865712,
+        0.31823677113363713,
+        0.3366316376825072,
+        0.02375151120617502,
+        0.0977029666139682
+      ],
+      "lq": [
+        1.3317324939787631,
+        0.9044283045008674,
+        1.1440570670900323,
+        0.8480768680969556,
+        1.2975650890590003,
+        1.3428886130259978
+      ],
+      "infrastructure": 0.52,
+      "wellbeing": 83.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.488888888888889,
+      "military_base": true,
+      "port": true,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "park"
+      ],
+      "neighbors": [
+        "fr-cor-haute-corse"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-cor-haute-corse",
+      "name": "Haute-Corse",
+      "population": 187180.0,
+      "output": 6328.8,
+      "largest_city": 115480.0,
+      "sectors": [
+        0.03799902995434096,
+        0.18571356893177904,
+        0.3182084260172936,
+        0.3366392935391614,
+        0.023749393721463098,
+        0.09769028783596194
+      ],
+      "lq": [
+        1.3323963029502275,
+        0.9045089306622519,
+        1.1439551667642,
+        0.8480961555144384,
+        1.2974494090833155,
+        1.3427143482395563
+      ],
+      "infrastructure": 0.71,
+      "wellbeing": 45.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.4857142857142858,
+      "military_base": true,
+      "port": true,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "port"
+      ],
+      "neighbors": [
+        "fr-cor-corse-du-sud",
+        "fr-pac-alpes-maritimes"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-cvl-cher",
+      "name": "Cher",
+      "population": 298660.0,
+      "output": 9668.0,
+      "largest_city": 172865.0,
+      "sectors": [
+        0.03852053860576104,
+        0.2470598261462417,
+        0.27412860064769046,
+        0.3541524629282427,
+        0.025002130560763593,
+        0.061136441111300496
+      ],
+      "lq": [
+        1.3506824592006266,
+        1.2032929012269897,
+        0.9854887659440008,
+        0.8922171239064576,
+        1.3658874791641713,
+        0.8402961901216466
+      ],
+      "infrastructure": 1.21,
+      "wellbeing": 31.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0231884057971015,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-ara-allier",
+        "fr-bfc-nievre",
+        "fr-cvl-indre",
+        "fr-cvl-loir-et-cher",
+        "fr-cvl-loiret",
+        "fr-naq-creuse"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-cvl-eure-et-loir",
+      "name": "Eure-et-Loir",
+      "population": 433129.0,
+      "output": 13649.7,
+      "largest_city": 320353.0,
+      "sectors": [
+        0.03851945438118394,
+        0.24705631744026327,
+        0.2741315860995012,
+        0.35414539551487817,
+        0.025003856352698344,
+        0.06114339021147504
+      ],
+      "lq": [
+        1.3506444419980868,
+        1.2032758122446885,
+        0.9854994986045618,
+        0.8921993189555236,
+        1.3659817606330882,
+        0.8403917027536432
+      ],
+      "infrastructure": 1.63,
+      "wellbeing": 64.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0076190476190476,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-cvl-loir-et-cher",
+        "fr-cvl-loiret",
+        "fr-idf-essonne",
+        "fr-idf-yvelines",
+        "fr-nor-eure",
+        "fr-nor-orne",
+        "fr-pdl-sarthe"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-cvl-indre",
+      "name": "Indre",
+      "population": 216069.0,
+      "output": 6250.7,
+      "largest_city": 111293.0,
+      "sectors": [
+        0.0385204382141595,
+        0.24705501236894806,
+        0.27413417363647075,
+        0.3541494875721522,
+        0.025002944987631052,
+        0.06113794322063847
+      ],
+      "lq": [
+        1.3506789390739575,
+        1.2032694559581418,
+        0.9855088007664262,
+        0.8922096280849356,
+        1.3659319719908227,
+        0.8403168360200813
+      ],
+      "infrastructure": 0.69,
+      "wellbeing": 31.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0130081300813008,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-cvl-cher",
+        "fr-cvl-indre-et-loire",
+        "fr-cvl-loir-et-cher",
+        "fr-naq-creuse",
+        "fr-naq-haute-vienne",
+        "fr-naq-vienne"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-cvl-indre-et-loire",
+      "name": "Indre-et-Loire",
+      "population": 619362.0,
+      "output": 24000.3,
+      "largest_city": 529468.0,
+      "sectors": [
+        0.03852041340483676,
+        0.247056647968933,
+        0.27413240461073785,
+        0.3541474038915942,
+        0.025000513674001933,
+        0.061142616449896235
+      ],
+      "lq": [
+        1.3506780691609641,
+        1.2032774220685443,
+        0.9855024411418475,
+        0.8922043786636575,
+        1.3657991472767104,
+        0.8403810677069359
+      ],
+      "infrastructure": 1.89,
+      "wellbeing": 64.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-cvl-indre",
+        "fr-cvl-loir-et-cher",
+        "fr-naq-vienne",
+        "fr-pdl-maine-et-loire",
+        "fr-pdl-sarthe"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-cvl-loir-et-cher",
+      "name": "Loir-et-Cher",
+      "population": 328543.0,
+      "output": 11024.8,
+      "largest_city": 145845.0,
+      "sectors": [
+        0.03852187554470978,
+        0.24705130439834988,
+        0.2741270117947824,
+        0.3541533515387446,
+        0.025003389305289253,
+        0.061143067418124065
+      ],
+      "lq": [
+        1.3507293375686984,
+        1.203251396467174,
+        0.9854830540383918,
+        0.8922193625849627,
+        1.365956245439225,
+        0.8403872660867701
+      ],
+      "infrastructure": 1.76,
+      "wellbeing": 59.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-cvl-cher",
+        "fr-cvl-eure-et-loir",
+        "fr-cvl-indre",
+        "fr-cvl-indre-et-loire",
+        "fr-cvl-loiret",
+        "fr-pdl-sarthe"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-cvl-loiret",
+      "name": "Loiret",
+      "population": 691268.0,
+      "output": 26873.6,
+      "largest_city": 511278.0,
+      "sectors": [
+        0.03851818441230888,
+        0.2470567118016882,
+        0.2741331222327568,
+        0.3541472978819371,
+        0.025000690372525013,
+        0.061143993298784026
+      ],
+      "lq": [
+        1.3505999118657115,
+        1.2032777329628828,
+        0.9855050209837035,
+        0.8922041115932817,
+        1.3658088004660527,
+        0.840399991950051
+      ],
+      "infrastructure": 1.84,
+      "wellbeing": 51.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-bfc-nievre",
+        "fr-bfc-yonne",
+        "fr-cvl-cher",
+        "fr-cvl-eure-et-loir",
+        "fr-cvl-loir-et-cher",
+        "fr-idf-essonne",
+        "fr-idf-seine-et-marne"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-ges-ardennes",
+      "name": "Ardennes",
+      "population": 265893.0,
+      "output": 8501.1,
+      "largest_city": 124080.0,
+      "sectors": [
+        0.03391810049004852,
+        0.24466304648838694,
+        0.2680818272669259,
+        0.3680902556199054,
+        0.02076986984214899,
+        0.06447690029258425
+      ],
+      "lq": [
+        1.1893027730007153,
+        1.1916195021435032,
+        0.963750694021286,
+        0.9273306374653887,
+        1.1346755066458782,
+        0.8862094796796607
+      ],
+      "infrastructure": 1.16,
+      "wellbeing": 7.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0705882352941176,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-ges-marne",
+        "fr-ges-meuse",
+        "fr-hdf-aisne",
+        "fr-hdf-nord"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-ges-aube",
+      "name": "Aube",
+      "population": 310447.0,
+      "output": 10678.9,
+      "largest_city": 229614.0,
+      "sectors": [
+        0.03391770650716717,
+        0.244663297927194,
+        0.2680725997731257,
+        0.36808291224089923,
+        0.02077962256367949,
+        0.06448386098793442
+      ],
+      "lq": [
+        1.189288958402417,
+        1.1916207267640184,
+        0.9637175213006853,
+        0.9273121372735718,
+        1.1352083060484697,
+        0.8863051516827577
+      ],
+      "infrastructure": 1.44,
+      "wellbeing": 13.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0074074074074073,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-bfc-cote-d-or",
+        "fr-bfc-yonne",
+        "fr-ges-haute-marne",
+        "fr-ges-marne",
+        "fr-idf-seine-et-marne"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-ges-bas-rhin",
+      "name": "Bas-Rhin",
+      "population": 1163810.0,
+      "output": 48513.7,
+      "largest_city": 395948.0,
+      "sectors": [
+        0.03392082481713674,
+        0.24466402400948495,
+        0.2680793237291726,
+        0.36808400018705834,
+        0.020777227300610965,
+        0.06447459995653645
+      ],
+      "lq": [
+        1.1893982986850482,
+        1.1916242631126028,
+        0.9637416938355148,
+        0.9273148781388618,
+        1.1350774508068873,
+        0.8861778624709742
+      ],
+      "infrastructure": 1.68,
+      "wellbeing": 76.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0946236559139786,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 1,
+      "hub_sites": [
+        "plant",
+        "campus"
+      ],
+      "neighbors": [
+        "fr-ges-haut-rhin",
+        "fr-ges-meurthe-et-moselle",
+        "fr-ges-moselle",
+        "fr-ges-vosges"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-ges-haut-rhin",
+      "name": "Haut-Rhin",
+      "population": 770738.0,
+      "output": 26790.7,
+      "largest_city": 347639.0,
+      "sectors": [
+        0.033919707574404455,
+        0.24466136368356559,
+        0.26807618019065815,
+        0.3680865646223182,
+        0.020777170865438534,
+        0.06447901306361503
+      ],
+      "lq": [
+        1.1893591237353776,
+        1.1916113061242342,
+        0.9637303928553034,
+        0.9273213387265791,
+        1.1350743677058204,
+        0.8862385188814116
+      ],
+      "infrastructure": 1.2,
+      "wellbeing": 61.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.215873015873016,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-bfc-territoire-de-belfort",
+        "fr-ges-bas-rhin",
+        "fr-ges-vosges"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-ges-haute-marne",
+      "name": "Haute-Marne",
+      "population": 168331.0,
+      "output": 5316.9,
+      "largest_city": 74998.0,
+      "sectors": [
+        0.033910876966089125,
+        0.2446604157553396,
+        0.26809182373190815,
+        0.3680937256319063,
+        0.020768747979231252,
+        0.06447440993552558
+      ],
+      "lq": [
+        1.1890494876766073,
+        1.1916066892857824,
+        0.9637866311833182,
+        0.9273393794746967,
+        1.1346142183285106,
+        0.886175250707375
+      ],
+      "infrastructure": 1.59,
+      "wellbeing": 31.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0491228070175438,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-bfc-cote-d-or",
+        "fr-bfc-haute-saone",
+        "fr-ges-aube",
+        "fr-ges-marne",
+        "fr-ges-meuse",
+        "fr-ges-vosges"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-ges-marne",
+      "name": "Marne",
+      "population": 563076.0,
+      "output": 25174.0,
+      "largest_city": 416464.0,
+      "sectors": [
+        0.03392066226596392,
+        0.24465974152978434,
+        0.26807898522296325,
+        0.36808978798164665,
+        0.020775410646971533,
+        0.06447541235267028
+      ],
+      "lq": [
+        1.1893925989979255,
+        1.1916034055029145,
+        0.9637404769100801,
+        0.9273294593432354,
+        1.1349782054864117,
+        0.8861890285343517
+      ],
+      "infrastructure": 1.98,
+      "wellbeing": 43.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0277777777777777,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 2,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-ges-ardennes",
+        "fr-ges-aube",
+        "fr-ges-haute-marne",
+        "fr-ges-meuse",
+        "fr-hdf-aisne",
+        "fr-idf-seine-et-marne"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-ges-meurthe-et-moselle",
+      "name": "Meurthe-et-Moselle",
+      "population": 732236.0,
+      "output": 24752.7,
+      "largest_city": 160200.0,
+      "sectors": [
+        0.0339193508191274,
+        0.24466703684433738,
+        0.26808004582041717,
+        0.3680804830381385,
+        0.020776586116588478,
+        0.06447649736139105
+      ],
+      "lq": [
+        1.1893466144841471,
+        1.1916389369786338,
+        0.9637442897441789,
+        0.9273060173774044,
+        1.1350424223829685,
+        0.8862039415498583
+      ],
+      "infrastructure": 1.67,
+      "wellbeing": 53.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0313725490196077,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 1,
+      "hub_sites": [
+        "plant",
+        "campus"
+      ],
+      "neighbors": [
+        "fr-ges-bas-rhin",
+        "fr-ges-meuse",
+        "fr-ges-moselle",
+        "fr-ges-vosges"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-ges-meuse",
+      "name": "Meuse",
+      "population": 180290.0,
+      "output": 4780.0,
+      "largest_city": 47663.0,
+      "sectors": [
+        0.03391756787953048,
+        0.2446681938451157,
+        0.2680730914708859,
+        0.3680855219931455,
+        0.02077673006233019,
+        0.06447889474899224
+      ],
+      "lq": [
+        1.1892840975691055,
+        1.1916445720948117,
+        0.9637192889477597,
+        0.9273187120284782,
+        1.1350502862602412,
+        0.8862368926937408
+      ],
+      "infrastructure": 1.18,
+      "wellbeing": 37.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0444444444444445,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-ges-ardennes",
+        "fr-ges-haute-marne",
+        "fr-ges-marne",
+        "fr-ges-meurthe-et-moselle",
+        "fr-ges-vosges"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-ges-moselle",
+      "name": "Moselle",
+      "population": 1051309.0,
+      "output": 32194.5,
+      "largest_city": 357673.0,
+      "sectors": [
+        0.03392065386864159,
+        0.2446647826934321,
+        0.26807944357824987,
+        0.36808431592282204,
+        0.020774459169752485,
+        0.06447634476710193
+      ],
+      "lq": [
+        1.1893923045545873,
+        1.1916279582459723,
+        0.9637421246913941,
+        0.9273156735727061,
+        1.1349262254834656,
+        0.8862018442017391
+      ],
+      "infrastructure": 1.7,
+      "wellbeing": 58.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0609523809523809,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-ges-bas-rhin",
+        "fr-ges-meurthe-et-moselle"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-ges-vosges",
+      "name": "Vosges",
+      "population": 357248.0,
+      "output": 11129.3,
+      "largest_city": 121542.0,
+      "sectors": [
+        0.033919113891154144,
+        0.2446656928550305,
+        0.26808197940657236,
+        0.3680828755522498,
+        0.02077265680308991,
+        0.06447768149190332
+      ],
+      "lq": [
+        1.189338306852189,
+        1.191632391143896,
+        0.9637512409613428,
+        0.9273120448437718,
+        1.1348277606725852,
+        0.8862202169551645
+      ],
+      "infrastructure": 1.04,
+      "wellbeing": 22.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.1703703703703703,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-bfc-haute-saone",
+        "fr-bfc-territoire-de-belfort",
+        "fr-ges-bas-rhin",
+        "fr-ges-haut-rhin",
+        "fr-ges-haute-marne",
+        "fr-ges-meurthe-et-moselle",
+        "fr-ges-meuse"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-hdf-aisne",
+      "name": "Aisne",
+      "population": 523342.0,
+      "output": 15036.8,
+      "largest_city": 387076.0,
+      "sectors": [
+        0.023769719062283954,
+        0.2222047639997486,
+        0.28105084532713215,
+        0.3951920055307649,
+        0.01827666394318396,
+        0.05950600213688643
+      ],
+      "lq": [
+        0.8334603761940157,
+        1.082237526474449,
+        1.0103741458371875,
+        0.9956081390768869,
+        0.9984695656322427,
+        0.8178864516167217
+      ],
+      "infrastructure": 1.56,
+      "wellbeing": 4.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0121212121212122,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-ges-ardennes",
+        "fr-ges-marne",
+        "fr-hdf-nord",
+        "fr-hdf-oise",
+        "fr-hdf-somme",
+        "fr-idf-seine-et-marne"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-hdf-nord",
+      "name": "Nord",
+      "population": 2615635.0,
+      "output": 93775.6,
+      "largest_city": 982819.0,
+      "sectors": [
+        0.02377182867281921,
+        0.22220950747396656,
+        0.2810518254536126,
+        0.39519030415214773,
+        0.018270254908346925,
+        0.059506279339106946
+      ],
+      "lq": [
+        0.8335343474843675,
+        1.0822606293355765,
+        1.01037766937918,
+        0.9956038527897779,
+        0.9981194346537583,
+        0.817890261651548
+      ],
+      "infrastructure": 1.85,
+      "wellbeing": 7.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": true,
+      "culture_sites": 1,
+      "universities": 1,
+      "hub_sites": [
+        "port",
+        "plant",
+        "campus"
+      ],
+      "neighbors": [
+        "fr-ges-ardennes",
+        "fr-hdf-aisne",
+        "fr-hdf-pas-de-calais",
+        "fr-hdf-somme"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-hdf-oise",
+      "name": "Oise",
+      "population": 829899.0,
+      "output": 26284.1,
+      "largest_city": 613813.0,
+      "sectors": [
+        0.02377215510954691,
+        0.22220901106566474,
+        0.28105282348837946,
+        0.3951892894511557,
+        0.018271029519008213,
+        0.059505691366244964
+      ],
+      "lq": [
+        0.8335457936473264,
+        1.0822582116030175,
+        1.0103812573012296,
+        0.9956012964512078,
+        0.9981617522874858,
+        0.8178821801972331
+      ],
+      "infrastructure": 2.01,
+      "wellbeing": 46.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0156862745098039,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-hdf-aisne",
+        "fr-hdf-somme",
+        "fr-idf-seine-et-marne",
+        "fr-idf-val-d-oise",
+        "fr-nor-eure",
+        "fr-nor-seine-maritime"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-hdf-pas-de-calais",
+      "name": "Pas-de-Calais",
+      "population": 1457905.0,
+      "output": 42747.3,
+      "largest_city": 547805.0,
+      "sectors": [
+        0.023772513045891307,
+        0.22220993901764946,
+        0.28105125179641866,
+        0.39519180223940364,
+        0.018269888074938578,
+        0.05950460582569832
+      ],
+      "lq": [
+        0.8335583443114496,
+        1.082262731148155,
+        1.0103756070890035,
+        0.9956076269244876,
+        0.9980993942352754,
+        0.8178672598719903
+      ],
+      "infrastructure": 2.1,
+      "wellbeing": 6.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0130081300813008,
+      "military_base": false,
+      "port": true,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant"
+      ],
+      "neighbors": [
+        "fr-hdf-nord",
+        "fr-hdf-somme"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-hdf-somme",
+      "name": "Somme",
+      "population": 565413.0,
+      "output": 19487.2,
+      "largest_city": 70175.0,
+      "sectors": [
+        0.02376949523272116,
+        0.2222092948848465,
+        0.2810571200865615,
+        0.39519258177672034,
+        0.018266327711880675,
+        0.05950518030726988
+      ],
+      "lq": [
+        0.8334525278441417,
+        1.0822595939305775,
+        1.0103967035159995,
+        0.9956095908146634,
+        0.9979048885986358,
+        0.8178751558938572
+      ],
+      "infrastructure": 2.02,
+      "wellbeing": 17.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 2,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-hdf-aisne",
+        "fr-hdf-nord",
+        "fr-hdf-oise",
+        "fr-hdf-pas-de-calais",
+        "fr-nor-seine-maritime"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-idf-essonne",
+      "name": "Essonne",
+      "population": 1338485.0,
+      "output": 63198.5,
+      "largest_city": 989975.0,
+      "sectors": [
+        0.002262650742093345,
+        0.12973590564933402,
+        0.31454772229608563,
+        0.4495830925760746,
+        0.016850203171076966,
+        0.08702042556533544
+      ],
+      "lq": [
+        0.2,
+        0.6318724364749291,
+        1.1307949843382288,
+        1.1326357312287585,
+        0.920540810584565,
+        1.1960613136147964
+      ],
+      "infrastructure": 2.4,
+      "wellbeing": 80.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 1,
+      "hub_sites": [
+        "campus"
+      ],
+      "neighbors": [
+        "fr-cvl-eure-et-loir",
+        "fr-cvl-loiret",
+        "fr-idf-hauts-de-seine",
+        "fr-idf-seine-et-marne",
+        "fr-idf-val-de-marne",
+        "fr-idf-yvelines"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-idf-hauts-de-seine",
+      "name": "Hauts-de-Seine",
+      "population": 1654712.0,
+      "output": 198209.8,
+      "largest_city": 1223864.0,
+      "sectors": [
+        0.0022613380768491923,
+        0.12973727638089103,
+        0.3145483449879219,
+        0.44958274909130513,
+        0.01685037202414716,
+        0.08701991943888564
+      ],
+      "lq": [
+        0.2,
+        0.6318791125564991,
+        1.1307972229073084,
+        1.1326348658867795,
+        0.9205500351701992,
+        1.1960543571070283
+      ],
+      "infrastructure": 2.69,
+      "wellbeing": 85.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 1,
+      "hub_sites": [
+        "campus"
+      ],
+      "neighbors": [
+        "fr-idf-essonne",
+        "fr-idf-paris",
+        "fr-idf-val-de-marne",
+        "fr-idf-yvelines"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-idf-paris",
+      "name": "Paris",
+      "population": 2103778.0,
+      "output": 279937.5,
+      "largest_city": 1556004.0,
+      "sectors": [
+        0.0022616763054607407,
+        0.12973646295716854,
+        0.3145478967362143,
+        0.44958460584847365,
+        0.01685014282705969,
+        0.0870192153256231
+      ],
+      "lq": [
+        0.2,
+        0.6318751508157086,
+        1.1307956114482303,
+        1.1326395436194345,
+        0.9205375139400075,
+        1.1960446793488668
+      ],
+      "infrastructure": 3.84,
+      "wellbeing": 79.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 11,
+      "universities": 1,
+      "hub_sites": [
+        "campus"
+      ],
+      "neighbors": [
+        "fr-idf-hauts-de-seine",
+        "fr-idf-seine-saint-denis",
+        "fr-idf-val-d-oise",
+        "fr-idf-val-de-marne",
+        "fr-idf-yvelines"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-idf-seine-et-marne",
+      "name": "Seine-et-Marne",
+      "population": 1468108.0,
+      "output": 54404.8,
+      "largest_city": 1085848.0,
+      "sectors": [
+        0.002262354724263797,
+        0.12973675192692272,
+        0.314549140151767,
+        0.44958290498621617,
+        0.0168491723736994,
+        0.08701967583713092
+      ],
+      "lq": [
+        0.2,
+        0.6318765582288817,
+        1.1308000815110244,
+        1.1326352586331916,
+        0.920484497254461,
+        1.1960510088973082
+      ],
+      "infrastructure": 2.1,
+      "wellbeing": 72.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 2,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-bfc-yonne",
+        "fr-cvl-loiret",
+        "fr-ges-aube",
+        "fr-ges-marne",
+        "fr-hdf-aisne",
+        "fr-hdf-oise",
+        "fr-idf-essonne",
+        "fr-idf-seine-saint-denis",
+        "fr-idf-val-d-oise",
+        "fr-idf-val-de-marne"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-idf-seine-saint-denis",
+      "name": "Seine-Saint-Denis",
+      "population": 1704316.0,
+      "output": 82155.6,
+      "largest_city": 1260553.0,
+      "sectors": [
+        0.002261609472912821,
+        0.12973708055588598,
+        0.3145472889323588,
+        0.44958446597379176,
+        0.016850459150780327,
+        0.08701909591427032
+      ],
+      "lq": [
+        0.2,
+        0.6318781588003093,
+        1.1307934264012482,
+        1.1326391912328229,
+        0.9205547949716513,
+        1.1960430380870766
+      ],
+      "infrastructure": 5.0,
+      "wellbeing": 1.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "fr-idf-paris",
+        "fr-idf-seine-et-marne",
+        "fr-idf-val-d-oise",
+        "fr-idf-val-de-marne"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-idf-val-d-oise",
+      "name": "Val-d'Oise",
+      "population": 1281653.0,
+      "output": 48228.0,
+      "largest_city": 947941.0,
+      "sectors": [
+        0.002261440486815099,
+        0.12973794240161854,
+        0.3145491863305882,
+        0.44958335204847844,
+        0.016849489223005762,
+        0.08701858950949395
+      ],
+      "lq": [
+        0.2,
+        0.6318823563781515,
+        1.1308002475232881,
+        1.132636384918189,
+        0.9205018069992962,
+        1.1960360777538201
+      ],
+      "infrastructure": 2.69,
+      "wellbeing": 36.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0380952380952382,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "fr-hdf-oise",
+        "fr-idf-paris",
+        "fr-idf-seine-et-marne",
+        "fr-idf-seine-saint-denis",
+        "fr-idf-yvelines",
+        "fr-nor-eure"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-idf-val-de-marne",
+      "name": "Val-de-Marne",
+      "population": 1426929.0,
+      "output": 70257.9,
+      "largest_city": 1055391.0,
+      "sectors": [
+        0.002262737105029591,
+        0.12973727692744857,
+        0.3145485225554546,
+        0.44958130593258094,
+        0.01684949816349942,
+        0.08702065931598685
+      ],
+      "lq": [
+        0.2,
+        0.6318791152184812,
+        1.130797861260287,
+        1.1326312301336476,
+        0.920502295426005,
+        1.1960645264249998
+      ],
+      "infrastructure": 3.84,
+      "wellbeing": 53.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 1,
+      "hub_sites": [
+        "campus"
+      ],
+      "neighbors": [
+        "fr-idf-essonne",
+        "fr-idf-hauts-de-seine",
+        "fr-idf-paris",
+        "fr-idf-seine-et-marne",
+        "fr-idf-seine-saint-denis"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-idf-yvelines",
+      "name": "Yvelines",
+      "population": 1485086.0,
+      "output": 69260.0,
+      "largest_city": 1098405.0,
+      "sectors": [
+        0.0022617723396366335,
+        0.12973674453096032,
+        0.3145481511443692,
+        0.4495837125425557,
+        0.016850372467725083,
+        0.08701924697475309
+      ],
+      "lq": [
+        0.2,
+        0.6318765222072055,
+        1.1307965260422492,
+        1.1326372931117568,
+        0.9205500594032353,
+        1.1960451143536346
+      ],
+      "infrastructure": 2.69,
+      "wellbeing": 86.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0205128205128204,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "fr-cvl-eure-et-loir",
+        "fr-idf-essonne",
+        "fr-idf-hauts-de-seine",
+        "fr-idf-paris",
+        "fr-idf-val-d-oise",
+        "fr-nor-eure"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-naq-charente",
+      "name": "Charente",
+      "population": 352683.0,
+      "output": 12929.6,
+      "largest_city": 180925.0,
+      "sectors": [
+        0.05248244946291127,
+        0.21128309227776368,
+        0.2705573881417576,
+        0.37887169077222366,
+        0.017981899687050665,
+        0.06882347965829316
+      ],
+      "lq": [
+        1.8402422829787715,
+        1.0290440540366563,
+        0.9726503032769162,
+        0.9544923321311531,
+        0.982366345717479,
+        0.9459514930300492
+      ],
+      "infrastructure": 0.94,
+      "wellbeing": 37.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0076190476190476,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-naq-charente-maritime",
+        "fr-naq-deux-sevres",
+        "fr-naq-dordogne",
+        "fr-naq-haute-vienne",
+        "fr-naq-vienne"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-naq-charente-maritime",
+      "name": "Charente-Maritime",
+      "population": 672279.0,
+      "output": 22000.1,
+      "largest_city": 342897.0,
+      "sectors": [
+        0.05248772002999552,
+        0.21128204218008848,
+        0.27055425150975965,
+        0.37887090834061776,
+        0.01798399943203752,
+        0.0688210785075011
+      ],
+      "lq": [
+        1.8404270899095259,
+        1.0290389395868573,
+        0.972639027125542,
+        0.9544903609493879,
+        0.9824810565570218,
+        0.9459184901625974
+      ],
+      "infrastructure": 1.47,
+      "wellbeing": 52.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": true,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant"
+      ],
+      "neighbors": [
+        "fr-naq-charente",
+        "fr-naq-deux-sevres",
+        "fr-naq-dordogne",
+        "fr-naq-gironde",
+        "fr-pdl-vendee"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-naq-correze",
+      "name": "Corrèze",
+      "population": 240826.0,
+      "output": 7935.7,
+      "largest_city": 39048.0,
+      "sectors": [
+        0.052481637000978534,
+        0.21127667744292916,
+        0.2705585076734421,
+        0.3788785255100145,
+        0.017972824000099093,
+        0.06883182837253664
+      ],
+      "lq": [
+        1.8402137948495543,
+        1.0290128108947043,
+        0.9726543279788099,
+        0.9545095509019729,
+        0.9818705332849409,
+        0.9460662428035671
+      ],
+      "infrastructure": 1.47,
+      "wellbeing": 62.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.1904761904761905,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-ara-cantal",
+        "fr-ara-puy-de-dome",
+        "fr-naq-creuse",
+        "fr-naq-dordogne",
+        "fr-naq-haute-vienne",
+        "fr-occ-lot"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-naq-creuse",
+      "name": "Creuse",
+      "population": 115527.0,
+      "output": 2954.4,
+      "largest_city": 76648.0,
+      "sectors": [
+        0.05249431935550506,
+        0.21129415410039248,
+        0.2705536046271432,
+        0.3788473455897542,
+        0.017971493493079943,
+        0.06883908283412518
+      ],
+      "lq": [
+        1.8406584883668402,
+        1.0290979301072887,
+        0.972636701590921,
+        0.9544309992563108,
+        0.9817978465643441,
+        0.9461659525073612
+      ],
+      "infrastructure": 0.71,
+      "wellbeing": 25.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.1676190476190476,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "fr-ara-allier",
+        "fr-ara-puy-de-dome",
+        "fr-cvl-cher",
+        "fr-cvl-indre",
+        "fr-naq-correze",
+        "fr-naq-haute-vienne"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-naq-deux-sevres",
+      "name": "Deux-Sèvres",
+      "population": 375229.0,
+      "output": 13030.9,
+      "largest_city": 47524.0,
+      "sectors": [
+        0.0524859682317587,
+        0.21127947466331706,
+        0.2705468017108422,
+        0.3788815925460703,
+        0.01798292337780039,
+        0.06882323947021131
+      ],
+      "lq": [
+        1.8403656649337554,
+        1.0290264346209428,
+        0.9726122451950017,
+        0.9545172776930447,
+        0.9824222708065103,
+        0.9459481917399115
+      ],
+      "infrastructure": 1.32,
+      "wellbeing": 68.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0072072072072071,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-naq-charente",
+        "fr-naq-charente-maritime",
+        "fr-naq-vienne",
+        "fr-pdl-maine-et-loire",
+        "fr-pdl-vendee"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-naq-dordogne",
+      "name": "Dordogne",
+      "population": 417614.0,
+      "output": 11831.0,
+      "largest_city": 114362.0,
+      "sectors": [
+        0.052486839003692935,
+        0.21128309892354835,
+        0.2705557976242348,
+        0.3788724044086659,
+        0.017978956691929112,
+        0.06882290334792888
+      ],
+      "lq": [
+        1.8403961976422818,
+        1.0290440864046282,
+        0.9726445853870388,
+        0.9544941299971026,
+        0.9822055674118861,
+        0.9459435718721502
+      ],
+      "infrastructure": 1.27,
+      "wellbeing": 25.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.042857142857143,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "fr-naq-charente",
+        "fr-naq-charente-maritime",
+        "fr-naq-correze",
+        "fr-naq-gironde",
+        "fr-naq-haute-vienne",
+        "fr-naq-lot-et-garonne",
+        "fr-occ-lot"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-naq-gironde",
+      "name": "Gironde",
+      "population": 1690493.0,
+      "output": 73051.7,
+      "largest_city": 862238.0,
+      "sectors": [
+        0.052486416951503356,
+        0.21128147393942817,
+        0.2705527978697686,
+        0.3788748524348905,
+        0.017981326947815332,
+        0.06882313185659407
+      ],
+      "lq": [
+        1.8403813988230033,
+        1.0290361719982801,
+        0.972633801308617,
+        0.9545002973152664,
+        0.9823350564900083,
+        0.9459467126333275
+      ],
+      "infrastructure": 1.16,
+      "wellbeing": 72.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": true,
+      "culture_sites": 3,
+      "universities": 1,
+      "hub_sites": [
+        "port",
+        "plant",
+        "campus"
+      ],
+      "neighbors": [
+        "fr-naq-charente-maritime",
+        "fr-naq-dordogne",
+        "fr-naq-landes",
+        "fr-naq-lot-et-garonne"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-naq-haute-vienne",
+      "name": "Haute-Vienne",
+      "population": 373167.0,
+      "output": 12367.7,
+      "largest_city": 247582.0,
+      "sectors": [
+        0.05248768945449894,
+        0.2112857325573959,
+        0.2705522158981902,
+        0.3788770224467609,
+        0.01797819274796956,
+        0.0688191468951845
+      ],
+      "lq": [
+        1.8404260178116685,
+        1.0290569133905556,
+        0.9726317091283363,
+        0.9545057642312208,
+        0.9821638325090705,
+        0.9458919409156845
+      ],
+      "infrastructure": 1.31,
+      "wellbeing": 45.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0688172043010753,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-cvl-indre",
+        "fr-naq-charente",
+        "fr-naq-correze",
+        "fr-naq-creuse",
+        "fr-naq-dordogne",
+        "fr-naq-vienne"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-naq-landes",
+      "name": "Landes",
+      "population": 433570.0,
+      "output": 13491.5,
+      "largest_city": 221143.0,
+      "sectors": [
+        0.05248926684280053,
+        0.21128495156318802,
+        0.2705512439453985,
+        0.3788735689123734,
+        0.017978038309114926,
+        0.06882293042712462
+      ],
+      "lq": [
+        1.8404813272851965,
+        1.029053109596143,
+        0.972628214970649,
+        0.9544970637340026,
+        0.9821553953841893,
+        0.9459439440649797
+      ],
+      "infrastructure": 1.09,
+      "wellbeing": 57.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-naq-gironde",
+        "fr-naq-lot-et-garonne",
+        "fr-naq-pyrenees-atlantiques",
+        "fr-occ-gers"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-naq-lot-et-garonne",
+      "name": "Lot-et-Garonne",
+      "population": 333602.0,
+      "output": 10714.6,
+      "largest_city": 51190.0,
+      "sectors": [
+        0.052488509755530516,
+        0.21127742904662267,
+        0.2705527835899637,
+        0.37887404546023573,
+        0.017982009049126384,
+        0.06882522309852102
+      ],
+      "lq": [
+        1.8404547808107,
+        1.029016471544042,
+        0.9726337499729034,
+        0.9544982643021409,
+        0.9823723202599107,
+        0.9459754559260658
+      ],
+      "infrastructure": 1.15,
+      "wellbeing": 22.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0444444444444445,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-naq-dordogne",
+        "fr-naq-gironde",
+        "fr-naq-landes",
+        "fr-occ-gers",
+        "fr-occ-lot",
+        "fr-occ-tarn-et-garonne"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-naq-pyrenees-atlantiques",
+      "name": "Pyrénées-Atlantiques",
+      "population": 706564.0,
+      "output": 26646.0,
+      "largest_city": 217142.0,
+      "sectors": [
+        0.0524862578210097,
+        0.21128336330859318,
+        0.2705541623392524,
+        0.37887039710886505,
+        0.01798093404598458,
+        0.06882488537629505
+      ],
+      "lq": [
+        1.8403758190784234,
+        1.0290453740791667,
+        0.9726387065587243,
+        0.9544890730020437,
+        0.9823135919316236,
+        0.9459708140677136
+      ],
+      "infrastructure": 0.86,
+      "wellbeing": 76.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.2782608695652173,
+      "military_base": true,
+      "port": true,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant"
+      ],
+      "neighbors": [
+        "fr-naq-landes",
+        "fr-occ-gers",
+        "fr-occ-hautes-pyrenees"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-naq-vienne",
+      "name": "Vienne",
+      "population": 438897.0,
+      "output": 16479.5,
+      "largest_city": 282042.0,
+      "sectors": [
+        0.05248384093087113,
+        0.2112878998987297,
+        0.27055481169841844,
+        0.378866452345189,
+        0.017983973465822974,
+        0.06882302166096879
+      ],
+      "lq": [
+        1.8402910733496733,
+        1.029067469321409,
+        0.9726410409965089,
+        0.9544791349497359,
+        0.9824796380008214,
+        0.9459451980380648
+      ],
+      "infrastructure": 1.22,
+      "wellbeing": 53.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-cvl-indre",
+        "fr-cvl-indre-et-loire",
+        "fr-naq-charente",
+        "fr-naq-deux-sevres",
+        "fr-naq-haute-vienne",
+        "fr-pdl-maine-et-loire"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-nor-calvados",
+      "name": "Calvados",
+      "population": 709441.0,
+      "output": 25977.1,
+      "largest_city": 486716.0,
+      "sectors": [
+        0.0386873196897682,
+        0.2559717875863634,
+        0.2644259096801226,
+        0.3551778769984157,
+        0.02219370720018855,
+        0.06354339884514161
+      ],
+      "lq": [
+        1.3565304637418,
+        1.2466981772047987,
+        0.9506077176864591,
+        0.8948004519594049,
+        1.2124609423704822,
+        0.8733788716903759
+      ],
+      "infrastructure": 1.33,
+      "wellbeing": 63.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0470588235294118,
+      "military_base": false,
+      "port": true,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "port"
+      ],
+      "neighbors": [
+        "fr-nor-eure",
+        "fr-nor-manche",
+        "fr-nor-orne"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-nor-eure",
+      "name": "Eure",
+      "population": 602714.0,
+      "output": 18192.3,
+      "largest_city": 445782.0,
+      "sectors": [
+        0.03868955880237552,
+        0.25596962784867355,
+        0.2644257444054004,
+        0.3551774448759838,
+        0.022193452931385242,
+        0.0635441711361815
+      ],
+      "lq": [
+        1.3566089758870696,
+        1.246687658307124,
+        0.9506071235259752,
+        0.8947993633123569,
+        1.2124470514513088,
+        0.8733894865251075
+      ],
+      "infrastructure": 1.35,
+      "wellbeing": 46.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0360360360360361,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "fr-cvl-eure-et-loir",
+        "fr-hdf-oise",
+        "fr-idf-val-d-oise",
+        "fr-idf-yvelines",
+        "fr-nor-calvados",
+        "fr-nor-orne",
+        "fr-nor-seine-maritime"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-nor-manche",
+      "name": "Manche",
+      "population": 497522.0,
+      "output": 17143.0,
+      "largest_city": 152800.0,
+      "sectors": [
+        0.03868606778774941,
+        0.2559715704701328,
+        0.2644232564507898,
+        0.35518241451847793,
+        0.02219345523344826,
+        0.06354323553940179
+      ],
+      "lq": [
+        1.356486567104873,
+        1.2466971197507273,
+        0.9505981793614001,
+        0.8948118833442558,
+        1.2124471772149532,
+        0.8733766271176054
+      ],
+      "infrastructure": 0.96,
+      "wellbeing": 72.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.037037037037037,
+      "military_base": true,
+      "port": true,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant"
+      ],
+      "neighbors": [
+        "fr-bre-ille-et-vilaine",
+        "fr-nor-calvados",
+        "fr-nor-orne",
+        "fr-pdl-mayenne"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-nor-orne",
+      "name": "Orne",
+      "population": 275201.0,
+      "output": 8028.4,
+      "largest_city": 51303.0,
+      "sectors": [
+        0.03869392531251055,
+        0.2559717362197194,
+        0.2644216163911923,
+        0.3551762548240827,
+        0.02218796764067194,
+        0.06354849961182309
+      ],
+      "lq": [
+        1.3567620830050067,
+        1.2466979270260503,
+        0.9505922833684065,
+        0.8947963652118334,
+        1.2121473853933835,
+        0.873448979709934
+      ],
+      "infrastructure": 1.14,
+      "wellbeing": 31.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0280701754385966,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "fr-cvl-eure-et-loir",
+        "fr-nor-calvados",
+        "fr-nor-eure",
+        "fr-nor-manche",
+        "fr-pdl-mayenne",
+        "fr-pdl-sarthe"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-nor-seine-maritime",
+      "name": "Seine-Maritime",
+      "population": 1260964.0,
+      "output": 48372.0,
+      "largest_city": 932639.0,
+      "sectors": [
+        0.03868754558156553,
+        0.2559713385571547,
+        0.2644258748591115,
+        0.3551789252941162,
+        0.022193464739205918,
+        0.06354285096884615
+      ],
+      "lq": [
+        1.3565383844017744,
+        1.246695990229815,
+        0.9506075925053757,
+        0.8948030929332025,
+        1.212447696522511,
+        0.8733713413475007
+      ],
+      "infrastructure": 1.71,
+      "wellbeing": 31.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.08,
+      "military_base": false,
+      "port": true,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant"
+      ],
+      "neighbors": [
+        "fr-hdf-oise",
+        "fr-hdf-somme",
+        "fr-nor-eure"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-occ-ariege",
+      "name": "Ariège",
+      "population": 155722.0,
+      "output": 4292.2,
+      "largest_city": 83180.0,
+      "sectors": [
+        0.04092364872879681,
+        0.18573800956862124,
+        0.2554268316792535,
+        0.4236684986754181,
+        0.01830690759558736,
+        0.07593610375232296
+      ],
+      "lq": [
+        1.4349450060962308,
+        0.9046279675986588,
+        0.9182561489236359,
+        1.0673490345160708,
+        1.0001218018703346,
+        1.043711696590147
+      ],
+      "infrastructure": 0.63,
+      "wellbeing": 9.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.425,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-occ-aude",
+        "fr-occ-haute-garonne",
+        "fr-occ-pyrenees-orientales"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-occ-aude",
+      "name": "Aude",
+      "population": 379648.0,
+      "output": 10350.4,
+      "largest_city": 202792.0,
+      "sectors": [
+        0.04093481892343372,
+        0.18573930813019998,
+        0.25544527157430386,
+        0.4236526703319872,
+        0.018302275418024944,
+        0.07592565562205031
+      ],
+      "lq": [
+        1.4353366773061365,
+        0.9046342921798499,
+        0.9183224401073152,
+        1.0673091581336354,
+        0.9998687421033521,
+        1.0435680911740906
+      ],
+      "infrastructure": 1.21,
+      "wellbeing": 2.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.252991452991453,
+      "military_base": true,
+      "port": true,
+      "culture_sites": 2,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant"
+      ],
+      "neighbors": [
+        "fr-occ-ariege",
+        "fr-occ-haute-garonne",
+        "fr-occ-herault",
+        "fr-occ-pyrenees-orientales",
+        "fr-occ-tarn"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-occ-aveyron",
+      "name": "Aveyron",
+      "population": 279609.0,
+      "output": 8691.4,
+      "largest_city": 113203.0,
+      "sectors": [
+        0.040936767118461184,
+        0.1857348909417218,
+        0.2554529139094723,
+        0.42364819484051397,
+        0.01829932946500336,
+        0.07592790372482741
+      ],
+      "lq": [
+        1.4354049887302738,
+        0.9046127784775937,
+        0.9183499142031822,
+        1.0672978830175532,
+        0.9997078022051858,
+        1.043598990457141
+      ],
+      "infrastructure": 0.79,
+      "wellbeing": 66.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.2718954248366012,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-ara-cantal",
+        "fr-occ-gard",
+        "fr-occ-herault",
+        "fr-occ-lot",
+        "fr-occ-lozere",
+        "fr-occ-tarn",
+        "fr-occ-tarn-et-garonne"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-occ-gard",
+      "name": "Gard",
+      "population": 770940.0,
+      "output": 23940.4,
+      "largest_city": 357349.0,
+      "sectors": [
+        0.040931725881230105,
+        0.1857381887012463,
+        0.25544990955086916,
+        0.4236573395576179,
+        0.01829747980368745,
+        0.07592535650534908
+      ],
+      "lq": [
+        1.4352282230113316,
+        0.9046288400554215,
+        0.9183391135729478,
+        1.0673209213246313,
+        0.9996067536475056,
+        1.0435639799333989
+      ],
+      "infrastructure": 1.2,
+      "wellbeing": 9.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.2057142857142857,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 2,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "fr-ara-ardeche",
+        "fr-occ-aveyron",
+        "fr-occ-herault",
+        "fr-occ-lozere",
+        "fr-pac-bouches-du-rhone",
+        "fr-pac-vaucluse"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-occ-gers",
+      "name": "Gers",
+      "population": 192645.0,
+      "output": 5100.2,
+      "largest_city": 102903.0,
+      "sectors": [
+        0.04092688773471834,
+        0.18572912504994007,
+        0.2554534558529764,
+        0.42366759888134237,
+        0.018298042349180983,
+        0.0759248901318418
+      ],
+      "lq": [
+        1.4350585784563743,
+        0.9045846959813076,
+        0.9183518624830546,
+        1.067346767662762,
+        0.9996374859822645,
+        1.0435575698140949
+      ],
+      "infrastructure": 0.5,
+      "wellbeing": 59.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "fr-naq-landes",
+        "fr-naq-lot-et-garonne",
+        "fr-naq-pyrenees-atlantiques",
+        "fr-occ-haute-garonne",
+        "fr-occ-hautes-pyrenees",
+        "fr-occ-tarn-et-garonne"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-occ-haute-garonne",
+      "name": "Haute-Garonne",
+      "population": 1471468.0,
+      "output": 73333.0,
+      "largest_city": 785998.0,
+      "sectors": [
+        0.040932295589589086,
+        0.18573939241777554,
+        0.2554460624320027,
+        0.423656791363294,
+        0.01830069461879655,
+        0.07592476357854214
+      ],
+      "lq": [
+        1.4352481992399926,
+        0.9046347026983989,
+        0.9183252832304911,
+        1.0673195402573954,
+        0.9997823817082695,
+        1.0435558303890708
+      ],
+      "infrastructure": 1.72,
+      "wellbeing": 65.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.1333333333333333,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "fr-occ-ariege",
+        "fr-occ-aude",
+        "fr-occ-gers",
+        "fr-occ-hautes-pyrenees",
+        "fr-occ-tarn",
+        "fr-occ-tarn-et-garonne"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-occ-hautes-pyrenees",
+      "name": "Hautes-Pyrénées",
+      "population": 231349.0,
+      "output": 7237.7,
+      "largest_city": 71098.0,
+      "sectors": [
+        0.04093419389180917,
+        0.18574755472752677,
+        0.2554394836649145,
+        0.4236476146117506,
+        0.018297957282587,
+        0.07593319582141193
+      ],
+      "lq": [
+        1.4353147612249422,
+        0.9046744568321828,
+        0.9183016326480861,
+        1.0672964212458795,
+        0.9996328387224906,
+        1.0436717282305032
+      ],
+      "infrastructure": 0.93,
+      "wellbeing": 32.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.434567901234568,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "plant",
+        "park"
+      ],
+      "neighbors": [
+        "fr-naq-pyrenees-atlantiques",
+        "fr-occ-gers",
+        "fr-occ-haute-garonne"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-occ-herault",
+      "name": "Hérault",
+      "population": 1230289.0,
+      "output": 46218.4,
+      "largest_city": 518201.0,
+      "sectors": [
+        0.040931384815574796,
+        0.18573895200440418,
+        0.25544767529152695,
+        0.42365747460087083,
+        0.018299884890646115,
+        0.07592462839697713
+      ],
+      "lq": [
+        1.4352162639003032,
+        0.904632557686433,
+        0.9183310814395742,
+        1.0673212615394125,
+        0.9997381455764919,
+        1.0435539723719538
+      ],
+      "infrastructure": 1.2,
+      "wellbeing": 13.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.1964912280701754,
+      "military_base": false,
+      "port": true,
+      "culture_sites": 0,
+      "universities": 1,
+      "hub_sites": [
+        "port",
+        "plant",
+        "campus"
+      ],
+      "neighbors": [
+        "fr-occ-aude",
+        "fr-occ-aveyron",
+        "fr-occ-gard",
+        "fr-occ-tarn"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-occ-lot",
+      "name": "Lot",
+      "population": 176473.0,
+      "output": 6031.0,
+      "largest_city": 60128.0,
+      "sectors": [
+        0.040927408803056474,
+        0.18574344481080232,
+        0.255438669946442,
+        0.42366671900350655,
+        0.018300448352261824,
+        0.07592330908393084
+      ],
+      "lq": [
+        1.4350768491734993,
+        0.904654439682101,
+        0.9182987073407253,
+        1.067344550984483,
+        0.9997689279597778,
+        1.0435358389362122
+      ],
+      "infrastructure": 1.29,
+      "wellbeing": 42.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.1292929292929292,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "fr-ara-cantal",
+        "fr-naq-correze",
+        "fr-naq-dordogne",
+        "fr-naq-lot-et-garonne",
+        "fr-occ-aveyron",
+        "fr-occ-tarn-et-garonne"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-occ-lozere",
+      "name": "Lozère",
+      "population": 76486.0,
+      "output": 2374.0,
+      "largest_city": 25632.0,
+      "sectors": [
+        0.0409354371276767,
+        0.18571888584768959,
+        0.2554339075833199,
+        0.4236435356625342,
+        0.01831428111415231,
+        0.07595395266462728
+      ],
+      "lq": [
+        1.4353583539923256,
+        0.904534826443332,
+        0.9182815867070334,
+        1.0672861451396276,
+        1.000524623408314,
+        1.0439570228265864
+      ],
+      "infrastructure": 0.97,
+      "wellbeing": 58.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.3612903225806452,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-ara-ardeche",
+        "fr-ara-cantal",
+        "fr-ara-haute-loire",
+        "fr-occ-aveyron",
+        "fr-occ-gard"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-occ-pyrenees-orientales",
+      "name": "Pyrénées-Orientales",
+      "population": 496855.0,
+      "output": 15210.7,
+      "largest_city": 432128.0,
+      "sectors": [
+        0.0409326649606226,
+        0.18573986752340646,
+        0.2554480844181997,
+        0.42365865899979555,
+        0.018297632399139955,
+        0.07592309169883572
+      ],
+      "lq": [
+        1.4352611508495485,
+        0.9046370166773323,
+        0.9183325522446595,
+        1.0673242453983796,
+        0.9996150900657741,
+        1.0435328510641035
+      ],
+      "infrastructure": 1.26,
+      "wellbeing": 1.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.4906666666666668,
+      "military_base": false,
+      "port": true,
+      "culture_sites": 2,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant",
+        "park"
+      ],
+      "neighbors": [
+        "fr-occ-ariege",
+        "fr-occ-aude"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-occ-tarn",
+      "name": "Tarn",
+      "population": 397352.0,
+      "output": 11389.4,
+      "largest_city": 212249.0,
+      "sectors": [
+        0.04093222899734247,
+        0.18574073930594187,
+        0.25544872043202366,
+        0.42365593064067497,
+        0.018300572570835304,
+        0.07592180805318167
+      ],
+      "lq": [
+        1.4352458642524073,
+        0.9046412626518909,
+        0.9183348387061122,
+        1.0673173718368987,
+        0.9997757141252122,
+        1.0435152078625536
+      ],
+      "infrastructure": 0.81,
+      "wellbeing": 28.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.1828571428571428,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-occ-aude",
+        "fr-occ-aveyron",
+        "fr-occ-haute-garonne",
+        "fr-occ-herault",
+        "fr-occ-tarn-et-garonne"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-occ-tarn-et-garonne",
+      "name": "Tarn-et-Garonne",
+      "population": 265817.0,
+      "output": 7583.2,
+      "largest_city": 144020.0,
+      "sectors": [
+        0.04093072815927543,
+        0.1857402624477363,
+        0.25544063654578936,
+        0.42366894059600885,
+        0.018299533246082394,
+        0.07591989900510765
+      ],
+      "lq": [
+        1.4351932389329123,
+        0.9046389401371276,
+        0.918305777239887,
+        1.0673501478476433,
+        0.9997189349374012,
+        1.043488968752226
+      ],
+      "infrastructure": 1.38,
+      "wellbeing": 28.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0606060606060606,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-naq-lot-et-garonne",
+        "fr-occ-aveyron",
+        "fr-occ-gers",
+        "fr-occ-haute-garonne",
+        "fr-occ-lot",
+        "fr-occ-tarn"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-pac-alpes-de-haute-provence",
+      "name": "Alpes-de-Haute-Provence",
+      "population": 168054.0,
+      "output": 5412.2,
+      "largest_city": 83182.0,
+      "sectors": [
+        0.019917324314167605,
+        0.1725479143179256,
+        0.29648628335212324,
+        0.40420894400601276,
+        0.01832018038331454,
+        0.08851935362645622
+      ],
+      "lq": [
+        0.6983801774083434,
+        0.8403862483793023,
+        1.0658643454555896,
+        1.0183245331584303,
+        1.0008469054580507,
+        1.216663486658091
+      ],
+      "infrastructure": 0.55,
+      "wellbeing": 36.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.5008130081300814,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-ara-drome",
+        "fr-pac-alpes-maritimes",
+        "fr-pac-bouches-du-rhone",
+        "fr-pac-hautes-alpes",
+        "fr-pac-var",
+        "fr-pac-vaucluse"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-pac-alpes-maritimes",
+      "name": "Alpes-Maritimes",
+      "population": 1128418.0,
+      "output": 51847.4,
+      "largest_city": 558539.0,
+      "sectors": [
+        0.01991895855020876,
+        0.17255448470398604,
+        0.29648409953322813,
+        0.4042194163672387,
+        0.018304286018111196,
+        0.08851875482722724
+      ],
+      "lq": [
+        0.6984374801884933,
+        0.8404182491259562,
+        1.0658564946549693,
+        1.0183509162024342,
+        0.9999785828817908,
+        1.216655256399646
+      ],
+      "infrastructure": 0.98,
+      "wellbeing": 61.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.5333333333333332,
+      "military_base": false,
+      "port": true,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant"
+      ],
+      "neighbors": [
+        "fr-cor-haute-corse",
+        "fr-pac-alpes-de-haute-provence",
+        "fr-pac-var"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-pac-bouches-du-rhone",
+      "name": "Bouches-du-Rhône",
+      "population": 2087658.0,
+      "output": 96175.6,
+      "largest_city": 1059417.0,
+      "sectors": [
+        0.0199192279767667,
+        0.1725541505324298,
+        0.29648475314617617,
+        0.40421859874152954,
+        0.018306812681510163,
+        0.0885164569215876
+      ],
+      "lq": [
+        0.6984469273493852,
+        0.8404166215595984,
+        1.0658588443850452,
+        1.0183488563560827,
+        1.0001166166342472,
+        1.216623672595958
+      ],
+      "infrastructure": 2.15,
+      "wellbeing": 41.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.1535353535353536,
+      "military_base": true,
+      "port": true,
+      "culture_sites": 3,
+      "universities": 1,
+      "hub_sites": [
+        "port",
+        "plant",
+        "campus"
+      ],
+      "neighbors": [
+        "fr-occ-gard",
+        "fr-pac-alpes-de-haute-provence",
+        "fr-pac-var",
+        "fr-pac-vaucluse"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-pac-hautes-alpes",
+      "name": "Hautes-Alpes",
+      "population": 143467.0,
+      "output": 5066.8,
+      "largest_city": 38213.0,
+      "sectors": [
+        0.019919003389532067,
+        0.17255799621428886,
+        0.2964740062508254,
+        0.4042127041422723,
+        0.018312277149271472,
+        0.08852401285380992
+      ],
+      "lq": [
+        0.6984390524325393,
+        0.8404353517665832,
+        1.0658202094355653,
+        1.018334006078458,
+        1.0004151451167431,
+        1.216727525894315
+      ],
+      "infrastructure": 1.05,
+      "wellbeing": 68.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.6444444444444444,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-ara-drome",
+        "fr-ara-isere",
+        "fr-ara-savoie",
+        "fr-pac-alpes-de-haute-provence"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-pac-var",
+      "name": "Var",
+      "population": 1119307.0,
+      "output": 38169.7,
+      "largest_city": 591135.0,
+      "sectors": [
+        0.019920217567933555,
+        0.17255348921188046,
+        0.296487090367428,
+        0.40421594294484064,
+        0.018306513496434054,
+        0.08851674641148326
+      ],
+      "lq": [
+        0.6984816263302206,
+        0.8404134006299357,
+        1.0658672466651493,
+        1.0183421656013047,
+        1.0001002719012086,
+        1.2166276515200165
+      ],
+      "infrastructure": 1.07,
+      "wellbeing": 45.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.342857142857143,
+      "military_base": true,
+      "port": true,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant"
+      ],
+      "neighbors": [
+        "fr-pac-alpes-de-haute-provence",
+        "fr-pac-alpes-maritimes",
+        "fr-pac-bouches-du-rhone",
+        "fr-pac-vaucluse"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-pac-vaucluse",
+      "name": "Vaucluse",
+      "population": 572056.0,
+      "output": 21269.8,
+      "largest_city": 290299.0,
+      "sectors": [
+        0.01992194615720066,
+        0.17255198529452354,
+        0.29648316101503114,
+        0.4042184403583632,
+        0.018304564548982376,
+        0.08851990262589908
+      ],
+      "lq": [
+        0.6985422375077054,
+        0.8404060758733866,
+        1.0658531206942166,
+        1.018348457341003,
+        0.9999937992581943,
+        1.2166710324381829
+      ],
+      "infrastructure": 1.68,
+      "wellbeing": 11.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.3014492753623188,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-ara-ardeche",
+        "fr-ara-drome",
+        "fr-occ-gard",
+        "fr-pac-alpes-de-haute-provence",
+        "fr-pac-bouches-du-rhone",
+        "fr-pac-var"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-pdl-loire-atlantique",
+      "name": "Loire-Atlantique",
+      "population": 1487570.0,
+      "output": 64043.7,
+      "largest_city": 710147.0,
+      "sectors": [
+        0.04173133266561204,
+        0.2607595173685541,
+        0.26065842311688553,
+        0.3580758394099091,
+        0.015195963718396346,
+        0.06357892372064289
+      ],
+      "lq": [
+        1.4632655998760717,
+        1.2700165829114916,
+        0.9370636523275628,
+        0.9021012954057361,
+        0.8301683141101348,
+        0.8738671470462135
+      ],
+      "infrastructure": 1.33,
+      "wellbeing": 87.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": true,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant"
+      ],
+      "neighbors": [
+        "fr-bre-ille-et-vilaine",
+        "fr-bre-morbihan",
+        "fr-pdl-maine-et-loire",
+        "fr-pdl-vendee"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-pdl-maine-et-loire",
+      "name": "Maine-et-Loire",
+      "population": 833776.0,
+      "output": 28678.2,
+      "largest_city": 448162.0,
+      "sectors": [
+        0.04173138137084949,
+        0.2607626815769345,
+        0.2606557979364777,
+        0.3580768960990811,
+        0.015194177513686116,
+        0.06357906550297103
+      ],
+      "lq": [
+        1.46326730767436,
+        1.2700319940349492,
+        0.9370542148380255,
+        0.9021039575252259,
+        0.8300707322403419,
+        0.8738690957882076
+      ],
+      "infrastructure": 1.43,
+      "wellbeing": 67.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "fr-bre-ille-et-vilaine",
+        "fr-cvl-indre-et-loire",
+        "fr-naq-deux-sevres",
+        "fr-naq-vienne",
+        "fr-pdl-loire-atlantique",
+        "fr-pdl-mayenne",
+        "fr-pdl-sarthe",
+        "fr-pdl-vendee"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-pdl-mayenne",
+      "name": "Mayenne",
+      "population": 305468.0,
+      "output": 11549.9,
+      "largest_city": 145543.0,
+      "sectors": [
+        0.04172782553994548,
+        0.26076016300929006,
+        0.2606507608011888,
+        0.35808254396601236,
+        0.015197790075396355,
+        0.06358091660816688
+      ],
+      "lq": [
+        1.4631426261770664,
+        1.2700197274733835,
+        0.9370361064019558,
+        0.9021181862095273,
+        0.8302680895333826,
+        0.8738945384966039
+      ],
+      "infrastructure": 1.09,
+      "wellbeing": 75.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0258064516129033,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "fr-bre-ille-et-vilaine",
+        "fr-nor-manche",
+        "fr-nor-orne",
+        "fr-pdl-maine-et-loire",
+        "fr-pdl-sarthe"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-pdl-sarthe",
+      "name": "Sarthe",
+      "population": 566733.0,
+      "output": 17881.9,
+      "largest_city": 371448.0,
+      "sectors": [
+        0.041729524670640436,
+        0.26076038938383594,
+        0.26065719578773566,
+        0.35808177846791905,
+        0.015194028530572331,
+        0.06357708315929651
+      ],
+      "lq": [
+        1.4632022044204822,
+        1.2700208300196305,
+        0.9370592400951784,
+        0.9021162576883998,
+        0.8300625931671844,
+        0.8738418492588558
+      ],
+      "infrastructure": 1.77,
+      "wellbeing": 54.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "fr-cvl-eure-et-loir",
+        "fr-cvl-indre-et-loire",
+        "fr-cvl-loir-et-cher",
+        "fr-nor-orne",
+        "fr-pdl-maine-et-loire",
+        "fr-pdl-mayenne"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    },
+    {
+      "id": "fr-pdl-vendee",
+      "name": "Vendée",
+      "population": 713609.0,
+      "output": 25636.9,
+      "largest_city": 340668.0,
+      "sectors": [
+        0.04173008328064876,
+        0.260761311572654,
+        0.2606559424294222,
+        0.35807947174936194,
+        0.015192669429679756,
+        0.06358052153823339
+      ],
+      "lq": [
+        1.4632217914970675,
+        1.270025321495544,
+        0.937054734288288,
+        0.9021104463669715,
+        0.8299883443391665,
+        0.8738891084167055
+      ],
+      "infrastructure": 1.23,
+      "wellbeing": 79.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0063492063492063,
+      "military_base": false,
+      "port": true,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant"
+      ],
+      "neighbors": [
+        "fr-naq-charente-maritime",
+        "fr-naq-deux-sevres",
+        "fr-pdl-loire-atlantique",
+        "fr-pdl-maine-et-loire"
+      ],
+      "fallbacks": [
+        "hazards"
+      ]
+    }
+  ],
+  "links": [],
+  "cuts": [
+    {
+      "blocs": [
+        [
+          "fr-ara-ain",
+          "fr-ara-ardeche",
+          "fr-ara-cantal",
+          "fr-ara-drome",
+          "fr-ara-haute-loire",
+          "fr-ara-haute-savoie",
+          "fr-ara-isere",
+          "fr-ara-savoie",
+          "fr-bfc-cote-d-or",
+          "fr-bfc-doubs",
+          "fr-bfc-haute-saone",
+          "fr-bfc-jura",
+          "fr-bfc-territoire-de-belfort",
+          "fr-cor-corse-du-sud",
+          "fr-cor-haute-corse",
+          "fr-ges-aube",
+          "fr-ges-bas-rhin",
+          "fr-ges-haut-rhin",
+          "fr-ges-haute-marne",
+          "fr-ges-meurthe-et-moselle",
+          "fr-ges-moselle",
+          "fr-ges-vosges",
+          "fr-pac-alpes-de-haute-provence",
+          "fr-pac-alpes-maritimes",
+          "fr-pac-bouches-du-rhone",
+          "fr-pac-hautes-alpes",
+          "fr-pac-var",
+          "fr-pac-vaucluse"
+        ],
+        [
+          "fr-ara-allier",
+          "fr-ara-loire",
+          "fr-ara-puy-de-dome",
+          "fr-ara-rhone",
+          "fr-bfc-nievre",
+          "fr-bfc-saone-et-loire",
+          "fr-bfc-yonne",
+          "fr-cvl-cher",
+          "fr-cvl-eure-et-loir",
+          "fr-cvl-indre",
+          "fr-cvl-indre-et-loire",
+          "fr-cvl-loir-et-cher",
+          "fr-cvl-loiret",
+          "fr-idf-essonne",
+          "fr-idf-hauts-de-seine",
+          "fr-idf-paris",
+          "fr-naq-correze",
+          "fr-naq-creuse",
+          "fr-naq-deux-sevres",
+          "fr-naq-haute-vienne",
+          "fr-naq-vienne",
+          "fr-nor-manche",
+          "fr-nor-orne",
+          "fr-pdl-maine-et-loire",
+          "fr-pdl-mayenne",
+          "fr-pdl-sarthe"
+        ],
+        [
+          "fr-ges-ardennes",
+          "fr-ges-marne",
+          "fr-ges-meuse",
+          "fr-hdf-aisne",
+          "fr-hdf-nord",
+          "fr-hdf-oise",
+          "fr-hdf-pas-de-calais",
+          "fr-hdf-somme",
+          "fr-idf-seine-et-marne",
+          "fr-idf-seine-saint-denis",
+          "fr-idf-val-d-oise",
+          "fr-idf-val-de-marne",
+          "fr-idf-yvelines",
+          "fr-nor-calvados",
+          "fr-nor-eure",
+          "fr-nor-seine-maritime"
+        ],
+        [
+          "fr-bre-cotes-d-armor",
+          "fr-bre-finistere",
+          "fr-bre-ille-et-vilaine",
+          "fr-bre-morbihan",
+          "fr-naq-charente",
+          "fr-naq-charente-maritime",
+          "fr-naq-dordogne",
+          "fr-naq-gironde",
+          "fr-naq-landes",
+          "fr-naq-lot-et-garonne",
+          "fr-naq-pyrenees-atlantiques",
+          "fr-occ-ariege",
+          "fr-occ-aude",
+          "fr-occ-aveyron",
+          "fr-occ-gard",
+          "fr-occ-gers",
+          "fr-occ-haute-garonne",
+          "fr-occ-hautes-pyrenees",
+          "fr-occ-herault",
+          "fr-occ-lot",
+          "fr-occ-lozere",
+          "fr-occ-pyrenees-orientales",
+          "fr-occ-tarn",
+          "fr-occ-tarn-et-garonne",
+          "fr-pdl-loire-atlantique",
+          "fr-pdl-vendee"
+        ]
+      ],
+      "spread": 0.055
+    },
+    {
+      "blocs": [
+        [
+          "fr-bre-ille-et-vilaine",
+          "fr-cvl-cher",
+          "fr-cvl-eure-et-loir",
+          "fr-cvl-loir-et-cher",
+          "fr-cvl-loiret",
+          "fr-idf-essonne",
+          "fr-idf-hauts-de-seine",
+          "fr-idf-paris",
+          "fr-idf-seine-saint-denis",
+          "fr-idf-val-d-oise",
+          "fr-idf-val-de-marne",
+          "fr-idf-yvelines",
+          "fr-nor-calvados",
+          "fr-nor-eure",
+          "fr-nor-manche",
+          "fr-nor-orne",
+          "fr-pdl-sarthe"
+        ],
+        [
+          "fr-ara-ain",
+          "fr-ara-ardeche",
+          "fr-ara-drome",
+          "fr-ara-haute-loire",
+          "fr-ara-haute-savoie",
+          "fr-ara-isere",
+          "fr-ara-loire",
+          "fr-ara-rhone",
+          "fr-ara-savoie",
+          "fr-bfc-saone-et-loire",
+          "fr-cor-corse-du-sud",
+          "fr-cor-haute-corse",
+          "fr-occ-ariege",
+          "fr-occ-aude",
+          "fr-occ-aveyron",
+          "fr-occ-gard",
+          "fr-occ-herault",
+          "fr-occ-lozere",
+          "fr-occ-pyrenees-orientales",
+          "fr-pac-alpes-de-haute-provence",
+          "fr-pac-alpes-maritimes",
+          "fr-pac-bouches-du-rhone",
+          "fr-pac-hautes-alpes",
+          "fr-pac-var",
+          "fr-pac-vaucluse"
+        ],
+        [
+          "fr-bfc-cote-d-or",
+          "fr-bfc-doubs",
+          "fr-bfc-haute-saone",
+          "fr-bfc-jura",
+          "fr-bfc-nievre",
+          "fr-bfc-territoire-de-belfort",
+          "fr-bfc-yonne",
+          "fr-ges-ardennes",
+          "fr-ges-aube",
+          "fr-ges-bas-rhin",
+          "fr-ges-haut-rhin",
+          "fr-ges-haute-marne",
+          "fr-ges-marne",
+          "fr-ges-meurthe-et-moselle",
+          "fr-ges-meuse",
+          "fr-ges-moselle",
+          "fr-ges-vosges",
+          "fr-hdf-aisne",
+          "fr-hdf-nord",
+          "fr-hdf-oise",
+          "fr-hdf-pas-de-calais",
+          "fr-hdf-somme",
+          "fr-idf-seine-et-marne",
+          "fr-nor-seine-maritime"
+        ],
+        [
+          "fr-ara-allier",
+          "fr-ara-cantal",
+          "fr-ara-puy-de-dome",
+          "fr-bre-cotes-d-armor",
+          "fr-bre-finistere",
+          "fr-bre-morbihan",
+          "fr-cvl-indre",
+          "fr-cvl-indre-et-loire",
+          "fr-naq-charente",
+          "fr-naq-charente-maritime",
+          "fr-naq-correze",
+          "fr-naq-creuse",
+          "fr-naq-deux-sevres",
+          "fr-naq-dordogne",
+          "fr-naq-gironde",
+          "fr-naq-haute-vienne",
+          "fr-naq-landes",
+          "fr-naq-lot-et-garonne",
+          "fr-naq-pyrenees-atlantiques",
+          "fr-naq-vienne",
+          "fr-occ-gers",
+          "fr-occ-haute-garonne",
+          "fr-occ-hautes-pyrenees",
+          "fr-occ-lot",
+          "fr-occ-tarn",
+          "fr-occ-tarn-et-garonne",
+          "fr-pdl-loire-atlantique",
+          "fr-pdl-maine-et-loire",
+          "fr-pdl-mayenne",
+          "fr-pdl-vendee"
+        ]
+      ],
+      "spread": 0.076
+    },
+    {
+      "blocs": [
+        [
+          "fr-cvl-eure-et-loir",
+          "fr-cvl-loir-et-cher",
+          "fr-idf-essonne",
+          "fr-idf-hauts-de-seine",
+          "fr-idf-paris",
+          "fr-idf-seine-et-marne",
+          "fr-idf-seine-saint-denis",
+          "fr-idf-val-d-oise",
+          "fr-idf-val-de-marne",
+          "fr-idf-yvelines",
+          "fr-nor-calvados",
+          "fr-nor-eure",
+          "fr-nor-seine-maritime",
+          "fr-pdl-sarthe"
+        ],
+        [
+          "fr-ara-ain",
+          "fr-ara-haute-savoie",
+          "fr-bfc-cote-d-or",
+          "fr-bfc-doubs",
+          "fr-bfc-haute-saone",
+          "fr-bfc-jura",
+          "fr-bfc-nievre",
+          "fr-bfc-territoire-de-belfort",
+          "fr-bfc-yonne",
+          "fr-cvl-cher",
+          "fr-cvl-indre",
+          "fr-cvl-loiret",
+          "fr-ges-ardennes",
+          "fr-ges-aube",
+          "fr-ges-bas-rhin",
+          "fr-ges-haut-rhin",
+          "fr-ges-haute-marne",
+          "fr-ges-marne",
+          "fr-ges-meurthe-et-moselle",
+          "fr-ges-meuse",
+          "fr-ges-moselle",
+          "fr-ges-vosges",
+          "fr-hdf-aisne",
+          "fr-hdf-nord",
+          "fr-hdf-oise",
+          "fr-hdf-pas-de-calais",
+          "fr-hdf-somme"
+        ],
+        [
+          "fr-ara-ardeche",
+          "fr-ara-cantal",
+          "fr-ara-drome",
+          "fr-ara-haute-loire",
+          "fr-ara-isere",
+          "fr-ara-loire",
+          "fr-ara-puy-de-dome",
+          "fr-ara-savoie",
+          "fr-cor-corse-du-sud",
+          "fr-cor-haute-corse",
+          "fr-naq-correze",
+          "fr-naq-lot-et-garonne",
+          "fr-occ-ariege",
+          "fr-occ-aude",
+          "fr-occ-aveyron",
+          "fr-occ-gard",
+          "fr-occ-gers",
+          "fr-occ-haute-garonne",
+          "fr-occ-hautes-pyrenees",
+          "fr-occ-herault",
+          "fr-occ-lot",
+          "fr-occ-lozere",
+          "fr-occ-pyrenees-orientales",
+          "fr-occ-tarn",
+          "fr-occ-tarn-et-garonne",
+          "fr-pac-alpes-de-haute-provence",
+          "fr-pac-alpes-maritimes",
+          "fr-pac-bouches-du-rhone",
+          "fr-pac-hautes-alpes",
+          "fr-pac-var",
+          "fr-pac-vaucluse"
+        ],
+        [
+          "fr-ara-allier",
+          "fr-ara-rhone",
+          "fr-bfc-saone-et-loire",
+          "fr-bre-cotes-d-armor",
+          "fr-bre-finistere",
+          "fr-bre-ille-et-vilaine",
+          "fr-bre-morbihan",
+          "fr-cvl-indre-et-loire",
+          "fr-naq-charente",
+          "fr-naq-charente-maritime",
+          "fr-naq-creuse",
+          "fr-naq-deux-sevres",
+          "fr-naq-dordogne",
+          "fr-naq-gironde",
+          "fr-naq-haute-vienne",
+          "fr-naq-landes",
+          "fr-naq-pyrenees-atlantiques",
+          "fr-naq-vienne",
+          "fr-nor-manche",
+          "fr-nor-orne",
+          "fr-pdl-loire-atlantique",
+          "fr-pdl-maine-et-loire",
+          "fr-pdl-mayenne",
+          "fr-pdl-vendee"
+        ]
+      ],
+      "spread": 0.08
+    },
+    {
+      "blocs": [
+        [
+          "fr-bfc-yonne",
+          "fr-bre-ille-et-vilaine",
+          "fr-cvl-eure-et-loir",
+          "fr-cvl-indre-et-loire",
+          "fr-cvl-loir-et-cher",
+          "fr-cvl-loiret",
+          "fr-ges-aube",
+          "fr-hdf-aisne",
+          "fr-hdf-oise",
+          "fr-idf-essonne",
+          "fr-idf-hauts-de-seine",
+          "fr-idf-seine-et-marne",
+          "fr-idf-seine-saint-denis",
+          "fr-idf-val-d-oise",
+          "fr-idf-val-de-marne",
+          "fr-naq-vienne",
+          "fr-nor-calvados",
+          "fr-nor-manche",
+          "fr-nor-orne",
+          "fr-pdl-sarthe"
+        ],
+        [
+          "fr-bfc-cote-d-or",
+          "fr-bfc-haute-saone",
+          "fr-bfc-nievre",
+          "fr-bfc-saone-et-loire",
+          "fr-ges-ardennes",
+          "fr-ges-bas-rhin",
+          "fr-ges-haut-rhin",
+          "fr-ges-haute-marne",
+          "fr-ges-marne",
+          "fr-ges-meurthe-et-moselle",
+          "fr-ges-meuse",
+          "fr-ges-moselle",
+          "fr-hdf-nord",
+          "fr-hdf-pas-de-calais",
+          "fr-hdf-somme",
+          "fr-idf-paris",
+          "fr-idf-yvelines",
+          "fr-nor-eure",
+          "fr-nor-seine-maritime"
+        ],
+        [
+          "fr-ara-cantal",
+          "fr-ara-puy-de-dome",
+          "fr-bre-cotes-d-armor",
+          "fr-bre-finistere",
+          "fr-bre-morbihan",
+          "fr-cvl-indre",
+          "fr-naq-charente",
+          "fr-naq-charente-maritime",
+          "fr-naq-correze",
+          "fr-naq-creuse",
+          "fr-naq-deux-sevres",
+          "fr-naq-dordogne",
+          "fr-naq-gironde",
+          "fr-naq-haute-vienne",
+          "fr-naq-landes",
+          "fr-naq-lot-et-garonne",
+          "fr-naq-pyrenees-atlantiques",
+          "fr-occ-ariege",
+          "fr-occ-aude",
+          "fr-occ-aveyron",
+          "fr-occ-gers",
+          "fr-occ-haute-garonne",
+          "fr-occ-hautes-pyrenees",
+          "fr-occ-lot",
+          "fr-occ-lozere",
+          "fr-occ-pyrenees-orientales",
+          "fr-occ-tarn",
+          "fr-occ-tarn-et-garonne",
+          "fr-pdl-loire-atlantique",
+          "fr-pdl-maine-et-loire",
+          "fr-pdl-mayenne",
+          "fr-pdl-vendee"
+        ],
+        [
+          "fr-ara-ain",
+          "fr-ara-allier",
+          "fr-ara-ardeche",
+          "fr-ara-drome",
+          "fr-ara-haute-loire",
+          "fr-ara-haute-savoie",
+          "fr-ara-isere",
+          "fr-ara-loire",
+          "fr-ara-rhone",
+          "fr-ara-savoie",
+          "fr-bfc-doubs",
+          "fr-bfc-jura",
+          "fr-bfc-territoire-de-belfort",
+          "fr-cor-corse-du-sud",
+          "fr-cor-haute-corse",
+          "fr-cvl-cher",
+          "fr-ges-vosges",
+          "fr-occ-gard",
+          "fr-occ-herault",
+          "fr-pac-alpes-de-haute-provence",
+          "fr-pac-alpes-maritimes",
+          "fr-pac-bouches-du-rhone",
+          "fr-pac-hautes-alpes",
+          "fr-pac-var",
+          "fr-pac-vaucluse"
+        ]
+      ],
+      "spread": 0.1
+    },
+    {
+      "blocs": [
+        [
+          "fr-ara-drome",
+          "fr-ara-haute-loire",
+          "fr-cor-corse-du-sud",
+          "fr-cor-haute-corse",
+          "fr-naq-charente-maritime",
+          "fr-naq-dordogne",
+          "fr-naq-gironde",
+          "fr-naq-landes",
+          "fr-naq-lot-et-garonne",
+          "fr-naq-pyrenees-atlantiques",
+          "fr-occ-ariege",
+          "fr-occ-aude",
+          "fr-occ-aveyron",
+          "fr-occ-gard",
+          "fr-occ-gers",
+          "fr-occ-haute-garonne",
+          "fr-occ-hautes-pyrenees",
+          "fr-occ-herault",
+          "fr-occ-lozere",
+          "fr-occ-pyrenees-orientales",
+          "fr-occ-tarn",
+          "fr-occ-tarn-et-garonne",
+          "fr-pac-alpes-de-haute-provence",
+          "fr-pac-alpes-maritimes",
+          "fr-pac-bouches-du-rhone",
+          "fr-pac-var",
+          "fr-pac-vaucluse"
+        ],
+        [
+          "fr-bfc-yonne",
+          "fr-cvl-eure-et-loir",
+          "fr-cvl-indre",
+          "fr-cvl-indre-et-loire",
+          "fr-cvl-loir-et-cher",
+          "fr-cvl-loiret",
+          "fr-hdf-oise",
+          "fr-idf-essonne",
+          "fr-idf-hauts-de-seine",
+          "fr-idf-paris",
+          "fr-idf-seine-et-marne",
+          "fr-idf-seine-saint-denis",
+          "fr-idf-val-d-oise",
+          "fr-idf-val-de-marne",
+          "fr-idf-yvelines",
+          "fr-naq-creuse",
+          "fr-pdl-sarthe"
+        ],
+        [
+          "fr-ara-ain",
+          "fr-ara-allier",
+          "fr-ara-ardeche",
+          "fr-ara-cantal",
+          "fr-ara-haute-savoie",
+          "fr-ara-isere",
+          "fr-ara-loire",
+          "fr-ara-puy-de-dome",
+          "fr-ara-rhone",
+          "fr-ara-savoie",
+          "fr-bfc-cote-d-or",
+          "fr-bfc-doubs",
+          "fr-bfc-haute-saone",
+          "fr-bfc-jura",
+          "fr-bfc-nievre",
+          "fr-bfc-saone-et-loire",
+          "fr-bfc-territoire-de-belfort",
+          "fr-cvl-cher",
+          "fr-ges-aube",
+          "fr-ges-bas-rhin",
+          "fr-ges-haut-rhin",
+          "fr-ges-haute-marne",
+          "fr-ges-meurthe-et-moselle",
+          "fr-ges-meuse",
+          "fr-ges-moselle",
+          "fr-ges-vosges",
+          "fr-naq-charente",
+          "fr-naq-correze",
+          "fr-naq-haute-vienne",
+          "fr-naq-vienne",
+          "fr-occ-lot",
+          "fr-pac-hautes-alpes"
+        ],
+        [
+          "fr-bre-cotes-d-armor",
+          "fr-bre-finistere",
+          "fr-bre-ille-et-vilaine",
+          "fr-bre-morbihan",
+          "fr-ges-ardennes",
+          "fr-ges-marne",
+          "fr-hdf-aisne",
+          "fr-hdf-nord",
+          "fr-hdf-pas-de-calais",
+          "fr-hdf-somme",
+          "fr-naq-deux-sevres",
+          "fr-nor-calvados",
+          "fr-nor-eure",
+          "fr-nor-manche",
+          "fr-nor-orne",
+          "fr-nor-seine-maritime",
+          "fr-pdl-loire-atlantique",
+          "fr-pdl-maine-et-loire",
+          "fr-pdl-mayenne",
+          "fr-pdl-vendee"
+        ]
+      ],
+      "spread": 0.102
+    }
+  ]
+}
