@@ -281,3 +281,36 @@ async fn an_ended_match_records_its_influence_once_its_log_is_saved() {
     let total: u32 = t[0].shares.iter().map(|s| s.share_permille).sum();
     assert!((996..=1004).contains(&total), "{total}");
 }
+
+#[tokio::test(start_paused = true)]
+async fn red_phone_calls_reach_the_seats_open_moment() {
+    use mandate_types::{Command, Draft, DraftOption};
+    let s = server(Config::default());
+    s.tick(1_000);
+    let ana = PlayerId::new("ana");
+    let t = s.play_now(&ana, &req()).unwrap();
+    let view = loop {
+        if let Some(v) = s.moment(&t.match_id, &t.seat).unwrap() {
+            break v;
+        }
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    };
+    let opt = |x: &str| DraftOption {
+        answer: format!(r#"{{"statement":"{x}"}}"#),
+        label: x.into(),
+        pitch: String::new(),
+    };
+    let d = Draft {
+        options: vec![opt("A"), opt("B")],
+        brief: "Two roads.".into(),
+        confidence: 60,
+    };
+    s.draft(&t.match_id, &t.seat, &view.moment, &d).unwrap();
+    s.command(&t.match_id, &t.seat, &Command::Pick(1)).unwrap();
+    let v = s.moment(&t.match_id, &t.seat).unwrap().unwrap();
+    assert_eq!(v.commander.unwrap().pick, Some(1));
+    assert!(matches!(
+        s.command(&MatchId::new("us-0"), &t.seat, &Command::Pick(0)),
+        Err(Error::NotFound(_))
+    ));
+}

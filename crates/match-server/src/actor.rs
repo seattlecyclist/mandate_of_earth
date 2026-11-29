@@ -22,14 +22,16 @@ use mandate_agents::persona::Persona;
 use mandate_agents::prompt::Digest;
 use mandate_engine::{Charter, Due, Map, Match, MatchLog, Pledge, SeasonEvent, Tuning};
 use mandate_types::services::HouseModel;
-use mandate_types::{Event, MatchState, Moment, MomentKind, Result, Season, SeatId, SeatKind};
+use mandate_types::{
+    Commander, Event, MatchState, Moment, MomentKind, Result, Season, SeatId, SeatKind,
+};
 use tokio::time::{sleep, sleep_until, timeout_at, Instant};
 
 use crate::bridge::{self, seat};
 use crate::digest::digest;
 use crate::house::{self, House};
 use crate::live::{Answer, Handle, Open};
-use crate::log::{MomentRecord, Record, SeatRecord, Signer, BUILD};
+use crate::log::{CallRecord, MomentRecord, OptionRecord, Record, SeatRecord, Signer, BUILD};
 use crate::rooms::{Occupant, Started};
 
 /// How long things take.
@@ -95,6 +97,59 @@ struct Actor {
     moments: Vec<MomentRecord>,
     k: u32,
     ck: Arc<Mutex<Checkpoint>>,
+    /// Red Phone calls from the round that just closed, by bloc.
+    calls: BTreeMap<usize, CallRecord>,
+    /// The latest "what your call did" line per player bloc: (season, line).
+    last_call: BTreeMap<usize, (u32, String)>,
+}
+
+/// The call a closed window recorded.
+fn call_of(o: &Open) -> CallRecord {
+    let d = o.draft.clone().unwrap_or(mandate_types::Draft {
+        options: vec![],
+        brief: String::new(),
+        confidence: 0,
+    });
+    let c = o.commander.clone();
+    let (kind, pick, order) = match &c {
+        Some(Commander { pick: Some(i), .. }) => ("pick", Some(*i), String::new()),
+        Some(Commander { order: Some(t), .. }) => ("order", None, t.clone()),
+        _ => ("none", None, String::new()),
+    };
+    CallRecord {
+        kind: kind.into(),
+        pick,
+        order,
+        at_secs: c.map(|c| c.at_secs),
+        brief: d.brief,
+        confidence: d.confidence,
+        options: d
+            .options
+            .iter()
+            .zip(&o.options)
+            .map(|(x, plan)| OptionRecord {
+                label: x.label.clone(),
+                pitch: x.pitch.clone(),
+                plan: plan.clone(),
+            })
+            .collect(),
+    }
+}
+
+/// The line a player's view shows after the call played.
+fn call_line(c: &CallRecord) -> String {
+    match c.kind.as_str() {
+        "pick" => {
+            let label = c
+                .pick
+                .and_then(|i| c.options.get(i as usize))
+                .map(|o| o.label.as_str())
+                .unwrap_or("");
+            format!("Your call: {label}")
+        }
+        "order" => format!("Your order: {}", c.order),
+        _ => "No answer: your agent's plan stood".into(),
+    }
 }
 
 /// Times a crashed match is rebuilt from its last season before it is ended.
@@ -168,6 +223,8 @@ fn build(setup: &Setup, h: &Handle, ck: &Checkpoint) -> Result<Actor> {
         moments: ck.moments.clone(),
         k: ck.k,
         ck: Arc::new(Mutex::new(ck.clone())),
+        calls: BTreeMap::new(),
+        last_call: BTreeMap::new(),
     })
 }
 
@@ -352,6 +409,11 @@ impl Actor {
                     .lock()
                     .push(Event::Statement(mid, seat(b), p.statement.clone()));
             }
+            let call = self.calls.remove(&b);
+            if let Some(c) = &call {
+                self.last_call
+                    .insert(b, (self.m.state().season, call_line(c)));
+            }
             self.moments.push(MomentRecord {
                 season: self.m.state().season,
                 seat: seat(b),
@@ -360,6 +422,7 @@ impl Actor {
                 cost_micros: cost,
                 round: "propose".into(),
                 reason: p.reason,
+                call,
             });
         }
         let s = self.m.state();
@@ -382,6 +445,7 @@ impl Actor {
                 cost_micros: cost,
                 round: "respond".into(),
                 reason: String::new(),
+                call: None,
             });
         }
     }
@@ -410,18 +474,16 @@ impl Actor {
                         kind,
                         deadline_secs: pace.player.as_secs() as u32,
                     };
-                    let view = serde_json::json!({ "context": ctx, "digest": d }).to_string();
+                    let mut view = serde_json::json!({ "context": ctx, "digest": d });
+                    if let Some((season, line)) = self.last_call.get(&b) {
+                        view["last_call"] = serde_json::json!({ "season": season, "line": line });
+                    }
+                    let view = view.to_string();
                     let mut l = self.h.lock();
                     l.push(Event::MomentOpened(moment.clone()));
                     l.open.insert(
                         seat(b),
-                        Open {
-                            moment,
-                            ctx,
-                            view,
-                            closes: start + pace.player,
-                            answer: None,
-                        },
+                        Open::new(moment, ctx, view, start, start + pace.player),
                     );
                 }
                 Ctl::House(p, s) => {
@@ -447,12 +509,12 @@ impl Actor {
         let mut l = self.h.lock();
         for &b in blocs.keys() {
             if let Some(o) = l.open.remove(&seat(b)) {
-                let src = if o.answer.is_some() {
-                    "player"
-                } else {
-                    "deadline"
-                };
-                out.insert(b, (b, o.answer, src, 0));
+                let a = o.decided();
+                let src = if a.is_some() { "player" } else { "deadline" };
+                if o.draft.is_some() {
+                    self.calls.insert(b, call_of(&o));
+                }
+                out.insert(b, (b, a, src, 0));
             }
             l.push(Event::MomentClosed(mid.clone(), seat(b)));
         }
@@ -462,7 +524,7 @@ impl Actor {
     async fn wait_players(&self, deadline: Instant) {
         loop {
             let notified = self.h.answered.notified();
-            if self.h.lock().open.values().all(|o| o.answer.is_some()) {
+            if self.h.lock().open.values().all(|o| o.settled()) {
                 return;
             }
             tokio::select! {

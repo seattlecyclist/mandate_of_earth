@@ -14,8 +14,9 @@ use mandate_engine::{Map, Tuning};
 use mandate_social_gateway::invite::SeatAllocator;
 use mandate_types::services::{MatchService, WorldStore};
 use mandate_types::{
-    CountryShares, Era, Error, Event, JoinRequest, MatchId, MatchInfluence, MatchState, Moment,
-    MomentView, PlayerId, Result, RoomInfo, SeasonOwners, SeatId, Ticket, World,
+    Command, CountryShares, Draft, Era, Error, Event, JoinRequest, MatchId, MatchInfluence,
+    MatchState, Moment, MomentView, PlayerId, Result, RoomInfo, SeasonOwners, SeatId, Ticket,
+    World,
 };
 
 use crate::actor::{spawn, Pace, Setup};
@@ -368,6 +369,12 @@ impl MatchService for MatchServer {
     }
     fn moment(&self, id: &MatchId, seat: &SeatId) -> Result<Option<MomentView>> {
         Ok(self.handle(id)?.moment(seat))
+    }
+    fn draft(&self, id: &MatchId, seat: &SeatId, moment: &Moment, draft: &Draft) -> Result<()> {
+        self.handle(id)?.draft(seat, moment, draft)
+    }
+    fn command(&self, id: &MatchId, seat: &SeatId, command: &Command) -> Result<()> {
+        self.handle(id)?.command(seat, command)
     }
     fn directive(&self, id: &MatchId, seat: &SeatId, text: &str) -> Result<()> {
         self.handle(id)?.directive(seat, text)

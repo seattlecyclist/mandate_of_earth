@@ -13,6 +13,7 @@
 use std::sync::Arc;
 
 use ed25519_dalek::{Signature, Signer as _, SigningKey, VerifyingKey};
+use mandate_agents::moment::ValidPropose;
 use mandate_engine::{replay, replay_each, Map, MatchLog, Outcome, Standing, State, Tuning};
 use mandate_types::{Error, MatchId, Result, SeasonOwners, SeatId, SeatKind, Share};
 use serde::{Deserialize, Serialize};
@@ -59,6 +60,46 @@ pub struct MomentRecord {
     /// validator. Untrusted text: fence it before rendering.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub reason: String,
+    /// Red Phone: the draft the player saw and the call they made, for
+    /// player seats whose agent offered options. Untrusted text throughout.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub call: Option<CallRecord>,
+}
+
+/// One Red Phone draft option, as validated.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OptionRecord {
+    /// Card label.
+    pub label: String,
+    /// Card pitch.
+    pub pitch: String,
+    /// What the option would have played.
+    pub plan: ValidPropose,
+}
+
+/// The player's Red Phone call on one moment.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CallRecord {
+    /// `pick`, `order` or `none` (the agent's plan stood).
+    pub kind: String,
+    /// The option played on a pick.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pick: Option<u8>,
+    /// The order, cleaned.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub order: String,
+    /// Seconds into the window when the call was made.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at_secs: Option<u32>,
+    /// The agent's brief.
+    #[serde(default)]
+    pub brief: String,
+    /// The agent's confidence in option 0.
+    #[serde(default)]
+    pub confidence: u8,
+    /// Every option; `options[0]` is the agent's plan. With `pick`, the rest
+    /// are the options not taken, for the What-If debrief.
+    pub options: Vec<OptionRecord>,
 }
 
 fn propose() -> String {
