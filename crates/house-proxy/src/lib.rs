@@ -75,6 +75,9 @@ impl Outcome {
     }
 }
 
+/// Empty replies a seat may get in one match before its calls go straight to the scripted persona.
+pub const MAX_EMPTY_PER_SEAT: u32 = 3;
+
 /// The proxy. Cheap to clone; clones share one ledger.
 #[derive(Clone)]
 pub struct HouseProxy {
@@ -83,6 +86,8 @@ pub struct HouseProxy {
     scripted: Arc<dyn Scripted>,
     cfg: Arc<Config>,
     persist: Option<Arc<std::path::PathBuf>>,
+    /// Empty replies so far per (match, seat); a seat past [`MAX_EMPTY_PER_SEAT`] stops paying.
+    empties: Arc<std::sync::Mutex<std::collections::HashMap<(MatchId, SeatId), u32>>>,
 }
 
 impl std::fmt::Debug for HouseProxy {
@@ -118,6 +123,7 @@ impl HouseProxy {
             scripted,
             cfg,
             persist: None,
+            empties: Arc::default(),
         }
     }
 
@@ -142,6 +148,15 @@ impl HouseProxy {
     pub fn call(&self, req: &Request) -> Outcome {
         let max_out = req.max_output_tokens.clamp(1, self.cfg.max_output_tokens);
         let model = self.cfg.model_for(req.bucket);
+        let key = (req.match_id.clone(), req.seat.clone());
+        if self
+            .empties
+            .lock()
+            .map_or(0, |m| m.get(&key).copied().unwrap_or(0))
+            >= MAX_EMPTY_PER_SEAT
+        {
+            return self.fallback(req, Denied::EmptyReply);
+        }
         let reservation = match self.ledger.reserve(req, model, max_out) {
             Ok(r) => r,
             Err(reason) => return self.fallback(req, reason),
@@ -152,6 +167,13 @@ impl HouseProxy {
                 if let Some(path) = &self.persist {
                     // A failed save must not lose the answer; the next call tries again.
                     let _ = prod::save_snapshot(&self.ledger.snapshot(), path);
+                }
+                if resp.text.trim().is_empty() {
+                    // Billed but useless: the cost stays on the ledger, the seat falls back.
+                    if let Ok(mut m) = self.empties.lock() {
+                        *m.entry(key).or_default() += 1;
+                    }
+                    return self.fallback(req, Denied::EmptyReply);
                 }
                 Outcome::Model {
                     text: resp.text,
