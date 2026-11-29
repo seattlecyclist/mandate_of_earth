@@ -1,6 +1,6 @@
 // Follows a live server match for the board (`/board/?match=<id>`): polls the public spectate feed and keeps the board's match data current.
 // Feed (MCP gateway thread): GET /v1/matches/{id}/spectate?cursor=N -> { state, events, cursor } with
-//   state  { id, season, seats: [[seat, kind]], owners: [[territory, seat|null]], seasons?, ended?, outcome? }
+//   state  { id, season, seats: [[seat, kind]], owners: [[territory, seat|null]], seasons, ended, winner, path } (null before the start)
 //   events SeasonStarted | TerritoryChanged | Statement | MatchStarting | MatchEnded | MomentOpened | MomentClosed (serde enum JSON)
 // Seat names are colours, kinds are "player" | "house". Statement text is untrusted: it only ever reaches the page as text.
 const COLOR = { red: "#f0503b", blue: "#5b93e6", green: "#5cc07a", yellow: "#f0c93b", purple: "#b783e0", orange: "#f0a72e", teal: "#46c2b8", white: "#dfe6d8" };
@@ -66,7 +66,7 @@ export function liveMatch({ id, feed = realFeed, every = 3000, base }) {
       const seen = new Set();
       for (const [t, s] of st.owners) { seen.add(t); owners.set(t, s == null ? -1 : idx(s)); }
       for (const t of [...owners.keys()]) if (!seen.has(t)) owners.set(t, -1);
-      if (st.ended) { META.over = true; META.outcome = st.outcome ?? META.outcome; }
+      if (st.ended) { META.over = true; META.outcome = st.outcome ?? (st.winner ? { winner: st.winner, path: st.path } : META.outcome); }
       META.status = META.over ? "ended" : "live";
     }
     if (META.over) { META.status = "ended"; if (!DISPATCHES.some((d) => d.final)) { DISPATCHES.unshift({ s: `S${META.season} · FINAL`, final: true, h: `<b>${META.outcome && META.outcome.winner != null ? esc(BLOCS[idx(META.outcome.winner)]?.name ?? META.outcome.winner) + " wins" + (META.outcome.path ? " by " + esc(META.outcome.path) : "") : "The match has ended"}.</b>` }); } }
