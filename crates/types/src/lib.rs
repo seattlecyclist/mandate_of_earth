@@ -32,8 +32,8 @@ pub use match_state::{
 };
 
 pub use world::{
-    tally, CivLook, CountryShares, CountryTally, Dominance, Era, MatchInfluence, Share, World,
-    WorldCountry, HOUSE_CIVS,
+    is_house, tally, CivLook, CountryShares, CountryTally, Dominance, Era, MatchInfluence, Share,
+    World, WorldCountry, HOUSE_CIVS,
 };
 
 /// Wire protocol version shared by engine, servers and clients.

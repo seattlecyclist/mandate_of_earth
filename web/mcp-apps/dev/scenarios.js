@@ -84,6 +84,10 @@ const WORLD = () => {
       { rank: 3, civ: "Southern Cross", score_permille: 104, countries: 0 },
       { rank: 4, civ: "Cascadia Compact", score_permille: 86, countries: 0 },
     ],
+    house: [
+      { rank: 1, civ: "The Industrialist", score_permille: 231, countries: 0 },
+      { rank: 2, civ: "The Connector", score_permille: 118, countries: 0 },
+    ],
   };
 };
 

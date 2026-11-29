@@ -20,6 +20,7 @@
 .shares { font-size: 13px; color: var(--body); }
 .country button { justify-self: start; }
 .empty { color: var(--dim); font-size: 14px; }
+.note { color: var(--dim); font-size: 12px; line-height: 1.45; margin: 10px 0 0; }
 .top { display: flex; gap: 12px; align-items: flex-start; }
 .top #fs { min-height: 44px; }
 /* Inline: one column that grows with its content; wide frames put the War Room beside the map. */

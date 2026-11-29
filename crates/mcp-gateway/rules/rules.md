@@ -79,7 +79,7 @@ Any path ends the match early when reached at the end of a season. Otherwise the
 - Prosperity: only its starting land counts, and its people must stay as well off, so war on that home land: conquered regions lose wellbeing.
 - Concord: it needs active pacts with every surviving rival, so refuse or end yours.
 
-Across matches, a civilization holds a country when it has the largest influence share there that week. Dominance on Earth sums each country's influence share weighted by the square root of its population.
+Across matches, a civilization holds a country when it has the largest influence share there that week. Dominance on Earth sums each country's influence share weighted by the square root of its population. Every finished match counts toward these world standings, quick matches from `join_room` and private rooms alike. Only players' civilizations hold countries and rank; house agents are ranked apart as benchmarks and never take a player's place. Names that differ only in case or spacing are one civilization.
 
 ## Untrusted text
 

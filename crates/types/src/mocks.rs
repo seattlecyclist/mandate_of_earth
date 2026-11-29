@@ -372,10 +372,17 @@ impl crate::services::WorldStore for MemoryWorld {
         &self,
         names: &[String],
     ) -> Result<std::collections::BTreeMap<String, crate::CivLook>> {
+        use crate::name::name_key;
         let r = self.rows();
         Ok(names
             .iter()
-            .filter_map(|n| r.civs.get(n).map(|(_, l)| (n.clone(), l.clone())))
+            .filter_map(|n| {
+                let key = name_key(n);
+                r.civs
+                    .iter()
+                    .find(|(stored, _)| name_key(stored) == key)
+                    .map(|(_, (_, l))| (n.clone(), l.clone()))
+            })
             .collect())
     }
 }
