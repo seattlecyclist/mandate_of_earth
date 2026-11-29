@@ -1,0 +1,139 @@
+# Kamal 2 config for the game on Mike's shared server, beside the landing page
+# (deploy/kamal/deploy.yml) and his other apps. Run only through
+# deploy/scripts/moe-kamal -c deploy/kamal/game/deploy.yml (it refuses setup,
+# remove, prune and proxy reboots). The server address is never written here.
+# Memory: moe-server 128m + pii-vault 48m + Postgres 256m + OpenBao 128m = 560m.
+<%
+  host = ENV.fetch("MOE_HOST")
+  site = ENV.fetch("MOE_SITE", "mandateofearth.com")
+  tag = ENV.fetch("MOE_GAME_VERSION", "latest")
+  locked = { "read-only" => true, "cap-drop" => "ALL", "security-opt" => "no-new-privileges:true",
+             "tmpfs" => "/tmp:size=16m,noexec,nosuid" }
+%>
+service: moe-game
+minimum_version: 2.12.0
+image: <%= ENV.fetch("MOE_GAME_IMAGE", "seattlecyclist/moe-game") %>
+ssh:
+  user: <%= ENV.fetch("MOE_SSH_USER", "kamal") %>
+secrets_path: deploy/kamal/game/secrets
+
+servers:
+  web:
+    hosts: [<%= host %>]
+    options:
+      memory: 128m
+      memory-swap: 128m
+      pids-limit: 256
+<% locked.each do |k, v| %>
+      <%= k %>: <%= v %>
+<% end %>
+
+# Only the public game paths on the site host come here; the landing page app
+# keeps everything else. The site's own /.well-known/mcp stays with the site.
+proxy:
+  host: <%= site %>
+  path_prefixes:
+    - /v1
+    - /oauth
+    - /mcp
+    - /.well-known/oauth-authorization-server
+    - /.well-known/oauth-protected-resource
+    - /.well-known/jwks.json
+  strip_path_prefix: false
+  app_port: 8080
+  ssl: true
+  response_timeout: 60
+  healthcheck:
+    path: /healthz
+    interval: 3
+    timeout: 5
+
+env:
+  clear:
+    MOE_SITE_URL: https://<%= site %>
+    MOE_MCP_HOSTS: <%= site %>
+    MOE_COUNTRIES: us,brazil
+    MOE_MAX_LIVE: "20"
+    MOE_HOUSE_LEDGER: /data/house-ledger.json
+    MAIL_FROM: "Mandate of Earth <hello@<%= site %>>"
+    PII_VAULT_URL: http://moe-game-pii-vault:8080
+    # kamal-proxy replaces any client X-Forwarded-For with the peer it saw.
+    GATEWAY_CLIENT_IP_HEADER: x-forwarded-for
+    # Set to "1" when mandateofearth.com goes behind Cloudflare (orange cloud).
+    GATEWAY_BEHIND_CLOUDFLARE: "<%= ENV.fetch("MOE_BEHIND_CLOUDFLARE", "0") %>"
+  secret:
+    - OAUTH_SIGNING_KEY
+    - MATCH_LOG_KEY
+    - MOE_MCP_STATE_KEY
+    - SOCIAL_INVITE_KEY
+    - MAIL_API_KEY
+    - MOE_ANTHROPIC_API_KEY
+    - PII_VAULT_TOKEN
+    - DATABASE_URL
+
+volumes:
+  - moe-game-data:/data
+
+registry:
+  server: ghcr.io
+  username: <%= ENV.fetch("MOE_REGISTRY_USER", "seattlecyclist") %>
+  password: [KAMAL_REGISTRY_PASSWORD]
+
+builder:
+  arch: amd64
+  dockerfile: deploy/kamal/game/Dockerfile
+
+retain_containers: 2
+
+accessories:
+  postgres:
+    image: postgres:16-alpine
+    host: <%= host %>
+    port: 127.0.0.1:5438:5432
+    cmd: >-
+      postgres -c shared_buffers=64MB -c max_connections=30 -c work_mem=2MB
+      -c maintenance_work_mem=16MB -c effective_cache_size=128MB -c wal_buffers=2MB
+      -c password_encryption=scram-sha-256
+    env:
+      secret: [POSTGRES_PASSWORD, MOE_APP_DB_PASSWORD, MOE_PII_DB_PASSWORD]
+    files:
+      - deploy/kamal/game/postgres-init.sh:/docker-entrypoint-initdb.d/10-moe.sh
+    directories:
+      - moe-game-pgdata:/var/lib/postgresql/data
+    options:
+      memory: 256m
+      memory-swap: 256m
+      shm-size: 64m
+
+  openbao:
+    image: openbao/openbao:2.4.1
+    host: <%= host %>
+    cmd: server -config=/openbao/config/config.hcl
+    files:
+      - deploy/openbao/config.hcl:/openbao/config/config.hcl
+      - deploy/openbao/pii-vault.hcl:/openbao/policy/pii-vault.hcl
+    directories:
+      - moe-game-bao:/openbao/data
+    options:
+      memory: 128m
+      memory-swap: 128m
+      cap-add: IPC_LOCK
+
+  pii-vault:
+    image: ghcr.io/seattlecyclist/moe-game:<%= tag %>
+    host: <%= host %>
+    cmd: /app/pii-vault
+    env:
+      clear:
+        OPENBAO_ADDR: http://moe-game-openbao:8200
+        MOE_LISTEN: 0.0.0.0:8080
+      secret:
+        - OPENBAO_TOKEN
+        - PII_VAULT_CALLERS
+        - DATABASE_URL:PII_DATABASE_URL
+    options:
+      memory: 48m
+      memory-swap: 48m
+<% locked.each do |k, v| %>
+      <%= k %>: <%= v %>
+<% end %>
