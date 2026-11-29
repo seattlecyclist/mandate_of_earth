@@ -1169,6 +1169,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "mandate-evals"
+version = "0.0.0"
+dependencies = [
+ "mandate-cli",
+ "mandate-engine",
+ "mandate-types",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mandate-feedback"
 version = "0.0.0"
 dependencies = [
