@@ -8,6 +8,7 @@
 //! variables and secret files only (see `README.md`).
 
 pub mod mail;
+pub mod obs;
 pub mod settings;
 
 use std::collections::BTreeMap;
@@ -180,8 +181,11 @@ pub fn router(g: &Game) -> axum::Router {
         config,
     );
     let meta = g.auth.metadata();
+    let shared: Arc<dyn MatchService + Send + Sync> = Arc::new(g.matches.clone());
     let mcp = axum::Router::new()
         .nest_service("/mcp", service)
+        // Inside the token check, so the line can name the caller's seat.
+        .layer(axum::middleware::from_fn_with_state(shared, obs::mcp))
         .layer(axum::middleware::from_fn_with_state(
             g.auth.clone(),
             require_token,
@@ -190,5 +194,7 @@ pub fn router(g: &Game) -> axum::Router {
             "/.well-known/oauth-protected-resource",
             axum::routing::get(move || async move { axum::Json(meta) }),
         );
-    mandate_api_gateway::router(g.api.clone()).merge(mcp)
+    mandate_api_gateway::router(g.api.clone())
+        .merge(mcp)
+        .layer(axum::middleware::from_fn(obs::http))
 }
