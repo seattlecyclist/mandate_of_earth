@@ -57,6 +57,11 @@ fn view(m: &Match, bloc: usize, offers: Vec<IncomingOffer>) -> (MomentContext, D
             .into(),
         project_types: ["link", "hub", "levee"].map(String::from).into(),
         offers_to_me: offers,
+        embargoing: alive
+            .iter()
+            .filter(|&&b| s.embargo[bloc] & (1 << b) != 0)
+            .map(|&b| seat(b))
+            .collect(),
     };
     let line = |i: usize| RegionLine {
         id: id(i),
@@ -98,6 +103,7 @@ fn view(m: &Match, bloc: usize, offers: Vec<IncomingOffer>) -> (MomentContext, D
                 regions: s.regions.iter().filter(|r| r.owner as usize == b).count() as u32,
                 kept: s.blocs[b].record.kept as u32,
                 broken: s.blocs[b].record.broken as u32,
+                trust: mandate_engine::diplomacy::trust(s, b),
                 statement: String::new(),
                 capital: Some(id(s.blocs[b].capital as usize)),
             }
@@ -191,6 +197,23 @@ fn offer_input(o: &ValidOffer) -> OfferInput {
             share: f(*share_permille),
             seasons: *seasons,
         },
+        ValidOffer::DefensePact { seasons } => OfferInput::DefensePact { seasons: *seasons },
+        ValidOffer::PeaceTreaty {
+            cede,
+            demand,
+            reparations_permille,
+            seasons,
+            direction,
+        } => OfferInput::PeaceTreaty {
+            cede: cede.iter().map(|r| r.0.clone()).collect(),
+            demand: demand.iter().map(|r| r.0.clone()).collect(),
+            reparations: f(*reparations_permille),
+            seasons: *seasons,
+            proposer_pays: *direction == TributeDirection::Pay,
+        },
+        ValidOffer::Embargo { against } => OfferInput::Embargo {
+            against: bloc_of(against).unwrap_or(u8::MAX),
+        },
     }
 }
 
@@ -238,6 +261,27 @@ fn incoming(m: &Match, p: &mandate_engine::diplomacy::Pending) -> IncomingOffer 
                 TributeDirection::Demand
             },
         },
+        Offer::DefensePact { seasons } => ValidOffer::DefensePact { seasons: *seasons },
+        Offer::PeaceTreaty {
+            cede,
+            demand,
+            share,
+            seasons,
+            proposer_pays,
+        } => ValidOffer::PeaceTreaty {
+            cede: cede.iter().map(|&r| id(r)).collect(),
+            demand: demand.iter().map(|&r| id(r)).collect(),
+            reparations_permille: pm(*share),
+            seasons: *seasons,
+            direction: if *proposer_pays {
+                TributeDirection::Pay
+            } else {
+                TributeDirection::Demand
+            },
+        },
+        Offer::Embargo { against } => ValidOffer::Embargo {
+            against: seat(*against as usize),
+        },
     };
     IncomingOffer {
         id: format!("o{}", p.id),
@@ -265,6 +309,13 @@ pub fn propose_with(
         for t in p.war.declare_war_on.iter().filter_map(bloc_of) {
             m.apply(bloc, MomentInput::DeclareWar { target: t })
                 .map_err(|e| e.to_string())?;
+        }
+        let lift = p.war.lift_embargo.iter().map(|t| (t, false));
+        for (t, on) in lift.chain(p.war.embargo.iter().map(|t| (t, true))) {
+            if let Some(target) = bloc_of(t) {
+                m.apply(bloc, MomentInput::Embargo { target, on })
+                    .map_err(|e| e.to_string())?;
+            }
         }
     }
     for o in &v.offers {

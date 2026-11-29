@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use mandate_agents::prompt::{Digest, FrontLine, OrderLine, RegionLine, Standing};
-use mandate_engine::{executor, military, Due, Fx, Match, Path, SeasonEvent};
+use mandate_engine::{diplomacy, executor, military, Due, Fx, Match, Path, SeasonEvent};
 use mandate_types::SeatId;
 
 use crate::bridge::seat;
@@ -173,6 +173,12 @@ pub fn describe(m: &Match, events: &[SeasonEvent]) -> Vec<String> {
                 s(*to)
             )),
             SeasonEvent::PactBroken { bloc, .. } => Some(format!("{} broke a pact", s(*bloc))),
+            SeasonEvent::Embargo { bloc, target, on } => Some(format!(
+                "{} {} an embargo on {}",
+                s(*bloc),
+                if *on { "started" } else { "lifted" },
+                s(*target)
+            )),
             SeasonEvent::Shock { region, hazard, .. } => {
                 Some(format!("{hazard:?} hit {}", name(*region)).to_lowercase())
             }
@@ -215,6 +221,7 @@ pub fn digest(
                 regions: s.regions.iter().filter(|r| r.owner as usize == i).count() as u32,
                 kept: rec(i).kept as u32,
                 broken: rec(i).broken as u32,
+                trust: diplomacy::trust(s, i),
                 statement: statements.get(&seat(i)).cloned().unwrap_or_default(),
                 capital: Some(m.map().regions[s.blocs[i].capital as usize].id.clone()),
             }

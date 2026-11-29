@@ -48,6 +48,15 @@ pub struct Record {
     pub kept: u16,
     /// Pacts broken.
     pub broken: u16,
+    /// Defense pacts and peace treaties kept to term (also counted in `kept`).
+    #[serde(default)]
+    pub honoured: u16,
+    /// Wars declared on a bloc it held a pact with in the last few seasons.
+    #[serde(default)]
+    pub truce_timing: u16,
+    /// Defense pacts broken (also counted in `broken`).
+    #[serde(default)]
+    pub betrayals: u16,
 }
 
 /// A bloc's changing values.
@@ -144,6 +153,8 @@ pub struct State {
     pub capital_alerts: Vec<(u8, bool)>,
     /// Each region's weight for Dominion: its output on the map at the start. Fixed by the map.
     pub weight: Vec<Fx>,
+    /// For each bloc, a bitmask of the blocs it embargoes.
+    pub embargo: Vec<u8>,
 }
 
 impl State {
@@ -226,6 +237,7 @@ impl State {
             threats: Vec::new(),
             capital_alerts: Vec::new(),
             weight: map.regions.iter().map(|r| r.output).collect(),
+            embargo: vec![0; n],
         };
         let total: Fx = s.regions.iter().map(|r| r.output).sum();
         s.research_unit = total / Fx::int(n as i64);

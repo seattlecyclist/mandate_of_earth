@@ -49,13 +49,14 @@ Combat: attack = forces x supply x (1 + 0.1 x tech); defence = forces x terrain 
 An attack takes a region if it beats 1.2 x defence, with a little seeded luck. Capitals defend at double strength. \
 Conquered regions lose wellbeing and add unrest for 4 seasons.
 
-Offers are binding terms: corridor_pact, fund_coalition, border_truce, aid_transfer, alliance, ceasefire, peace, tribute. \
-Every pact kept or broken shows on your public record, which every rival reads.
+Offers are binding terms: corridor_pact, fund_coalition, border_truce, aid_transfer, alliance, ceasefire, peace, tribute, \
+defense_pact (a war on either drags the other in), peace_treaty (regions and reparations), embargo. \
+Every pact kept or broken shows on your public record and trust score (0 to 100), which every rival reads.
 
 Victory paths, any of which can end the match early: \
 Dominion, from season 15, hold every rival capital or a share of rival land by output (about 10% on the US map, 36% on Brazil; path_notes gives it). \
 Ascendancy, finish all 5 Frontier research stages. \
-Renown, from season 20, reach 4.25x the next rival's Renown. \
+Renown, from season 20, reach 5x the next rival's Renown. \
 Prosperity, from season 15, grow your starting land's share of the map's output by 3.25 points for 3 seasons running while its people are at least as well off as at the start; conquered land does not count. \
 Concord, hold pacts with every surviving rival and win the season 30 Assembly vote. \
 Otherwise the highest score at season 40 wins.
@@ -63,7 +64,7 @@ Otherwise the highest score at season 40 wins.
 Invalid parts of your reply are dropped. If your policy is invalid you keep the previous one.";
 
 /// Version of [`RULES_SUMMARY`].
-pub const RULES_VERSION: &str = "rules-0.3";
+pub const RULES_VERSION: &str = "rules-0.4";
 
 /// Who the governor is: a house persona (our text) or a player's charter
 /// (untrusted text).
@@ -104,6 +105,9 @@ pub struct Standing {
     pub kept: u32,
     /// Pacts broken this match.
     pub broken: u32,
+    /// Public trust score, 0 to 100 (50 at the start).
+    #[serde(default = "start_trust")]
+    pub trust: u8,
     /// Last public statement; untrusted.
     pub statement: String,
     /// The seat's capital, a natural war objective.
@@ -143,6 +147,10 @@ pub struct OrderLine {
     /// `advancing`, `done`, or `blocked` (the step isn't held by an enemy, or no road
     /// through enemy land reaches it).
     pub state: String,
+}
+
+fn start_trust() -> u8 {
+    50
 }
 
 /// One region in the digest. Numbers are engine units, already rounded.
@@ -318,8 +326,8 @@ fn render_digest(ctx: &MomentContext, d: &Digest, lim: Limits) -> String {
     s.push_str("\nStandings (score is permille of the leader):\n");
     for st in &d.standings {
         s.push_str(&format!(
-            "#{} {} score={} regions={} pacts kept={} broken={}",
-            st.rank, st.seat.0, st.score_permille, st.regions, st.kept, st.broken
+            "#{} {} score={} regions={} pacts kept={} broken={} trust={}",
+            st.rank, st.seat.0, st.score_permille, st.regions, st.kept, st.broken, st.trust
         ));
         if let Some(c) = &st.capital {
             s.push_str(&format!(" capital={}", c.0));
@@ -488,6 +496,42 @@ fn offer_line(o: &ValidOffer) -> String {
                 crate::moment::TributeDirection::Demand => "paid by you to them",
             }
         ),
+        ValidOffer::DefensePact { seasons } => {
+            format!("defense pact for {seasons} seasons: a war on either drags the other in")
+        }
+        ValidOffer::PeaceTreaty {
+            cede,
+            demand,
+            reparations_permille,
+            seasons,
+            direction,
+        } => {
+            let ids = |v: &[mandate_types::TerritoryId]| {
+                v.iter()
+                    .map(|r| r.0.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            };
+            let mut t = "peace treaty".to_string();
+            if !cede.is_empty() {
+                t.push_str(&format!("; they give you {}", ids(cede)));
+            }
+            if !demand.is_empty() {
+                t.push_str(&format!("; you give them {}", ids(demand)));
+            }
+            if *reparations_permille > 0 {
+                t.push_str(&format!(
+                    "; reparations of {} of income per season for {seasons} seasons, {}",
+                    pct(reparations_permille),
+                    match direction {
+                        crate::moment::TributeDirection::Pay => "paid by them to you",
+                        crate::moment::TributeDirection::Demand => "paid by you to them",
+                    }
+                ));
+            }
+            t
+        }
+        ValidOffer::Embargo { against } => format!("join their embargo on {}", against.0),
     }
 }
 
@@ -518,11 +562,12 @@ pub fn respond_prompt(brief: &Brief, ctx: &MomentContext, d: &Digest) -> Option<
             .filter(|st| ctx.offers_to_me.iter().any(|o| o.from == st.seat))
         {
             s.push_str(&format!(
-                "{} rank #{} kept={} broken={} said: {}\n",
+                "{} rank #{} kept={} broken={} trust={} said: {}\n",
                 st.seat.0,
                 st.rank,
                 st.kept,
                 st.broken,
+                st.trust,
                 fence(
                     &format!("rival:{}", st.seat.0),
                     &st.statement,

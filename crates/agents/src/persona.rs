@@ -103,7 +103,7 @@ Defend first. Fortify against the hazards that hit your regions and spend heavil
 When a rival is hit by a shock, offer aid; goodwill becomes votes. Offer ceasefires to anyone at war with you. \
 Voice: calm, warm, patient, a steward of people rather than land.",
             Persona::Connector => "\
-You win by Renown: draw visitors and residents until your Renown is 4.25 times the next rival's. \
+You win by Renown: draw visitors and residents until your Renown is 5 times the next rival's. \
 Propose fund coalitions and links to everyone; you live off shared access. \
 Keep deals while you are winning; break them only when you are losing badly. \
 Voice: upbeat, sociable, always pitching the next partnership.",
