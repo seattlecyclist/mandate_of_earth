@@ -1,5 +1,6 @@
 // Replays a seeded match through the browser engine (WebAssembly, same hashes as the game server) and shapes it for the board.
-// Opt-in with ?source=engine until engine matches look right (contiguous blocs, house agents that fight).
+// Opt-in with ?source=engine. Starts are contiguous blocs now (engine #194) but a seeded replay ends by Dominion within ~6-9 seasons
+// with one house rolling the rest, so the landing board keeps the approved sample story until the balance rerun lands.
 import { MandateEngine } from "../engine/mandate-engine.js";
 
 const PRESETS = [ // the engine's own PolicyInput, one per house (same four as the EarthCiv extension)
@@ -24,6 +25,7 @@ export async function engineMatch({ BLOCS, seed, seasons }) {
   const lines = [];
   let last = start;
   for (let s = 1; s <= seasons && !last.over; s++) {
+    if (s === 2) eng.apply(3, { type: "declare_war", target: 0 }); // presets alone never fight; the war house opens on its neighbour (the scripted house agents do this server side)
     const r = eng.step(); last = r.snapshot;
     for (const e of r.events) {
       const t = e.type === "assault" ? `${who(e.bloc)} ${e.won ? "took" : "failed to take"} ${names[e.region]}.`
