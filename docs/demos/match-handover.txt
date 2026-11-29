@@ -1,5 +1,5 @@
 # Demo: A deploy hands a running match over mid moment
-# branch claude/project-thread-bx6z18 @ 7db4dbb
+# branch claude/project-thread-bx6z18 @ 188551a
 
 $ cargo test -p mandate-match-server --test survive --test durable -- --test-threads=1 2>&1 | grep -E "^test |test result"
 test a_row_under_the_wrong_id_is_refused ... ok
@@ -16,4 +16,4 @@ test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 
 $ git diff --stat origin/main...HEAD | tail -1
- 8 files changed, 574 insertions(+), 35 deletions(-)
+ 8 files changed, 580 insertions(+), 35 deletions(-)
