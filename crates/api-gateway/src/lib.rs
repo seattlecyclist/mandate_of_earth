@@ -7,6 +7,8 @@ mod authz;
 pub mod mailer;
 pub mod oauth;
 mod passkey;
+pub mod persist;
+pub mod pg;
 pub mod ratelimit;
 mod sse;
 pub mod store;
@@ -107,6 +109,7 @@ pub struct AppState {
     oauth: Option<Arc<oauth::OAuth>>,
     codes: authz::Codes,
     grants: token::Grants,
+    persister: Option<persist::Persister>,
 }
 
 impl AppState {
@@ -144,6 +147,38 @@ impl AppState {
             oauth: None,
             codes: Default::default(),
             grants: Default::default(),
+            persister: None,
+        }
+    }
+
+    /// Load saved state and queue every later change to `persister` (see [`persist`]).
+    pub fn with_persistence(
+        mut self,
+        persister: persist::Persister,
+        snapshot: pg::Snapshot,
+    ) -> Self {
+        for (id, player, exp) in snapshot.sessions {
+            self.store.restore_session(id, PlayerId::new(player), exp);
+        }
+        for (id, player, key, count) in snapshot.passkeys {
+            if !self.passkeys.restore(id, player, &key, count) {
+                eprintln!("persist: skipped an unreadable passkey");
+            }
+        }
+        self.persister = Some(persister);
+        self
+    }
+
+    /// Write everything queued so far and stop the writer. Call after the server stops.
+    pub fn shutdown_persistence(self) {
+        if let Some(p) = self.persister {
+            p.shutdown();
+        }
+    }
+
+    pub(crate) fn persist(&self, op: persist::Op) {
+        if let Some(p) = &self.persister {
+            p.send(op);
         }
     }
 
@@ -409,6 +444,11 @@ pub(crate) fn start_session(st: &AppState, player: &PlayerId) -> Result<Response
         .store
         .create_session(player, st.cfg.session_ttl, st.now())
         .map_err(|_| BUSY)?;
+    st.persist(persist::Op::PutSession(
+        store::hash(&session),
+        player.0.clone(),
+        st.now() + st.cfg.session_ttl,
+    ));
     let cookie = format!(
         "{SESSION_COOKIE}={session}; Max-Age={}; Path=/; Secure; HttpOnly; SameSite=Strict",
         st.cfg.session_ttl
@@ -460,6 +500,7 @@ async fn me(
 async fn auth_logout(State(st): State<Arc<AppState>>, h: HeaderMap) -> Result<Response, ApiError> {
     let (s, _) = authed(&st, &h)?;
     st.store.revoke(&s);
+    st.persist(persist::Op::DelSession(store::hash(&s)));
     let clear = format!("{SESSION_COOKIE}=; Max-Age=0; Path=/; Secure; HttpOnly; SameSite=Strict");
     let mut r = StatusCode::NO_CONTENT.into_response();
     r.headers_mut().insert(

@@ -4,18 +4,31 @@ use axum::body::Body;
 use axum::http::{header, Request, StatusCode};
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD as B64, Engine};
 use http_body_util::BodyExt;
+use mandate_api_gateway::persist::{Backend, Op, Persister};
+use mandate_api_gateway::pg::Snapshot;
 use mandate_api_gateway::{router, AppState, Config, Outbox};
 use mandate_types::mocks::MockVault;
 use p256::ecdsa::{signature::Signer, Signature, SigningKey};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use tower::ServiceExt;
 
 const ORIGIN: &str = "https://mandateofearth.com";
 const RP: &str = "mandateofearth.com";
 
+#[derive(Clone, Default)]
+struct Recorder(Arc<Mutex<Vec<Op>>>);
+
+impl Backend for Recorder {
+    fn apply(&mut self, op: Op) -> Result<(), String> {
+        self.0.lock().unwrap().push(op);
+        Ok(())
+    }
+}
+
 struct Rig {
+    ops: Recorder,
     app: axum::Router,
     cookie: String,
     key: SigningKey,
@@ -44,11 +57,15 @@ async fn send(app: &axum::Router, r: Request<Body>) -> (StatusCode, axum::http::
 
 async fn rig() -> Rig {
     let outbox = Arc::new(Outbox::default());
-    let app = router(Arc::new(AppState::new(
-        Config::default(),
-        Arc::new(MockVault),
-        outbox.clone(),
-    )));
+    let ops = Recorder::default();
+    let empty = Snapshot {
+        sessions: vec![],
+        passkeys: vec![],
+    };
+    let app = router(Arc::new(
+        AppState::new(Config::default(), Arc::new(MockVault), outbox.clone())
+            .with_persistence(Persister::spawn(ops.clone()), empty),
+    ));
     send(
         &app,
         req("/v1/auth/request", json!({"email":"a@example.com"}), None),
@@ -64,6 +81,7 @@ async fn rig() -> Rig {
         .unwrap()
         .to_string();
     Rig {
+        ops,
         app,
         cookie,
         key: new_key(),
@@ -159,6 +177,23 @@ async fn register_then_sign_in_with_passkey() {
     assert_eq!(register(&r, 0x45, ORIGIN).await, StatusCode::NO_CONTENT);
     let (s, h) = assertion(&r, 1, 0x05, &r.key).await;
     assert_eq!(s, StatusCode::OK);
+    // The credential and its counter reach the database writer.
+    let mut tries = 0;
+    while r.ops.0.lock().unwrap().len() < 4 && tries < 100 {
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        tries += 1;
+    }
+    let ops = r.ops.0.lock().unwrap().clone();
+    assert!(
+        ops.iter()
+            .any(|o| matches!(o, Op::PutCred(id, _, key, 0) if id == b"cred-1" && key.len() == 65)),
+        "{ops:?}"
+    );
+    assert!(
+        ops.iter()
+            .any(|o| matches!(o, Op::SetCount(id, 1) if id == b"cred-1")),
+        "{ops:?}"
+    );
     let cookie = h[header::SET_COOKIE]
         .to_str()
         .unwrap()

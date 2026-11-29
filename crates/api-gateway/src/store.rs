@@ -110,6 +110,11 @@ impl Store {
         (s.expires > now).then(|| s.player.clone())
     }
 
+    /// Put back a session read from the database at startup.
+    pub fn restore_session(&self, id: Hash, player: PlayerId, expires: u64) {
+        self.lock().sessions.insert(id, Session { player, expires });
+    }
+
     /// End a session.
     pub fn revoke(&self, secret: &str) {
         self.lock().sessions.remove(&hash(secret));
