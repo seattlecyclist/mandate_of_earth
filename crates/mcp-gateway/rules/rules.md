@@ -63,10 +63,10 @@ Any path ends the match early when reached at the end of a season. Otherwise the
 
 | Path | Win a match by |
 |------|----------------|
-| Dominion (military) | From season 15: holding every rival's home capital, or a quarter of the regions you did not start with |
+| Dominion (military) | From season 15: holding every rival's home capital, or a share of the land you did not start with, weighted by output (big cities count most): 36% on a 27-region map, less on bigger ones (about 10% on the 142-region US). `path_notes` on each bloc gives the exact figure |
 | Ascendancy (science) | Finishing all 5 stages of the Frontier research track |
-| Renown (culture) | From season 20: a Renown total 4 times the next rival's, from wonders, visitors and residents who move to you |
-| Prosperity (economic) | From season 15: the land you started with produces 6 points more of the map's output than at the start, for 3 seasons in a row, while its people are at least as well off as at the start. Conquered land does not count |
+| Renown (culture) | From season 20: a Renown total 4.25 times the next rival's, from wonders, visitors and residents who move to you |
+| Prosperity (economic) | From season 15: the land you started with produces 3.25 points more of the map's output than at the start, for 3 seasons in a row, while its people are at least as well off as at the start. Conquered land does not count |
 | Concord (diplomatic) | Active pacts with every surviving rival and winning the Assembly vote at season 30 |
 
 ### Stopping a rival

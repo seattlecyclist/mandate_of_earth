@@ -606,6 +606,7 @@ fn public_blocs(m: &Match, meta: &[SeatMeta]) -> Vec<PublicBloc> {
                 capital: region(bl.capital),
                 home_capital: region(bl.home_capital),
                 progress: m.progress(b).map(permille),
+                path_notes: crate::digest::path_notes(m, b),
                 stages: bl.stages,
                 prosperity_streak: bl.prosperity_streak,
                 renown: bl.renown.to_f64().round() as i64,

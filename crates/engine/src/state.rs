@@ -142,6 +142,8 @@ pub struct State {
     pub threats: Vec<(u8, crate::victory::Path)>,
     /// Blocs whose capital was taken (`true`) or newly came under threat (`false`) this season.
     pub capital_alerts: Vec<(u8, bool)>,
+    /// Each region's weight for Dominion: its output on the map at the start. Fixed by the map.
+    pub weight: Vec<Fx>,
 }
 
 impl State {
@@ -223,6 +225,7 @@ impl State {
             pact_seasons: vec![0; n * n],
             threats: Vec::new(),
             capital_alerts: Vec::new(),
+            weight: map.regions.iter().map(|r| r.output).collect(),
         };
         let total: Fx = s.regions.iter().map(|r| r.output).sum();
         s.research_unit = total / Fx::int(n as i64);

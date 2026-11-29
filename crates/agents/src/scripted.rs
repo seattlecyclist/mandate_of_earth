@@ -317,6 +317,8 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
         }
         Persona::Connector => {
             policy.weights = weights(0.25, 0.25, 0.1, 0.1, 0.2, 0.1);
+            // Renown comes mostly from what is built for visitors.
+            policy.sector_focus = v.pick(&ctx.sectors, &["visitors"]);
             let project = v.project("link");
             if let Some(p) = project {
                 for r in v.rotation(2) {

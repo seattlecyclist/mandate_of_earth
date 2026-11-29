@@ -215,6 +215,11 @@ impl Match {
         victory::progress(&self.tuning, &self.state, bloc)
     }
 
+    /// What stands between a bloc and each victory path.
+    pub fn diagnose(&self, bloc: usize) -> [victory::Diagnosis; 5] {
+        victory::diagnose(&self.tuning, &self.state, bloc)
+    }
+
     /// Set a bloc's charter (pledges and risk). Only before the first season.
     pub fn set_charter(&mut self, bloc: usize, charter: Charter) -> Result<()> {
         if self.state.season > 0 {

@@ -107,6 +107,9 @@ pub struct PublicBloc {
     /// Progress toward each victory path in permille: dominion, ascendancy, renown,
     /// prosperity, concord.
     pub progress: [u16; 5],
+    /// One line per path, in the same order, saying what stands between the bloc and it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub path_notes: Vec<String>,
     /// Frontier research stages completed, 0 to 5.
     pub stages: u8,
     /// Seasons running at the Prosperity threshold.

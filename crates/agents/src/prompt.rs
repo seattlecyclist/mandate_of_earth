@@ -52,17 +52,17 @@ Offers are binding terms: corridor_pact, fund_coalition, border_truce, aid_trans
 Every pact kept or broken shows on your public record, which every rival reads.
 
 Victory paths, any of which can end the match early: \
-Dominion, from season 15, hold every rival capital or a quarter of the regions you did not start with. \
+Dominion, from season 15, hold every rival capital or a share of rival land by output (about 10% on the US map, 36% on Brazil; path_notes gives it). \
 Ascendancy, finish all 5 Frontier research stages. \
-Renown, from season 20, reach 4x the next rival's Renown. \
-Prosperity, from season 15, grow your starting land's share of the map's output by 6 points for 3 seasons running while its people are at least as well off as at the start; conquered land does not count. \
+Renown, from season 20, reach 4.25x the next rival's Renown. \
+Prosperity, from season 15, grow your starting land's share of the map's output by 3.25 points for 3 seasons running while its people are at least as well off as at the start; conquered land does not count. \
 Concord, hold pacts with every surviving rival and win the season 30 Assembly vote. \
 Otherwise the highest score at season 40 wins.
 
 Invalid parts of your reply are dropped. If your policy is invalid you keep the previous one.";
 
 /// Version of [`RULES_SUMMARY`].
-pub const RULES_VERSION: &str = "rules-0.2";
+pub const RULES_VERSION: &str = "rules-0.3";
 
 /// Who the governor is: a house persona (our text) or a player's charter
 /// (untrusted text).

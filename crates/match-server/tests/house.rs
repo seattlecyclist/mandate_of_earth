@@ -116,3 +116,23 @@ fn model_answers_are_validated_and_failures_decline() {
     let a = house::respond(&mut s, Some(&Fixed(Ok((evil.into(), 1)))), &ctx, &d, rich);
     assert!(a.answers.iter().all(|x| x.offer_id == id));
 }
+
+#[test]
+fn path_notes_say_what_blocks_each_path() {
+    let m = new_match();
+    let notes = mandate_match_server::digest::path_notes(&m, 0);
+    assert_eq!(notes.len(), 5);
+    for (n, p) in notes
+        .iter()
+        .zip(["dominion", "ascendancy", "renown", "prosperity", "concord"])
+    {
+        assert!(n.starts_with(&format!("{p}: ")), "{n}");
+    }
+    assert!(
+        notes[0].contains("needs") && notes[0].contains("opens season 15"),
+        "{}",
+        notes[0]
+    );
+    assert!(notes[3].contains("streak 0 of 3"), "{}", notes[3]);
+    assert!(notes[4].contains("vote at season 30"), "{}", notes[4]);
+}

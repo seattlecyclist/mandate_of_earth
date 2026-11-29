@@ -32,6 +32,83 @@ pub fn why(d: Due) -> &'static str {
     }
 }
 
+/// One line per victory path saying what stands between bloc `b` and it, in
+/// [`Path`] order (dominion, ascendancy, renown, prosperity, concord).
+pub fn path_notes(m: &Match, b: usize) -> Vec<String> {
+    let season = m.state().season;
+    let pct = |f: Fx| format!("{:.1}%", f.to_f64() * 100.0);
+    let names = |v: &[u8]| {
+        v.iter()
+            .map(|&o| seat(o as usize).0)
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    m.diagnose(b)
+        .iter()
+        .map(|d| {
+            let mut parts = Vec::new();
+            if d.opens > season && d.path != Path::Concord {
+                parts.push(format!("opens season {}", d.opens));
+            }
+            match d.path {
+                Path::Dominion => {
+                    let mut x = format!(
+                        "holds {} of rival land by output, needs {}",
+                        pct(d.have),
+                        pct(d.need)
+                    );
+                    if !d.missing.is_empty() {
+                        x += &format!(", or every rival capital (missing {})", names(&d.missing));
+                    }
+                    parts.push(x);
+                }
+                Path::Ascendancy => {
+                    parts.push(format!("Frontier {:.1} of 5 stages", d.have.to_f64()))
+                }
+                Path::Renown => parts.push(format!(
+                    "{:.2}x {}, needs {:.2}x",
+                    d.have.to_f64(),
+                    names(&d.missing),
+                    d.need.to_f64()
+                )),
+                Path::Prosperity => {
+                    parts.push(format!(
+                        "home land {} of output, needs {}",
+                        pct(d.have),
+                        pct(d.need)
+                    ));
+                    if !d.content {
+                        parts.push("blocked: people are worse off than at the start".into());
+                    }
+                    parts.push(format!("streak {} of {}", d.streak.0, d.streak.1));
+                }
+                Path::Concord => {
+                    if season < d.opens {
+                        parts.push(format!("vote at season {}", d.opens));
+                    } else {
+                        parts.push("the vote has passed".into());
+                    }
+                    let mut x = format!(
+                        "lasting pacts with {} of {} rivals",
+                        d.have.to_f64().round(),
+                        d.need.to_f64().round()
+                    );
+                    if !d.missing.is_empty() {
+                        x += &format!(" (missing {})", names(&d.missing));
+                    }
+                    parts.push(x);
+                }
+                Path::Score => {}
+            }
+            format!(
+                "{}: {}",
+                format!("{:?}", d.path).to_lowercase(),
+                parts.join("; ")
+            )
+        })
+        .collect()
+}
+
 /// Engine text for rivals of `b` that came within reach of a victory path this season.
 pub fn threats(m: &Match, b: usize) -> Vec<String> {
     let mut out = Vec::new();
