@@ -89,6 +89,10 @@ pub struct BlocState {
     pub wellbeing0: Fx,
     /// Regions held at the start; Dominion counts only regions taken beyond these.
     pub regions0: u16,
+    /// Multiplier on research earned, set at the start to even out starting potential.
+    pub research_scale: Fx,
+    /// Multiplier on Renown earned, set at the start to even out starting potential.
+    pub renown_scale: Fx,
     /// Share of the map's output at the start; Prosperity is measured against it.
     pub output_share0: Fx,
     /// Moments held so far.
@@ -177,6 +181,8 @@ impl State {
                     fell_below: false,
                     wellbeing0: Fx::ZERO,
                     output_share0: Fx::ZERO,
+                    research_scale: Fx::ONE,
+                    renown_scale: Fx::ONE,
                     regions0: owners.iter().filter(|&&o| o as usize == b).count() as u16,
                     moments: 0,
                     extra_moments: 0,
@@ -339,6 +345,8 @@ impl State {
             h.fx(b.wellbeing0);
             h.u64(b.regions0 as u64);
             h.fx(b.output_share0);
+            h.fx(b.research_scale);
+            h.fx(b.renown_scale);
         }
         h.fx(self.research_unit);
         match self.outcome {
