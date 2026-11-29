@@ -20,7 +20,8 @@ use mandate_types::{
     RoomInfo, RoomView, SeasonOwners, SeatFill, SeatId, SeatInfo, Ticket, World,
 };
 
-use crate::actor::{season_states, spawn, Pace, Setup};
+use crate::actor::{resume, season_states, spawn, Pace, Setup};
+use crate::durable::Journal;
 use crate::house::House;
 use crate::live::Handle;
 use crate::log::{influence, season_owners, verify_replay, Record, SignedLog, Signer};
@@ -86,6 +87,8 @@ struct Inner {
     replaying: Mutex<()>,
     /// Where each ended match's influence goes, if anywhere.
     world: Option<Arc<dyn WorldStore + Send + Sync>>,
+    /// Where running matches' snapshots go, so they survive a restart.
+    journal: Option<Journal>,
 }
 
 /// A match's public seats and, once its log is stored, when it ended.
@@ -186,6 +189,7 @@ impl MatchServer {
             shown: Mutex::new(BTreeMap::new()),
             replaying: Mutex::new(()),
             world: None,
+            journal: None,
         }))
     }
 
@@ -230,6 +234,54 @@ impl MatchServer {
         })
     }
 
+    /// Snapshot every running match to `journal` after each season, so a new
+    /// process can [`MatchServer::resume`] them. Call before the server is
+    /// cloned or ticked.
+    pub fn with_journal(mut self, journal: Journal) -> MatchServer {
+        if let Some(inner) = Arc::get_mut(&mut self.0) {
+            inner.journal = Some(journal);
+        }
+        self
+    }
+
+    /// Carry on every match the journal holds, from its last season, with the
+    /// same seats, events and cursors. Call once at start, on a tokio runtime,
+    /// before ticking. Returns the matches resumed and how many snapshots were
+    /// refused (changed, another key or version, or a country with no map);
+    /// refused snapshots stay in the store for an operator to look at.
+    pub fn resume(&self) -> Result<(Vec<MatchId>, usize)> {
+        let s = &self.0;
+        let Some(j) = &s.journal else {
+            return Ok((Vec::new(), 0));
+        };
+        let (all, mut bad) = j.load(&s.signer)?;
+        let mut out = Vec::new();
+        for saved in all {
+            let Some(map) = s.maps.get(&saved.started.country).cloned() else {
+                bad += 1;
+                continue;
+            };
+            let id = saved.started.id.clone();
+            let setup = Setup {
+                started: saved.started.clone(),
+                map,
+                tuning: s.tuning.clone(),
+                house: s.house.clone(),
+                signer: s.signer.clone(),
+                pace: s.cfg.pace,
+                journal: s.journal.clone(),
+            };
+            match resume(setup, saved) {
+                Ok(h) => {
+                    lock(&s.matches).insert(id.clone(), h);
+                    out.push(id);
+                }
+                Err(_) => bad += 1,
+            }
+        }
+        Ok((out, bad))
+    }
+
     /// Keep ended matches' signed logs in `store` (Postgres in production).
     /// Call before the server is cloned or ticked.
     pub fn with_store(mut self, store: Arc<dyn LogStore>) -> MatchServer {
@@ -270,6 +322,7 @@ impl MatchServer {
                 house: s.house.clone(),
                 signer: s.signer.clone(),
                 pace: s.cfg.pace,
+                journal: s.journal.clone(),
             };
             if let Ok(h) = spawn(setup) {
                 lock(&s.matches).insert(id.clone(), h);
@@ -390,6 +443,10 @@ impl MatchServer {
         }
         if let Some(x) = lock(&s.shown).get_mut(&id) {
             x.ended_at = Some(now());
+        }
+        // The log is stored: the running snapshot is no longer needed.
+        if let Some(j) = &s.journal {
+            j.remove(&id);
         }
         ended.push_back(id);
         while ended.len() > s.cfg.keep_ended {

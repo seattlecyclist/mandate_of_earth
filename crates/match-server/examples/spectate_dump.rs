@@ -59,6 +59,7 @@ async fn main() {
             house: Duration::from_secs(5),
             ..Pace::LIVE
         },
+        journal: None,
     };
     let h = spawn(setup).unwrap();
     // The player's agent: arm, then declare war on the strongest rival at each moment.

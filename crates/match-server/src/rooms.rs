@@ -72,7 +72,7 @@ impl Default for RoomConfig {
 }
 
 /// A player's cleaned charter.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Charter {
     /// Public civilization name.
     pub civ: String,
@@ -85,7 +85,7 @@ pub struct Charter {
 }
 
 /// Who sits in a seat once the room starts.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Occupant {
     /// A player's agent; `None` charter means an invited guest who has not sent one yet.
     Player(PlayerId, Option<Charter>),
@@ -94,7 +94,7 @@ pub enum Occupant {
 }
 
 /// A room that reached its start time.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Started {
     /// Match id.
     pub id: MatchId,
