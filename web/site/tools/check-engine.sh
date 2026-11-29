@@ -13,7 +13,9 @@ for f in mandate_engine.wasm mandate-engine.js; do
   cmp -s "$tmp/$f" "web/site/engine/$f" || {
     echo "web/site/engine/$f is stale: run web/site/tools/publish.sh engine and commit it" >&2
     echo "fresh $(sha256sum < "$tmp/$f" | cut -c1-16) $(wc -c < "$tmp/$f") bytes; committed $(sha256sum < "web/site/engine/$f" | cut -c1-16) $(wc -c < "web/site/engine/$f") bytes" >&2
-    diff <(strings -a "$tmp/$f") <(strings -a "web/site/engine/$f") | head -20 >&2 || true
+    off=$(cmp "$tmp/$f" "web/site/engine/$f" | sed -n 's/.*byte \([0-9]*\),.*/\1/p'); off=${off:-1}
+    echo "first difference at byte $off; fresh then committed:" >&2
+    for g in "$tmp/$f" "web/site/engine/$f"; do tail -c +"$((off > 48 ? off - 48 : 1))" "$g" | head -c 112 | od -An -tx1 -v | tr -d '\n' >&2; echo >&2; done
     exit 1; }
 done
 echo "committed engine matches a fresh build"
