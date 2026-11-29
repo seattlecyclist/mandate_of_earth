@@ -148,7 +148,7 @@ async fn a_moment_from_room_to_answer() {
         )
         .await,
     );
-    assert_eq!(m["season"], 10);
+    assert_eq!(m["season"], 11, "players count seasons from 1");
     assert_eq!(m["rules_changed"], true);
     assert_eq!(m["watch_url"], watch.as_str());
 
@@ -524,4 +524,41 @@ async fn join_room_plays_under_the_saved_agent_name() {
     let again = json!({"country": "us", "civilization": "Marshland", "charter": charter()});
     let r = call(&c, "join_room", again).await;
     assert!(body(&r).as_str().unwrap().contains("once a day"), "{r:?}");
+}
+
+#[tokio::test]
+async fn a_saved_charter_lets_join_room_leave_it_out() {
+    let c = connect(Some("p-saver")).await;
+    let join = json!({"country": "us", "civilization": "Saver League"});
+    let none = call(&c, "join_room", join.clone()).await;
+    assert_eq!(none.is_error, Some(true));
+    assert!(serde_json::to_string(&none.content)
+        .unwrap()
+        .contains("no_charter"));
+
+    let saved = body(&call(&c, "save_charter", charter()).await);
+    assert_eq!(saved["saved"], true, "{saved}");
+    let t = call(&c, "join_room", join).await;
+    assert_eq!(t.is_error, Some(false), "{:?}", t.content);
+    assert!(body(&t)["ticket"]["match_id"].is_string());
+
+    // Signed out, the charter is only checked.
+    let anon = connect(None).await;
+    assert_eq!(
+        body(&call(&anon, "save_charter", charter()).await)["saved"],
+        false
+    );
+}
+
+#[test]
+fn an_empty_war_room_points_to_play_now() {
+    let w = mandate_types::World {
+        era: mandate_types::Era::at(0),
+        you: Some("Gulf League".into()),
+        countries: vec![],
+        civs: Default::default(),
+        dominance: vec![],
+    };
+    let v = mandate_mcp_gateway::war_room::war_room(&w, vec![], None, true);
+    assert!(v["next"].as_str().unwrap().contains("play_now"), "{v}");
 }

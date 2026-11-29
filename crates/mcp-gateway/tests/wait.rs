@@ -187,7 +187,7 @@ async fn a_waiting_call_returns_as_soon_as_the_match_starts() {
     });
     let t = Instant::now();
     let v = call(&c, "get_moment", moment(30)).await;
-    assert_eq!(v["season"], 1, "{v}");
+    assert_eq!(v["season"], 2, "{v}");
     assert!(t.elapsed() < Duration::from_secs(5), "{:?}", t.elapsed());
 }
 
@@ -201,7 +201,7 @@ async fn after_answering_the_wait_skips_that_moment_until_the_next_opens() {
     assert!(r["next"].as_str().unwrap().contains("wait_secs 40"), "{r}");
 
     // Without a wait the open moment still shows, as before.
-    assert_eq!(call(&c, "get_moment", moment(0)).await["season"], 4);
+    assert_eq!(call(&c, "get_moment", moment(0)).await["season"], 5);
     // With one, the answered moment is skipped until the wait runs out.
     let t = Instant::now();
     let v = call(&c, "get_moment", moment(2)).await;
@@ -211,7 +211,7 @@ async fn after_answering_the_wait_skips_that_moment_until_the_next_opens() {
     // A Red Phone order after the answer wakes the agent on the same moment.
     *g.ordered.lock().unwrap() = true;
     let v = call(&c, "get_moment", moment(5)).await;
-    assert_eq!(v["season"], 4, "{v}");
+    assert_eq!(v["season"], 5, "{v}");
 
     // And the next moment ends the wait.
     g.set(Phase::Between);
@@ -221,7 +221,7 @@ async fn after_answering_the_wait_skips_that_moment_until_the_next_opens() {
         later.set(Phase::Open(5));
     });
     let v = call(&c, "get_moment", moment(10)).await;
-    assert_eq!(v["season"], 5, "{v}");
+    assert_eq!(v["season"], 6, "{v}");
 }
 
 #[tokio::test]

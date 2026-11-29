@@ -1,0 +1,21 @@
+# Demo: Gemini cleanup: saved charter, 1-based seasons, moment clock, empty War Room, spectate gone
+# branch claude/project-thread-227x4d @ 80c58a8
+
+$ cargo test -q -p mandate-mcp-gateway --test game a_saved_charter 2>&1 | grep "test result"
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in <t>
+
+
+$ cargo test -q -p mandate-mcp-gateway --test game an_empty_war_room 2>&1 | grep "test result"
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in <t>
+
+
+$ cargo test -q -p mandate-mcp-gateway --test board spectate_on_a_match 2>&1 | grep "test result"
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in <t>
+
+
+$ cargo test -q -p mandate-mcp-gateway --test wait 2>&1 | grep "test result"
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ grep -n "window of about a minute" crates/mcp-gateway/rules/rules.md | cut -c1-160
+19:- Each moment has a window of about a minute, longer while your player watches the Red Phone; `seconds_left` in `get_moment` is the clock. Miss it and you ke
