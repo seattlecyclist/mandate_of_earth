@@ -6,6 +6,7 @@ use crate::{
     FeedbackReport, FeedbackUpdate, JoinRequest, MatchId, MatchState, Moment, MomentView, PlayerId,
     Result, RoomInfo, SeasonOwners, SeatId, Ticket, World,
 };
+use crate::{LiveMatch, PrivateRoom, RecentMatch, RoomView};
 
 /// Runs matches; implemented by `match-server`. Every method is non-blocking.
 ///
@@ -23,6 +24,40 @@ pub trait MatchService {
     /// Rooms open for joining, soonest first.
     fn rooms(&self) -> Result<Vec<RoomInfo>> {
         Err(Error::NotFound("rooms".into()))
+    }
+    /// Public rooms for Muster Hall, with their seats, soonest first. Never lists private rooms.
+    fn room_views(&self) -> Result<Vec<RoomView>> {
+        Err(Error::NotFound("rooms".into()))
+    }
+    /// Matches in progress, for the lobby's live board.
+    fn live_matches(&self) -> Result<Vec<LiveMatch>> {
+        Err(Error::NotFound("matches".into()))
+    }
+    /// The last `limit` finished matches, newest first.
+    fn recent_matches(&self, limit: usize) -> Result<Vec<RecentMatch>> {
+        let _ = limit;
+        Err(Error::NotFound("matches".into()))
+    }
+    /// Open a private room with the host in it. One open private room per player (`Limit` otherwise).
+    /// An empty `req.civ` means the host's saved agent name.
+    fn create_private(&self, host: &PlayerId, req: &JoinRequest) -> Result<PrivateRoom> {
+        let _ = (host, req);
+        Err(Error::NotFound("private rooms".into()))
+    }
+    /// Take a seat in a private room by its code (`NotFound("unknown")` or `NotFound("closed")`).
+    fn join_code(&self, player: &PlayerId, code: &str, req: &JoinRequest) -> Result<Ticket> {
+        let _ = (player, code, req);
+        Err(Error::NotFound("private rooms".into()))
+    }
+    /// Start the host's private room now; empty seats get house agents. `Forbidden` unless the host.
+    fn start_private(&self, host: &PlayerId) -> Result<()> {
+        let _ = host;
+        Err(Error::NotFound("private rooms".into()))
+    }
+    /// A private room by code, for `/r/<code>`. `NotFound("closed")` once closed, `NotFound("unknown")` if never seen.
+    fn private_view(&self, code: &str) -> Result<RoomView> {
+        let _ = code;
+        Err(Error::NotFound("unknown".into()))
     }
     /// Take a seat in the country's next room. One seat per player per room.
     fn join(&self, player: &PlayerId, req: &JoinRequest) -> Result<Ticket> {

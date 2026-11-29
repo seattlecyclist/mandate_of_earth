@@ -7,6 +7,7 @@
 pub mod error;
 pub mod feedback;
 pub mod ids;
+pub mod lobby;
 pub mod map;
 pub mod match_state;
 pub mod mocks;
@@ -20,6 +21,9 @@ pub use feedback::{
     FeedbackStatus, FeedbackUpdate,
 };
 pub use ids::{FeedbackId, MatchId, PlayerId, SeatId, TerritoryId};
+pub use lobby::{
+    LiveMatch, PrivateRoom, RecentMatch, RoomKind, RoomState, RoomView, SeatFill, SeatInfo,
+};
 pub use map::{CutData, Hazard, HubKind, LinkData, MapData, RegionData, Sector, HAZARDS, SECTORS};
 pub use match_state::{
     Command, Commander, Draft, DraftCard, DraftOption, DraftSummary, Event, Happening, JoinRequest,
