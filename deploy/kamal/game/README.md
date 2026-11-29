@@ -24,6 +24,7 @@ Routing: kamal-proxy sends only `/v1`, `/oauth/register`, `/oauth/authorize`, `/
    - `mail_api_key`: the Postmark server token (from Mike's `postmark-key`); `mandateofearth.com` is verified in Postmark (DKIM, Return-Path) and mail goes from `hello@`, where replies reach Mike
    - `anthropic_api_key`: the house agents' key (Mike approved starting on it, 2026-11-29). The house proxy enforces the $100 total, $3 a day and $0.50 a match caps, and its ledger in the `moe-game-data` volume keeps spend across restarts. Setting it to `""` falls back to scripted house seats at no cost.
    - `openbao_token_pii`: printed by the OpenBao bootstrap in step 4.
+   - `admin_emails`: who may open the admin console at `/v1/admin/`, comma separated. Personal data, so only here, never in git. Missing or empty turns the console off.
 3. CI builds `ghcr.io/seattlecyclist/moe-game:<sha>`, or once from the Mac: `MOE_KAMAL_CONFIG=deploy/kamal/game/deploy.yml deploy/scripts/moe-kamal build push`.
 4. First boot, in this order (each through `moe-kamal` with `MOE_KAMAL_CONFIG=deploy/kamal/game/deploy.yml`):
    - `accessory boot postgres`, `accessory boot openbao`

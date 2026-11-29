@@ -118,7 +118,11 @@ pub struct AppState {
     grants: token::Grants,
     persister: Option<persist::Persister>,
     social: Option<Arc<mandate_social_gateway::SocialService>>,
+    on_signup: Option<SignupHook>,
 }
+
+/// Called once with each new player, right after their first email sign-in creates the account.
+pub type SignupHook = Arc<dyn Fn(&PlayerId) + Send + Sync>;
 
 impl AppState {
     /// State using the wall clock.
@@ -157,6 +161,7 @@ impl AppState {
             grants: Default::default(),
             persister: None,
             social: None,
+            on_signup: None,
         }
     }
 
@@ -208,6 +213,22 @@ impl AppState {
     pub fn with_social(mut self, s: Arc<mandate_social_gateway::SocialService>) -> Self {
         self.social = Some(s);
         self
+    }
+
+    /// Call `hook` for every new account (the admin console counts sign-ups with it).
+    pub fn with_signup_hook(mut self, hook: SignupHook) -> Self {
+        self.on_signup = Some(hook);
+        self
+    }
+
+    /// The signed-in player of a request's session cookie, if the session is live.
+    pub fn session_player(&self, h: &HeaderMap) -> Option<PlayerId> {
+        authed(self, h).ok().map(|(_, p)| p)
+    }
+
+    /// The client address the gateway would rate-limit (trusted proxy header, IPv6 as its /64).
+    pub fn client_ip(&self, h: &HeaderMap, peer: Option<SocketAddr>) -> IpAddr {
+        client_ip(&self.cfg, h, peer.map(ConnectInfo).as_ref())
     }
 
     fn now(&self) -> u64 {
@@ -493,11 +514,16 @@ async fn auth_verify(
         .consume_token(&b.token, st.now())
         .ok_or(UNAUTHORIZED)?;
     let vault = st.vault.clone();
+    let hook = st.on_signup.clone();
     let player = blocking(move || match vault.find_by_email(&email) {
         Ok(Some(p)) => Ok(p),
         Ok(None) => {
             let p = PlayerId::new(format!("p_{}", &store::random_secret()[..22]));
-            vault.store_email(&p, &email).map(|_| p)
+            vault.store_email(&p, &email)?;
+            if let Some(h) = hook {
+                h(&p);
+            }
+            Ok(p)
         }
         Err(e) => Err(e),
     })
