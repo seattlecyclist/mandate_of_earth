@@ -6,20 +6,21 @@ import { board, neighbours, stateName, properNames } from "../../lib/board.js";
 import { situationHtml, decisionHtml, strengthHtml, setRegionNames } from "../../lib/moment.js";
 import { redPhone, callLine } from "./phone.js";
 import { supersession } from "../../lib/supersede.js";
+import { roster, nameOf, identityHtml, cardsHtml, statusText } from "../../lib/whoami.js";
 
 setRegionNames(stateName);
 
 const POLL_MS = 5000, RING_POLL_MS = 2000;
 const COUNTRY = { us: "United States", brazil: "Brazil" };
 const abbr = (id) => id.replace(/^us-/, "").toUpperCase();
-const ui = { matchId: null, me: null, first: null, moment: null, secs: 0, decision: null, owners: {}, preview: null, phone: null, cursor: 0, over: false };
+const ui = { matchId: null, me: null, first: null, moment: null, secs: 0, decision: null, owners: {}, preview: null, phone: null, cursor: 0, over: false, feed: {}, R: new Map(), fedSeason: null };
 const PATH = { dominion: "military conquest", ascendancy: "science", renown: "culture", prosperity: "the economy", concord: "diplomacy" };
 
 const map = board($("#map"), { onHover: (ab, x, y) => {
   const tip = $("#tip");
   if (!ab) { tip.hidden = true; return; }
   const s = ui.owners[ab];
-  tip.innerHTML = `<b>${esc(stateName(ab))}</b><br><span class="k">${s ? "Held by " + (s === ui.me ? "you" : esc(s)) : "Unheld"}</span>`;
+  tip.innerHTML = `<b>${esc(stateName(ab))}</b><br><span class="k">${s ? "Held by " + (s === ui.me ? "you" : esc(nameOf(ui.R.get(s), s))) : "Unheld"}</span>`;
   tip.style.left = x + 14 + "px"; tip.style.top = y + 12 + "px"; tip.hidden = false;
 } });
 $("#zin").onclick = () => map.zoom(1.6);
@@ -66,17 +67,40 @@ function drawMap() {
   const taken = Object.keys(ui.owners).filter((a) => ui.first[a] && ui.first[a] !== ui.owners[a]);
   for (const e of d.events || []) { const t = /^\w+ took (.+)$/.exec(e); if (t) { const a = Object.keys(ui.owners).find((k) => stateName(k) === t[1]); if (a && !taken.includes(a)) taken.push(a); } }
   const decided = ui.decision?.season === m.season ? ui.decision.args.policy : null;
-  map.set({ owners: ui.owners, me: c.me, taken, ...planLayers(c, d, ui.preview || decided) });
+  map.set({ owners: ui.owners, me: c.me, taken, ...spot(), ...planLayers(c, d, ui.preview || decided) });
   // While the phone is up, frame every state its options touch, so no card's moves fall off the map.
   const touched = (m.phone?.draft?.options || []).flatMap((o) => { const w = o.policy?.war || {}; return [...(w.push || []).flatMap((x) => [x.from, x.to]), ...(w.raise || [])]; });
   map.focus(touched.map(abbr).filter((a) => neighbours.has(a)));
 }
 
+/** C: your land lit, with a pennant on your capital. */
+const spot = () => { const r = ui.R.get(ui.me); return { spot: !!ui.me, capital: r?.capital, meName: nameOf(r, ui.me) }; };
+
+/** A, B and D: who you are, every seat by name, and the season in names. */
+function whoami(m) {
+  const d = m?.situation?.digest || {};
+  ui.R = roster({ standings: d.standings, ...ui.feed }, stateName);
+  if (!ui.me || !ui.R.size) return;
+  const id = $("#ident"); id.hidden = false;
+  const mandate = typeof d.directive === "string" ? d.directive : d.directive?.text;
+  const open = id.querySelector("details")?.open;
+  id.innerHTML = identityHtml(ui.R, ui.me, mandate);
+  if (open) id.querySelector("details").open = true;
+  $("#blocs").innerHTML = cardsHtml(ui.R, ui.me); $("#blocs").hidden = false; $("#chips").hidden = true;
+  const regionAbbr = (name) => Object.keys(ui.owners).find((k) => stateName(k).toLowerCase() === String(name).toLowerCase()) || null;
+  if (m) { $("#vstatus").textContent = statusText(d.season ?? m.season, d.events, ui.R, ui.me, { regionAbbr, before: (a) => (a && ui.prev?.[a]) || null }); $("#vstatus").hidden = false; }
+}
+
 function showMoment(m) {
   const { context: c = {}, digest: d = {} } = m.situation || {};
   ui.matchId = m.match_id; ui.me = c.me; ui.moment = m; ui.secs = m.seconds_left;
-  ui.owners = Object.fromEntries(Object.entries(c.regions || {}).map(([k, v]) => [abbr(k), v]));
+  const owners = Object.fromEntries(Object.entries(c.regions || {}).map(([k, v]) => [abbr(k), v]));
+  if (ui.season !== m.season) { ui.prev = ui.owners; ui.season = m.season; }
+  ui.owners = owners;
   ui.first ??= { ...ui.owners };
+  whoami(m);
+  // Names, kinds and capitals come from the public feed: ask once a season.
+  if (app && ui.fedSeason !== m.season) { ui.fedSeason = m.season; spectate().catch(() => {}); }
   drawMap();
   $("#ring").style.visibility = "";
   const country = COUNTRY[m.match_id.split("-")[0]] || "Match";
@@ -134,7 +158,7 @@ function ended(e) {
   // Standings come sorted (by regions held) and may carry no place of their own.
   const rows = (e.standings || []).map((s, i) => ({ ...s, place: s.place ?? s.rank ?? i + 1 })).sort((a, b) => a.place - b.place).map((s) => {
     const seat = seatOf(s.seat ?? s.bloc);
-    return `<tr><td>#${s.place}</td><td>${seatChip(seat, seat === ui.me ? "you" : seat)}</td><td>${s.score_permille != null ? (s.score_permille / 10).toFixed(0) : s.score ?? ""}</td><td>${s.regions ?? ""}</td></tr>`;
+    return `<tr><td>#${s.place}</td><td>${seatChip(seat, seat === ui.me ? "you" : nameOf(ui.R.get(seat), seat))}</td><td>${s.score_permille != null ? (s.score_permille / 10).toFixed(0) : s.score ?? ""}</td><td>${s.regions ?? ""}</td></tr>`;
   }).join("");
   $("#decision").innerHTML = (rows ? `<h3>Final standings</h3><table class="states"><thead><tr><th></th><th>Seat</th><th>Score</th><th>Regions</th></tr></thead><tbody>${rows}</tbody></table>` : "")
     + `<p class="row"><button class="primary" id="see-replay">See the replay</button></p>`;
@@ -154,10 +178,11 @@ async function spectate() {
   if (Number.isFinite(d.cursor)) ui.cursor = d.cursor;
   const st = d.state;
   if (!st) return;
+  if (st.seats || st.blocs) { ui.feed = { seats: st.seats, blocs: st.blocs }; whoami(ui.moment); if (ui.moment) drawMap(); }
   if (Array.isArray(st.owners)) {
     ui.owners = Object.fromEntries(st.owners.map(([t, seat]) => [abbr(t), seat]));
     ui.first ??= { ...ui.owners };
-    if (ui.moment) drawMap(); else map.set({ owners: ui.owners, me: ui.me, taken: [] });
+    if (ui.moment) drawMap(); else map.set({ owners: ui.owners, me: ui.me, taken: [], ...spot() });
   }
   if (st.ended) ended({ ...st, seats: st.seats });
 }

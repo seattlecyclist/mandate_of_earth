@@ -94,3 +94,31 @@ body.superseded header::after { content: "Paused · a newer board is open furthe
 @keyframes handset { 0%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(-14deg); } 20%, 40% { transform: rotate(14deg); } 50% { transform: rotate(0); } }
 @media (prefers-reduced-motion: reduce) { .dial .phone-ico { animation: none; } }
 .ringbar[data-state="done"] { opacity: .85; }
+/* Which bloc is mine: A identity bar, B bloc cards, D status line in names. "You" is brass, ivory and the word. */
+.ident { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 12px; margin-bottom: 8px; border: 1px solid var(--brass2); border-radius: 4px; background: linear-gradient(180deg, rgba(217, 178, 94, .16), rgba(217, 178, 94, .03)); }
+.ident[hidden], .blocs[hidden], .vstatus[hidden] { display: none; }
+.ident .sw { width: 10px; height: 26px; flex: none; box-shadow: 0 0 0 2px #f1ece0; }
+.ident .k { font: 700 10px var(--mono); letter-spacing: .16em; text-transform: uppercase; }
+.ident .nm { font: 800 22px/1 var(--display); text-transform: uppercase; color: #f1ece0; }
+.ident .st { margin-left: auto; font: 600 12px var(--mono); color: var(--ink); text-align: right; }
+.ident .st small { display: block; font: 400 10.5px var(--mono); color: var(--dim); }
+.ident .mandate { flex-basis: 100%; font: 12.5px/1.45 var(--sans); color: var(--body); }
+.ident .mandate summary { cursor: pointer; font: 600 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--brass2); width: max-content; }
+.ident .mandate p { margin: 6px 0 2px; }
+.vstatus { margin: 8px 0 0; padding: 8px 12px; font: 12.5px/1.45 var(--mono); color: var(--body); border: 1px solid var(--rule); border-radius: 4px; }
+.blocs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+@media (max-width: 520px) { .blocs { grid-template-columns: 1fr; } }
+.oc { display: grid; grid-template-columns: 6px 1fr auto; gap: 0 10px; align-items: stretch; background: var(--panel); border: 1px solid var(--rule); border-radius: 3px; padding: 5px 10px 5px 0; min-width: 0; }
+.oc > i { display: block; }
+.oc .k { font: 600 9.5px var(--mono); letter-spacing: .16em; color: var(--dim); white-space: nowrap; }
+.oc .k em { font-style: normal; color: #17241c; background: #f1ece0; padding: 0 4px; margin-left: 6px; }
+.oc .n { font: 800 16px/1.05 var(--display); text-transform: uppercase; color: #f1ece0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.oc .w { font: 400 10px var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.oc .grow { min-width: 0; }
+.oc .r { text-align: right; display: flex; flex-direction: column; justify-content: center; }
+.oc .r b { font: 800 17px/1 var(--display); color: var(--ink); }
+.oc .r span { font: 600 12px var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; }
+.oc.me { border-color: var(--brass2); background: linear-gradient(180deg, rgba(217, 178, 94, .16), rgba(217, 178, 94, .04)); box-shadow: 0 0 0 1px var(--brass2); }
+.oc.me .k { color: var(--brass2); }
+body.superseded .ident, body.superseded .blocs, body.superseded .vstatus { display: none; }
+.chips[hidden] { display: none; }
