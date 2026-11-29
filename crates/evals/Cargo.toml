@@ -1,0 +1,20 @@
+[package]
+name = "mandate-evals"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+mandate-types.workspace = true
+mandate-engine = { path = "../engine" }
+mandate-cli = { path = "../cli" }
+serde.workspace = true
+serde_json.workspace = true
+
+[[bin]]
+name = "moe-eval"
+path = "src/main.rs"

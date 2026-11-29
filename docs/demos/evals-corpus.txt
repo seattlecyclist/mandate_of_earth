@@ -1,0 +1,22 @@
+# Demo: A synthetic corpus in the archive's format
+# branch claude/project-thread-5u8vh1 @ 9b46067
+
+$ target/release/moe-eval synth --matches 16 --out /tmp/c.jsonl
+wrote 16 matches to <tmp>
+
+
+$ head -c 400 /tmp/c.jsonl; echo
+{"match_id":"synth-br-1","country":"br","seats":[{"seat":"red","kind":"House","persona":"steward"},{"seat":"blue","kind":"House","persona":"connector"},{"seat":"green","kind":"House","persona":"opportunist"},{"seat":"gold","kind":"House","persona":"scholar"}],"engine":{"version":1,"map_id":"br","map_hash":"cd9fc63e422a8444","tuning_hash":"a42f0dc939a8bec1","seed":1,"blocs":4,"inputs":[{"season":0,
+
+
+$ python3 -c "import json,itertools; [print(c['match_id'], [s['kind'] for s in c['seats']], c.get('outcome')) for c in itertools.islice(map(json.loads, open('/tmp/c.jsonl')),6)]"
+synth-br-1 ['House', 'House', 'House', 'House'] None
+synth-us-2 ['House', 'House', 'House', 'House'] None
+synth-br-3 ['House', 'House', 'House', 'House'] None
+synth-us-4 ['PlayerMcp', 'House', 'House', 'House'] {'winner': 2, 'path': 'renown', 'season': 13}
+synth-br-5 ['House', 'House', 'House', 'House'] None
+synth-us-6 ['House', 'House', 'House', 'House'] {'winner': 2, 'path': 'renown', 'season': 19}
+
+
+$ cargo test -q -p mandate-evals 2>&1 | grep -E 'result: ok. [1-9]'
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
