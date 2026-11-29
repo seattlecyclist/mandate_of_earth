@@ -37,6 +37,8 @@ pub struct RegionState {
     pub care_pull: Fx,
     /// This season's shock loss (reset each season).
     pub loss: Fx,
+    /// Bloc that held it at the start (Prosperity counts only a bloc's own land).
+    pub home: u8,
 }
 
 /// Public record of deals.
@@ -154,6 +156,7 @@ impl State {
                 unrest: 0,
                 care_pull: Fx::ZERO,
                 loss: Fx::ZERO,
+                home: o,
             })
             .collect();
         let blocs = (0..n)
@@ -249,6 +252,15 @@ impl State {
         }
     }
 
+    /// Output of the regions bloc `b` held at the start and still holds.
+    pub fn home_output(&self, b: usize) -> Fx {
+        self.regions
+            .iter()
+            .filter(|r| r.owner as usize == b && r.home as usize == b)
+            .map(|r| r.output)
+            .sum()
+    }
+
     /// Total output of a bloc.
     pub fn bloc_output(&self, b: usize) -> Fx {
         self.regions
@@ -290,7 +302,8 @@ impl State {
                 r.owner as u64
                     | (r.hubs as u64) << 8
                     | (r.garrison as u64) << 16
-                    | (r.unrest as u64) << 24,
+                    | (r.unrest as u64) << 24
+                    | (r.home as u64) << 32,
             );
             for v in [
                 r.population,

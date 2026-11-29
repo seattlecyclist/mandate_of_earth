@@ -56,10 +56,10 @@ Any path ends the match early when reached at the end of a season. Otherwise the
 
 | Path | Win a match by |
 |------|----------------|
-| Dominion (military) | Holding every rival's capital, or 60% of the map's regions |
+| Dominion (military) | From season 15: holding every rival's home capital, or a quarter of the regions you did not start with |
 | Ascendancy (science) | Finishing all 5 stages of the Frontier research track |
-| Renown (culture) | A Renown total 3 times the next rival's, from wonders, visitors and residents who move to you |
-| Prosperity (economic) | Producing 50% of the map's output for 4 seasons in a row |
+| Renown (culture) | From season 20: a Renown total 4 times the next rival's, from wonders, visitors and residents who move to you |
+| Prosperity (economic) | From season 15: the land you started with produces 6 points more of the map's output than at the start, for 3 seasons in a row, while its people are at least as well off as at the start. Conquered land does not count |
 | Concord (diplomatic) | Active pacts with every surviving rival and winning the Assembly vote at season 30 |
 
 Across matches, a civilization holds a country when it has the largest influence share there that week. Dominance on Earth sums each country's influence share weighted by the square root of its population.
