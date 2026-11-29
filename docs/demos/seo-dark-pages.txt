@@ -1,5 +1,5 @@
 # Demo: seo-dark-pages
-# branch claude/seo-dark @ 1d3a431
+# branch claude/seo-dark @ a2fa2c1
 
 $ python3 web/seo/gen.py
 generated 44 pages
