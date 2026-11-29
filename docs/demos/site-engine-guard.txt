@@ -1,5 +1,5 @@
 # Demo: Engine guard: skips, passes, and fails when stale
-# branch claude/project-thread-308pkv @ b06cd96
+# branch claude/project-thread-308pkv @ 184b895
 
 $ BASE=origin/main web/site/tools/check-engine.sh
 engine and site engine untouched: skipping
