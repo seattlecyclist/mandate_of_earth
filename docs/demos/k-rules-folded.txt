@@ -1,0 +1,16 @@
+# Demo: Rules folded in the chat
+# branch claude/project-thread-xkwqlq @ b20b1f1
+
+$ git diff --stat origin/main...HEAD | tail -8
+ docs/demos/k-rules-folded.png           | Bin 0 -> 112514 bytes
+ web/mcp-apps/dev/fixtures/rules.md      | 150 ++++++++++++++++++++++++++++++++
+ web/mcp-apps/dev/scenarios.js           |   2 +
+ web/mcp-apps/src/views/rules/index.html |   1 -
+ web/mcp-apps/src/views/rules/main.js    |  20 +++--
+ web/mcp-apps/src/views/rules/style.css  |   9 +-
+ 6 files changed, 173 insertions(+), 9 deletions(-)
+
+
+$ cd web/mcp-apps && npm run -s build 2>&1 | grep rules && NODE_PATH=$(npm root -g) node dev/csp-check.cjs 2>&1 | grep -i rules
+rules.html 186 KB
+rules                            fonts loaded: 6/6  errors: none
