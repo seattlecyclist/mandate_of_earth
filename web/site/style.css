@@ -77,7 +77,8 @@ footer:not(.theatre) p{margin:0 0 8px}
 .t-cols a:hover,.t-key a:hover{color:var(--head)}
 .t-base{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;padding:16px max(16px,3vw) 30px;border-top:1px solid var(--rule);font:500 11.5px var(--mono);letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
 .t-base .wm b{font-size:14px}
-@media (max-width:700px){.t-cols{grid-template-columns:1fr}.t-cols>div{border-right:0;border-bottom:1px solid var(--rule);padding:20px 16px}.t-cols>div:first-child{padding-left:16px}.t-cols>div:last-child{padding-right:16px;border-bottom:0}}
+.t-base{padding-right:calc(max(16px,3vw) + 104px)} /* clear the floating builder seal (builder.css .bs) */
+@media (max-width:700px){.t-cols{grid-template-columns:1fr}.t-cols>div{border-right:0;border-bottom:1px solid var(--rule);padding:20px 16px}.t-cols>div:first-child{padding-left:16px}.t-cols>div:last-child{padding-right:16px;border-bottom:0}.t-base{padding-right:92px}}
 @media (max-width:1100px){.grid{grid-template-columns:1fr 1fr}.left{grid-column:1/-1;border-right:0;border-bottom:1px solid var(--rule)}.cta{margin-top:12px}.feed{max-height:none}.sheet{display:none}.bar .go2{margin-left:auto}}
 @media (max-width:700px){.grid{grid-template-columns:1fr}.mapcell{min-height:420px}.feed{border-left:0;border-top:1px solid var(--rule)}.seats{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr}.steps article{border-right:0;border-bottom:1px solid var(--rule)}.go2{display:none}.go{margin-left:auto}.wm span{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}html{scroll-behavior:auto}}
