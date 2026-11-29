@@ -286,6 +286,8 @@ pub struct WorldRows {
     pub influence: Vec<(String, String, String, String, u32)>,
     /// Civilization name to `(player, look)`.
     pub civs: std::collections::BTreeMap<String, (PlayerId, crate::CivLook)>,
+    /// Player id to the unix second of their last name change.
+    pub renamed: std::collections::BTreeMap<String, u64>,
 }
 
 impl MemoryWorld {
@@ -322,14 +324,30 @@ impl crate::services::WorldStore for MemoryWorld {
         ))
     }
     fn save_civ(&self, player: &PlayerId, name: &str, look: &crate::CivLook) -> Result<()> {
+        use crate::name::{check_name, name_key, rename_at};
+        let name = check_name(name)?;
+        let key = name_key(&name);
         let mut r = self.rows();
-        let taken =
-            crate::HOUSE_CIVS.contains(&name) || r.civs.get(name).is_some_and(|(p, _)| p != player);
-        if taken {
+        if r.civs
+            .iter()
+            .any(|(n, (p, _))| p != player && name_key(n) == key)
+        {
             return Err(Error::Invalid("that civilization name is taken".into()));
         }
+        let current = r
+            .civs
+            .iter()
+            .find(|(_, (p, _))| p == player)
+            .map(|(n, _)| name_key(n));
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        let last = r.renamed.get(&player.0).copied();
+        if let Some(t) = rename_at(current.as_deref(), last, &key, now)? {
+            r.renamed.insert(player.0.clone(), t);
+        }
         r.civs.retain(|_, (p, _)| p != player);
-        r.civs.insert(name.into(), (player.clone(), look.clone()));
+        r.civs.insert(name, (player.clone(), look.clone()));
         Ok(())
     }
     fn civ_of(&self, player: &PlayerId) -> Result<Option<String>> {
@@ -341,7 +359,13 @@ impl crate::services::WorldStore for MemoryWorld {
             .map(|(n, _)| n.clone()))
     }
     fn owner_of(&self, name: &str) -> Result<Option<PlayerId>> {
-        Ok(self.rows().civs.get(name).map(|(p, _)| p.clone()))
+        let key = crate::name::name_key(name);
+        Ok(self
+            .rows()
+            .civs
+            .iter()
+            .find(|(n, _)| crate::name::name_key(n) == key)
+            .map(|(_, (p, _))| p.clone()))
     }
     fn looks(
         &self,

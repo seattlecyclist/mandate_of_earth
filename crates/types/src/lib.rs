@@ -10,6 +10,7 @@ pub mod ids;
 pub mod map;
 pub mod match_state;
 pub mod mocks;
+pub mod name;
 pub mod services;
 pub mod world;
 

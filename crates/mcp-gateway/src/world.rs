@@ -28,7 +28,15 @@ CREATE TABLE IF NOT EXISTS world_civs (
     color      TEXT NOT NULL CHECK (color ~ '^#[0-9a-f]{6}$'),
     emblem     TEXT NOT NULL CHECK (length(emblem) <= 16),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);";
+);
+ALTER TABLE world_civs ADD COLUMN IF NOT EXISTS name_key TEXT CHECK (length(name_key) <= 64);
+ALTER TABLE world_civs ADD COLUMN IF NOT EXISTS renamed_at BIGINT;";
+
+/// Unique agent names by key. Built after old rows get their keys; if old
+/// rows collide the index is skipped and `save_civ` still checks in its
+/// transaction.
+const KEY_INDEX: &str =
+    "CREATE UNIQUE INDEX IF NOT EXISTS world_civs_name_key ON world_civs (name_key)";
 
 /// Most civilization looks fetched at once.
 const MAX_LOOKS: usize = 200;
@@ -67,6 +75,22 @@ impl PgWorld {
     pub fn connect(url: &str) -> Result<PgWorld> {
         let mut client = Client::connect(url, NoTls).map_err(db)?;
         client.batch_execute(SCHEMA).map_err(db)?;
+        let old = client
+            .query("SELECT name FROM world_civs WHERE name_key IS NULL", &[])
+            .map_err(db)?;
+        for r in old {
+            let name: String = r.get(0);
+            let key = mandate_types::name::name_key(&name);
+            client
+                .execute(
+                    "UPDATE world_civs SET name_key = $2 WHERE name = $1",
+                    &[&name, &key],
+                )
+                .map_err(db)?;
+        }
+        if client.batch_execute(KEY_INDEX).is_err() {
+            eprintln!("world store: agent name keys collide; unique index skipped");
+        }
         Ok(PgWorld {
             client: Mutex::new(client),
         })
@@ -123,20 +147,51 @@ impl WorldStore for PgWorld {
     }
 
     fn save_civ(&self, player: &PlayerId, name: &str, look: &CivLook) -> Result<()> {
-        too_long(name, 64)?;
+        use mandate_types::name::{check_name, name_key, rename_at};
+        let name = check_name(name)?;
+        let key = name_key(&name);
         too_long(&player.0, 128)?;
-        if HOUSE_CIVS.contains(&name) {
+        if HOUSE_CIVS.iter().any(|h| name_key(h) == key) {
             return Err(Error::Invalid("that civilization name is taken".into()));
         }
-        self.client()
-            .execute(
-                "INSERT INTO world_civs (name, player, color, emblem) VALUES ($1, $2, $3, $4)
-                 ON CONFLICT (player) DO UPDATE SET name = EXCLUDED.name,
-                   color = EXCLUDED.color, emblem = EXCLUDED.emblem, updated_at = now()",
-                &[&name, &player.0, &look.color, &look.emblem],
+        let mut c = self.client();
+        let mut tx = c.transaction().map_err(db)?;
+        let holder = tx
+            .query_opt(
+                "SELECT player FROM world_civs WHERE name_key = $1 FOR UPDATE",
+                &[&key],
             )
             .map_err(db)?;
-        Ok(())
+        if holder.is_some_and(|r| r.get::<_, String>(0) != player.0) {
+            return Err(Error::Invalid("that civilization name is taken".into()));
+        }
+        let mine = tx
+            .query_opt(
+                "SELECT name_key, renamed_at, extract(epoch FROM now())::BIGINT
+                 FROM world_civs WHERE player = $1 FOR UPDATE",
+                &[&player.0],
+            )
+            .map_err(db)?;
+        let (current, last, now) = match &mine {
+            Some(r) => (
+                r.get::<_, Option<String>>(0),
+                r.get::<_, Option<i64>>(1).map(|t| t.max(0) as u64),
+                r.get::<_, i64>(2).max(0) as u64,
+            ),
+            None => (None, None, 0),
+        };
+        let renamed = rename_at(current.as_deref(), last, &key, now)?.map(|t| t as i64);
+        tx.execute(
+            "INSERT INTO world_civs (name, player, color, emblem, name_key, renamed_at)
+             VALUES ($1, $2, $3, $4, $5, $6)
+             ON CONFLICT (player) DO UPDATE SET name = EXCLUDED.name,
+               color = EXCLUDED.color, emblem = EXCLUDED.emblem,
+               name_key = EXCLUDED.name_key, renamed_at = EXCLUDED.renamed_at,
+               updated_at = now()",
+            &[&name, &player.0, &look.color, &look.emblem, &key, &renamed],
+        )
+        .map_err(db)?;
+        tx.commit().map_err(db)
     }
 
     fn civ_of(&self, player: &PlayerId) -> Result<Option<String>> {
@@ -159,7 +214,10 @@ impl WorldStore for PgWorld {
         }
         let row = self
             .client()
-            .query_opt("SELECT player FROM world_civs WHERE name = $1", &[&name])
+            .query_opt(
+                "SELECT player FROM world_civs WHERE name_key = $1",
+                &[&mandate_types::name::name_key(name)],
+            )
             .map_err(db)?;
         Ok(row.map(|r| PlayerId::new(r.get::<_, String>(0))))
     }
