@@ -1,11 +1,12 @@
 # Demo: project-thread-xd46xf
-# branch claude/project-thread-xd46xf @ 0b16dc2
+# branch claude/project-thread-xd46xf @ 233df41
 
 $ git diff --stat origin/main...HEAD | tail -5
- crates/match-server/src/rooms.rs    |   6 ++
- crates/match-server/src/server.rs   | 118 ++++++++++++++++++++++++++++--------
- crates/match-server/tests/server.rs |  29 ++++++++-
- 3 files changed, 127 insertions(+), 26 deletions(-)
+ crates/match-server/src/rooms.rs    |   8 +
+ crates/match-server/src/server.rs   |  80 ++++++++++
+ crates/match-server/tests/server.rs |  99 +++++++++++++
+ crates/types/src/services.rs        |  14 ++
+ 9 files changed, 649 insertions(+), 1 deletion(-)
 
 
 $ scripts/verify.sh --skip demo
@@ -20,8 +21,13 @@ ownership      PASS  0
 paused         SKIP  0
 scope          PASS  0
 secrets        SKIP  0
-selftest       PASS  3
-size           PASS  0
+selftest       PASS  2
+size           FAIL  0
 unsafe         PASS  0
 
-total <t>s  ->  ALL GATES PASSED
+── size failed ──
+changed lines: 650 (limit 400)
+FAIL: PR too large. Split it, or add 'Size-override: <reason>' to the body.
+
+total <t>s  ->  FAILED
+[exit 1]
