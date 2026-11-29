@@ -1,5 +1,6 @@
 //! The victory race for `get_moment`: each seat's progress on the five paths,
-//! and a plain warning when a rival is close to winning.
+//! what blocks each path (`path_notes`), and a plain warning when a rival is
+//! close to winning.
 
 use mandate_types::{PublicBloc, SeatId};
 use serde_json::{json, Value};
@@ -43,7 +44,7 @@ pub fn race(blocs: &[PublicBloc], me: &SeatId) -> (Value, Option<String>) {
                 .zip(b.progress)
                 .map(|(k, v)| ((*k).to_owned(), json!(share(v))))
                 .collect();
-            json!({
+            let mut row = json!({
                 "seat": b.seat.0,
                 "name": b.name,
                 "you": b.seat == *me,
@@ -53,7 +54,12 @@ pub fn race(blocs: &[PublicBloc], me: &SeatId) -> (Value, Option<String>) {
                 "progress_by_path": by,
                 "stages": b.stages,
                 "alive": b.alive,
-            })
+            });
+            // What blocks each path, in the engine's words (one line per path).
+            if !b.path_notes.is_empty() {
+                row["path_notes"] = json!(b.path_notes);
+            }
+            row
         })
         .collect();
     let mut close: Vec<(u16, String)> = blocs
