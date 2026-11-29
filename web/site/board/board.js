@@ -96,6 +96,45 @@ function heldByAbbr() {
 buildBlocs();
 
 const ui = { territory: true, fronts: true, resources: false, director: true };
+// ---------------- which bloc is mine (live matches) ----------------
+// The viewer's own seat comes from the watch link (`&seat=`); a viewer without one can pick a bloc to follow.
+const isLive = () => !!(META && META.kind === "live");
+let followK = -1;
+const focusK = () => { const y = BLOCS.findIndex((b) => b.you); return y >= 0 ? y : isLive() ? followK : -1; };
+const spotOn = () => isLive() && focusK() >= 0 && ui.territory;
+const capPts = new Map();
+function capitalPoint(k) { // centre of the seat's capital region, else of its land
+  const id = BLOCS[k]?.capital; const key = id ? String(id).replace(/^[a-z]+-/, "").toUpperCase() : null;
+  if (key && capPts.has(key)) return capPts.get(key);
+  let x = 0, y = 0, c = 0;
+  if (key) for (let i = 0; i < n; i++) { const o = world.owner[i]; if (o >= 0 && abbrOf[o] === key) { x += grid.cx(i); y += grid.cy(i); c++; } }
+  if (c) { const p = [x / c, y / c]; capPts.set(key, p); return p; }
+  const cs = blocCells[k] ?? []; cs.forEach((i) => { x += grid.cx(i); y += grid.cy(i); }); return cs.length ? [x / cs.length, y / cs.length] : null;
+}
+function spotPulse(now, s) {
+  if (!spotOn()) return; const f = focusK(); if (!insetPaths[f]) return;
+  ctx.save(); ctx.globalAlpha = reduced ? 0.5 : 0.32 + 0.28 * Math.sin(now / 520); ctx.strokeStyle = "#d9b25e"; ctx.lineJoin = "round"; ctx.lineWidth = 12 / s; ctx.stroke(insetPaths[f]); ctx.restore();
+}
+function pennant(now) {
+  if (!spotOn()) return; const k = focusK(), p = capitalPoint(k); if (!p) return;
+  const [x, y] = cam.toScreen(p[0], p[1]); if (x < -50 || y < -50 || x > cam.w + 200 || y > cam.h + 100) return;
+  const B = BLOCS[k], top = B.you ? "YOU" : "FOLLOWING", h = 62, wv = reduced ? 0 : Math.sin(now / 300) * 2;
+  ctx.save();
+  ctx.strokeStyle = "#1a1410"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - h); ctx.stroke(); ctx.strokeStyle = "#d9b25e"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.font = '800 17px "Barlow Condensed","Arial Narrow",sans-serif'; const nm = String(B.name).toUpperCase(), tw = Math.max(ctx.measureText(nm).width, 30) + 22;
+  ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x + tw, y - h + wv); ctx.lineTo(x + tw - 8, y - h + 16 + wv / 2); ctx.lineTo(x + tw, y - h + 32 + wv); ctx.lineTo(x, y - h + 32); ctx.closePath();
+  ctx.fillStyle = B.color; ctx.fill(); ctx.strokeStyle = "#1a1410"; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.textAlign = "left"; ctx.fillStyle = "#0e1612"; ctx.fillText(nm, x + 7, y - h + 22 + wv / 2);
+  ctx.font = '700 10px "IBM Plex Mono",monospace'; const kw = ctx.measureText(top).width + 10;
+  ctx.fillStyle = "#f1ece0"; ctx.fillRect(x, y - h - 15, kw, 14); ctx.fillStyle = "#17241c"; ctx.fillText(top, x + 5, y - h - 4.5);
+  ctx.fillStyle = "#d9b25e"; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); ctx.strokeStyle = "#1a1410"; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.restore();
+}
+function flyToBloc(k) {
+  const cs = blocCells[k]; if (!cs || !cs.length) return;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; cs.forEach((i) => { const x = grid.cx(i), y = grid.cy(i); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });
+  const sc = Math.min(cam.w / (x1 - x0 + 160), cam.h / (y1 - y0 + 160)) * 0.9; touch(); cam.flyTo((x0 + x1) / 2, (y0 + y1) / 2, cam.clampScale(Math.min(sc, cam.fitScale * 4)), 900); request();
+}
 const blocLayer = {
   id: "mandate-blocs", z: 55,
   visible: () => ui.territory,
@@ -103,7 +142,9 @@ const blocLayer = {
   draw(ctx, vp, _w, o) {
     const s = o.s;
     ctx.save();
-    BLOCS.forEach((b, k) => { ctx.globalAlpha = 0.28; ctx.fillStyle = b.color; ctx.fill(fillPaths[k]); });
+    const f = focusK(), spot = f >= 0 && isLive();
+    BLOCS.forEach((b, k) => { ctx.globalAlpha = !spot ? 0.28 : k === f ? 0.36 : 0.14; ctx.fillStyle = b.color; ctx.fill(fillPaths[k]); });
+    if (spot) { ctx.globalAlpha = 0.34; ctx.fillStyle = "#0b1410"; BLOCS.forEach((_, k) => { if (k !== f) ctx.fill(fillPaths[k]); }); } // Spotlight: rivals sink back
     // occupied states: diagonal hatching in the occupier's colour
     ctx.globalAlpha = 1; ctx.save(); ctx.clip(takenPath);
     ctx.strokeStyle = "rgba(255,240,220,.16)"; ctx.lineWidth = 1.2 / s; ctx.beginPath();
@@ -112,8 +153,8 @@ const blocLayer = {
     ctx.stroke(); ctx.restore();
     ctx.lineJoin = "round"; ctx.lineCap = "round";
     ctx.strokeStyle = "rgba(8,10,8,.75)"; ctx.lineWidth = Math.max(3.2 / s, grid.R * 0.13); ctx.stroke(allEdges);
-    BLOCS.forEach((b, k) => { if (!b.you || !insetPaths[k]) return; ctx.strokeStyle = "#f1ece0"; ctx.globalAlpha = 0.9; ctx.lineWidth = Math.max(5 / s, grid.R * 0.2); ctx.stroke(insetPaths[k]); }); // the bloc you came to watch
-    BLOCS.forEach((b, k) => { ctx.strokeStyle = b.color; ctx.globalAlpha = 0.95; ctx.lineWidth = Math.max(2.4 / s, grid.R * 0.09); ctx.stroke(insetPaths[k]); });
+    BLOCS.forEach((b, k) => { if (k !== f || !insetPaths[k]) return; ctx.strokeStyle = "#f1ece0"; ctx.globalAlpha = 0.9; ctx.lineWidth = Math.max(5 / s, grid.R * 0.2); ctx.stroke(insetPaths[k]); }); // the bloc you came to watch
+    BLOCS.forEach((b, k) => { ctx.strokeStyle = b.color; ctx.globalAlpha = spot && k !== f ? 0.55 : 0.95; ctx.lineWidth = Math.max(2.4 / s, grid.R * 0.09); ctx.stroke(insetPaths[k]); });
     ctx.restore();
   },
 };
@@ -219,7 +260,7 @@ function frame(now) {
   const moving = cam.step(dt);
   draw(moving, now);
   if (reactions) direct(now);
-  if (moving || (!reduced && ui.fronts && visible) || reactions?.busy()) request();
+  if (moving || (!reduced && (ui.fronts || spotOn()) && visible) || reactions?.busy()) request();
 }
 function draw(moving, now) {
   if (cam.w <= 1) return;
@@ -237,10 +278,12 @@ function draw(moving, now) {
   ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (cam.w / 2 - cam.x * s), dpr * (cam.h / 2 - cam.y * s));
   drawOverlay(ctx, cam, w, state);
   if (ui.fronts) drawFronts(now);
+  spotPulse(now, s);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   state.bannerBounds = { x0: 0, x1: cam.w, y0: 40, y1: cam.h - 56 };
   hits = drawBanners(ctx, cam, w, state, nation.yields, nation);
   if (ui.fronts) drawArmies();
+  pennant(now);
   if (reactions) {
     reactions.draw(ctx, now, { matrix: [s, 0, 0, s, cam.w / 2 - cam.x * s, cam.h / 2 - cam.y * s], pixelRatio: dpr, width: cam.w, height: cam.h });
     const [ox, oy] = reactions.shake(now); canvas.style.transform = ox || oy ? `translate(${ox.toFixed(1)}px,${oy.toFixed(1)}px)` : "";
@@ -435,14 +478,40 @@ function raceBoard() {
   el.innerHTML = `<div class="h">RACE TO VICTORY</div>` + rows.map(({ b, c, k }) => { const v = Math.round(c.value * 100), hot = v >= 80;
     return `<div class="rrow${hot ? " hot" : ""}${BLOCS[k].you ? " you" : ""}"><span class="rn"><i style="background:${BLOCS[k].color}"></i>${esc(BLOCS[k].short)}</span><span class="rp">${PATHN[c.path] ?? c.path}</span><span class="rb"><u style="width:${v}%;background:${hot ? "#f0503b" : BLOCS[k].color}"></u></span><b>${v}%</b></div>`; }).join("") + `<p class="note">Each seat's closest victory path. Red means one more push wins it.</p>`;
 }
+const ord = (p) => (p ? p + (p % 10 === 1 && p !== 11 ? "st" : p % 10 === 2 && p !== 12 ? "nd" : p % 10 === 3 && p !== 13 ? "rd" : "th") : "");
+// Order of Battle (header cards), the Dossier (left panel) and the follow list for viewers without a seat.
+function whoPanels() {
+  const on = META.status === "live" || META.status === "ended", f = focusK(), mineK = BLOCS.findIndex((b) => b.you);
+  const oob = $("oob"); oob.hidden = !on; document.documentElement.classList.toggle("oobon", on);
+  oob.innerHTML = on ? BLOCS.map((b, k) => { const t = k === mineK ? "YOU" : k === f ? "FOLLOWING" : "";
+    return `<div class="oc${t ? " me" : ""}${f >= 0 && !t ? " dim" : ""}"><i style="background:${b.color}"></i><div style="min-width:0"><div class="k">${esc(b.seat.toUpperCase())} · ${b.kind === "player" ? "PLAYER" : "HOUSE"}${t ? `<em>${t}</em>` : ""}</div><div class="n">${esc(b.name)}</div><div class="w">${esc(b.who ?? "")}</div></div><div class="r"><b>${esc(ord(b.place).toUpperCase())}</b><span>${b.score.toFixed(1)}% land</span></div></div>`; }).join("") : "";
+  const d = $("dossier"); d.hidden = !on;
+  if (!on) return;
+  const regions = (k) => { const seen = new Set(); (blocCells[k] ?? []).forEach((i) => seen.add(world.owner[i])); return seen.size; };
+  if (f < 0) {
+    d.innerHTML = `<div class="dos-k">WATCHING · NO SIDE YET</div><p class="note">Pick a bloc and the map follows it. Players' agents and house agents are marked.</p><div class="follow">${BLOCS.map((b, k) => `<button type="button" data-follow="${k}"><i style="background:${b.color}"></i><div style="min-width:0"><b>${esc(b.name)}</b><small>${esc(b.who ?? "")}</small></div><span>${esc(ord(b.place))}</span></button>`).join("")}</div>`;
+  } else {
+    const b = BLOCS[f], you = f === mineK, capName = b.capitalName || (b.capital ? (geo?.regionName(b.capital) ?? String(b.capital)) : "");
+    d.innerHTML = `<div class="dos-k">${you ? "YOU ARE PLAYING AS" : "YOU'RE FOLLOWING"}</div><div class="dos-n"><span class="sw" style="background:${b.color}"></span><div style="min-width:0"><div class="nm">${esc(b.name)}</div><div class="by">${esc(b.seat)} bloc · ${esc(b.who ?? "")}</div></div></div>
+      <dl>${b.place ? `<dt>Rank</dt><dd><b>${esc(ord(b.place))}</b> of ${BLOCS.length}</dd>` : ""}${capName ? `<dt>Capital</dt><dd>${esc(capName)}</dd>` : ""}<dt>Land</dt><dd>${b.score.toFixed(1)}% · ${regions(f)} of ${world.states.length} regions</dd>${b.last ? `<dt>Last</dt><dd>${esc(b.last)}</dd>` : ""}</dl>
+      <button type="button" class="dos-b" data-find="1">⌖ Find ${you ? "me" : "them"} on the map</button>${you ? "" : '<button type="button" class="dos-b g" data-follow="-1">Follow another bloc</button>'}`;
+  }
+  $("zme").hidden = f < 0; $("zme").textContent = mineK >= 0 ? "⌖ ME" : "⌖ THEM";
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest?.("[data-follow],[data-find]"); if (!t || !isLive()) return;
+  if (t.dataset.find) return flyToBloc(focusK());
+  followK = Number(t.dataset.follow); buildBlocs(); livePanels(); refresh(); if (followK >= 0) flyToBloc(followK); else home(true);
+});
+$("zme").onclick = () => { const f = focusK(); if (f >= 0) flyToBloc(f); };
 function livePanels() {
   const lead = BLOCS[META.lead], seasons = META.seasons || 40, mine = BLOCS.find((x) => x.you);
   const title = META.missing ? "No such match" : META.status === "ended" ? "Match over" : META.status === "waiting" ? "Waiting to start" : "Live match";
   document.querySelector(".meta").textContent = `${META.status === "live" ? "LIVE" : META.status === "ended" ? "ENDED" : "MATCH"} · ${esc(META.id)} · UNITED STATES${META.season ? ` · SEASON ${META.season}/${seasons}` : ""}`;
   document.querySelector(".sheet").textContent = `UNITED STATES · ${META.status === "live" ? "LIVE MATCH" : META.status === "ended" ? "MATCH ENDED" : "WAITING"}`;
   const when = META.startsAt ? new Date(META.startsAt * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
-  document.querySelector(".mandate").innerHTML = `<div class="t">${title}</div><p>${META.missing ? "The server does not know this match id." : META.status === "waiting" ? `The match starts${when ? " at " + when : " soon"}. This page follows it as soon as it begins.` : META.status === "ended" ? (META.replay ? "Replayed season by season with every map reaction." : `The match is over. <a class="replay" href="?match=${encodeURIComponent(META.id)}&replay=1${mine ? "&seat=" + encodeURIComponent(mine.seat) : ""}">Replay it season by season</a>.`) : (META.blocs ? `${esc(lead?.name ?? "")} leads on score${META.landLead !== META.lead && BLOCS[META.landLead] ? `; ${esc(BLOCS[META.landLead].name)} holds the most land` : " and holds the most land"}. The map updates every season.` : `${esc(lead?.name ?? "")} holds the most land. The map updates every season.`)}</p>${mine ? `<p><b>You are watching ${esc(mine.name)}</b> (${esc(mine.seat)}), outlined in the header.</p>` : ""}`;
-  raceBoard();
+  document.querySelector(".mandate").innerHTML = `<div class="t">${title}</div><p>${META.missing ? "The server does not know this match id." : META.status === "waiting" ? `The match starts${when ? " at " + when : " soon"}. This page follows it as soon as it begins.` : META.status === "ended" ? (META.replay ? "Replayed season by season with every map reaction." : `The match is over. <a class="replay" href="?match=${encodeURIComponent(META.id)}&replay=1${mine ? "&seat=" + encodeURIComponent(mine.seat) : ""}">Replay it season by season</a>.`) : (META.blocs ? `${esc(lead?.name ?? "")} leads on score${META.landLead !== META.lead && BLOCS[META.landLead] ? `; ${esc(BLOCS[META.landLead].name)} holds the most land` : " and holds the most land"}. The map updates every season.` : `${esc(lead?.name ?? "")} holds the most land. The map updates every season.`)}</p>`;
+  raceBoard(); whoPanels();
   const chips = $("chips"); chips.innerHTML = (META.status === "live" || META.status === "ended" ? BLOCS : []).map((b) => `<span class="chip${b.you ? " you" : ""}"${b.you ? " title=\"The bloc you came to watch\"" : ""}><i style="background:${b.color}"></i>${b.short}${b.you ? ' <span class="yt">YOU</span>' : ""} <b>${b.score.toFixed(1)}</b></span>`).join("");
   document.documentElement.classList.add("ready");
 }
@@ -490,7 +559,7 @@ let lastShockSeason = -1;
 function attachDispatch(e) {
   if (e.kind === "offer" && !e.accepted && !["alliance", "peace", "tribute"].includes(e.offer)) return;
   if (e.kind === "shock") { if (e.season === lastShockSeason) return; lastShockSeason = e.season; }
-  const bi = (seat) => BLOCS.findIndex((b) => b.seat === seat), nm = (seat) => esc(BLOCS[bi(seat)]?.name ?? seat), rn = (r) => esc(geo.regionName(r));
+  const bi = (seat) => BLOCS.findIndex((b) => b.seat === seat), nm = (seat) => { const x = BLOCS[bi(seat)]; return x ? esc(x.name) + (x.you ? " (you)" : x.kind === "house" ? " (house)" : "") : esc(seat); }, rn = (r) => esc(geo.regionName(r));
   if (e.kind === "capture") { const d = DISPATCHES.find((x) => x.region === e.region && !x.ev); if (d) d.ev = e; return; }
   if (e.kind === "statement") { const d = DISPATCHES.find((x) => x.statement === e.seat && !x.ev); if (d) d.ev = e; return; }
   const text = {
@@ -509,7 +578,8 @@ function attachDispatch(e) {
     victory: () => null, moment: () => null,
   }[e.kind]?.();
   if (!text) { if (e.kind === "victory") { const d = DISPATCHES.find((x) => x.final); if (d) d.ev = e; } return; }
-  MATCH.dispatch({ s: `S${e.season} · ${BLOCS[bi(e.seat)]?.short ?? "MATCH"}`, h: `<b>${text}</b>`, ev: e, kind: e.kind });
+  const k = bi(e.seat);
+  MATCH.dispatch({ s: MATCH.label ? MATCH.label(e.season, k) : `S${e.season} · ${BLOCS[k]?.short ?? "MATCH"}`, h: `<b>${text}</b>`, ev: e, kind: e.kind, seat: k, you: k >= 0 && BLOCS[k].you ? 1 : 0 });
 }
 // &gallery=1: every reaction in turn on the current board, for demos and design review.
 function gallery() {
