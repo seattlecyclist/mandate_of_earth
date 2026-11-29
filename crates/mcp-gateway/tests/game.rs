@@ -107,7 +107,7 @@ async fn a_moment_from_room_to_answer() {
         &call(
             &c,
             "join_room",
-            json!({"country": "us", "civilization": "Gulf League", "charter": charter(), "seat": "Blue"}),
+            json!({"country": "us", "civilization": "Gulf League", "charter": charter(), "seat": "Red"}),
         )
         .await,
     );
@@ -123,10 +123,14 @@ async fn a_moment_from_room_to_answer() {
     );
     let tell = t["tell_player_now"].as_str().unwrap();
     assert!(tell.contains(watch.as_str()), "{tell}");
+    // The mock match service seats everyone in red, so asking for red is granted.
     let note = t["seat_note"].as_str().unwrap();
+    assert!(!note.contains("asked for"), "{note}");
+    // When the match server gives another seat, the agent is told to say so.
+    let taken = mandate_mcp_gateway::game::seat_note(Some("blue"), "green");
     assert!(
-        note.contains("asked for blue") && note.contains("play red"),
-        "{note}"
+        taken.contains("asked for blue") && taken.contains("play green"),
+        "{taken}"
     );
     let purple = call(
         &c,
