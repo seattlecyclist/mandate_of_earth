@@ -1,0 +1,62 @@
+# Demo: Claude draws on the map (app tools in the replay and the live board)
+# Dev host (npm run dev), scenarios "replay" and "live match: a moment". Each call below is a host->view
+# tools/call, what Claude sends when it uses an app tool, made with the dev host's __callApp helper (the same
+# path as the host's "App tools in this view" Call buttons).
+# Recording: docs/demos/telestrator.webm. Stills: telestrator.png (Ohio focused, arrow Illinois -> Ohio, note
+# pinned), telestrator-season-20.png, telestrator-live.png, telestrator-host.png (tools panel and call log).
+
+# Replay view (get_replay us-4471). tools/list -> 5 tools:
+  focus_regions  "Focus the map on regions"  schema type=object
+    Zoom the Mandate of Earth map in this view to one or more regions and ring them, to point the player at them.
+  draw_arrow  "Draw an arrow on the map"  schema type=object
+    Draw an arrow on the Mandate of Earth map in this view from one region to another, such as a planned push.
+  pin_note  "Pin a note on the map"  schema type=object
+    Pin a short note to a region on the Mandate of Earth map in this view, such as why it matters.
+  show_season  "Show a season on the map"  schema type=object
+    Jump the Mandate of Earth replay in this view to a season, to show who held what then.
+  clear_board  "Clear the map drawings"  schema type=object
+    Remove every arrow, note and focus Claude drew on the Mandate of Earth map in this view, and show the whole map.
+
+Claude -> view  focus_regions({"regions":["us-oh"]})
+  <- Zoomed to Ohio.
+
+Claude -> view  draw_arrow({"from":"us-il","to":"us-oh","label":"Push here","seat":"red"})
+  <- Drew an arrow Illinois → Ohio in red, labelled "Push here".
+
+Claude -> view  pin_note({"region":"us-oh","note":"Blue's heartland: take Ohio and the rust belt follows."})
+  <- Pinned a note on Ohio: "Blue's heartland: take Ohio and the rust belt follows."
+
+Claude -> view  show_season({"season":20})
+  <- Showing season 20 of 30: gold holds 29 regions, green holds 39 regions, red holds 36 regions, blue holds 38 regions.
+
+Claude -> view  focus_regions({"regions":["us-oh","atlantis"]})
+  <- Nothing changed: "atlantis" is not a region on this map. Use the game's region ids, such as us-oh-columbus, or a state such as us-oh or Ohio.
+
+Claude -> view  show_season({"season":99})
+  <- Nothing changed: season must be a whole number from 1 to 40.
+
+Claude -> view  clear_board({})
+  <- Cleared 1 arrow, 1 note and the focus. The map shows the whole country again.
+
+# Live board (get_moment us-4471)
+
+Claude -> view  focus_regions({"regions":["us-il","us-in","us-oh"]})
+  <- Zoomed to Illinois, Indiana, Ohio.
+
+Claude -> view  draw_arrow({"from":"us-il","to":"us-in","seat":"red","label":"This season"})
+  <- Drew an arrow Illinois → Indiana in red, labelled "This season".
+
+Claude -> view  show_season({"season":20})
+  <- Nothing changed: this is the live board, and it shows the live season only (season 30). To show season 20, open the match's replay with get_replay once the match is over.
+
+page errors: none
+
+$ cd web/mcp-apps && node --test test/telestrator.test.mjs
+ok 1 - tool definitions: object schemas, unique valid names, titles, short complete first lines, at most 64
+ok 2 - the bridge declares app tools and answers tools/list and tools/call; unknown requests get an error
+ok 3 - a view without tools declares none and still answers unknown requests with an error
+ok 4 - calls validate their input and say what changed
+ok 5 - a superseded board lists no tools and refuses calls
+ok 6 - board layers: add returns a remover, busy layers keep frames coming, a throwing layer is dropped
+# pass 6
+# fail 0

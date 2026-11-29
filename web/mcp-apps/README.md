@@ -43,4 +43,5 @@ inside the view; real hosts never allow that.
 - `src/lib/theme.css`: the approved War Room palette and type. `fonts/`: Barlow Condensed and IBM Plex (OFL).
 - `src/views/<view>/`: `index.html`, `main.js`, `style.css`.
 - `src/lib/board.js`: the War Room map for views, on the website board's renderer (imported, not copied); the build inlines the US data.
+- `src/lib/telestrator.js`, `overlay.js`, `layers.js`: app tools (`focus_regions`, `draw_arrow`, `pin_note`, `show_season`, `clear_board`) that let Claude draw on the replay and the newest live board, on the board's `addLayer` hook. Claude offers app tools only to some organizations; without them the views work unchanged. The test host lists a view's tools under it with Call buttons, and `__appTools()` / `__callApp(name, args)` in the console.
 - `dev/`: the test host and its scenarios; `dev/fixtures/` holds every moment the player's seat got in a real US match run on the engine.

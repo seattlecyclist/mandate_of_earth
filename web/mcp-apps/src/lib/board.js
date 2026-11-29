@@ -7,6 +7,7 @@ import { drawStatic, drawOverlay, OCEAN_BG } from "../../../site/board/js/render
 import { drawBanners } from "../../../site/board/js/render/banners.js";
 import { world, cities, nation } from "moe-data:us";
 import { seatColor } from "./dom.js";
+import { layerStack } from "./layers.js";
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const w = prepareWorld(world, cities, {});
@@ -35,12 +36,33 @@ for (let i = 0; i < n; i++) {
   if (!b) stateBox.set(a, [x, y, x, y]); else { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); }
 }
 
+/** Every region on this map, as the game names it ("us-oh-columbus"), with the board's abbreviation and its name. */
+export const regions = world.states.map((s) => ({ id: "us-" + s.abbr.toLowerCase(), abbr: s.abbr, name: s.name }));
+const outlines = new Map(); // abbr -> Path2D of the state's outer border in world units, built on first use
+function outlineOf(a) {
+  if (outlines.has(a)) return outlines.get(a);
+  const k = abbrs.indexOf(a); if (k < 0) return null;
+  const p = new Path2D();
+  for (let i = 0; i < n; i++) {
+    if (world.owner[i] !== k) continue;
+    const cx = grid.cx(i), cy = grid.cy(i);
+    for (let d = 0; d < 6; d++) {
+      const j = grid.neighbour(i, d); if (j >= 0 && world.owner[j] === k) continue;
+      const [ax, ay] = grid.corners[d], [bx, by] = grid.corners[(d + 1) % 6];
+      p.moveTo(cx + ax, cy + ay); p.lineTo(cx + bx, cy + by);
+    }
+  }
+  outlines.set(a, p); return p;
+}
+
 /** Draw the map into `canvas`; `onHover(abbr, x, y)` as the pointer moves, `onSelect(abbr)` on a tap. Returns { set(match), home() }.
  * match: { owners: {AB: seat}, me, taken: [AB], fronts: [{from, to, seat}], forces: {AB: n}, spot (light your land), capital (AB, for your pennant), meName }. */
 export function board(canvas, { onHover, onSelect } = {}) {
   const ctx = canvas.getContext("2d");
   const cam = new Camera(world.width, world.height);
   const state = { cities, lens: null, band: null, hoverCell: -1, selectedCity: null, selectedState: null, showResources: false, highlight: null, resourceFilter: null };
+  const layers = layerStack(() => request());
+  let held = false;
   let match = { owners: {}, me: null, taken: [], fronts: [], forces: {} }, paths = null, sig = 0, dpr = 1, queued = false, touched = false, focusBox = null;
 
   function build() {
@@ -98,7 +120,7 @@ export function board(canvas, { onHover, onSelect } = {}) {
     const M = world.margin || 200;
     let [x0, y0, x1, y1] = [M * 0.6, M * 0.7, world.width - M * 0.6, world.height - M * 0.5];
     if (focusBox) [x0, y0, x1, y1] = focusBox;
-    if (animate) cam.flyTo((x0 + x1) / 2, (y0 + y1) / 2, Math.min(cam.w / (x1 - x0), cam.h / (y1 - y0)), 600); else cam.fit(x0, y0, x1, y1, 6);
+    if (animate && !reduced) cam.flyTo((x0 + x1) / 2, (y0 + y1) / 2, Math.min(cam.w / (x1 - x0), cam.h / (y1 - y0)), 600); else cam.fit(x0, y0, x1, y1, 6);
     cam.minScale = cam.fitScale * 0.8; cam.maxScale = cam.fitScale * 14; request();
   }
   function resize() {
@@ -159,7 +181,7 @@ export function board(canvas, { onHover, onSelect } = {}) {
   let last = 0;
   function request() { if (!queued && !gone) { queued = true; requestAnimationFrame(frame); } }
   function frame(now) {
-    queued = false; const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60; last = now;
+    queued = false; let busy = false; const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60; last = now;
     const moving = cam.step(dt);
     if (cam.w > 1) {
       const v = cam.view(), c = cache.vp, ratio = c ? cam.scale / c.s : 1;
@@ -172,8 +194,9 @@ export function board(canvas, { onHover, onSelect } = {}) {
       drawOverlay(ctx, cam, w, state); drawPulse(now); drawFronts(now);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); state.bannerBounds = { x0: 0, x1: cam.w, y0: 30, y1: cam.h - 30 };
       drawBanners(ctx, cam, w, state, nation.yields, nation); drawArmies(); drawPennant(now);
+      busy = layers.draw(ctx, now, { matrix: [dpr * s, 0, 0, dpr * s, dpr * (cam.w / 2 - cam.x * s), dpr * (cam.h / 2 - cam.y * s)], pixelRatio: dpr, width: cam.w, height: cam.h });
     }
-    if (moving || (!reduced && (match.fronts.length || spotOn()))) request();
+    if (moving || busy || (!reduced && (match.fronts.length || spotOn()))) request();
   }
   // ---- input: drag to pan, wheel or buttons to zoom ----
   let drag = null;
@@ -194,11 +217,29 @@ export function board(canvas, { onHover, onSelect } = {}) {
     set(m) { match = { owners: {}, taken: [], fronts: [], forces: {}, ...m }; build(); request(); },
     zoom(f) { touched = true; cam.zoomBy(cam.w / 2, cam.h / 2, f); request(); },
     home() { touched = false; home(true); },
-    /** Frame these states (the whole map when empty), unless the person has moved the map themselves. */
-    focus(list) {
+    /**
+     * Draw over the map: fn(ctx, now, {matrix, pixelRatio, width, height}) runs after the map draws, every frame.
+     * ctx arrives in CSS pixels (0,0 top left, width x height); ctx.setTransform(...matrix) switches it to world
+     * units (the units of anchor() and outline()). Return truthy while animating to keep frames coming.
+     * Returns a function that removes the layer.
+     */
+    addLayer: (fn) => layers.add(fn),
+    /** Ask for a frame, for a layer whose content changed while the map was idle. */
+    redraw: () => request(),
+    /** A state's anchor in world units (its largest city), or null. */
+    anchor(a) { const c = bigCity.get(a); if (c) return { x: c.x, y: c.y }; const b = stateBox.get(a); return b ? { x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2 } : null; },
+    /** A state's border as a Path2D in world units, or null. */
+    outline: (a) => outlineOf(a),
+    /**
+     * Frame these states (the whole map when empty), unless the person has moved the map themselves. `force`
+     * (Claude's focus_regions) frames them anyway and holds that framing against later unforced calls until a
+     * forced call with an empty list.
+     */
+    focus(list, force) {
+      if (force) { touched = false; held = !!list?.length; } else if (held) return;
       const boxes = (list || []).map((a) => stateBox.get(a)).filter(Boolean), pad = grid.R * 3;
       const next = boxes.length ? [Math.min(...boxes.map((b) => b[0])) - pad, Math.min(...boxes.map((b) => b[1])) - pad, Math.max(...boxes.map((b) => b[2])) + pad, Math.max(...boxes.map((b) => b[3])) + pad] : null;
-      if (String(next) === String(focusBox)) return;
+      if (!force && String(next) === String(focusBox)) return;
       focusBox = next; if (!touched) home(true);
     },
     /** Free the canvases. A chat can hold many boards, and browsers cap total canvas memory: past it, new

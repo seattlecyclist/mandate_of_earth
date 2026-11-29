@@ -15,7 +15,7 @@ export const resultError = (r) => (r?.isError ? (r.content || []).map((c) => c.t
 
 /**
  * Connect to the host. Handlers: input(args), partial(args), result(callToolResult), cancelled(reason),
- * context(hostContext), teardown(). Resolves with { call, message, context, openLink, downloadFile, hostCapabilities, host }.
+ * context(hostContext), teardown(); optional `tools` ({ list, call }) declares app tools the host may call. Resolves with { call, message, context, openLink, downloadFile, hostCapabilities, host }.
  */
 export function connect(info, on = {}, win = window) {
   const parent = win.parent;
@@ -29,6 +29,18 @@ export function connect(info, on = {}, win = window) {
   });
   const notify = (method, params) => send({ method, params });
   const reply = (id, result) => send({ id, result });
+  // Requests from the host: app tools (on.tools = { list() -> Tool[], call(name, args) -> CallToolResult }) when
+  // the view has them; anything else gets a JSON-RPC error instead of silence.
+  const tools = on.tools;
+  async function answer(m) {
+    if (tools && m.method === "tools/list") return reply(m.id, { tools: tools.list() });
+    if (tools && m.method === "tools/call") {
+      let r;
+      try { r = await tools.call(m.params?.name, m.params?.arguments || {}); } catch (e) { r = { isError: true, content: [{ type: "text", text: `The view could not run ${m.params?.name}: ${e?.message || e}` }] }; }
+      return reply(m.id, r);
+    }
+    send({ id: m.id, error: { code: -32601, message: `Method not found: ${m.method}` } });
+  }
   let hostContext = {};
   const handlers = {
     "ui/notifications/tool-input": (p) => on.input?.(p?.arguments || {}),
@@ -50,6 +62,8 @@ export function connect(info, on = {}, win = window) {
       Promise.resolve(on.teardown?.()).finally(() => reply(m.id, {}));
     } else if (m.method === "ping") {
       reply(m.id, {});
+    } else if (m.id != null) {
+      answer(m);
     } else handlers[m.method]?.(m.params);
   });
   // Breadcrumbs to the server log (app-only `view_log`), so a view that fails inside a host's frame is visible.
@@ -78,7 +92,7 @@ export function connect(info, on = {}, win = window) {
   return request("ui/initialize", {
     protocolVersion: PROTOCOL,
     appInfo: info,
-    appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] },
+    appCapabilities: { availableDisplayModes: ["inline", "fullscreen"], ...(tools ? { tools: { listChanged: true } } : {}) },
   }).then((init) => {
     hostContext = init?.hostContext || {};
     on.context?.(hostContext);
@@ -102,6 +116,8 @@ export function connect(info, on = {}, win = window) {
       hostCapabilities: () => init?.hostCapabilities || {},
       fullscreen: () => request("ui/request-display-mode", { mode: "fullscreen" }),
       hostContext: () => hostContext,
+      /** Tell the host the app tools changed (e.g. none once a newer board took over). */
+      toolsChanged: () => notify("notifications/tools/list_changed", {}),
     };
   });
 }

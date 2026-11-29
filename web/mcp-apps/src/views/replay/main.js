@@ -6,6 +6,9 @@ import { connect, resultError } from "../../lib/bridge.js";
 import { $, esc, seatChip } from "../../lib/dom.js";
 import { board, stateName } from "../../lib/board.js";
 import { framesOf } from "../../lib/frames.js";
+import { regions } from "../../lib/board.js";
+import { overlay } from "../../lib/overlay.js";
+import { telestrator } from "../../lib/telestrator.js";
 import { spoils, fromReplay } from "../../lib/endgame.js";
 import { warRoom } from "../../lib/asks.js";
 
@@ -21,6 +24,14 @@ const map = board($("#map"), { onSelect: (ab) => room.look(ab, true), onHover: (
   tip.style.left = x + 14 + "px"; tip.style.top = y + 12 + "px"; tip.hidden = false;
 } });
 const ui = { rec: null, frames: [], at: 0, timer: 0 };
+// App tools: Claude can point at regions, draw arrows and pin notes, and jump to a season (lib/telestrator.js).
+const tools = telestrator({ draw: overlay(map), regions, season: (n) => {
+  if (!ui.frames.length || $(".stage").hidden) return `Nothing changed: this replay has no season-by-season map, so it can't show season ${n}.`;
+  if (n > ui.frames.length) return `Nothing changed: this replay has seasons 1 to ${ui.frames.length}.`;
+  stop(); show(n - 1);
+  const held = {}; for (const s of Object.values(ui.frames[n - 1].owners)) if (s) held[s] = (held[s] || 0) + 1;
+  return `Showing season ${n} of ${ui.frames.length}: ${Object.entries(held).map(([s, k]) => `${s} holds ${k} regions`).join(", ") || "nobody holds a region"}.`;
+} });
 
 function show(i) {
   ui.at = i;
@@ -80,6 +91,7 @@ $("#play").onclick = () => {
 
 let app = null;
 app = await connect({ name: "mandate-replay", version: "1" }, {
+  tools,
   result: (r) => {
     const err = resultError(r);
     if (err) { $("#title").textContent = err; return; }
