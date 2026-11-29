@@ -40,7 +40,7 @@ pub struct MoeServer {
     pub(crate) webhooks: Arc<crate::webhook::Webhooks>,
     pub(crate) social: Option<Arc<mandate_social_gateway::SocialService>>,
     pub(crate) share_codec: Arc<rmcp::model::RequestStateCodec>,
-    views: Arc<crate::apps::Views>,
+    pub(crate) views: Arc<crate::apps::Views>,
     pub(crate) world: Option<Arc<dyn mandate_types::services::WorldStore + Send + Sync>>,
     pub(crate) watchers: Arc<crate::phone::Watchers>,
     pub(crate) limits: Arc<crate::board::Limits>,

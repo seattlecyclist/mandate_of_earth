@@ -1074,6 +1074,46 @@ mod tools {
         }
 
         #[tool(
+            description = "Called by the live board only: the map data for a country (world grid and cities gzipped as base64, regions and nation as JSON), so a board can draw any country.",
+            annotations(
+                title = "Map data for a board",
+                read_only_hint = true,
+                open_world_hint = false
+            )
+        )]
+        async fn get_board_data(
+            &self,
+            Parameters(a): Parameters<crate::board::BoardDataArgs>,
+            ctx: RequestContext<RoleServer>,
+        ) -> CallToolResult {
+            let who = player_of(&ctx, self.dev_player.as_ref())
+                .unwrap_or_else(|| mandate_types::PlayerId::new("-signed-out-"));
+            if !self.limits.board_data.allow(&who) {
+                return error_result(
+                    "limit: at most 12 calls a minute; keep the data once fetched",
+                );
+            }
+            let country = a.country.trim().to_ascii_lowercase();
+            let data = self.views.board_data(&country);
+            match data {
+                Some(v) => {
+                    let mut r = json_result(json!({"country": country, "loaded": true}));
+                    r.structured_content = Some((*v).clone());
+                    r
+                }
+                None => error_result(format!(
+                    "unknown_country: no board data for {}; known: {}",
+                    if crate::board_data::valid_id(&country) {
+                        country.as_str()
+                    } else {
+                        "that id"
+                    },
+                    self.views.board_countries().join(", ")
+                )),
+            }
+        }
+
+        #[tool(
             description = "Called by the game's views only: report how far a view got (booted, initialized, rendered or error) so the server log shows what happens inside the host's frame.",
             annotations(
                 title = "Log a view event",

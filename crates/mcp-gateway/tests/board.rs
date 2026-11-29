@@ -149,7 +149,7 @@ async fn spectate_and_view_log_are_rate_limited_per_player() {
 async fn both_are_for_views_only() {
     let c = connect("p1").await;
     let tools = c.list_all_tools().await.unwrap();
-    for name in ["spectate", "view_log"] {
+    for name in ["spectate", "view_log", "get_board_data"] {
         let t = tools.iter().find(|t| t.name == name).expect(name);
         let meta = serde_json::to_value(&t.meta).unwrap();
         assert_eq!(meta["ui"]["visibility"], json!(["app"]), "{name}");
@@ -202,4 +202,47 @@ async fn spectate_on_a_match_no_longer_on_the_server_is_final_not_an_error() {
     );
     assert_eq!(v["cursor"], 7);
     assert!(v["note"].as_str().unwrap().contains("Stop polling"), "{v}");
+}
+
+#[tokio::test]
+async fn get_board_data_serves_a_loaded_country_to_the_board_only() {
+    let dir = std::env::temp_dir().join(format!("moe-board-data-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("board-data")).unwrap();
+    let ca = json!({"country": "canada", "world_gz": "H4sI", "cities_gz": "H4sI", "regions": {"r": 1}, "nation": {"name": "Canada"}});
+    std::fs::write(dir.join("board-data/canada.json"), ca.to_string()).unwrap();
+    let views = mandate_mcp_gateway::apps::Views::load(&dir).unwrap();
+    assert_eq!(views.board_countries(), ["canada"]);
+
+    let (s, c) = tokio::io::duplex(64 * 1024);
+    let server = MoeServer::new()
+        .with_matches(Arc::new(Feed))
+        .with_views(views)
+        .with_dev_player(PlayerId::new("p1"));
+    tokio::spawn(async move {
+        if let Ok(r) = server.serve(s).await {
+            let _ = r.waiting().await;
+        }
+    });
+    let c = ().serve(c).await.unwrap();
+    let r = call(&c, "get_board_data", json!({"country": " Canada "})).await;
+    assert_eq!(r.is_error, Some(false), "{:?}", r.content);
+    assert_eq!(r.structured_content, Some(ca));
+    assert!(
+        serde_json::to_string(&r.content).unwrap().len() < 200,
+        "the model never sees the payload"
+    );
+    let r = call(&c, "get_board_data", json!({"country": "atlantis"})).await;
+    assert_eq!(r.is_error, Some(true));
+    assert!(serde_json::to_string(&r.content)
+        .unwrap()
+        .contains("known: canada"));
+
+    // A file whose country does not match its name stops startup.
+    std::fs::write(
+        dir.join("board-data/peru.json"),
+        json!({"country": "chile"}).to_string(),
+    )
+    .unwrap();
+    assert!(mandate_mcp_gateway::apps::Views::load(&dir).is_err());
+    std::fs::remove_dir_all(&dir).unwrap();
 }
