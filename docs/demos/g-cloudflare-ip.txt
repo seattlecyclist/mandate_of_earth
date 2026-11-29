@@ -1,0 +1,5 @@
+$ cargo test -p mandate-api-gateway --lib cloudflare prefix_tests
+test cloudflare::tests::edges_of_ranges ... ok
+test prefix_tests::ipv6_collapses_to_its_64_and_mapped_v4_stays_v4 ... ok
+test prefix_tests::cf_connecting_ip_is_trusted_only_when_the_hop_is_cloudflare ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
