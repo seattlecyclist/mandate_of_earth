@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live match</title>
+<!--STYLE-->
+</head>
+<body>
+<header>
+  <div class="k brass" id="kicker">Mandate of Earth · Live match</div>
+  <h1 id="title">Waiting for your match</h1>
+  <div class="chips" id="chips"></div>
+</header>
+<section class="stage">
+  <canvas id="map" aria-label="Map of the match: who holds each state"></canvas>
+  <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zhome" aria-label="Whole country">⌂</button></div>
+  <div class="tip" id="tip" hidden></div>
+</section>
+<section class="moment">
+  <div class="panel now">
+    <div class="row"><svg id="ring" width="44" height="44" viewBox="0 0 40 40" aria-hidden="true"></svg>
+      <div class="grow"><div class="k" id="when">This moment</div><h2 id="what">Nothing to decide yet</h2></div></div>
+    <div id="decision"></div>
+  </div>
+  <div class="panel" id="situation"><p>Your agent's view of the match appears here at each moment.</p></div>
+</section>
+<p class="status" id="status" role="status"></p>
+<!--SCRIPT-->
+</body>
+</html>
