@@ -22,7 +22,7 @@ use mandate_types::{
 };
 
 use crate::actor::{resume, season_states, spawn, Pace, Setup};
-use crate::durable::Journal;
+use crate::durable::{seal_rooms, Journal, SavedRooms, LOBBY_ROW, SAVED_VERSION};
 use crate::house::House;
 use crate::live::Handle;
 use crate::log::{influence, season_owners, verify_replay, Record, SignedLog, Signer};
@@ -75,6 +75,8 @@ struct Inner {
     saving: Mutex<BTreeSet<MatchId>>,
     /// Play-now matches and their players, while they run.
     instant: Mutex<BTreeMap<MatchId, (PlayerId, Ticket)>>,
+    /// The lobby as last saved, so an unchanged lobby is not written again.
+    rooms_saved: Mutex<String>,
     store: Arc<dyn LogStore>,
     /// Per-season owners of recently replayed matches, newest last. An ended
     /// match's log never changes, so each is replayed once while cached.
@@ -195,6 +197,7 @@ impl MatchServer {
             ended: Mutex::new(VecDeque::new()),
             saving: Mutex::new(BTreeSet::new()),
             instant: Mutex::new(BTreeMap::new()),
+            rooms_saved: Mutex::new(String::new()),
             store: Arc::new(MemoryStore::default()),
             owners: Mutex::new(VecDeque::new()),
             archives: Mutex::new(VecDeque::new()),
@@ -270,6 +273,10 @@ impl MatchServer {
         };
         let _done = AtomicBoolReset(&s.resuming);
         let (all, mut bad) = j.load(&s.signer)?;
+        let rooms = j.load_rooms(&s.signer).unwrap_or_else(|_| {
+            bad += 1;
+            None
+        });
         let mut out = Vec::new();
         for saved in all {
             let Some(map) = s.maps.get(&saved.started.country).cloned() else {
@@ -300,7 +307,44 @@ impl MatchServer {
                 Err(_) => bad += 1,
             }
         }
+        if let Some(r) = rooms {
+            lock(&s.lobby).restore(r.lobby);
+            let mut instant = lock(&s.instant);
+            for (id, p, t) in r.instant {
+                if out.contains(&id) {
+                    instant.insert(id, (p, t));
+                }
+            }
+        }
         Ok((out, bad))
+    }
+
+    /// Save the lobby (upcoming rooms, running play-now matches) when it
+    /// changed, so a restart keeps every seat players hold.
+    fn save_rooms(&self) {
+        let s = &self.0;
+        let Some(j) = &s.journal else {
+            return;
+        };
+        let r = SavedRooms {
+            v: SAVED_VERSION,
+            lobby: lock(&s.lobby).saved(),
+            instant: lock(&s.instant)
+                .iter()
+                .map(|(id, (p, t))| (id.clone(), p.clone(), t.clone()))
+                .collect(),
+        };
+        let Ok(body) = serde_json::to_string(&r) else {
+            return;
+        };
+        let mut last = lock(&s.rooms_saved);
+        if *last == body {
+            return;
+        }
+        if let Ok(sealed) = seal_rooms(&s.signer, &r) {
+            j.put(&MatchId::new(LOBBY_ROW), sealed);
+            *last = body;
+        }
     }
 
     /// Keep ended matches' signed logs in `store` (Postgres in production).
@@ -351,6 +395,7 @@ impl MatchServer {
                 out.push(id);
             }
         }
+        self.save_rooms();
         out
     }
 
@@ -622,6 +667,7 @@ impl MatchServer {
         }
         let all = live(self).iter().all(|h| h.lock().moved);
         let left = end.saturating_duration_since(tokio::time::Instant::now());
+        self.save_rooms();
         let j = j.clone();
         let flushed = tokio::task::spawn_blocking(move || j.close(left))
             .await

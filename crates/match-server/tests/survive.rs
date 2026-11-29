@@ -132,6 +132,15 @@ fn killed_and_resumed(kill_when: fn(&Handle) -> bool) -> (String, Vec<Event>, Ve
     (log, before, after)
 }
 
+/// Saved match rows (the lobby has its own row).
+fn matches_saved(live: &dyn LiveStore) -> usize {
+    live.all()
+        .unwrap()
+        .iter()
+        .filter(|(id, _)| !id.0.starts_with('~'))
+        .count()
+}
+
 fn season(h: &Handle) -> u32 {
     h.state().season.0
 }
@@ -222,7 +231,7 @@ mod server {
             drop(rt);
             out
         };
-        assert_eq!(live.all().unwrap().len(), 1, "the running match is saved");
+        assert_eq!(matches_saved(&*live), 1, "the running match is saved");
 
         let rt = paused();
         rt.block_on(async {
@@ -236,7 +245,7 @@ mod server {
             assert!(!since.is_empty());
             for _ in 0..4_000 {
                 s.tick(mandate_match_server::server::now());
-                if s.replay(&id).is_ok() && live.all().unwrap().is_empty() {
+                if s.replay(&id).is_ok() && matches_saved(&*live) == 0 {
                     return;
                 }
                 tokio::time::sleep(Duration::from_millis(250)).await;
@@ -396,5 +405,103 @@ mod handover {
             clean_calls,
             "no house call is made twice"
         );
+    }
+}
+
+mod lobby {
+    use super::server_parts::*;
+    use super::*;
+    use mandate_types::services::MatchService;
+
+    #[test]
+    fn seats_in_a_room_waiting_to_start_survive_a_handover() {
+        let live: Arc<dyn LiveStore> = Arc::new(MemoryLive::default());
+        let ana = PlayerId::new("ana");
+        let first = Journal::new(live.clone());
+        let room = paused().block_on(async {
+            let s = server(first.clone());
+            s.resume().unwrap();
+            s.tick(1_000);
+            let t = s.join(&ana, &req()).unwrap();
+            assert_eq!(s.drain(Duration::from_secs(5)).await, (0, true));
+            t.match_id
+        });
+
+        paused().block_on(async {
+            let s = server(Journal::new(live.clone()));
+            s.resume().unwrap();
+            assert_eq!(s.seat_of(&room, &ana).unwrap(), Some(SeatId::new("red")));
+            assert!(s.rooms().unwrap().iter().any(|r| r.match_id == room));
+            // Its countdown carries on and the match starts with ana in it.
+            for t in 1_000..1_200 {
+                if s.tick(t).contains(&room) {
+                    assert_eq!(s.seat_of(&room, &ana).unwrap(), Some(SeatId::new("red")));
+                    return;
+                }
+            }
+            panic!("the room never started");
+        });
+    }
+}
+
+mod instant {
+    use super::server_parts::*;
+    use super::*;
+    use mandate_types::services::MatchService;
+
+    #[test]
+    fn a_play_now_match_is_still_the_players_after_a_handover() {
+        let live: Arc<dyn LiveStore> = Arc::new(MemoryLive::default());
+        let ana = PlayerId::new("ana");
+        let first = Journal::new(live.clone());
+        let id = paused().block_on(async {
+            let s = server(first.clone());
+            s.resume().unwrap();
+            let t = s.play_now(&ana, &req()).unwrap();
+            tokio::time::sleep(Duration::from_secs(10)).await;
+            assert_eq!(s.drain(Duration::from_secs(20)).await, (1, true));
+            t.match_id
+        });
+        paused().block_on(async {
+            let s = server(Journal::new(live.clone()));
+            assert_eq!(s.resume().unwrap(), (vec![id.clone()], 0));
+            let again = s.play_now(&ana, &req()).unwrap();
+            assert_eq!(
+                again.match_id, id,
+                "asking again rejoins it, no second match"
+            );
+        });
+    }
+}
+
+mod server_parts {
+    use std::collections::BTreeMap;
+
+    use mandate_match_server::server::{Config, MatchServer};
+    use mandate_types::JoinRequest;
+
+    use super::*;
+
+    pub fn server(journal: Journal) -> MatchServer {
+        let map = Arc::new(Map::load(&testmap::grid(8, 6, 1)).unwrap());
+        MatchServer::new(
+            Config::default(),
+            BTreeMap::from([("us".to_string(), map)]),
+            Arc::new(Tuning::default()),
+            Arc::new(ScriptedHouse),
+            Arc::new(Signer::from_seed([2; 32])),
+        )
+        .with_journal(journal)
+    }
+
+    pub fn req() -> JoinRequest {
+        JoinRequest {
+            country: "us".into(),
+            civ: "Gulf League".into(),
+            charter: "Hold the coast.".into(),
+            pledges: vec![],
+            risk: 3,
+            seat: None,
+        }
     }
 }
