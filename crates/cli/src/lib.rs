@@ -9,6 +9,7 @@ pub mod cmd;
 pub mod house;
 pub mod maps;
 pub mod persona;
+pub mod pick;
 pub mod presets;
 pub mod report;
 pub mod seats;
