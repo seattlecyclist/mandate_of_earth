@@ -395,13 +395,13 @@ if (META && META.kind !== "live") {
 
 // ---------------- live server match (?match=<id>) ----------------
 function livePanels() {
-  const lead = BLOCS[META.lead], seasons = META.seasons || 40;
+  const lead = BLOCS[META.lead], seasons = META.seasons || 40, mine = BLOCS.find((x) => x.you);
   const title = META.missing ? "No such match" : META.status === "ended" ? "Match over" : META.status === "waiting" ? "Waiting to start" : "Live match";
   document.querySelector(".meta").textContent = `${META.status === "live" ? "LIVE" : META.status === "ended" ? "ENDED" : "MATCH"} · ${esc(META.id)} · UNITED STATES${META.season ? ` · SEASON ${META.season}/${seasons}` : ""}`;
   document.querySelector(".sheet").textContent = `UNITED STATES · ${META.status === "live" ? "LIVE MATCH" : META.status === "ended" ? "MATCH ENDED" : "WAITING"}`;
   const when = META.startsAt ? new Date(META.startsAt * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
-  document.querySelector(".mandate").innerHTML = `<div class="t">${title}</div><p>${META.missing ? "The server does not know this match id." : META.status === "waiting" ? `The match starts${when ? " at " + when : " soon"}. This page follows it as soon as it begins.` : META.status === "ended" ? "The match is over. A replay will be available." : `${esc(lead?.name ?? "")} holds the most land. The map updates every season.`}</p>`;
-  const chips = $("chips"); chips.innerHTML = (META.status === "live" || META.status === "ended" ? BLOCS : []).map((b) => `<span class="chip"><i style="background:${b.color}"></i>${b.short} <b>${b.score.toFixed(1)}</b></span>`).join("");
+  document.querySelector(".mandate").innerHTML = `<div class="t">${title}</div><p>${META.missing ? "The server does not know this match id." : META.status === "waiting" ? `The match starts${when ? " at " + when : " soon"}. This page follows it as soon as it begins.` : META.status === "ended" ? "The match is over. A replay will be available." : `${esc(lead?.name ?? "")} holds the most land. The map updates every season.`}</p>${mine ? `<p><b>You are watching ${esc(mine.name)}</b> (${esc(mine.seat)}), outlined in the header.</p>` : ""}`;
+  const chips = $("chips"); chips.innerHTML = (META.status === "live" || META.status === "ended" ? BLOCS : []).map((b) => `<span class="chip${b.you ? " you" : ""}"${b.you ? " title=\"The bloc you came to watch\"" : ""}><i style="background:${b.color}"></i>${b.short} <b>${b.score.toFixed(1)}</b></span>`).join("");
 }
 if (META && META.kind === "live") {
   document.querySelector(".left .h").textContent = "WATCHING";

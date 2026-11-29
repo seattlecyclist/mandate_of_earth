@@ -29,7 +29,7 @@ export async function loadMatch() {
   if (q.get("match")) { // a live server match: poll its public spectate feed (see live-source.js)
     const { liveMatch } = await import("./live-source.js");
     const feed = q.get("feed") === "mock" ? (await import("./mock-feed.js")).mockFeed : undefined;
-    const live = liveMatch({ id: q.get("match"), feed, base: BLOCS, every: feed ? 1500 : 3000 });
+    const live = liveMatch({ id: q.get("match"), seat: (q.get("seat") || "").toLowerCase().replace(/[^a-z]/g, "") || null, feed, base: BLOCS, every: feed ? 1500 : 3000 });
     await live.start();
     return live;
   }

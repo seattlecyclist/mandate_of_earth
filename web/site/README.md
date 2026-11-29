@@ -33,3 +33,4 @@ The header, mandate card and timeline still show the sample story; only the map,
 Response: `{state:{id,season,seasons,seats:[[seat,kind]],owners:[[territory,seat|null]],ended,winner,path}, events:[...], cursor}`; seats are colours, territories are map region ids (`us-ca`).
 `Statement` text is untrusted and is only ever rendered as text. A match that has not started shows "waiting"; an unknown id shows "no such match"; when `ended` the polling stops and the board keeps the final map.
 The site host must proxy `/v1/*` to the api-gateway. Try it without a server: `/board/?match=demo&feed=mock` plays a short war from `board/mock/spectate-us.json` (regenerate with `node web/site/tools/make-mock-feed.mjs`).
+Live page options: `&seat=<colour>` marks that bloc as the one you came to watch (outlined chip, named in the left card). Seats may carry a civilization name as a third element (`[seat, kind, civ]`); without one the colour is shown.
