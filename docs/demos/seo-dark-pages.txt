@@ -1,0 +1,16 @@
+# Demo: seo-dark-pages
+# branch claude/seo-dark @ 1d3a431
+
+$ python3 web/seo/gen.py
+generated 44 pages
+
+
+$ grep -c 'fonts.googleapis' web/site/play/brazil/index.html web/site/agents/index.html; cat web/site/seo/seo.css | head -6
+web/site/play/brazil/index.html:0
+web/site/agents/index.html:0
+/* Layout-only extras for generated pages (web/seo/gen.py). Colours and fonts come from /style.css. */
+.facts{width:100%;border-collapse:collapse;margin:20px 0;font-size:15px}
+.facts th{text-align:left;width:34%;font-weight:500}
+.facts th,.facts td{padding:10px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.cols{columns:2;padding-left:18px}
+.doc code{word-break:break-word}
