@@ -378,12 +378,20 @@ mod tools {
             player: &Player,
             id: &MatchId,
             view: &mandate_types::MomentView,
+            blocs: &[mandate_types::PublicBloc],
             watch: &str,
             rules: Option<&str>,
         ) -> CallToolResult {
             let watching = self.watchers.watching(player, id);
             let mut v = moment_json(view, rules);
             v["status"] = json!("open");
+            let (race, threat) = crate::race::race(blocs, &view.moment.seat);
+            if !blocs.is_empty() {
+                v["race"] = race;
+            }
+            if let Some(t) = threat {
+                v["threat"] = json!(t);
+            }
             v["watch_url"] = json!(watch);
             if !watching {
                 // Until the board in Claude is seen open, keep reminding.
@@ -600,7 +608,10 @@ mod tools {
                 let (s, mid, st) = (self.matches.clone(), id.clone(), seat.clone());
                 use crate::wait::Poll;
                 let polled = tokio::task::spawn_blocking(move || match s.moment(&mid, &st) {
-                    Ok(Some(v)) => Ok(Poll::Open(Box::new(v))),
+                    Ok(Some(v)) => {
+                        let blocs = s.state(&mid).map(|x| x.blocs).unwrap_or_default();
+                        Ok(Poll::Open(Box::new(v), blocs))
+                    }
                     Ok(None) => s.state(&mid).map(|x| match x.ended {
                         true => Poll::Ended(Some(Box::new(x))),
                         false => Poll::Idle,
@@ -617,13 +628,14 @@ mod tools {
                 .await;
                 let late = std::time::Instant::now() >= until;
                 match polled {
-                    Ok(Ok(Poll::Open(view))) => {
+                    Ok(Ok(Poll::Open(view, blocs))) => {
                         let done = self.waits.is_answered(&player, &id, &view);
                         if !done || wait.is_zero() {
                             return self.moment_result(
                                 &player,
                                 &id,
                                 &view,
+                                &blocs,
                                 &watch,
                                 m.rules_version.as_deref(),
                             );
