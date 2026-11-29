@@ -5,12 +5,13 @@ use mandate_engine::Tuning;
 use std::sync::Arc;
 
 /// Constants that are whole numbers in [`Tuning`]; the rest are fixed point (× 2^20).
-const WHOLE: [&str; 5] = [
+const WHOLE: [&str; 6] = [
     "seasons",
     "unrest_seasons",
     "renown_from",
     "prosperity_seasons",
     "assembly_season",
+    "dominion_from",
 ];
 
 const ONE: f64 = (1u64 << 20) as f64;

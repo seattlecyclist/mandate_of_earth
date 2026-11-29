@@ -156,6 +156,38 @@ pub const PATHS: [&str; 6] = [
     "Score",
 ];
 
+/// Players who come back, from pulled corpora's private player keys, with
+/// cases oldest first: `return_rate` is the share of players seen in two or
+/// more matches, `rematch_after_loss` the share of losses followed by another
+/// match by the same player.
+fn returns(cases: &[Case], fun: &[MatchFun], m: &mut BTreeMap<&'static str, f64>) {
+    let mut seen: BTreeMap<&str, Vec<bool>> = BTreeMap::new();
+    for (c, f) in cases.iter().zip(fun) {
+        for (b, s) in c.seats.iter().enumerate() {
+            if let Some(k) = &s.player_key {
+                seen.entry(k).or_default().push(f.winner.0 as usize == b);
+            }
+        }
+    }
+    if seen.is_empty() {
+        return;
+    }
+    let back = seen.values().filter(|v| v.len() > 1).count();
+    m.insert("return_rate", back as f64 / seen.len() as f64);
+    let (mut losses, mut again) = (0, 0);
+    for v in seen.values() {
+        for (i, won) in v.iter().enumerate() {
+            if !won {
+                losses += 1;
+                again += usize::from(i + 1 < v.len());
+            }
+        }
+    }
+    if losses > 0 {
+        m.insert("rematch_after_loss", again as f64 / losses as f64);
+    }
+}
+
 /// Sum up profiles. `cases` gives the seats each profile's match had.
 pub fn summarize(cases: &[Case], fun: &[MatchFun]) -> Summary {
     let n = fun.len().max(1) as f64;
@@ -182,7 +214,7 @@ pub fn summarize(cases: &[Case], fun: &[MatchFun]) -> Summary {
         .map(|p| p * p.ln())
         .sum::<f64>()
         / (PATHS.len() as f64).ln();
-    let m: BTreeMap<&'static str, f64> = [
+    let mut m: BTreeMap<&'static str, f64> = [
         ("seasons", mean(&|f| f.seasons as f64)),
         ("lead_changes", mean(&|f| f.lead_changes as f64)),
         ("closeness", mean(&|f| f.closeness)),
@@ -197,6 +229,20 @@ pub fn summarize(cases: &[Case], fun: &[MatchFun]) -> Summary {
         ("path_variety", entropy),
     ]
     .into();
+    // Real matches only: how moments were decided and what players reported.
+    let moments: Vec<_> = cases.iter().flat_map(|c| &c.moments).collect();
+    if !moments.is_empty() {
+        let missed = moments
+            .iter()
+            .filter(|x| matches!(x.source.as_str(), "deadline" | "failed"))
+            .count();
+        m.insert("missed_moments", missed as f64 / moments.len() as f64);
+        let cost: u64 = moments.iter().map(|x| x.cost_micros).sum();
+        m.insert("house_usd_per_match", cost as f64 / 1e6 / n);
+        let fb: u32 = cases.iter().flat_map(|c| c.feedback.values()).sum();
+        m.insert("feedback_per_match", f64::from(fb) / n);
+    }
+    returns(cases, fun, &mut m);
     let pace = mean(&|f| (f.seasons as f64 / 20.0).min(1.0));
     let fun_score = 0.20 * m["closeness"]
         + 0.10 * (m["lead_changes"] / 3.0).min(1.0)

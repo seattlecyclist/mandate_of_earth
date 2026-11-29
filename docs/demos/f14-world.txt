@@ -1,0 +1,17 @@
+# Demo: get_world returns the world map
+# branch claude/project-thread-227x4d @ ff53d66
+
+$ cargo test -p mandate-types --lib world 2>&1 | grep -E '^test '
+test world::tests::eras_are_iso_weeks ... ok
+test world::tests::holders_and_dominance_follow_the_rules ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in <t>
+
+
+$ cargo test -p mandate-mcp-gateway --test game world 2>&1 | grep -E '^test '
+test the_world_before_the_first_era_has_the_same_shape ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in <t>
+
+
+$ cargo test -p mandate-match-server --test server world 2>&1 | grep -E '^test '
+test the_world_lists_every_country_with_nobody_holding_it_yet ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in <t>

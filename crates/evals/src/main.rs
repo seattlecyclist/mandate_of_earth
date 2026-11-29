@@ -1,11 +1,13 @@
 //! `moe-eval`: archive corpora and regression evals for Mandate of Earth.
-use mandate_evals::{case, fun, knobs, regress, sim, synth, Res};
+use mandate_evals::{case, climb, fun, knobs, pull, regress, sim, synth, Res};
 use std::collections::HashMap;
 
 const USAGE: &str =
     "usage: moe-eval synth --maps M1,M2 --matches N [--seed S] [--blocs 4] --out corpus.jsonl
        moe-eval replay corpus.jsonl --maps M1,M2 [--mode exact|resim|replay] [--tuning t.json] [--set k=v,..]
        moe-eval regress corpus.jsonl --maps M1,M2 [--tuning t.json] [--set k=v,..] [--mode resim|replay] [--md out.md] [--json out.json]
+       moe-eval climb --maps M1,M2 [--matches 200] [--rounds 4] [--step 0.15] [--knobs a,b] [--corpus c.jsonl] [--md out.md] [--json out.json]
+       moe-eval pull --db-url-file F [--since UNIX] [--limit N] --out evals/local/real.jsonl
        moe-eval fun corpus.jsonl --maps M1,M2 [--mode resim|replay] [--json out.json]";
 
 fn flags(raw: &[String]) -> Res<(HashMap<String, String>, Vec<String>)> {
@@ -102,6 +104,50 @@ fn run(raw: &[String]) -> Res<String> {
                     "{md}\n{} replays under the recorded rules diverged",
                     r.divergences
                 ));
+            }
+            Ok(md)
+        }
+        Some("pull") => {
+            let file = f
+                .get("db-url-file")
+                .ok_or("--db-url-file is required (the URL never goes on the command line)")?;
+            let url = std::fs::read_to_string(file).map_err(|e| format!("read {file}: {e}"))?;
+            let out = f.get("out").ok_or("--out is required")?;
+            let since = num(&f, "since", 0)? as i64;
+            let cases = pull::pull(url.trim(), since, num(&f, "limit", 10_000)? as i64)?;
+            case::write(out, &cases)?;
+            let fb: u32 = cases.iter().flat_map(|c| c.feedback.values()).sum();
+            Ok(format!(
+                "pulled {} matches ({fb} feedback reports) to {out}\n",
+                cases.len()
+            ))
+        }
+        Some("climb") => {
+            let step = f
+                .get("step")
+                .map_or(Ok(0.15), |v| v.parse().map_err(|_| "--step: bad number"))?;
+            let o = climb::Opts {
+                maps: maps.all(),
+                corpus: f.get("corpus").map(|p| case::read(p)).transpose()?,
+                matches: num(&f, "matches", 200)?,
+                blocs: num(&f, "blocs", 4)? as usize,
+                seed0: num(&f, "seed", 1)?,
+                knobs: f
+                    .get("knobs")
+                    .map_or(climb::KNOBS.map(String::from).to_vec(), |k| {
+                        k.split(',').map(String::from).collect()
+                    }),
+                rounds: num(&f, "rounds", 4)? as usize,
+                step,
+            };
+            let r = climb::climb(&o, &tuning)?;
+            let md = climb::markdown(&r);
+            if let Some(p) = f.get("md") {
+                std::fs::write(p, &md).map_err(|e| e.to_string())?;
+            }
+            if let Some(p) = f.get("json") {
+                let j = serde_json::to_string(&r).map_err(|e| e.to_string())?;
+                std::fs::write(p, j).map_err(|e| e.to_string())?;
             }
             Ok(md)
         }

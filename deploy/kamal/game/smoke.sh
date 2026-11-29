@@ -27,11 +27,10 @@ bao secrets enable transit >/dev/null; bao write -f transit/keys/pii-kek type=ae
 bao write -f transit/keys/pii-blind-index type=hmac key_size=32 >/dev/null
 bao policy write pii-vault - < deploy/openbao/pii-vault.hcl >/dev/null
 token=$(bao token create -policy=pii-vault -period=768h -field=token)
-# pii-vault reads these two from files until it accepts them as variables.
-echo "postgres://moe_pii:$pii@moe-game-postgres:5432/moe_pii" > "$work/db"; echo "api:$api" > "$work/callers"; chmod 644 "$work"/*
 docker run -d --name moe-game-pii-vault --network $net --memory 48m --memory-swap 48m "${lock[@]}" \
   -e OPENBAO_ADDR=http://moe-game-openbao:8200 -e OPENBAO_TOKEN="$token" -e MOE_LISTEN=0.0.0.0:8080 \
-  -e DATABASE_URL_FILE=/s/db -e PII_VAULT_CALLERS_FILE=/s/callers -v "$work:/s:ro" "$img" /app/pii-vault >/dev/null
+  -e DATABASE_URL="postgres://moe_pii:$pii@moe-game-postgres:5432/moe_pii" -e PII_VAULT_CALLERS="api:$api" \
+  "$img" /app/pii-vault >/dev/null
 seed=$(head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n')
 docker run -d --name moe-game-web --network $net -p 127.0.0.1:58095:8080 --memory 128m --memory-swap 128m \
   --pids-limit 256 "${lock[@]}" --tmpfs /tmp:size=16m,noexec,nosuid -v moe-smoke-data:/data \
@@ -42,6 +41,7 @@ docker run -d --name moe-game-web --network $net -p 127.0.0.1:58095:8080 --memor
   -e DATABASE_URL="postgres://moe_app:$app@moe-game-postgres:5432/moe" "$img" >/dev/null
 for _ in $(seq 40); do curl -fs 127.0.0.1:58095/healthz >/dev/null && break; sleep 0.25; done
 docker logs moe-game-pii-vault 2>&1 | tail -1; docker logs moe-game-web 2>&1 | tail -2
+for n in $names; do [ "$(docker inspect -f '{{.State.Running}}' "$n")" = true ] || { echo "FAIL: $n is not running"; exit 1; }; done
 h=(-H 'host: mandateofearth.com')
 echo "healthz: $(curl -s 127.0.0.1:58095/healthz)"
 echo "resource: $(curl -s "${h[@]}" 127.0.0.1:58095/.well-known/oauth-protected-resource | head -c 120)..."

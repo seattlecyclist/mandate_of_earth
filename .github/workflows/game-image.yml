@@ -10,9 +10,10 @@ on:
 permissions:
   contents: read
   packages: write
-concurrency: { group: game-image, cancel-in-progress: true }
+concurrency: { group: game-image, cancel-in-progress: false }
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -26,11 +27,11 @@ jobs:
           file: deploy/kamal/game/Dockerfile
           platforms: linux/amd64
           push: true
-          tags: |
-            ghcr.io/seattlecyclist/moe-game:${{ github.sha }}
-            ghcr.io/seattlecyclist/moe-game:latest
+          tags: ghcr.io/seattlecyclist/moe-game:${{ github.sha }}
           labels: service=moe-game
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Smoke test the pushed image
         run: deploy/kamal/game/smoke.sh ghcr.io/seattlecyclist/moe-game:${{ github.sha }}
+      - name: Tag it latest only after the smoke test passes
+        run: docker buildx imagetools create -t ghcr.io/seattlecyclist/moe-game:latest ghcr.io/seattlecyclist/moe-game:${{ github.sha }}

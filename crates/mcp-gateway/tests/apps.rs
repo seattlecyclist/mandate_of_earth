@@ -30,6 +30,16 @@ async fn present_views_are_linked_and_served() {
     assert_eq!(link("submit_moment"), "ui://charter/match-live");
     assert_eq!(link("answer_offers"), "ui://charter/match-live");
     assert!(link("get_replay").is_null(), "no replay view, no link");
+    let flat = |name: &str| {
+        let t = tools.iter().find(|t| t.name == name).unwrap();
+        serde_json::to_value(&t.meta).unwrap()["ui/resourceUri"].clone()
+    };
+    assert_eq!(
+        flat("get_moment"),
+        "ui://charter/match-live",
+        "legacy flat key too"
+    );
+    assert!(flat("get_replay").is_null());
 
     let res = c.list_all_resources().await.unwrap();
     assert!(res.iter().any(|r| r.uri == "ui://charter/match-live"));

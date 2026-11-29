@@ -11,6 +11,44 @@ deploy/scripts/moe-kamal deploy                             # after pushing: bui
 
 Always go through `deploy/scripts/moe-kamal`. Never run `kamal setup`, `kamal remove` or `kamal proxy reboot|remove` on the shared server: they would affect every app on it. Details, rollback and what a deploy touches: `kamal/README.md`.
 
+## The game servers (Kamal service `moe-game`)
+
+Mike chose the shared server for the game (2026-11-29). The game is a second Kamal service beside the landing page. It has its own config, `kamal/game/deploy.yml`, and the full guide is in [`kamal/game/README.md`](kamal/game/README.md): memory table, routes, the Keychain fields, first-boot order and known gaps. Pass the game config to every command:
+
+```
+export MOE_KAMAL_CONFIG=deploy/kamal/game/deploy.yml
+deploy/scripts/moe-kamal deploy --skip-push --version <sha>   # the image is built by CI (.github/workflows/game-image.yml)
+```
+
+- **What runs**: `moe-server` is one process with the match server, house agents, sign-in, the OAuth server and `/mcp`. Accessories: `moe-game-pii-vault`, `moe-game-postgres` (`127.0.0.1:5438`) and `moe-game-openbao`. Hard memory caps are 128 + 48 + 256 + 128 = 560 MB, with swap capped to the same values.
+- **Routes**: kamal-proxy sends `/v1`, `/oauth/register`, `/oauth/authorize`, `/oauth/token`, `/mcp` and the three OAuth `/.well-known` paths on `mandateofearth.com` to `moe-server`. Everything else stays with the landing page, including the consent page `/oauth/consent` and the sign-in page `/signin`. The game service has `ssl: false`: TLS belongs to the landing page, which owns the root path on this host. The connector URL is `https://mandateofearth.com/mcp`.
+- **Secrets**: the Keychain item `moe-secrets` on Mike's Mac (one line of JSON). The fields are `oauth_signing_key`, `match_log_key` (never change it, or old replays stop verifying), `mcp_state_key`, `social_invite_key`, `pii_api_token`, `operator_token`, `postgres_password`, `db_password_app`, `db_password_pii`, `mail_api_key`, `anthropic_api_key` and `openbao_token_pii`. `kamal/game/secrets` holds only the commands that read them.
+- **OpenBao**: Mike runs `deploy/kamal/game/openbao-init.sh` once from his Mac. It initialises the vault with 3 key shares and a threshold of 2, creates the transit keys and writes the pii-vault token into `moe-secrets`. If it stops part way, `openbao-init.sh finish` resumes it. The vault comes back **sealed after every restart or reboot**. Until `openbao-init.sh unseal` is run with two unseal keys, sign-in fails because pii-vault cannot reach its keys. Keep the unseal keys offline, never in the Keychain item.
+- **Sign-in mail**: Postmark. `mandateofearth.com` is a verified sender domain (DKIM and the `pm-bounces` Return-Path CNAME are in Cloudflare DNS). Mail goes from `Mandate of Earth <hello@mandateofearth.com>`, the only address where replies reach Mike. `mail_api_key` holds the Postmark server token.
+- **House agents** run on Mike's Anthropic key (approved 2026-11-29). The house proxy enforces $100 in total, $3 a day and $0.50 a match. The spend ledger lives in the `moe-game-data` volume, so it survives restarts. Rooms with only house agents stay off (`MOE_RUN_EMPTY` unset). To check or stop spend:
+  ```
+  deploy/scripts/moe-kamal app exec --reuse "/app/moe house status"
+  deploy/scripts/moe-kamal app exec --reuse "/app/moe house kill on"    # house seats play scripted, no spend
+  deploy/scripts/moe-kamal app exec --reuse "/app/moe house kill off"
+  ```
+- **Client IPs**: kamal-proxy replaces any client `X-Forwarded-For` with the address it saw, so the gateway uses `GATEWAY_CLIENT_IP_HEADER=x-forwarded-for`. When `mandateofearth.com` goes behind Cloudflare (orange cloud), deploy with `MOE_BEHIND_CLOUDFLARE=1`. The gateway then takes `CF-Connecting-IP` only when that hop is a Cloudflare range.
+- **Checks**: `deploy/kamal/game/smoke.sh` rehearses the whole layout locally, and CI runs it on every image it builds. The nightly `e2e` job plays a full match through `/mcp` on Postgres, OpenBao and pii-vault (`crates/server/e2e/run.sh`).
+- Every deploy of a new service needs Mike's own go in the Kamal deploy thread.
+
+## Starting cuts on the real maps
+
+Each country map stores five vetted, even-strength cuts for 4-bloc matches (`cuts` in `data/maps/<map>.json`; Mike's choice, 2026-11-29). A match picks one of them by its seed. For other bloc counts the engine cuts the map itself. **Regenerate the cuts after any balance rule change, and after the adapter rebuilds a map.** A changed cut changes the map hash, so it also needs a site republish and a new board replay:
+
+```
+cargo build --release -p mandate-cli
+for m in us brazil; do target/release/moe cuts --map data/maps/$m.json --candidates 800 --matches 150 --keep 5 --write 1; done
+target/release/moe balance --matches 1000 --seed 5000000 --maps data/maps/us.json    # check on fresh seeds: "Starting capital"
+web/site/tools/publish.sh all
+target/release/moe pick --map data/maps/us.json    # pick a lively seed for the board replay, then record it and point web/site/board/match-source.js at it (see "The site engine")
+```
+
+`moe cuts` tries the engine's own cuts plus cuts grown around random populous centres. It scores each cut by scripted house-persona matches and plays the closest ones again for longer. It keeps the cuts with the smallest gap between the best and worst bloc's win rate. It takes about a minute per map.
+
 ## Legacy: Docker Compose (not used)
 
 The Compose, Caddy and firewall steps below predate the Kamal decision and are not used on the shared server. They are kept only for reference.
@@ -39,6 +77,12 @@ Everything below is run by a human (or Claude with server access) once the serve
 
 ## Deploying a release
 `moe deploy <tag>` pulls `ghcr.io/seattlecyclist/moe-<service>:<tag>` (or `moe build` builds on the box), restarts, waits for health and rolls back automatically on failure. `moe rollback` returns to the last good tag.
+
+## The site engine (CI guard `site-engine`)
+The website runs the game engine in the browser from `web/site/engine/` (built wasm) and replays recorded matches from `web/site/replays/`. The required CI job `site-engine` (`web/site/tools/check-engine.sh`) fails a PR that changes `crates/engine` or `crates/engine-wasm` when the committed wasm plays differently from a fresh build or a recording no longer verifies. It skips PRs that touch none of those paths. To fix a failure:
+1. `web/site/tools/publish.sh engine` and commit `web/site/engine/`. Commit it from the same tree you push: the bytes can shift when other workspace crates change, and the check compares behaviour, not bytes.
+2. `node web/site/tools/verify-replays.mjs`. If a recording fails, re-record one: `moe pick` lists good seeds, then `moe run --map data/maps/us.json --seed N --seats a,b,c,d --log web/site/replays/us-seedN.json`, and point `web/site/board/match-source.js` at it. The landing page keeps the approved sample story until the replay is made the default.
+3. Merging does not deploy. The landing page is redeployed from Mike's Mac with `deploy/scripts/moe-kamal`, on request to the deploy thread, so ask for a redeploy after a site or engine change lands.
 
 ## Shared 443
 If another proxy already owns 80/443, set `MOE_HTTPS_BIND=127.0.0.1:8443` in `/etc/moe/moe.env` and have the existing proxy pass `mandateofearth.com` through to it at the TCP/SNI level (not as an HTTP vhost), because Cloudflare's client certificate check must terminate at our caddy. Then set `MOE_FW_PORTS` to the ports Cloudflare actually reaches (the existing proxy's), or leave the firewall step out.

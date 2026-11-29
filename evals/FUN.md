@@ -29,4 +29,4 @@ Flags: any path or seat out of range, fewer than 25% of matches with a war, star
 
 ## Once there are real players
 
-Rematch rate, invite rate, share of matches abandoned, and time to first moment answered belong in the same summary, but need data from the match server and social gateway that links one pseudonymous player across matches. That linkage must live in a private store, not the served replay log, so it is a follow-up.
+Pulled corpora also report `return_rate` (share of players seen in two or more matches) and `rematch_after_loss` (share of losses followed by another match by the same player). They come from the match server's private `match_player_links` table, which maps each per-match pseudonym to a stable player key made with the server's signing key. The key is not a player id, never appears in a served replay, and only the evals pull reads it. They are reported, not part of the objective. Invite rate, abandoned matches and time to first moment answered are still follow-ups.

@@ -4,7 +4,9 @@
 import { build } from "esbuild";
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
+import { gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
+import { feature } from "topojson-client";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const out = process.argv[2] || join(here, "dist");
@@ -26,10 +28,38 @@ const data = {
   name: "moe-data",
   setup(b) {
     b.onResolve({ filter: /^moe-data:/ }, (a) => ({ path: a.path.slice(9), namespace: "moe-data" }));
-    b.onLoad({ filter: /.*/, namespace: "moe-data" }, (a) => {
-      const dir = join(here, "../site/board/data", a.path), read = (f) => JSON.parse(readFileSync(join(dir, f + ".json"), "utf8"));
-      const cities = read("cities").map((c) => Object.fromEntries(CITY_KEYS.filter((k) => k in c).map((k) => [k, c[k]])));
-      return { loader: "js", contents: `export const world=${JSON.stringify(read("world"))};export const cities=${JSON.stringify(cities)};export const nation=${JSON.stringify(read("nation"))};` };
+    // Gzipped base64 keeps the map views under the cap; src/lib/gz.js unpacks it at load.
+    const gz = (text) => JSON.stringify(gzipSync(text, { level: 9 }).toString("base64"));
+    const lib = join(here, "src/lib");
+    b.onLoad({ filter: /^us$/, namespace: "moe-data" }, () => {
+      const dir = join(here, "../site/board/data/us"), read = (f) => readFileSync(join(dir, f + ".json"), "utf8");
+      const cities = JSON.parse(read("cities")).map((c) => Object.fromEntries(CITY_KEYS.filter((k) => k in c).map((k) => [k, c[k]])));
+      return { loader: "js", resolveDir: lib, contents: `import { gunzip } from "./gz.js";
+export const world = await gunzip(${gz(read("world"))}).json();
+export const cities = await gunzip(${gz(JSON.stringify(cities))}).json();
+export const nation = ${read("nation")};` };
+    });
+    // `import { countries, W, H } from "moe-data:earth"`: Natural Earth 1:110m countries (world-atlas, public
+    // domain data) as Equal Earth SVG paths, projected here so the view ships no geometry code.
+    b.onLoad({ filter: /^earth$/, namespace: "moe-data" }, () => {
+      const topo = JSON.parse(readFileSync(join(here, "node_modules/world-atlas/countries-110m.json"), "utf8"));
+      const W = 1000, H = Math.round(W * 0.4867), k = W / (2 * 2.7066), r = (n) => Math.round(n * 10) / 10;
+      const proj = ([lon, lat]) => { // Equal Earth (Šavrič, Patterson and Jenny 2018)
+        const l = (lon * Math.PI) / 180, t = Math.asin((Math.sqrt(3) / 2) * Math.sin((lat * Math.PI) / 180)), t2 = t * t, t6 = t2 * t2 * t2;
+        const x = (2 * Math.sqrt(3) * l * Math.cos(t)) / (3 * (9 * 0.003796 * t6 * t2 + 7 * 0.000893 * t6 + 3 * -0.081106 * t2 + 1.340264));
+        const y = t * (0.003796 * t6 * t2 + 0.000893 * t6 + -0.081106 * t2 + 1.340264);
+        return [r(W / 2 + x * k), r(H / 2 - y * k)];
+      };
+      // A ring that crosses the date line (Russia, Fiji) is drawn whole past the east edge, where the frame clips it.
+      const wrap = (c) => (c.some(([x]) => x > 150) && c.some(([x]) => x < -150) ? c.map(([x, y]) => [x < 0 ? x + 360 : x, y]) : c);
+      const ring = (c) => "M" + wrap(c).map(proj).map((p) => p.join(",")).join("L") + "Z";
+      const polys = (g) => (g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []);
+      const countries = feature(topo, topo.objects.countries).features
+        .filter((f) => f.properties.name !== "Antarctica")
+        .map((f) => ({ n3: f.id, name: f.properties.name, d: polys(f.geometry).map((p) => p.map(ring).join("")).join("") }));
+      return { loader: "js", resolveDir: lib, contents: `import { gunzip } from "./gz.js";
+export const W=${W}, H=${H};
+export const countries = await gunzip(${gz(JSON.stringify(countries))}).json();` };
     });
     // EarthCiv's edition modules fetch their manifest at load; a view can't fetch, so inline the US edition.
     b.onLoad({ filter: /board[\\/]js[\\/]app[\\/]edition(-index)?\.js$/ }, () => {

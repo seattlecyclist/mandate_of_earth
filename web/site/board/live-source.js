@@ -1,0 +1,84 @@
+// Follows a live server match for the board (`/board/?match=<id>`): polls the public spectate feed and keeps the board's match data current.
+// Feed (MCP gateway thread): GET /v1/matches/{id}/spectate?cursor=N -> { state, events, cursor } with
+//   state  { id, season, seats: [[seat, kind]], owners: [[territory, seat|null]], seasons?, ended?, outcome? }
+//   events SeasonStarted | TerritoryChanged | Statement | MatchStarting | MatchEnded | MomentOpened | MomentClosed (serde enum JSON)
+// Seat names are colours, kinds are "player" | "house". Statement text is untrusted: it only ever reaches the page as text.
+const COLOR = { red: "#f0503b", blue: "#5b93e6", green: "#5cc07a", yellow: "#f0c93b", purple: "#b783e0", orange: "#f0a72e", teal: "#46c2b8", white: "#dfe6d8" };
+const FALLBACK = ["#5b93e6", "#f0a72e", "#b783e0", "#f0503b"];
+const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
+const plain = (t) => String(t ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 280);
+const esc = (t) => plain(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const variant = (e) => { const k = e && typeof e === "object" ? Object.keys(e)[0] : String(e); return [k, e && typeof e === "object" ? e[k] : null]; };
+
+export async function realFeed(id, cursor) {
+  const r = await fetch(`/v1/matches/${encodeURIComponent(id)}/spectate?cursor=${cursor}`, { headers: { accept: "application/json" } });
+  const body = await r.json().catch(() => null);
+  if (!r.ok && !(body && body.events)) return { missing: r.status === 404 };
+  return body;
+}
+
+export function liveMatch({ id, feed = realFeed, every = 3000, base }) {
+  const BLOCS = [], STATE_BLOC = {}, TAKEN = {}, DISPATCHES = [], FRONTS = [];
+  const META = { kind: "live", id, series: [[], [], [], []], wars: [], season: 0, seasons: 40, over: false, outcome: null, lead: 0, status: "waiting", startsAt: null, missing: false };
+  let seats = [], owners = new Map(), cursor = 0, listeners = [], timer = null, first = true;
+  const abbr = (t) => String(t).replace(/^[a-z]+-/, "").toUpperCase(); // "us-ca" -> "CA", the board's state key
+  const idx = (s) => seats.findIndex((x) => x === s);
+
+  function setSeats(list) {
+    seats = list.map(([s]) => s);
+    BLOCS.splice(0, BLOCS.length, ...list.map(([s, kind], i) => ({ ...(base[i] ?? {}), name: cap(s), short: cap(s).toUpperCase(), color: COLOR[s] ?? FALLBACK[i % 4], who: kind === "player" ? "Player's agent" : "House agent", score: 0, you: false })));
+    while (META.series.length < BLOCS.length) META.series.push([]);
+  }
+  function line(season, seat, html) { DISPATCHES.unshift({ s: `S${season} · ${seat >= 0 ? BLOCS[seat].short : "MATCH"}`, h: `<b>${html}</b>` }); DISPATCHES.length = Math.min(DISPATCHES.length, 8); }
+
+  function applyEvents(events, season) {
+    for (const ev of events) {
+      const [k, v] = variant(ev);
+      if (k === "SeasonStarted") META.season = Math.max(META.season, Number(v[1]) || 0);
+      else if (k === "MatchStarting") META.startsAt = Number(v[1]) || null;
+      else if (k === "TerritoryChanged") {
+        const [, terr, seat] = v, to = seat == null ? -1 : idx(seat), from = owners.has(terr) ? owners.get(terr) : -1;
+        owners.set(terr, to);
+        if (!first && to >= 0 && to !== from) line(META.season || season, to, `${esc(BLOCS[to].name)} ${from >= 0 ? "took" : "claimed"} ${esc(abbr(terr))}${from >= 0 ? ` from ${esc(BLOCS[from].name)}` : ""}.`);
+      } else if (k === "Statement") { const s = idx(v[1]); if (s >= 0) DISPATCHES.unshift({ s: `S${META.season} · ${BLOCS[s].short}`, h: `<b>${esc(v[2])}</b>` }); DISPATCHES.length = Math.min(DISPATCHES.length, 8); }
+      else if (k === "MatchEnded") META.over = true;
+    }
+  }
+  function derive() {
+    for (const k of Object.keys(STATE_BLOC)) delete STATE_BLOC[k];
+    const count = BLOCS.map(() => 0); let total = 0;
+    for (const [t, s] of owners) { if (s >= 0) { STATE_BLOC[abbr(t)] = s; count[s]++; total++; } }
+    BLOCS.forEach((b, i) => { b.score = total ? (count[i] / total) * 100 : 0; });
+    const top = count.indexOf(Math.max(...count)); META.lead = top < 0 ? 0 : top;
+    if (META.season > 0 && total) BLOCS.forEach((b, i) => { const row = META.series[i]; row[Math.max(0, META.season - 1)] = b.score; for (let j = 0; j < row.length; j++) if (row[j] == null) row[j] = row[j - 1] ?? b.score; });
+  }
+  async function poll() {
+    let res = null;
+    try { res = await feed(id, cursor); } catch { res = null; }
+    if (!res) return;
+    META.missing = !!res.missing;
+    if (res.missing) { notify(); return; }
+    const st = res.state;
+    if (st && (!seats.length || seats.join() !== st.seats.map((x) => x[0]).join())) setSeats(st.seats);
+    if (st) { META.season = Number(st.season) || META.season; META.seasons = Number(st.seasons) || META.seasons; }
+    applyEvents(res.events ?? [], META.season); // against the previous owners, so a change reads as "took X from Y"
+    if (st) { // the snapshot is authoritative: reconcile anything the events missed
+      const seen = new Set();
+      for (const [t, s] of st.owners) { seen.add(t); owners.set(t, s == null ? -1 : idx(s)); }
+      for (const t of [...owners.keys()]) if (!seen.has(t)) owners.set(t, -1);
+      if (st.ended) { META.over = true; META.outcome = st.outcome ?? META.outcome; }
+      META.status = META.over ? "ended" : "live";
+    }
+    if (META.over) { META.status = "ended"; if (!DISPATCHES.some((d) => d.final)) { DISPATCHES.unshift({ s: `S${META.season} · FINAL`, final: true, h: `<b>${META.outcome && META.outcome.winner != null ? esc(BLOCS[idx(META.outcome.winner)]?.name ?? META.outcome.winner) + " wins" + (META.outcome.path ? " by " + esc(META.outcome.path) : "") : "The match has ended"}.</b>` }); } }
+    if (!META.season && META.startsAt && META.status === "waiting" && !DISPATCHES.length) DISPATCHES.unshift({ s: "WAITING", h: "<b>The match has not started yet.</b>" });
+    cursor = Number(res.cursor ?? cursor);
+    derive(); first = false; notify();
+    if (META.over && timer) { clearInterval(timer); timer = null; }
+  }
+  const notify = () => listeners.forEach((f) => f());
+  return {
+    BLOCS, STATE_BLOC, TAKEN, FRONTS, DISPATCHES, META,
+    async start() { await poll(); if (!BLOCS.length) setSeats([["blue", "house"], ["yellow", "house"], ["purple", "house"], ["red", "house"]]); timer = setInterval(poll, every); },
+    onChange(f) { listeners.push(f); },
+  };
+}

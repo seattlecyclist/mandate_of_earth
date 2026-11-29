@@ -199,7 +199,7 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
 
     match persona {
         Persona::Industrialist => {
-            policy.weights = weights(0.45, 0.25, 0.1, 0.15, 0.05, 0.0);
+            policy.weights = weights(0.45, 0.15, 0.1, 0.15, 0.05, 0.1);
             // No fixed focus: the executor then invests in each region's own
             // strongest sector, which is what Prosperity rewards.
             policy.sector_focus = vec![];
@@ -266,7 +266,7 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
             }
         }
         Persona::Steward => {
-            policy.weights = weights(0.2, 0.1, 0.3, 0.0, 0.35, 0.05);
+            policy.weights = weights(0.35, 0.15, 0.15, 0.05, 0.25, 0.05);
             policy.fortify_hazards = all_hazards;
             policy.reserve = 0.2;
             policy.fund_bid = v.project("levee").map(|p| FundBid {
@@ -299,7 +299,7 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
             reason = "Concord: goodwill and pacts with everyone before the season 30 vote.".into();
         }
         Persona::Connector => {
-            policy.weights = weights(0.25, 0.35, 0.1, 0.1, 0.2, 0.0);
+            policy.weights = weights(0.25, 0.25, 0.1, 0.1, 0.2, 0.1);
             let project = v.project("link");
             if let Some(p) = project {
                 for r in v.rotation(2) {
@@ -326,7 +326,7 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
                 .find_map(|r| v.soft_border_of(r).first().map(|b| (*r, *b)));
             match target {
                 Some((t, region)) if d.season >= STRIKE_SEASON || ctx.at_war_with.contains(t) => {
-                    policy.weights = weights(0.2, 0.1, 0.1, 0.05, 0.15, 0.35);
+                    policy.weights = weights(0.25, 0.1, 0.1, 0.05, 0.2, 0.3);
                     policy.reserve = 0.05;
                     if !ctx.at_war_with.contains(t) {
                         policy.war.declare_war_on.push(t.clone());

@@ -43,10 +43,11 @@ impl Args {
 }
 
 /// Constants that are whole numbers, not fixed point, in [`Tuning`].
-const WHOLE: [&str; 5] = [
+const WHOLE: [&str; 6] = [
     "seasons",
     "unrest_seasons",
     "renown_from",
+    "dominion_from",
     "prosperity_seasons",
     "assembly_season",
 ];
@@ -165,6 +166,44 @@ pub fn balance(a: &Args) -> Res<String> {
         std::fs::write(p, json).map_err(|e| format!("write {p}: {e}"))?;
     }
     Ok(report::render(&rows, &names))
+}
+
+/// `moe cuts --map data/maps/us.json [--blocs 4] [--candidates 150] [--matches 100] [--keep 5] [--pool ..] [--seed S] [--set ..] [--write]`:
+/// find the most even starting cuts; `--write` stores them in the map file, replacing
+/// its cuts for that many blocs.
+pub fn cuts(a: &Args) -> Res<String> {
+    let path = a.get("map").ok_or("--map file.json is required")?;
+    let text = std::fs::read_to_string(path).map_err(|e| format!("read {path}: {e}"))?;
+    let mut data: mandate_types::MapData =
+        serde_json::from_str(&text).map_err(|e| format!("parse {path}: {e}"))?;
+    let s = crate::cuts::Search {
+        data: data.clone(),
+        blocs: a.num("blocs", 4usize)?,
+        candidates: a.num("candidates", 150usize)?,
+        matches: a.num("matches", 100u64)?,
+        keep: a.num("keep", 5usize)?,
+        pool: Seat::parse_list(
+            a.get("pool")
+                .unwrap_or("industrialist,steward,connector,opportunist,scholar"),
+        )?,
+        tuning: tuning(a)?,
+        seed: a.num("seed", 1u64)?,
+    };
+    let kept = crate::cuts::search(&s)?;
+    let mut out = format!(
+        "{path}, {} blocs\n\n{}",
+        s.blocs,
+        crate::cuts::render(&kept)
+    );
+    if a.get("write").is_some_and(|w| w != "0") {
+        data.cuts.retain(|c| c.blocs.len() != s.blocs);
+        data.cuts
+            .extend(crate::cuts::to_data(&s.data, &kept, s.blocs));
+        let json = crate::cuts::splice(&text, &data.cuts)?;
+        std::fs::write(path, json).map_err(|e| format!("write {path}: {e}"))?;
+        out += &format!("\nwrote {} cuts to {path}\n", kept.len());
+    }
+    Ok(out)
 }
 
 /// `moe house status|kill on|off [--url U] [--token-file F]` (token file default `$MOE_OPERATOR_TOKEN_FILE`, else the token from `$MOE_OPERATOR_TOKEN`).

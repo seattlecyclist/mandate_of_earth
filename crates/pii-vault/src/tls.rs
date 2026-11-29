@@ -213,10 +213,17 @@ mod tests {
                     let conn = rustls::ServerConnection::new(cfg).unwrap();
                     let mut tls = rustls::StreamOwned::new(conn, s);
                     let mut r = BufReader::new(&mut tls);
-                    let mut line = String::new();
+                    let (mut line, mut len) = (String::new(), 0);
                     while r.read_line(&mut line).is_ok_and(|n| n > 2) {
+                        let lower = line.to_ascii_lowercase();
+                        if let Some(v) = lower.strip_prefix("content-length:") {
+                            len = v.trim().parse().unwrap_or(0);
+                        }
                         line.clear();
                     }
+                    // Read the whole body: closing with unread input sends a TCP
+                    // reset, which can reach the client before the response.
+                    let _ = std::io::Read::read_exact(&mut r, &mut vec![0; len]);
                     let body = r#"{"ok":true}"#;
                     let _ = write!(
                         tls,
@@ -241,7 +248,9 @@ mod tests {
     fn mutual_tls_with_the_private_ca() {
         let ca = Ca::new();
         let url = https_server(ca.leaf("pii-vault"));
-        let (code, v) = get(&url, &ca.leaf("api-gateway")).ok().unwrap();
+        let (code, v) = get(&url, &ca.leaf("api-gateway"))
+            .ok()
+            .expect("mTLS round trip");
         assert_eq!((code, v["ok"].as_bool()), (200, Some(true)));
     }
 

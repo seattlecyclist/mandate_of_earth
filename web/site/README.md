@@ -18,7 +18,18 @@ The War Room board (`/board/`): EarthCiv's renderer (MIT, `board/EARTHCIV-LICENS
 Both are generated and committed by `tools/publish.sh [maps|engine|all]`: rerun it when `data/maps` or the engine changes.
 
 ## Recorded real matches (`?source=replay`)
-`board/?source=replay` replays `replays/us-seed473.json` (a `moe run --log` recording: scripted house agents, 5 wars, 8 lead changes, Ascendancy win in season 33)
+`board/?source=replay` replays `replays/us-seed258.json` (a `moe run --log` recording: scripted house agents, 9 wars, 8 lead changes, Renown win in season 31)
 through the wasm engine, applying each logged input at its season; blocs are named after their capital regions. The log's hashes match the replay.
-Regenerate with `moe run --map data/maps/us.json --seed 473 --seats connector,opportunist,scholar,industrialist --log web/site/replays/us-seed473.json`.
+Regenerate with `moe run --map data/maps/us.json --seed 258 --seats connector,opportunist,scholar,industrialist --log web/site/replays/us-seed258.json`.
 The header, mandate card and timeline still show the sample story; only the map, scores and dispatches come from the replay.
+
+## Keeping the engine in step
+`web/site/tools/check-engine.sh` (CI job `site-engine`, a required gate) fails a PR that changes `crates/engine` or `crates/engine-wasm` without republishing (a fresh build must play the same matches, hash for hash; bytes may differ across machines)
+`web/site/engine` (`web/site/tools/publish.sh engine`), or that leaves a recording in `replays/` that no longer verifies. Re-record with `moe run`.
+
+## Watching a live match (`/board/?match=<id>`)
+`board/?match=<match_id>` follows a live server match: `board/live-source.js` polls the public spectate feed `GET /v1/matches/{id}/spectate?cursor=N`
+(no auth, read-only; the MCP gateway thread adds it to the api-gateway) every 3 seconds and redraws the map, the bloc chips, the dispatches and the season track.
+Response: `{state:{id,season,seasons?,seats:[[seat,kind]],owners:[[territory,seat|null]],ended?,outcome?}, events:[...], cursor}`; seats are colours, territories are map region ids (`us-ca`).
+`Statement` text is untrusted and is only ever rendered as text. A match that has not started shows "waiting"; an unknown id shows "no such match"; when `ended` the polling stops and the board keeps the final map.
+The site host must proxy `/v1/*` to the api-gateway. Try it without a server: `/board/?match=demo&feed=mock` plays a short war from `board/mock/spectate-us.json` (regenerate with `node web/site/tools/make-mock-feed.mjs`).

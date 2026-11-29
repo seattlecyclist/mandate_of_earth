@@ -58,6 +58,7 @@ async fn every_spec_tool_is_listed_with_schemas() {
         "get_rules",
         "report_feedback",
         "get_world",
+        "watch_match",
     ] {
         assert!(tools.iter().any(|t| t.name == name), "missing {name}");
     }
@@ -111,6 +112,15 @@ async fn a_moment_from_room_to_answer() {
         .await,
     );
     assert_eq!(t["ticket"]["seat"], "red");
+    let watch = format!(
+        "https://mandateofearth.com/board/?match={}",
+        t["ticket"]["match_id"].as_str().unwrap()
+    );
+    assert_eq!(
+        t["watch_url"],
+        watch.as_str(),
+        "join_room says how to watch"
+    );
 
     let m = body(
         &call(
@@ -122,6 +132,7 @@ async fn a_moment_from_room_to_answer() {
     );
     assert_eq!(m["season"], 10);
     assert_eq!(m["rules_changed"], true);
+    assert_eq!(m["watch_url"], watch.as_str());
 
     let policy = json!({"weights": {"invest": 0.5, "link": 0.3, "care": 0.2}});
     let ok = call(
@@ -153,4 +164,119 @@ async fn player_tools_need_a_signed_in_player() {
         call(&c, "list_countries", json!({})).await.is_error,
         Some(false)
     );
+}
+
+/// A match service with one ended match and a two-season replay.
+struct Ended;
+
+impl mandate_types::services::MatchService for Ended {
+    fn state(
+        &self,
+        id: &mandate_types::MatchId,
+    ) -> mandate_types::Result<mandate_types::MatchState> {
+        Err(mandate_types::Error::NotFound(id.0.clone()))
+    }
+    fn answer(
+        &self,
+        _: &mandate_types::MatchId,
+        _: &mandate_types::SeatId,
+        _: &mandate_types::Moment,
+        _: &str,
+    ) -> mandate_types::Result<()> {
+        Err(mandate_types::Error::Invalid("ended".into()))
+    }
+    fn events_since(
+        &self,
+        _: &mandate_types::MatchId,
+        _: u64,
+    ) -> mandate_types::Result<Vec<mandate_types::Event>> {
+        Ok(vec![])
+    }
+    fn replay(&self, id: &mandate_types::MatchId) -> mandate_types::Result<String> {
+        match id.0.as_str() {
+            "us-1" => Ok(r#"{"key_id":"k","body":"{}","sig":"s"}"#.into()),
+            _ => Err(mandate_types::Error::NotFound(id.0.clone())),
+        }
+    }
+    fn replay_seasons(
+        &self,
+        _: &mandate_types::MatchId,
+    ) -> mandate_types::Result<Vec<mandate_types::SeasonOwners>> {
+        use mandate_types::{SeasonOwners, SeatId, TerritoryId};
+        let at = |season, al: &str| SeasonOwners {
+            season,
+            owners: [
+                (TerritoryId::new("us-al"), SeatId::new(al)),
+                (TerritoryId::new("us-ga"), SeatId::new("blue")),
+            ]
+            .into(),
+        };
+        Ok(vec![at(1, "green"), at(2, "blue")])
+    }
+}
+
+#[tokio::test]
+async fn a_replay_keeps_the_signed_log_and_adds_season_owners() {
+    let (s, c) = tokio::io::duplex(64 * 1024);
+    let server = MoeServer::new().with_matches(std::sync::Arc::new(Ended));
+    tokio::spawn(async move {
+        if let Ok(r) = server.serve(s).await {
+            let _ = r.waiting().await;
+        }
+    });
+    let c = ().serve(c).await.unwrap();
+    let r = call(&c, "get_replay", json!({"match_id": "us-1"})).await;
+    assert_eq!(
+        body(&r)["sig"],
+        "s",
+        "the text block is still the signed log"
+    );
+    assert_eq!(
+        r.structured_content,
+        Some(json!({"seasons": [
+            {"season": 1, "owners": {"us-al": "green", "us-ga": "blue"}},
+            {"season": 2, "owners": {"us-al": "blue", "us-ga": "blue"}},
+        ]}))
+    );
+    let r = call(&c, "get_replay", json!({"match_id": "us-9"})).await;
+    assert_eq!(r.is_error, Some(true));
+    assert!(r.structured_content.is_none());
+}
+
+#[tokio::test]
+async fn the_world_before_the_first_era_has_the_same_shape() {
+    let c = connect(None).await;
+    let r = call(&c, "get_world", json!({})).await;
+    assert_ne!(r.is_error, Some(true));
+    let w = r.structured_content.clone().unwrap();
+    assert_eq!(
+        body(&r),
+        w,
+        "text and structuredContent carry the same JSON"
+    );
+    assert!(w["era"]["id"].as_str().unwrap().contains("-W"));
+    assert_eq!(
+        w["era"]["ends_at"].as_u64().unwrap() - w["era"]["starts_at"].as_u64().unwrap(),
+        7 * 86_400
+    );
+    assert!(w["you"].is_null());
+    assert_eq!(w["dominance"], json!([]));
+    assert!(w["countries"].is_array() && w["civs"].is_object());
+}
+
+#[tokio::test]
+async fn anyone_can_get_the_watch_link_for_a_match() {
+    let c = connect(None).await;
+    let r = call(&c, "watch_match", json!({"match_id": "us-1795915800"})).await;
+    assert_eq!(
+        body(&r)["watch_url"],
+        "https://mandateofearth.com/board/?match=us-1795915800"
+    );
+    let r = call(&c, "watch_match", json!({"match_id": "a b&c"})).await;
+    assert_eq!(
+        body(&r)["watch_url"],
+        "https://mandateofearth.com/board/?match=a%20b%26c"
+    );
+    let r = call(&c, "watch_match", json!({"match_id": " "})).await;
+    assert_eq!(r.is_error, Some(true));
 }

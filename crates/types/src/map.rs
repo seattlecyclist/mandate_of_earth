@@ -168,6 +168,20 @@ pub struct MapData {
     /// Corridors seeded from freight flows; may be empty (engine falls back to neighbours).
     #[serde(default)]
     pub links: Vec<LinkData>,
+    /// Vetted starting cuts, found by `moe cuts`: a match with as many blocs as a cut
+    /// has plays on one of them (picked by seed) instead of cutting the map itself.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cuts: Vec<CutData>,
+}
+
+/// One starting cut of a map into blocs.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct CutData {
+    /// Region ids of each bloc.
+    pub blocs: Vec<Vec<TerritoryId>>,
+    /// Measured spread of win rates between the blocs (highest minus lowest) in scripted matches.
+    #[serde(default)]
+    pub spread: f64,
 }
 
 fn default_sectors() -> [f64; SECTORS] {

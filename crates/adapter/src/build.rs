@@ -363,6 +363,7 @@ pub fn load_edition(dir: &Path, port: &Port, opts: &Options) -> Result<GameMap> 
         trend_growth_annual: trend,
         regions,
         links,
+        cuts: vec![],
     };
     let report = grade(&map);
     let mut attribution: Vec<String> = sources

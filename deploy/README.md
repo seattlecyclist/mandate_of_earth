@@ -15,7 +15,7 @@ Packaging for the shared Hetzner box. **Deploys use Kamal: see `kamal/README.md`
 
 ## Contract for service authors (workstreams C to I)
 - Listen on `0.0.0.0:$PORT` (8080 in the stack). Answer `GET /healthz` with 200 when ready.
-- Never read secrets from env values. Read the file named by `<NAME>_FILE`, for example `DATABASE_URL_FILE`.
+- Read each secret from the file named by `<NAME>_FILE` (for example `DATABASE_URL_FILE`), or else from `<NAME>` itself: Kamal passes secrets to containers only as variables (see `kamal/game/`). The file wins when both are set.
   Files available per service are listed in `compose.yml`; ask for a new one by editing that file in a small PR.
 - Binary name equals the cargo package name (`mandate-api-gateway`) or add `--build-arg BIN=`.
 - Reach other services by compose name (`http://pii-vault:8080`). Only api-gateway, social-gateway and pii-vault share the `pii` network; only house-proxy holds the model key.

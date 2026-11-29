@@ -6,8 +6,9 @@ use std::time::Duration;
 
 use mandate_engine::{testmap, Map, Tuning};
 use mandate_match_server::house::ScriptedHouse;
-use mandate_match_server::log::Signer;
+use mandate_match_server::log::{Record, SignedLog, Signer};
 use mandate_match_server::server::{Config, MatchServer};
+use mandate_match_server::store::MemoryStore;
 use mandate_social_gateway::invite::SeatAllocator;
 use mandate_types::services::MatchService;
 use mandate_types::{Error, Event, JoinRequest, MatchId, PlayerId};
@@ -45,7 +46,8 @@ async fn wait_end(s: &MatchServer, id: &MatchId) -> String {
 
 #[tokio::test(start_paused = true)]
 async fn a_player_joins_plays_through_the_service_and_gets_a_replay() {
-    let s = server(Config::default());
+    let store = Arc::new(MemoryStore::default());
+    let s = server(Config::default()).with_store(store.clone());
     assert!(s.tick(1_000).is_empty());
     let room = s.rooms().unwrap()[0].clone();
     let ana = PlayerId::new("ana");
@@ -99,6 +101,21 @@ async fn a_player_joins_plays_through_the_service_and_gets_a_replay() {
     });
     let log = wait_end(&s, &t.match_id).await;
     assert!(log.contains("\"sig\""));
+    // Per-season owners for views that can't run the engine: one entry per
+    // season, every region held by a seat of this match.
+    let seasons = s.replay_seasons(&t.match_id).unwrap();
+    let signed: SignedLog = serde_json::from_str(&log).unwrap();
+    let record: Record = serde_json::from_str(&signed.body).unwrap();
+    assert_eq!(seasons.len(), record.engine.hashes.len());
+    let seats: Vec<_> = record.seats.iter().map(|r| r.seat.clone()).collect();
+    assert!(seasons
+        .iter()
+        .enumerate()
+        .all(|(i, x)| x.season == i as u32 + 1
+            && x.owners.len() == 48
+            && x.owners.values().all(|o| seats.contains(o))));
+    assert_eq!(s.replay_seasons(&t.match_id).unwrap(), seasons, "cached");
+    assert!(s.replay_seasons(&MatchId::new("nope")).is_err());
     let ev = s.events_since(&t.match_id, 0).unwrap();
     assert!(ev
         .iter()
@@ -108,6 +125,30 @@ async fn a_player_joins_plays_through_the_service_and_gets_a_replay() {
         s.state(&MatchId::new("nope")),
         Err(Error::NotFound(_))
     ));
+    // The private cross-match link is saved beside the log, never in it.
+    let mut links = Vec::new();
+    for _ in 0..50 {
+        s.tick(10_000_000);
+        links = store.links(&t.match_id);
+        if !links.is_empty() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let signer = Signer::from_seed([2; 32]);
+    let ana_link = (
+        signer.pseudonym(&t.match_id, "ana"),
+        signer.player_key("ana"),
+    );
+    assert!(links.contains(&ana_link), "{links:?}");
+    assert!(record
+        .seats
+        .iter()
+        .any(|r| r.player.as_ref() == Some(&ana_link.0)));
+    assert!(
+        !log.contains(&ana_link.1),
+        "player key leaked into the replay"
+    );
 }
 
 #[tokio::test(start_paused = true)]
@@ -169,4 +210,16 @@ async fn empty_rooms_are_skipped_and_ended_matches_are_evicted() {
         capped.tick(3_600).is_empty(),
         "house-only rooms wait for room under the cap"
     );
+}
+
+#[test]
+fn the_world_lists_every_country_with_nobody_holding_it_yet() {
+    let s = server(Config::default());
+    let w = s.world(None).unwrap();
+    assert_eq!(w.countries.len(), 1);
+    let us = &w.countries[0];
+    assert_eq!(us.id, "us");
+    assert!(us.population > 0);
+    assert!(us.holder.is_none() && us.shares.is_empty());
+    assert!(w.dominance.is_empty() && w.civs.is_empty() && w.you.is_none());
 }

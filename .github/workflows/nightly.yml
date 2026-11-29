@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      matrix: { job: [full, fuzz, mutation, coverage, e2e] }
+      matrix: { job: [full, fuzz, mutation, coverage, e2e, evals] }
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@master

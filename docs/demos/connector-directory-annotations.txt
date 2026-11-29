@@ -1,0 +1,32 @@
+# Demo: Every tool passes the directory's annotation rules
+# branch claude/project-thread-q7pirz @ 5427e1c
+
+$ git diff origin/main -- crates/mcp-gateway/src | grep -E "^[+-] " 
+-            description = "Check a civilization (name, #rrggbb colour, emblem) for your player. It lasts across matches; pass its name to join_room.",
++            description = "Check a civilization (name, #rrggbb colour, emblem) for your player and return it, or say what is wrong. Nothing is stored; pass its name to join_room.",
+-                title = "Create a civilization",
++                title = "Check a civilization",
+-            description = "Check a charter: a brief for your agent, up to 3 measurable pledges, a risk dial 1-5 and a preferred victory path. Pass the checked charter to join_room.",
++            description = "Check a charter (a brief for your agent, up to 3 measurable pledges, a risk dial 1-5 and a preferred victory path) and return it, or say what is wrong. Nothing is stored; pass the checked charter to join_room.",
+-                title = "Save a charter",
++                title = "Check a charter",
+-            description = "The signed log and summary of a finished match.",
++            description = "A finished match by its match id: the signed log of every season and seat decision with its summary, and who held each region after every season.",
+-            description = "Draft a post inviting your player's friends to a match. Your player sees the exact text and must approve it; nothing is posted without that. At most one ask per match."
++            description = "Draft a post inviting your player's friends to a match. Your player sees the exact text and must approve it; nothing is posted without that. At most one ask per match.",
++            annotations(
++                title = "Draft an invite post",
++                read_only_hint = false,
++                destructive_hint = false,
++                open_world_hint = true
++            )
+
+
+$ git stash -q 2>/dev/null; git show origin/main:crates/mcp-gateway/src/social.rs > /tmp/s.rs; cp crates/mcp-gateway/src/social.rs /tmp/new.rs; cp /tmp/s.rs crates/mcp-gateway/src/social.rs; cargo test -q -p mandate-mcp-gateway --test directory 2>&1 | grep -E "panicked|no annotations|test result"; cp /tmp/new.rs crates/mcp-gateway/src/social.rs
+thread 'every_tool_meets_the_directory_rules' (8333) panicked at crates/mcp-gateway/tests/directory.rs:29:32:
+share_invite: no annotations
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ cargo test -q -p mandate-mcp-gateway --test directory 2>&1 | grep -E "test result"
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>

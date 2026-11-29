@@ -3,7 +3,7 @@
 //! A line is either the match server's `Record` JSON, or its `SignedLog`
 //! (`{"key_id","body","sig"}`), whose `body` is the record. Unknown fields are
 //! ignored, so newer records still load. No personal data: player seats carry
-//! only a per-match pseudonym.
+//! only a per-match pseudonym, plus (in pulled corpora) a keyed player key.
 
 use crate::Res;
 use mandate_engine::{Map, MatchLog, Outcome, Standing, Tuning};
@@ -25,6 +25,28 @@ pub struct SeatCase {
     /// Per-match pseudonym, for player seats.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<String>,
+    /// Stable keyed id for the same player across matches. Only a pull fills
+    /// it, from the server's private link table; it is never in a served
+    /// replay, and a corpus holding it stays out of git.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub player_key: Option<String>,
+}
+
+/// How one seat's moment was decided. Its statement and reason are left out.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MomentCase {
+    /// Seasons completed when it opened.
+    pub season: u32,
+    /// Seat.
+    pub seat: String,
+    /// `player`, `model`, `scripted`, `failed` or `deadline`.
+    pub source: String,
+    /// `propose` or `respond`.
+    #[serde(default)]
+    pub round: String,
+    /// Micro-dollars of house fund spent.
+    #[serde(default)]
+    pub cost_micros: u64,
 }
 
 /// One archived match.
@@ -36,6 +58,9 @@ pub struct Case {
     pub country: String,
     /// Seats in bloc order.
     pub seats: Vec<SeatCase>,
+    /// How each moment was decided, without text (empty for synthetic matches).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub moments: Vec<MomentCase>,
     /// The engine log: seed, inputs, season hashes.
     pub engine: MatchLog,
     /// Build that played it.
@@ -50,6 +75,9 @@ pub struct Case {
     /// Recorded final standings (empty in logs from before they were kept).
     #[serde(default)]
     pub standings: Vec<Standing>,
+    /// Feedback reports filed about the match, by kind (`bug`, `balance`, ...).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub feedback: BTreeMap<String, u32>,
 }
 
 impl Case {

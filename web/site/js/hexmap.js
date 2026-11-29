@@ -18,12 +18,12 @@ export const STATE_BLOC = { WA: 0, OR: 0, CA: 0, NV: 0, ID: 0, MT: 0, WY: 0, UT:
   MN: 2, IA: 2, MO: 2, WI: 2, IL: 2, MI: 2, IN: 2, OH: 2, KY: 2,
   ME: 3, NH: 3, VT: 3, MA: 3, RI: 3, CT: 3, NY: 3, NJ: 3, PA: 3, DE: 3, MD: 3, DC: 3, VA: 3, WV: 3, NC: 3, SC: 3, GA: 3, FL: 3, AL: 3, MS: 3 };
 
-export const CX = [], CY = [], TEX = [], BASE = [], CELLS = {};
+export const CX = [], CY = [], TEX = [], BASE = [], GI = [], CELLS = {};
 for (let i = 0; i < US.cells.length; i++) {
   const ch = US.cells[i];
   if (ch === ".") continue;
   const st = US.states[AL.indexOf(ch)], r = (i / US.cols) | 0, c = i % US.cols, n = CX.length;
-  CX.push(W * (c + 0.5 * (r & 1))); CY.push(H * r);
+  GI.push(i); CX.push(W * (c + 0.5 * (r & 1))); CY.push(H * r);
   BASE.push(STATE_BLOC[st] ?? -1);
   TEX.push((Math.imul(i ^ 0x9e3779b9, 2654435761) >>> 0) % 5 === 0 ? 1 : 0);
   (CELLS[st] = CELLS[st] || []).push(n);
@@ -37,6 +37,7 @@ const BW = x1 - x0, BH = y1 - y0;
 const CITY = {};
 US.cities.forEach((c) => { CITY[c.n] = c; });
 export const city = (n) => [CITY[n].x, CITY[n].y];
+export const nearestCity = (x, y) => { let b = null, d = Infinity; US.cities.forEach((c) => { const e = (c.x - x) ** 2 + (c.y - y) ** 2; if (e < d) { d = e; b = c; } }); return b.n; };
 export const CAPITALS = ["Los Angeles", "Dallas", "Chicago", "Washington"].map(city);
 export const CAPITAL_NAMES = ["Los Angeles", "Dallas", "Chicago", "Washington"];
 
@@ -51,7 +52,7 @@ export class HexMap {
   constructor(cv, fill) {
     this.cv = cv; this.ctx = cv.getContext("2d");
     this.base = document.createElement("canvas"); this.bctx = this.base.getContext("2d");
-    this.owner = Int8Array.from(BASE); this.fill = fill; this.dirty = true; this.w = 0; this.h = 0;
+    this.owner = Int8Array.from(BASE); this.fill = fill; this.dirty = true; this.w = 0; this.h = 0; this.trans = [];
   }
   size() {
     const w = this.cv.clientWidth, h = this.cv.clientHeight;
@@ -67,6 +68,10 @@ export class HexMap {
   }
   P(p) { return [this.ox + p[0] * this.k, this.oy + p[1] * this.k]; }
   setFill(f) { this.fill = f; this.dirty = true; }
+  reset() { this.owner.set(BASE); this.trans = []; this.dirty = true; }
+  // Hand cells `ids` to bloc `to`, spreading in list order over `dur` ms.
+  flip(ids, to, now, dur) { this.trans.push({ ids, to, t0: now, dur, done: 0 }); }
+  share() { const n = [0, 0, 0, 0]; let t = 0; for (let i = 0; i < N; i++) { const o = this.owner[i]; if (o >= 0) { n[o]++; t++; } } return n.map((v) => v / t); }
   drawBase() {
     const c = this.bctx, groups = new Map(), r = R * this.k * 0.93;
     c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, this.w, this.h);
@@ -85,6 +90,12 @@ export class HexMap {
   }
   draw(now, overlay) {
     if (!this.size()) return;
+    this.trans = this.trans.filter((tr) => {
+      const f = Math.min(1, Math.max(0, (now - tr.t0) / tr.dur)), n = Math.floor(f * tr.ids.length);
+      for (let j = tr.done; j < n; j++) this.owner[tr.ids[j]] = tr.to;
+      if (n > tr.done) { tr.done = n; this.dirty = true; }
+      return f < 1;
+    });
     if (this.dirty) this.drawBase();
     const c = this.ctx;
     c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, this.w, this.h);

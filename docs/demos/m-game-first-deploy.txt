@@ -1,0 +1,30 @@
+# Demo: M: game server live on mandateofearth.com (first deploy fixes)
+# branch claude/game-first-deploy-fixes @ 69957cf
+
+$ for p in /.well-known/oauth-protected-resource /.well-known/oauth-authorization-server /.well-known/jwks.json /mcp /v1/ / /healthz; do echo "$p $(curl -s -o /dev/null -w "%{http_code}" https://mandateofearth.com$p)"; done
+/.well-known/oauth-protected-resource 200
+/.well-known/oauth-authorization-server 200
+/.well-known/jwks.json 200
+/mcp 401
+/v1/ 401
+/ 200
+/healthz 200
+
+
+$ curl -s https://mandateofearth.com/.well-known/oauth-protected-resource; echo
+{"authorization_servers":["https://mandateofearth.com"],"bearer_methods_supported":["header"],"resource":"https://mandateofearth.com/mcp","resource_documentation":"https://mandateofearth.com/play-from-claude","resource_name":"Mandate of Earth","scopes_supported":["play"]}
+
+
+$ grep -n -B2 "ssl: false" deploy/kamal/game/deploy.yml
+44-  # TLS belongs to the root-path service on this host (the landing page);
+45-  # kamal-proxy refuses TLS settings on a path-prefix service.
+46:  ssl: false
+
+
+$ deploy/kamal/game/openbao-init.sh bogus 2>&1 | tail -1; true
+already initialised; use: deploy/kamal/game/openbao-init.sh unseal (after a restart) or deploy/kamal/game/openbao-init.sh finish (if setup stopped part way)
+
+
+$ deploy/tests/check.sh
+
+deploy checks passed

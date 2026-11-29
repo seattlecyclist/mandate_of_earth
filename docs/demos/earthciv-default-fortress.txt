@@ -1,0 +1,8 @@
+# Demo: Default preset measured: builder 0 of 30, fortress 16 of 30
+# branch claude/project-thread-qg7snn @ e10ef81
+
+$ node /tmp/moe/sim.mjs
+builder wins 0 / 30 neg score 0
+trader wins 0 / 30 neg score 0
+fortress wins 16 / 30 neg score 0
+conqueror wins 0 / 30 neg score 0

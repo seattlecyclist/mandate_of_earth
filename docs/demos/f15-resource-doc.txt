@@ -1,0 +1,14 @@
+# Demo: Connector metadata links a live page
+# branch claude/project-thread-227x4d @ 6cbabbe
+
+$ cargo test -p mandate-mcp-gateway --test auth resource_documentation 2>&1 | grep -E '^test '
+test resource_documentation_links_a_page_the_site_serves ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in <t>
+
+
+$ curl -s -o /dev/null -w '/agents/ %{http_code}\n' https://mandateofearth.com/agents/
+/agents/ 200
+
+
+$ curl -s -o /dev/null -w '/play-from-claude %{http_code}\n' https://mandateofearth.com/play-from-claude
+/play-from-claude 404

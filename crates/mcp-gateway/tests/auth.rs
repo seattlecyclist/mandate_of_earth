@@ -185,3 +185,20 @@ async fn middleware_challenges_without_a_token() {
         .unwrap()
         .contains("invalid_token"));
 }
+
+#[test]
+fn resource_documentation_links_a_page_the_site_serves() {
+    let doc = cfg().metadata()["resource_documentation"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let path = doc.strip_prefix("https://mandateofearth.com/").unwrap();
+    let page = format!(
+        "{}/../../web/site/{path}index.html",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    assert!(
+        std::path::Path::new(&page).exists(),
+        "{doc} has no page in web/site"
+    );
+}

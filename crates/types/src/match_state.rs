@@ -147,3 +147,13 @@ pub struct MomentView {
     /// agents crate. Rival text inside is already fenced as untrusted.
     pub context: String,
 }
+
+/// Who held each region after one season of a replay, for drawing a match
+/// without running the engine (MCP Apps views cannot load WebAssembly).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct SeasonOwners {
+    /// Season, counting from 1.
+    pub season: u32,
+    /// Region id to the seat that held it.
+    pub owners: std::collections::BTreeMap<TerritoryId, SeatId>,
+}

@@ -80,27 +80,69 @@ pub fn stage_cost(s: &State, t: &Tuning, n: u8) -> Fx {
     s.research_unit * t.stage_cost * Fx::int(n as i64)
 }
 
-/// End of season: accrue research and Renown, track prosperity streaks.
-pub fn accrue(map: &Map, t: &Tuning, s: &mut State, migrants_before: &[Fx]) {
+/// Research and Renown each bloc earns this season. Each is split into what the
+/// bloc's land gives (its sector mix, universities and heritage sites) and what it
+/// built (sector capital, campuses and parks); only the first is evened out.
+struct Rates {
+    research_land: Vec<Fx>,
+    research_built: Vec<Fx>,
+    renown_land: Vec<Fx>,
+    renown_built: Vec<Fx>,
+}
+
+fn rates(map: &Map, t: &Tuning, s: &State) -> Rates {
     let n = s.blocs.len();
     let total_y: Fx = s.regions.iter().map(|r| r.output).sum();
-    let mean_y = total_y / Fx::int(s.regions.len() as i64);
+    let mean_y = total_y / Fx::int(s.regions.len().max(1) as i64);
     let know = Sector::Know as usize;
     let vis = Sector::Visitors as usize;
-    let mut research = vec![Fx::ZERO; n];
-    let mut renown = vec![Fx::ZERO; n];
+    let mut x = Rates {
+        research_land: vec![Fx::ZERO; n],
+        research_built: vec![Fx::ZERO; n],
+        renown_land: vec![Fx::ZERO; n],
+        renown_built: vec![Fx::ZERO; n],
+    };
     for (i, r) in s.regions.iter().enumerate() {
         let b = r.owner as usize;
         let info = &map.regions[i];
         let campus = r.hubs & hub_bit(HubKind::Campus) != 0;
         let park = r.hubs & hub_bit(HubKind::Park) != 0;
-        research[b] += r.output * info.sectors[know] * info.lq_sqrt[know] * t.research_rate
-            + r.capital[know] * t.research_capital
-            + mean_y * t.campus_research * Fx::int(campus as i64 + info.universities.min(5) as i64);
-        renown[b] += r.output * info.sectors[vis] * info.lq_sqrt[vis] * t.renown_visitors
-            + r.capital[vis] * t.renown_capital
-            + mean_y * t.renown_site * Fx::int(info.culture_sites.min(10) as i64 + 4 * park as i64);
+        x.research_land[b] += r.output * info.sectors[know] * info.lq_sqrt[know] * t.research_rate
+            + mean_y * t.campus_research * Fx::int(info.universities.min(5) as i64);
+        x.research_built[b] += r.capital[know] * t.research_capital
+            + mean_y * t.campus_research * Fx::int(campus as i64);
+        x.renown_land[b] += r.output * info.sectors[vis] * info.lq_sqrt[vis] * t.renown_visitors
+            + mean_y * t.renown_site * Fx::int(info.culture_sites.min(10) as i64);
+        x.renown_built[b] +=
+            r.capital[vis] * t.renown_capital + mean_y * t.renown_site * Fx::int(4 * park as i64);
     }
+    x
+}
+
+/// Most a bloc's research or Renown is scaled up or down to even out starting potential.
+const SCALE_LIMIT: i64 = 4;
+
+/// At the start: scale the research and Renown each bloc's land gives by the map mean
+/// over its own, so every bloc can reach Ascendancy and Renown by what it builds, not
+/// by where it starts. What a bloc builds counts the same for everyone.
+pub fn init(map: &Map, t: &Tuning, s: &mut State) {
+    let x = rates(map, t, s);
+    let n = s.blocs.len().max(1) as i64;
+    let scale = |own: Fx, all: &[Fx]| {
+        let mean = all.iter().copied().sum::<Fx>() / Fx::int(n);
+        (mean / own.max(Fx(1))).clamp(Fx::ONE / Fx::int(SCALE_LIMIT), Fx::int(SCALE_LIMIT))
+    };
+    for b in 0..s.blocs.len() {
+        s.blocs[b].research_scale = scale(x.research_land[b], &x.research_land);
+        s.blocs[b].renown_scale = scale(x.renown_land[b], &x.renown_land);
+    }
+}
+
+/// End of season: accrue research and Renown, track prosperity streaks.
+pub fn accrue(map: &Map, t: &Tuning, s: &mut State, migrants_before: &[Fx]) {
+    let n = s.blocs.len();
+    let total_y: Fx = s.regions.iter().map(|r| r.output).sum();
+    let x = rates(map, t, s);
     for b in 0..n {
         if !s.blocs[b].alive {
             continue;
@@ -113,8 +155,10 @@ pub fn accrue(map: &Map, t: &Tuning, s: &mut State, migrants_before: &[Fx]) {
                 .sum::<Fx>()
                 .max(Fx::ONE);
         let bloc = &mut s.blocs[b];
-        bloc.renown += renown[b] + moved_in * per_head * t.renown_residents;
-        bloc.research += research[b];
+        bloc.renown += x.renown_land[b] * bloc.renown_scale
+            + x.renown_built[b]
+            + moved_in * per_head * t.renown_residents;
+        bloc.research += x.research_land[b] * bloc.research_scale + x.research_built[b];
         while bloc.stages < 5 {
             let cost = s.research_unit * t.stage_cost * Fx::int(bloc.stages as i64 + 1);
             if bloc.research < cost {
@@ -198,7 +242,7 @@ pub fn check(t: &Tuning, s: &State) -> Option<Outcome> {
             season,
         })
     };
-    for b in (0..n).filter(|&b| s.blocs[b].alive) {
+    for b in (0..n).filter(|&b| season >= t.dominion_from && s.blocs[b].alive) {
         let all_capitals = (0..n)
             .filter(|&o| o != b)
             .all(|o| s.regions[s.blocs[o].home_capital as usize].owner as usize == b);
@@ -288,6 +332,7 @@ mod tests {
     #[test]
     fn dominion_by_capitals_or_by_share() {
         let (_, mut s, t) = state();
+        s.season = t.dominion_from;
         for o in 1..4 {
             let c = s.blocs[o].home_capital as usize;
             s.regions[c].owner = 0;
@@ -296,7 +341,10 @@ mod tests {
             check(&t, &s).map(|o| (o.winner, o.path)),
             Some((0, Path::Dominion))
         );
+        s.season = t.dominion_from - 1;
+        assert_eq!(check(&t, &s), None, "no Dominion before dominion_from");
         let (_, mut s, t) = state();
+        s.season = t.dominion_from;
         let n = s.regions.len();
         let caps: Vec<usize> = s.blocs.iter().map(|b| b.home_capital as usize).collect();
         // Take rivals' regions (never a capital) until one short of the share, then one more.
@@ -322,17 +370,17 @@ mod tests {
         s.blocs[1].stages = 5;
         assert_eq!(check(&t, &s).map(|o| o.path), Some(Path::Ascendancy));
         let (_, mut s, t) = state();
-        s.season = 12;
+        s.season = t.renown_from + 2;
         for b in 0..4 {
             s.blocs[b].renown = Fx::int(10);
         }
-        s.blocs[3].renown = Fx::int(30);
+        s.blocs[3].renown = Fx::int(50);
         assert_eq!(
             check(&t, &s).map(|o| (o.winner, o.path)),
             Some((3, Path::Renown))
         );
-        s.season = 5;
-        assert_eq!(check(&t, &s), None, "renown can't win before season 10");
+        s.season = t.renown_from - 5;
+        assert_eq!(check(&t, &s), None, "renown can't win before renown_from");
         let (_, mut s, t) = state();
         s.blocs[0].prosperity_streak = t.prosperity_seasons;
         assert_eq!(check(&t, &s).map(|o| o.path), Some(Path::Prosperity));

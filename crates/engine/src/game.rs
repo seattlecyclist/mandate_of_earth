@@ -108,13 +108,28 @@ pub struct Match {
 }
 
 impl Match {
-    /// Start a match: cut the map into `blocs` seats (2 to 8) by the seed.
+    /// Start a match: cut the map into `blocs` seats (2 to 8) by the seed, or play on
+    /// one of the map's vetted cuts for that many blocs.
     pub fn new(map: Arc<Map>, tuning: Arc<Tuning>, seed: u64, blocs: usize) -> Result<Match> {
         if !(2..=8).contains(&blocs) || blocs > map.len() {
             return Err(Error::Invalid(format!("bad bloc count {blocs}")));
         }
-        let owners = blocs::partition(&map, seed, blocs);
+        // A map's vetted cuts for this many blocs, if it has any (picked by seed);
+        // otherwise cut the map here.
+        let cuts: Vec<&Vec<u8>> = map
+            .cuts
+            .iter()
+            .filter(|c| c.iter().max().map_or(0, |&m| m as usize + 1) == blocs)
+            .collect();
+        let owners = match cuts.len() {
+            0 => blocs::partition(&map, seed, blocs),
+            k => {
+                let mut rng = crate::rng::Rng::stream(seed, 0, crate::rng::Stream::Setup);
+                cuts[rng.below(k as u64) as usize].clone()
+            }
+        };
         let mut state = State::new(&map, &owners, blocs);
+        crate::victory::init(&map, &tuning, &mut state);
         // The do-nothing baseline every bloc's growth is measured against.
         let mut idle = state.clone();
         for b in &mut idle.blocs {
@@ -382,6 +397,17 @@ fn apply_input(
 /// Replay a log against the map and tuning, checking the hash after every
 /// season. Returns the final state, or the first season that diverged.
 pub fn replay(map: Arc<Map>, tuning: Arc<Tuning>, log: &MatchLog) -> Result<State> {
+    replay_each(map, tuning, log, |_, _| {})
+}
+
+/// [`replay`], calling `each(season, state)` after every season's hash checks
+/// out (seasons count from 1), so a viewer can draw the match season by season.
+pub fn replay_each(
+    map: Arc<Map>,
+    tuning: Arc<Tuning>,
+    log: &MatchLog,
+    mut each: impl FnMut(u32, &State),
+) -> Result<State> {
     if log.version != LOG_VERSION {
         return Err(Error::Invalid(format!(
             "log version {} != {LOG_VERSION}",
@@ -406,6 +432,7 @@ pub fn replay(map: Arc<Map>, tuning: Arc<Tuning>, log: &MatchLog) -> Result<Stat
                 i + 1
             )));
         }
+        each(i as u32 + 1, &m.state);
     }
     if next != log.inputs.len() {
         return Err(Error::Invalid(

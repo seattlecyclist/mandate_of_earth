@@ -1,0 +1,29 @@
+# Demo: Game image: views, moe CLI, pii-vault secrets as variables
+# branch claude/project-thread-r76ze1 @ 7da15e0
+
+$ docker images moe-game:local --format 'image {{.Repository}}:{{.Tag}} {{.Size}}'
+image moe-game:local 81.5MB
+
+
+$ docker run --rm --entrypoint /app/moe moe-game:local house --help 2>&1 | head -8
+moe: --help needs a value
+
+
+$ deploy/kamal/game/smoke.sh
+pii-vault: listening on 0.0.0.0:8080
+moe-server: no house model key; house seats play scripted
+moe-server listening on 0.0.0.0:8080 (countries ["us", "brazil"])
+healthz: ok
+resource: {"authorization_servers":["https://mandateofearth.com"],"bearer_methods_supported":["header"],"resource":"https://mandat...
+/mcp without a token: 401
+tables in moe: feedback_consent feedback_held feedback_reports feedback_updates gw_families gw_passkeys gw_refresh gw_sessions match_logs
+moe-game-web: 8.609MiB / 128MiB
+moe-game-pii-vault: 1.871MiB / 48MiB
+moe-game-openbao: 21.62MiB / 128MiB
+moe-game-postgres: 37.08MiB / 256MiB
+
+
+$ grep -n -e 'if: github.ref' -e cancel-in-progress -e 'imagetools' .github/workflows/game-image.yml
+13:concurrency: { group: game-image, cancel-in-progress: false }
+16:    if: github.ref == 'refs/heads/main'
+37:        run: docker buildx imagetools create -t ghcr.io/seattlecyclist/moe-game:latest ghcr.io/seattlecyclist/moe-game:${{ github.sha }}

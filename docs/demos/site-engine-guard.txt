@@ -1,0 +1,27 @@
+# Demo: Engine guard: passes, and catches an engine from before #225
+# branch claude/project-thread-308pkv @ b077e7a
+
+$ BASE= web/site/tools/check-engine.sh
+committed engine is byte-identical to a fresh build
+ok   us-seed204.json: 32/32 season hashes match
+    Finished `release` profile [optimized] target(s) in <t>
+
+
+$ node web/site/tools/compare-engines.mjs /tmp/claude-0/old/bef9346.wasm web/site/engine/mandate_engine.wasm; true
+DIVERGES: us seed 1
+DIVERGES: us seed 1 with war
+DIVERGES: us seed 2
+DIVERGES: us seed 2 with war
+DIVERGES: us seed 3
+DIVERGES: us seed 3 with war
+DIVERGES: us seed 4471
+DIVERGES: us seed 4471 with war
+DIVERGES: brazil seed 1
+DIVERGES: brazil seed 1 with war
+DIVERGES: brazil seed 2
+DIVERGES: brazil seed 2 with war
+DIVERGES: brazil seed 3
+DIVERGES: brazil seed 3 with war
+DIVERGES: brazil seed 4471
+DIVERGES: brazil seed 4471 with war
+16 of 16 matches differ between a fresh build and web/site/engine

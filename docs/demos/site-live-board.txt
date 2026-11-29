@@ -1,0 +1,9 @@
+# Demo: Board follows a live match (mock spectate feed)
+# branch claude/project-thread-308pkv @ 304aa83
+
+$ node web/site/tools/make-mock-feed.mjs
+16 frames, 48 regions
+
+
+$ node --check web/site/board/live-source.js && echo live-source ok
+live-source ok

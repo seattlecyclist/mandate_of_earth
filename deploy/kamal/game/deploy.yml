@@ -34,14 +34,19 @@ proxy:
   host: <%= site %>
   path_prefixes:
     - /v1
-    - /oauth
+    # Only the OAuth endpoints: /oauth/consent is a page on the landing site.
+    - /oauth/register
+    - /oauth/authorize
+    - /oauth/token
     - /mcp
     - /.well-known/oauth-authorization-server
     - /.well-known/oauth-protected-resource
     - /.well-known/jwks.json
   strip_path_prefix: false
   app_port: 8080
-  ssl: true
+  # TLS belongs to the root-path service on this host (the landing page);
+  # kamal-proxy refuses TLS settings on a path-prefix service.
+  ssl: false
   response_timeout: 60
   healthcheck:
     path: /healthz
@@ -56,6 +61,7 @@ env:
     MOE_MAX_LIVE: "20"
     MOE_HOUSE_LEDGER: /data/house-ledger.json
     MAIL_FROM: "Mandate of Earth <hello@<%= site %>>"
+    MAIL_PROVIDER: postmark
     PII_VAULT_URL: http://moe-game-pii-vault:8080
     # kamal-proxy replaces any client X-Forwarded-For with the peer it saw.
     GATEWAY_CLIENT_IP_HEADER: x-forwarded-for
@@ -68,6 +74,7 @@ env:
     - SOCIAL_INVITE_KEY
     - MAIL_API_KEY
     - MOE_ANTHROPIC_API_KEY
+    - MOE_OPERATOR_TOKEN
     - PII_VAULT_TOKEN
     - DATABASE_URL
 
@@ -113,7 +120,7 @@ accessories:
       - deploy/openbao/config.hcl:/openbao/config/config.hcl
       - deploy/openbao/pii-vault.hcl:/openbao/policy/pii-vault.hcl
     directories:
-      - moe-game-bao:/openbao/data
+      - moe-game-bao:/openbao/file
     options:
       memory: 128m
       memory-swap: 128m

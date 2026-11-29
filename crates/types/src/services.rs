@@ -3,7 +3,7 @@
 use crate::{
     Error, Event, FeedbackConsent, FeedbackContext, FeedbackId, FeedbackReceipt, FeedbackReport,
     FeedbackUpdate, JoinRequest, MatchId, MatchState, Moment, MomentView, PlayerId, Result,
-    RoomInfo, SeatId, Ticket,
+    RoomInfo, SeasonOwners, SeatId, Ticket, World,
 };
 
 /// Runs matches; implemented by `match-server`. Every method is non-blocking.
@@ -46,6 +46,17 @@ pub trait MatchService {
     /// The signed match log as JSON, once the match has ended.
     fn replay(&self, id: &MatchId) -> Result<String> {
         Err(Error::NotFound(id.0.clone()))
+    }
+    /// Region owners after every season of the ended match, replayed from its log.
+    /// Empty when the service can't replay it.
+    fn replay_seasons(&self, id: &MatchId) -> Result<Vec<SeasonOwners>> {
+        let _ = id;
+        Ok(vec![])
+    }
+    /// The world map this era (see [`World::from_shares`]); `player` names the caller.
+    fn world(&self, player: Option<&PlayerId>) -> Result<World> {
+        let _ = player;
+        Err(Error::NotFound("world".into()))
     }
 }
 
