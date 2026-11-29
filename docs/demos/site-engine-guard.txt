@@ -1,11 +1,7 @@
 # Demo: Engine guard: skips, passes, and fails when stale
-# branch claude/project-thread-308pkv @ 184b895
-
-$ BASE=origin/main web/site/tools/check-engine.sh
-engine and site engine untouched: skipping
-
+# branch claude/project-thread-308pkv @ ef4fa16
 
 $ BASE= web/site/tools/check-engine.sh
 committed engine matches a fresh build
-ok   us-seed473.json: 33/33 season hashes match
+ok   us-seed204.json: 32/32 season hashes match
     Finished `release` profile [optimized] target(s) in <t>
