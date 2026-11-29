@@ -108,12 +108,26 @@ pub struct Match {
 }
 
 impl Match {
-    /// Start a match: cut the map into `blocs` seats (2 to 8) by the seed.
+    /// Start a match: cut the map into `blocs` seats (2 to 8) by the seed, or play on
+    /// one of the map's vetted cuts for that many blocs.
     pub fn new(map: Arc<Map>, tuning: Arc<Tuning>, seed: u64, blocs: usize) -> Result<Match> {
         if !(2..=8).contains(&blocs) || blocs > map.len() {
             return Err(Error::Invalid(format!("bad bloc count {blocs}")));
         }
-        let owners = blocs::partition(&map, seed, blocs);
+        // A map's vetted cuts for this many blocs, if it has any (picked by seed);
+        // otherwise cut the map here.
+        let cuts: Vec<&Vec<u8>> = map
+            .cuts
+            .iter()
+            .filter(|c| c.iter().max().map_or(0, |&m| m as usize + 1) == blocs)
+            .collect();
+        let owners = match cuts.len() {
+            0 => blocs::partition(&map, seed, blocs),
+            k => {
+                let mut rng = crate::rng::Rng::stream(seed, 0, crate::rng::Stream::Setup);
+                cuts[rng.below(k as u64) as usize].clone()
+            }
+        };
         let mut state = State::new(&map, &owners, blocs);
         crate::victory::init(&map, &tuning, &mut state);
         // The do-nothing baseline every bloc's growth is measured against.

@@ -33,10 +33,9 @@ pub fn hops(map: &Map, src: u16) -> Vec<u16> {
 pub fn partition(map: &Map, seed: u64, n: usize) -> Vec<u8> {
     let len = map.len();
     let mut rng = Rng::stream(seed, 0, Stream::Setup);
-    let mut owner = vec![u8::MAX; len];
-    let mut pop = vec![Fx::ZERO; n];
+    let mut taken = vec![false; len];
     let mut dist = vec![u16::MAX; len];
-    let mut from_seed: Vec<Vec<u16>> = Vec::with_capacity(n);
+    let mut centres = Vec::with_capacity(n);
     // First seed: one of the three most populous regions (the match seed picks which);
     // then each next seed is the unowned region with the most people × hops from the
     // seeds so far, so blocs form around big, far-apart centres.
@@ -46,22 +45,37 @@ pub fn partition(map: &Map, seed: u64, n: usize) -> Vec<u8> {
     for b in 0..n {
         if b > 0 {
             first = (0..len as u16)
-                .filter(|&i| owner[i as usize] == u8::MAX && dist[i as usize] != u16::MAX)
+                .filter(|&i| !taken[i as usize] && dist[i as usize] != u16::MAX)
                 .max_by_key(|&i| {
                     let pull =
                         map.regions[i as usize].population * Fx::int(dist[i as usize] as i64);
                     (pull, std::cmp::Reverse(i))
                 })
-                .or_else(|| (0..len as u16).find(|&i| owner[i as usize] == u8::MAX))
+                .or_else(|| (0..len as u16).find(|&i| !taken[i as usize]))
                 .unwrap_or(0);
         }
-        owner[first as usize] = b as u8;
-        pop[b] += map.regions[first as usize].population;
-        let h = hops(map, first);
-        for (i, &x) in h.iter().enumerate() {
+        taken[first as usize] = true;
+        for (i, &x) in hops(map, first).iter().enumerate() {
             dist[i] = dist[i].min(x);
         }
-        from_seed.push(h);
+        centres.push(first);
+    }
+    partition_around(map, &centres)
+}
+
+/// Grow one bloc from each centre (distinct regions): the least populous bloc with a
+/// frontier repeatedly claims the bordering region nearest its centre, islands go to
+/// the smallest bloc, then border regions move from the largest to the smallest bloc
+/// while that narrows the spread and keeps the giver connected.
+pub fn partition_around(map: &Map, centres: &[u16]) -> Vec<u8> {
+    let len = map.len();
+    let n = centres.len();
+    let mut owner = vec![u8::MAX; len];
+    let mut pop = vec![Fx::ZERO; n];
+    let from_seed: Vec<Vec<u16>> = centres.iter().map(|&c| hops(map, c)).collect();
+    for (b, &c) in centres.iter().enumerate() {
+        owner[c as usize] = b as u8;
+        pop[b] += map.regions[c as usize].population;
     }
     // Grow: the smallest bloc with a frontier takes the frontier region nearest its
     // seed (then the least populous), so blocs grow as compact regional blocks.
@@ -240,5 +254,53 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn matches_play_on_a_maps_stored_cuts() {
+        use crate::{Match, Tuning};
+        use std::sync::Arc;
+        let mut data = testmap::grid(10, 8, 3);
+        let map = Map::load(&data).unwrap();
+        // Two different cuts grown around chosen centres, stored by region id.
+        let cuts: Vec<Vec<u8>> = vec![
+            partition_around(&map, &[0, 9, 70, 79]),
+            partition_around(&map, &[4, 30, 39, 75]),
+        ];
+        assert_ne!(cuts[0], cuts[1]);
+        for c in &cuts {
+            data.cuts.push(mandate_types::CutData {
+                blocs: (0..4u8)
+                    .map(|b| {
+                        (0..map.len())
+                            .filter(|&i| c[i] == b)
+                            .map(|i| data.regions[i].id.clone())
+                            .collect()
+                    })
+                    .collect(),
+                spread: 0.0,
+            });
+        }
+        let stored = Arc::new(Map::load(&data).unwrap());
+        assert_eq!(stored.cuts, cuts);
+        assert_ne!(stored.hash, map.hash, "cuts are part of the map hash");
+        let mut used = [false; 2];
+        for seed in 0..20 {
+            let m = Match::new(stored.clone(), Arc::new(Tuning::default()), seed, 4).unwrap();
+            let owners: Vec<u8> = m.state().regions.iter().map(|r| r.owner).collect();
+            let k = cuts
+                .iter()
+                .position(|c| *c == owners)
+                .expect("plays a stored cut");
+            used[k] = true;
+        }
+        assert_eq!(used, [true, true], "the seed picks among the cuts");
+        // Three blocs: no stored cut, so the engine cuts the map itself.
+        let m = Match::new(stored, Arc::new(Tuning::default()), 1, 3).unwrap();
+        let owners: Vec<u8> = m.state().regions.iter().map(|r| r.owner).collect();
+        assert_eq!(owners, partition(&map, 1, 3));
+        // A cut that misses a region is refused.
+        data.cuts[0].blocs[0].pop();
+        assert!(Map::load(&data).is_err());
     }
 }

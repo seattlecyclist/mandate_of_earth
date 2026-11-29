@@ -2,7 +2,7 @@
 
 use crate::fixed::Fx;
 use crate::hash::StateHasher;
-use mandate_types::{Error, HubKind, MapData, Result, TerritoryId, HAZARDS, SECTORS};
+use mandate_types::{CutData, Error, HubKind, MapData, Result, TerritoryId, HAZARDS, SECTORS};
 use std::collections::HashMap;
 
 /// Most regions a map may have (indices are `u16`, and the spec targets 60 to 150).
@@ -74,6 +74,8 @@ pub struct Map {
     pub borders: Vec<Vec<u16>>,
     /// Corridors from freight data; empty maps fall back to borders.
     pub corridors: Vec<Corridor>,
+    /// Vetted starting cuts: each is the owning bloc of every region.
+    pub cuts: Vec<Vec<u8>>,
     /// Hash of all of the above.
     pub hash: u64,
 }
@@ -85,6 +87,34 @@ pub fn hub_bit(k: HubKind) -> u8 {
 
 fn unit_clamp(x: f64, lo: f64, hi: f64) -> Fx {
     Fx::from_f64(if x.is_finite() { x.clamp(lo, hi) } else { lo })
+}
+
+/// A stored cut as owners per region. Every region must be in exactly one bloc, and
+/// there must be 2 to 8 non-empty blocs.
+fn load_cut(c: &CutData, index: &HashMap<&str, u16>) -> Result<Vec<u8>> {
+    let bad = |why: &str| Err(Error::Invalid(format!("bad cut: {why}")));
+    if !(2..=8).contains(&c.blocs.len()) {
+        return bad("needs 2 to 8 blocs");
+    }
+    let mut owner = vec![u8::MAX; index.len()];
+    for (b, ids) in c.blocs.iter().enumerate() {
+        if ids.is_empty() {
+            return bad("empty bloc");
+        }
+        for id in ids {
+            let Some(&i) = index.get(id.0.as_str()) else {
+                return bad(&format!("unknown region {}", id.0));
+            };
+            if owner[i as usize] != u8::MAX {
+                return bad(&format!("region {} twice", id.0));
+            }
+            owner[i as usize] = b as u8;
+        }
+    }
+    if owner.contains(&u8::MAX) {
+        return bad("a region is in no bloc");
+    }
+    Ok(owner)
 }
 
 impl Map {
@@ -194,8 +224,12 @@ impl Map {
             adj,
             borders,
             corridors,
+            cuts: Vec::new(),
             hash: 0,
         };
+        for c in &data.cuts {
+            map.cuts.push(load_cut(c, &index)?);
+        }
         map.hash = map.compute_hash();
         Ok(map)
     }
@@ -234,6 +268,9 @@ impl Map {
         for c in &self.corridors {
             h.u64(((c.a as u64) << 16) | c.b as u64);
             h.fx(c.dist_pow);
+        }
+        for c in &self.cuts {
+            h.bytes(c);
         }
         h.finish()
     }

@@ -96,5 +96,6 @@ pub fn grid(w: u32, h: u32, seed: u64) -> MapData {
         trend_growth_annual: 0.02,
         regions,
         links,
+        cuts: vec![],
     }
 }
