@@ -436,6 +436,22 @@ mod tools {
     }
 
     impl MoeServer {
+        /// The player's private coaching link for their seat, when the match
+        /// server gives an owner token.
+        async fn owner_link(
+            &self,
+            player: &Player,
+            id: &MatchId,
+            seat: &mandate_types::SeatId,
+        ) -> Option<String> {
+            let (s, mid, p) = (self.matches.clone(), id.clone(), player.clone());
+            let token = tokio::task::spawn_blocking(move || s.owner_token(&mid, &p))
+                .await
+                .ok()?
+                .ok()??;
+            owner_url(&id.0, &seat.0, &token)
+        }
+
         /// `get_moment`'s answer for an open moment. `diff_map` sends only the
         /// regions that changed since the seat's previous moment.
         #[allow(clippy::too_many_arguments)]
@@ -610,6 +626,7 @@ mod tools {
             }
             let private = code.is_some();
             let now = a.play_now;
+            let who = player.clone();
             let (s, world) = (self.matches.clone(), self.world.clone());
             let joined = tokio::task::spawn_blocking(move || {
                 let civ = agent_name(world.as_deref(), &player, a.civilization.as_deref())?;
@@ -627,19 +644,26 @@ mod tools {
                 Ok(Err(e)) => Err(error_result(e.to_string())),
                 Err(e) => Err(error_result(format!("internal: {e}"))),
             };
+            let owner = match &joined {
+                Ok(t) => self.owner_link(&who, &t.match_id, &t.seat).await,
+                Err(_) => None,
+            };
             match joined {
                 Ok(t) if private => {
                     let watch = watch_url_seat(&t.match_id.0, &t.seat.0);
-                    board_result(json!({
-                        "tell_player_now": tell_player(&watch, None),
-                        "ticket": t,
-                        "private": true,
-                        "starts_when": PRIVATE_STARTS,
-                        "next": JOIN_NEXT,
-                        "watch_url": watch,
-                        "watch_note": WATCH_NOTE,
-                        "seat_note": seat_note(asked.as_deref(), &t.seat.0),
-                    }))
+                    board_result(with_owner(
+                        json!({
+                            "tell_player_now": tell_player(&watch, None),
+                            "ticket": t,
+                            "private": true,
+                            "starts_when": PRIVATE_STARTS,
+                            "next": JOIN_NEXT,
+                            "watch_url": watch,
+                            "watch_note": WATCH_NOTE,
+                            "seat_note": seat_note(asked.as_deref(), &t.seat.0),
+                        }),
+                        owner,
+                    ))
                 }
                 Ok(t) => {
                     let watch = watch_url_seat(&t.match_id.0, &t.seat.0);
@@ -661,7 +685,7 @@ mod tools {
                     if rejoined {
                         v["rejoined"] = json!(true);
                     }
-                    board_result(v)
+                    board_result(with_owner(v, owner))
                 }
                 Err(e) => e,
             }
@@ -700,12 +724,20 @@ mod tools {
             if let Some(c) = &passed {
                 self.charters.save(&player, c);
             }
+            let who = player.clone();
             let (s, world) = (self.matches.clone(), self.world.clone());
             let made = tokio::task::spawn_blocking(move || {
                 let civ = agent_name(world.as_deref(), &player, a.civilization.as_deref())?;
                 s.create_private(&player, &join_request(&a, &charter, &civ))
             })
             .await;
+            let owner = match &made {
+                Ok(Ok(room)) => {
+                    self.owner_link(&who, &room.ticket.match_id, &room.ticket.seat)
+                        .await
+                }
+                _ => None,
+            };
             match made {
                 Ok(Ok(room)) => {
                     let code = room.code.clone();
@@ -715,19 +747,22 @@ mod tools {
                         .unwrap_or(room.ticket.starts_at)
                         .saturating_sub(unix_now());
                     let watch = watch_url_seat(&room.ticket.match_id.0, &room.ticket.seat.0);
-                    board_result(json!({
-                        "tell_player_now": crate::rooms::tell_host(&code, left.div_ceil(60).max(1)),
-                        "code": code,
-                        "room_url": crate::rooms::room_url(&code),
-                        "join_line": crate::rooms::join_line(&code),
-                        "invite_text": crate::rooms::invite_text(&code),
-                        "invite_note": "Your player can paste invite_text anywhere. To post it for them, use share_invite: they approve the exact text first. Never send it anywhere yourself.",
-                        "ticket": room.ticket,
-                        "closes_in_secs": left,
-                        "room": room.view,
-                        "watch_url": watch,
-                        "next": "Send your player tell_player_now first. Then call get_moment with wait_secs 40 to wait, and call start_room when your player says go.",
-                    }))
+                    board_result(with_owner(
+                        json!({
+                            "tell_player_now": crate::rooms::tell_host(&code, left.div_ceil(60).max(1)),
+                            "code": code,
+                            "room_url": crate::rooms::room_url(&code),
+                            "join_line": crate::rooms::join_line(&code),
+                            "invite_text": crate::rooms::invite_text(&code),
+                            "invite_note": "Your player can paste invite_text anywhere. To post it for them, use share_invite: they approve the exact text first. Never send it anywhere yourself.",
+                            "ticket": room.ticket,
+                            "closes_in_secs": left,
+                            "room": room.view,
+                            "watch_url": watch,
+                            "next": "Send your player tell_player_now first. Then call get_moment with wait_secs 40 to wait, and call start_room when your player says go.",
+                        }),
+                        owner,
+                    ))
                 }
                 Ok(Err(e)) => error_result(crate::rooms::refusal(&e)),
                 Err(e) => error_result(format!("internal: {e}")),
@@ -860,13 +895,25 @@ mod tools {
                     Ok(Ok(Poll::Ended(state))) => {
                         let mut v = ended_json(state.as_deref(), &id, &watch);
                         if let Some(st) = state {
-                            let (s, mid) = (self.matches.clone(), id.clone());
-                            let seasons = tokio::task::spawn_blocking(move || {
-                                s.replay_seasons(&mid).unwrap_or_default()
+                            let (s, mid, me) = (self.matches.clone(), id.clone(), seat.clone());
+                            let (seasons, pledges) = tokio::task::spawn_blocking(move || {
+                                // Pledges are private: only the caller's own seat.
+                                (
+                                    s.replay_seasons(&mid).unwrap_or_default(),
+                                    s.pledges(&mid, &me).unwrap_or_default(),
+                                )
                             })
                             .await
                             .unwrap_or_default();
-                            let sum = mandate_types::summary::match_summary(&st, &seasons);
+                            let mut sum = mandate_types::summary::match_summary(&st, &seasons);
+                            sum.pledges = pledges
+                                .into_iter()
+                                .map(|(pledge, kept)| mandate_types::summary::PledgeLine {
+                                    colour: seat.clone(),
+                                    pledge,
+                                    kept,
+                                })
+                                .collect();
                             v["summary"] = json!(sum);
                         }
                         return board_result(v);
@@ -1215,6 +1262,34 @@ pub fn seat_note(asked: Option<&str>, got: &str) -> String {
         _ => SEAT_NOTE.to_owned(),
     }
 }
+
+/// The owner's coaching link: the seat's watch link with the owner token in
+/// the fragment, so it never reaches logs or a Referer. `None` for a token
+/// that is not `o` plus hex.
+pub fn owner_url(match_id: &str, seat: &str, token: &str) -> Option<String> {
+    let ok = token.len() <= 80
+        && token
+            .strip_prefix('o')
+            .is_some_and(|h| !h.is_empty() && h.bytes().all(|b| b.is_ascii_hexdigit()));
+    ok.then(|| format!("{}#owner={token}", watch_url_seat(match_id, seat)))
+}
+
+/// Add the owner link to a join answer, and to the line for the player.
+pub fn with_owner(mut v: Value, owner: Option<String>) -> Value {
+    if let Some(url) = owner {
+        if let Some(t) = v["tell_player_now"].as_str() {
+            v["tell_player_now"] = json!(format!(
+                "{t}\n\nYour private coaching view (only for you, do not share it): {url}"
+            ));
+        }
+        v["owner_url"] = json!(url);
+        v["owner_note"] = json!(OWNER_NOTE);
+    }
+    v
+}
+
+/// What the agent is told about the owner link.
+pub const OWNER_NOTE: &str = "owner_url is your player's private coaching view: your charter, current policy, latest private reason and alerts, with buttons to send you a directive (it reaches you as a Red Phone order or with your next moment). It is in tell_player_now; never post it publicly or pass it to share_invite.";
 
 /// The line an agent sends its player so they can watch.
 pub fn tell_player(watch: &str, starts_in_secs: Option<u64>) -> String {
