@@ -21,3 +21,16 @@
 #ow-send:disabled{opacity:.5}
 #owner button:focus-visible,#ow-dir:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .embed #owner{display:none}
+/* Post-match timeline card (board/summary.js) */
+#tl-card{border:1px solid var(--line);padding:12px;display:grid;gap:8px;margin-top:14px;background:rgba(255,255,255,.02)}
+.tl-k{font:600 10.5px var(--f-mono);letter-spacing:.16em;color:var(--gold)}
+.tl-h{font:600 10.5px var(--f-mono);letter-spacing:.16em;color:var(--dim);margin-top:6px}
+.tl-l{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.tl-l li{border-left:3px solid var(--c);padding-left:8px;font:400 12.5px/1.45 var(--f-body);color:var(--ink)}
+.tl-l b{font:600 10.5px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.tl-n{margin:0;font:400 12px/1.5 var(--f-mono);color:var(--dim)}
+.tl-s{display:grid;grid-template-columns:10px 84px 1fr 42px;gap:8px;align-items:center;font:500 11.5px var(--f-mono);color:var(--dim)}
+.tl-s i{height:10px}.tl-s u{height:7px}.tl-s b{color:var(--ink);text-align:right;font-weight:500}
+#tl-copy{justify-self:start;background:none;color:var(--gold);border:1px solid var(--gold);padding:10px 12px;min-height:38px;font:700 11px var(--f-mono);letter-spacing:.08em;cursor:pointer}
+#tl-ok{font:12px var(--f-mono);color:#9fd0a8}
+.embed #tl-card{display:none}
