@@ -362,6 +362,7 @@ $("loading").remove();
 resize(); drawTrack();
 // open on the Atlantic theatre: your fronts
 function startIntro() {
+  if (document.documentElement.classList.contains("embed")) return; // landing page keeps the whole-country view
   if (introTimer || introDone || touched || cam.w <= 200) return;
   introTimer = setTimeout(() => { introDone = true; if (!touched) opening(1400); }, 900);
 }
