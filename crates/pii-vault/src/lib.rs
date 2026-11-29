@@ -17,6 +17,7 @@ mod keys;
 mod normalize;
 mod openbao;
 mod pg;
+pub mod secret;
 pub mod server;
 mod store;
 pub mod tls;

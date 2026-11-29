@@ -1,7 +1,7 @@
 //! pii-vault service: OpenBao key service + Postgres `moe_pii` store, served
-//! over HTTP on the internal `pii` network. Config only from env and secret files:
-//! `OPENBAO_ADDR`, `OPENBAO_TOKEN_FILE`, `DATABASE_URL_FILE`,
-//! `PII_VAULT_CALLERS_FILE` (`role:token` lines), `MOE_LISTEN` or `PORT`.
+//! over HTTP on the internal `pii` network. Config from env: `OPENBAO_ADDR`,
+//! `OPENBAO_TOKEN`, `DATABASE_URL`, `PII_VAULT_CALLERS` (`role:token` lines), each
+//! secret also as a `<NAME>_FILE` secret file, which wins; `MOE_LISTEN` or `PORT`.
 
 use mandate_pii_vault::{server, OpenBaoConfig, OpenBaoKeyService, PgStore, Vault};
 use std::time::Duration;
@@ -25,12 +25,10 @@ fn main() {
         eprintln!("pii-vault: rewrapped {n} data keys");
         return;
     }
-    let callers_path = std::env::var("PII_VAULT_CALLERS_FILE")
-        .unwrap_or_else(|e| fail("PII_VAULT_CALLERS_FILE", e));
-    let callers = std::fs::read_to_string(callers_path)
-        .map_err(|e| e.to_string())
+    let callers = mandate_pii_vault::secret::from_env("PII_VAULT_CALLERS")
+        .and_then(|t| t.ok_or_else(|| "PII_VAULT_CALLERS_FILE and PII_VAULT_CALLERS unset".into()))
         .and_then(|t| server::Callers::parse(&t))
-        .unwrap_or_else(|e| fail("callers file", e));
+        .unwrap_or_else(|e| fail("callers", e));
     let addr = std::env::var("MOE_LISTEN").unwrap_or_else(|_| {
         format!(
             "0.0.0.0:{}",
