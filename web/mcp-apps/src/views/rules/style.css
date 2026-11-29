@@ -1,8 +1,8 @@
 nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; position: sticky; top: 0; background: var(--bg); padding: 6px 0; z-index: 1; }
 nav button { padding: 6px 9px; font-size: 10.5px; }
 article h1 { font-size: 30px; margin: 10px 0 6px; }
-article h2 { font-size: 20px; margin: 22px 0 6px; padding-top: 12px; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
-article h2 button { padding: 5px 8px; font-size: 10px; border-color: var(--rule); color: var(--dim); }
+article h2, details.sec > summary { font-size: 20px; margin: 22px 0 6px; padding-top: 12px; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+article h2 button, details.sec > summary button { padding: 5px 8px; font-size: 10px; border-color: var(--rule); color: var(--dim); }
 article h3 { font-size: 15px; margin: 14px 0 4px; color: var(--ink); }
 article p, article li { color: var(--body); }
 article ul, article ol { padding-left: 20px; margin: 6px 0; }
@@ -15,3 +15,8 @@ table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 13px; 
 th { font: 500 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); text-align: left; border-bottom: 1px solid var(--rule2); padding: 6px 8px 6px 0; }
 td { color: var(--body); border-bottom: 1px solid var(--rule); padding: 7px 8px 7px 0; vertical-align: top; }
 td:first-child { color: var(--head); font-weight: 500; }
+details.sec > summary { cursor: pointer; list-style: none; font-family: var(--f-head, "Barlow Condensed", sans-serif); font-weight: 800; text-transform: uppercase; color: var(--head, #eef2ea); margin: 10px 0 4px; }
+details.sec > summary::-webkit-details-marker { display: none; }
+details.sec > summary::before { content: "▸"; color: var(--brass2); margin-right: 8px; }
+details.sec[open] > summary::before { content: "▾"; }
+details.sec > summary button { margin-left: auto; }

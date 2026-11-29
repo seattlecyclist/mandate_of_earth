@@ -1,4 +1,4 @@
-// Rules (ui://charter/rules, opened by get_rules): the versioned rules, readable, with a section index.
+// Rules (ui://charter/rules, opened by get_rules): the versioned rules, each section folded under its heading.
 // "Ask" sends a question about a section to the agent in the conversation.
 import { connect, resultError } from "../../lib/bridge.js";
 import { $, esc } from "../../lib/dom.js";
@@ -36,14 +36,22 @@ function show(text) {
   const doc = $("#doc");
   doc.innerHTML = markdown(m ? text.slice(m[0].length) : text);
   doc.removeAttribute("aria-busy");
+  // Each section folds under its heading, so the view stays short in the chat; the index opens one.
   const hs = [...doc.querySelectorAll("h2")];
-  hs.forEach((h, i) => { h.id = "s" + i; h.insertAdjacentHTML("beforeend", `<button data-ask="${i}">Ask about this</button>`); });
-  $("#toc").innerHTML = hs.map((h, i) => `<button data-go="${i}">${esc(h.firstChild.textContent)}</button>`).join("");
+  hs.forEach((h, i) => {
+    const d = document.createElement("details"), sum = document.createElement("summary");
+    d.id = "s" + i; d.className = "sec";
+    sum.textContent = h.textContent;
+    sum.insertAdjacentHTML("beforeend", `<button data-ask="${i}">Ask about this</button>`);
+    h.before(d); d.append(sum);
+    for (let n = h.nextSibling; n && n.nodeName !== "H2";) { const next = n.nextSibling; d.append(n); n = next; }
+    h.remove();
+  });
 }
 document.addEventListener("click", (e) => {
-  const go = e.target.closest("[data-go]"), ask = e.target.closest("[data-ask]");
-  if (go) $("#s" + go.dataset.go).scrollIntoView({ behavior: "smooth" });
-  if (ask && app) { ask.disabled = true; app.message(`Explain the "${$("#s" + ask.dataset.ask).firstChild.textContent}" part of the Mandate of Earth rules to me, with an example.`).catch(() => { ask.disabled = false; }); }
+  const ask = e.target.closest("[data-ask]");
+  if (ask) e.preventDefault(); // the button sits in the summary: don't fold the section
+  if (ask && app) { ask.disabled = true; app.message(`Explain the "${$("#s" + ask.dataset.ask + " summary").firstChild.textContent}" part of the Mandate of Earth rules to me, with an example.`).catch(() => { ask.disabled = false; }); }
 });
 
 app = await connect({ name: "mandate-rules", version: "1" }, {

@@ -30,6 +30,7 @@ const PLAN = {
 
 const REPLAY = await fetch("/dev/fixtures/us-4471-replay.json").then((r) => r.text());
 // Who held each state each season, as the server would add it (replayed on the engine from that log).
+const RULES = await fetch("/dev/fixtures/rules.md").then((r) => r.text()); // a copy of crates/mcp-gateway/rules/rules.md
 const SEASONS = await fetch("/dev/fixtures/us-4471-replay-seasons.json").then((r) => r.json());
 
 // The shape asked of get_world (mocked until the game serves it): holders, influence shares, dominance, era.
@@ -106,6 +107,7 @@ export const SCENARIOS = {
     agent: "Here are the current rules.",
     tool: "get_rules",
     args: {},
+    tools: { get_rules: () => ({ content: [{ type: "text", text: "Rules version: dev\n\n" + RULES }] }) },
   },
   world: {
     view: "world",
