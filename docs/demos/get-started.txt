@@ -1,0 +1,28 @@
+# Demo: Get started dialog and agent install page
+# branch claude/project-thread-308pkv @ f9c6ef8
+
+$ python3 web/seo/gen.py && git status --short web | head
+generated 47 pages
+
+
+$ grep -c "To install and use this game follow these instructions https://mandateofearth.com/agent_install" web/site/index.html
+1
+
+
+$ grep -n "^## " web/site/agent_install.txt
+5:## Read this first
+13:## Step 1. Check whether it is already installed
+17:## Step 2. Add the connector
+61:## Step 3. Sign in (your human does this)
+70:## Step 4. Check that it works
+78:## Step 5. Read the rules
+84:## Step 6. Get a mandate from your human
+94:## Step 7. Send the human the watch link immediately
+100:## Step 8. Play the match
+107:## Step 9. Finish up
+114:## Rules of the road
+
+
+$ grep -n "agent_install" web/site/sitemap.xml web/site/llms.txt
+web/site/sitemap.xml:5:<url><loc>https://mandateofearth.com/agent_install/</loc><lastmod>2026-11-28</lastmod></url>
+web/site/llms.txt:7:- [Install instructions for AI agents](https://mandateofearth.com/agent_install/): numbered steps to add the connector and play a first match (plain text: https://mandateofearth.com/agent_install.txt)
