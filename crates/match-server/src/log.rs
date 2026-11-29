@@ -231,6 +231,10 @@ pub fn season_owners(r: &Record, map: Arc<Map>, tuning: Arc<Tuning>) -> Result<V
         ));
     }
     let tuning = r.tuning.clone().map(Arc::new).unwrap_or(tuning);
+    // One entry per season the rules allow, no more.
+    if r.engine.hashes.len() > tuning.seasons as usize {
+        return Err(Error::Invalid("log has more seasons than its rules".into()));
+    }
     let mut out = Vec::with_capacity(r.engine.hashes.len());
     let ids: Vec<_> = map.regions.iter().map(|g| g.id.clone()).collect();
     replay_each(map, tuning, &r.engine, |season, st| {

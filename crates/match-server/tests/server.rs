@@ -112,6 +112,7 @@ async fn a_player_joins_plays_through_the_service_and_gets_a_replay() {
         .all(|(i, x)| x.season == i as u32 + 1
             && x.owners.len() == 48
             && x.owners.values().all(|o| seats.contains(o))));
+    assert_eq!(s.replay_seasons(&t.match_id).unwrap(), seasons, "cached");
     assert!(s.replay_seasons(&MatchId::new("nope")).is_err());
     let ev = s.events_since(&t.match_id, 0).unwrap();
     assert!(ev

@@ -67,7 +67,15 @@ struct Inner {
     /// Ended matches with a save in flight.
     saving: Mutex<BTreeSet<MatchId>>,
     store: Arc<dyn LogStore>,
+    /// Per-season owners of recently replayed matches, newest last. An ended
+    /// match's log never changes, so each is replayed once while cached.
+    owners: Mutex<VecDeque<(MatchId, Arc<Vec<SeasonOwners>>)>>,
+    /// Held while replaying, so replays use at most one core.
+    replaying: Mutex<()>,
 }
+
+/// Matches whose per-season owners stay cached.
+const OWNERS_CACHED: usize = 64;
 
 /// The server. Cheap to clone.
 #[derive(Clone)]
@@ -113,6 +121,8 @@ impl MatchServer {
             ended: Mutex::new(VecDeque::new()),
             saving: Mutex::new(BTreeSet::new()),
             store: Arc::new(MemoryStore::default()),
+            owners: Mutex::new(VecDeque::new()),
+            replaying: Mutex::new(()),
         }))
     }
 
@@ -271,8 +281,22 @@ impl MatchService for MatchServer {
         }
     }
     fn replay_seasons(&self, id: &MatchId) -> Result<Vec<SeasonOwners>> {
-        let signed: SignedLog = serde_json::from_str(&self.replay(id)?)
-            .map_err(|e| Error::Invalid(format!("stored log: {e}")))?;
+        let cached = |id: &MatchId| {
+            lock(&self.0.owners)
+                .iter()
+                .find(|(m, _)| m == id)
+                .map(|(_, o)| o.to_vec())
+        };
+        if let Some(o) = cached(id) {
+            return Ok(o);
+        }
+        let log = self.replay(id)?;
+        let _one = lock(&self.0.replaying);
+        if let Some(o) = cached(id) {
+            return Ok(o);
+        }
+        let signed: SignedLog =
+            serde_json::from_str(&log).map_err(|e| Error::Invalid(format!("stored log: {e}")))?;
         let record: Record = serde_json::from_str(&signed.body)
             .map_err(|e| Error::Invalid(format!("stored log: {e}")))?;
         let map = self
@@ -281,7 +305,13 @@ impl MatchService for MatchServer {
             .get(&record.country)
             .cloned()
             .ok_or_else(|| Error::NotFound(format!("map {}", record.country)))?;
-        season_owners(&record, map, self.0.tuning.clone())
+        let owners = Arc::new(season_owners(&record, map, self.0.tuning.clone())?);
+        let mut c = lock(&self.0.owners);
+        if c.len() >= OWNERS_CACHED {
+            c.pop_front();
+        }
+        c.push_back((id.clone(), owners.clone()));
+        Ok(owners.to_vec())
     }
 }
 
