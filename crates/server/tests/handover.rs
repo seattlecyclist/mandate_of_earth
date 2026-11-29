@@ -34,7 +34,10 @@ fn a_new_process_asks_the_owner_to_hand_over_and_takes_the_lock_when_it_lets_go(
     let (new, got) = new.join().unwrap().unwrap();
     assert!(got >= let_go, "taken only after release");
     assert!(got - let_go < Duration::from_secs(2));
-    assert!(!*new.requested().borrow(), "an old request is not a new one");
+    assert!(
+        !*new.requested().borrow(),
+        "an old request is not a new one"
+    );
     eprintln!("handover took {:?} end to end", got - started);
     new.release();
 }
