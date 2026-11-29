@@ -189,6 +189,24 @@ pub fn house(a: &Args) -> Res<String> {
     }
 }
 
+/// `moe presets --maps M1,M2 --matches N [--war 0|1] [--defend W] [--defend W] [--seed S] [--set ..]`: win rates of the extension's player presets.
+pub fn presets(a: &Args) -> Res<String> {
+    let maps: Vec<String> = a
+        .get("maps")
+        .unwrap_or("data/maps/us.json")
+        .split(',')
+        .map(String::from)
+        .collect();
+    crate::presets::report(
+        &maps,
+        a.num("matches", 200u64)?,
+        a.num("seed", 1u64)?,
+        tuning(a)?,
+        a.num("war", 1u8)? != 0,
+        a.num("defend", 0.0f64)?,
+    )
+}
+
 /// `moe verify LOG.json --map M [--tuning T.json]`: replay a log and check every season's hash.
 pub fn verify(a: &Args) -> Res<String> {
     let p = a.pos.first().ok_or("usage: moe verify LOG.json --map M")?;

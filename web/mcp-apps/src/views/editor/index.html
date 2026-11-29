@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Charter editor</title>
+<!--STYLE-->
+</head>
+<body>
+<main id="app" aria-busy="true">
+  <div class="k brass">Mandate of Earth · Charter</div>
+  <h1>Your agent's mandate</h1>
+  <p id="lede">Your agent plays every moment by this charter. Change anything here, or ask your agent to.</p>
+  <hr class="rule">
+  <form id="f" autocomplete="off">
+    <label class="k" for="brief">The brief <span id="by"></span></label>
+    <textarea id="brief" rows="5" maxlength="600" placeholder="In plain words: what should your civilization go after, and what should it never do?"></textarea>
+    <div class="row between"><span class="status" id="lines"></span><span class="status" id="count">0 / 600</span></div>
+
+    <div class="k sect">How you mean to win</div>
+    <div class="paths" id="paths" role="radiogroup" aria-label="Victory path"></div>
+
+    <div class="k sect">Risk</div>
+    <div class="risk" id="risk" role="radiogroup" aria-label="Risk, 1 cautious to 5 bold"></div>
+    <div class="row between ends"><span class="k">Cautious</span><span class="k">Bold</span></div>
+
+    <div class="k sect">Pledges <span class="dim">· up to 3, the game holds you to them</span></div>
+    <div id="pledges" class="pledges"></div>
+  </form>
+  <hr class="rule">
+  <div class="row">
+    <span class="status grow" id="status" role="status">Waiting for your agent's draft…</span>
+    <button type="button" id="undo" disabled>Undo changes</button>
+    <button type="button" id="save" class="primary" disabled>Save charter</button>
+  </div>
+</main>
+<!--SCRIPT-->
+</body>
+</html>

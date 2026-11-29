@@ -68,6 +68,7 @@ struct Route {
 struct Located {
     state: Option<String>,
     kind: Option<String>,
+    rule: Option<String>,
     status: Option<String>,
 }
 #[derive(Deserialize)]
@@ -208,10 +209,13 @@ pub fn derive(dir: &Path, cc: &str, world: &World, states: &[StateRow]) -> Deriv
             hub(&mut out, &w.state, HubKind::Campus);
         } else {
             *e.culture_sites.get_or_insert(0) += 1;
+            // A Park hub is a national park or a heritage site: UNESCO World Heritage listings count
+            // even when the port files them as landmarks (all of Brazil's wonders are such sites).
             if matches!(
                 w.kind.as_deref(),
                 Some("natural" | "recreation" | "monument" | "coastal")
-            ) {
+            ) || w.rule.as_deref() == Some("world_heritage")
+            {
                 hub(&mut out, &w.state, HubKind::Park);
             }
         }

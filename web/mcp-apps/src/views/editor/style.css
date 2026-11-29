@@ -1,0 +1,18 @@
+label.k, .k.sect { display: block; margin: 16px 0 8px; }
+.k .dim, #by { color: var(--dim); letter-spacing: .06em; text-transform: none; font-family: var(--sans); font-size: 12px; }
+.between { justify-content: space-between; margin-top: 6px; }
+.paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.path { display: flex; flex-direction: column; justify-content: flex-start; text-align: left; padding: 10px 12px; text-transform: none; letter-spacing: 0; font: 13px/1.4 var(--sans); color: var(--body); }
+.path b { display: block; font: 700 16px/1.1 var(--display); text-transform: uppercase; letter-spacing: .04em; color: var(--head); margin-bottom: 4px; }
+.path small { display: block; font: 500 10px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin-bottom: 6px; }
+.path[aria-checked=true], .seg[aria-checked=true] { border-color: var(--brass2); background: rgba(185, 138, 46, .14); }
+.path[aria-checked=true] small { color: var(--brass2); }
+.risk { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.seg { padding: 10px 0; font-size: 15px; }
+.ends { margin-top: 4px; }
+.pledges { display: grid; gap: 6px; }
+.pledge { display: flex; gap: 10px; align-items: center; padding: 9px 12px; border: 1px solid var(--rule); border-radius: 3px; color: var(--ink); cursor: pointer; }
+.pledge:has(input:checked) { border-color: var(--rule2); background: rgba(61, 107, 79, .18); }
+.pledge input[type=checkbox] { accent-color: var(--brass); width: 16px; height: 16px; }
+.pledge input[type=number] { width: 64px; background: var(--well); color: var(--ink); border: 1px solid var(--rule2); border-radius: 3px; padding: 4px 6px; font: 13px var(--mono); }
+.pledge.off { opacity: .45; cursor: default; }

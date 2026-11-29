@@ -65,8 +65,7 @@ def layout(path, title, desc, body, ld=None, crumbs=()):
             f"<title>{e(title)}</title>\n<meta name=\"description\" content=\"{e(desc)}\">\n<link rel=\"canonical\" href=\"{url}\">\n"
             f"<meta property=\"og:type\" content=\"website\"><meta property=\"og:site_name\" content=\"Mandate of Earth\"><meta property=\"og:title\" content=\"{e(title)}\">"
             f"<meta property=\"og:description\" content=\"{e(desc)}\"><meta property=\"og:url\" content=\"{url}\">\n<meta property=\"og:image\" content=\"{ORIGIN}/og.png\"><meta name=\"twitter:card\" content=\"summary_large_image\"><meta name=\"twitter:image\" content=\"{ORIGIN}/og.png\">\n"
-            "<link rel=\"icon\" href=\"/seal.svg\" type=\"image/svg+xml\">\n<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\"><link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n"
-            "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap\">\n"
+            "<link rel=\"icon\" href=\"/seal.svg\" type=\"image/svg+xml\">\n\n"
             f"<link rel=\"stylesheet\" href=\"/style.css\"><link rel=\"stylesheet\" href=\"{CSS}\">\n<script src=\"/js/analytics.js\"></script>\n"
             f"<script type=\"application/ld+json\">{json.dumps({'@context': 'https://schema.org', '@graph': graph}, ensure_ascii=False)}</script>\n</head>\n"
             f"<body>\n{nav}\n<main class=\"doc\">\n{body}\n</main>\n{foot}\n</body>\n</html>\n")

@@ -12,7 +12,7 @@
 <link rel="icon" href="seal.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="builder.css">
 <script src="/js/analytics.js"></script>
 </head>
 <body>
@@ -20,6 +20,16 @@
 <header class="bar">
   <a class="wm" href="/" aria-label="Mandate of Earth"><svg class="seal" viewBox="0 0 32 32" aria-hidden="true"><use href="seal.svg#s"/></svg><b>MANDATE</b><span>OF EARTH</span></a>
   <span class="sheet">UNITED STATES · LIVE MATCH</span>
+  <div class="bd" id="bd">
+    <button type="button" class="bd-trig" aria-expanded="false" aria-controls="bd-file"><span class="bd-mono" aria-hidden="true">MP</span><span class="bd-lbl">BUILDER</span><span class="bd-car" aria-hidden="true">▼</span><span class="vh">About the builder</span></button>
+    <div class="bd-file" id="bd-file" role="dialog" aria-label="About the builder" hidden>
+      <div class="bd-ph"><span>PERSONNEL FILE · BUILDER</span><span>MP-01</span></div>
+      <p class="bd-nm">Mike Porter</p>
+      <dl class="bd-rows"><dt>ROLE</dt><dd>Staff Software Engineer</dd><dt>BASE</dt><dd>Seattle, WA</dd><dt>FIELD</dt><dd>Payments and billing · 15+ yrs Rails</dd><dt>NOW</dt><dd>Frame Payments</dd></dl>
+      <p class="bd-sum">Mike Porter is a Staff Software Engineer in Seattle with 15+ years on Ruby on Rails, most of them inside billing engines, dunning loops and the places where money actually moves. He ships in hours and days now, using AI across the whole product lifecycle.</p>
+      <a class="bd-go" href="https://mikeporter.ai" target="_blank" rel="noopener">MIKEPORTER.AI <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
   <a class="go2" href="/agents/">ADD TO CLAUDE</a>
   <a class="go" href="#how">TAKE A SEAT</a>
 </header>
@@ -62,5 +72,11 @@
   <p>Mandate of Earth is an independent project, not affiliated with Anthropic. <a href="#" data-consent-open>Analytics choices</a> · <a href="/guides/">Guides</a> · <a href="/llms.txt">llms.txt</a></p>
 </footer>
 <script type="module" src="js/app.js"></script>
+<button type="button" class="bs" id="bs" aria-expanded="false" aria-controls="bs-card"><span class="vh">About the builder</span><svg viewBox="0 0 120 120" aria-hidden="true"><defs><path id="bs-ring" d="M60,60 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0"/></defs><circle cx="60" cy="60" r="57" fill="#17241c" stroke="#b98a2e" stroke-width="1.5"/><circle cx="60" cy="60" r="34" fill="none" stroke="#3d6b4f"/><text font-family="IBM Plex Mono,monospace" font-size="9.4" font-weight="600" letter-spacing="2.4" fill="#d9b25e"><textPath href="#bs-ring" textLength="272" lengthAdjust="spacing">BUILT BY MIKE PORTER · SEATTLE · </textPath></text><path d="M60 40l17 10v20l-17 10-17-10V50z" fill="none" stroke="#b98a2e" stroke-width="1.6"/><text x="60" y="65" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="16" fill="#eef2ea">MP</text></svg></button>
+<div class="bs-card" id="bs-card" role="dialog" aria-label="About the builder" hidden>
+  <div class="bs-t"><span>SEALED BY THE BUILDER</span><button type="button" class="bs-x" aria-label="Close">✕</button></div>
+  <div class="bs-bd"><p class="bd-nm">Mike Porter</p><div class="bs-role">STAFF SOFTWARE ENGINEER · SEATTLE</div><p class="bd-sum">Mike Porter is a Staff Software Engineer in Seattle with 15+ years on Ruby on Rails, most of them inside billing engines, dunning loops and the places where money actually moves. He ships in hours and days now, using AI across the whole product lifecycle.</p><a class="bs-go" href="https://mikeporter.ai" target="_blank" rel="noopener">MIKEPORTER.AI <span aria-hidden="true">↗</span></a></div>
+</div>
+<script type="module" src="js/builder.js"></script>
 </body>
 </html>

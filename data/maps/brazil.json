@@ -322,7 +322,9 @@
       "port": false,
       "culture_sites": 1,
       "universities": 0,
-      "hub_sites": [],
+      "hub_sites": [
+        "park"
+      ],
       "neighbors": [
         "br-go",
         "br-mg"
@@ -661,7 +663,8 @@
       "universities": 0,
       "hub_sites": [
         "port",
-        "plant"
+        "plant",
+        "park"
       ],
       "neighbors": [
         "br-am",
@@ -757,7 +760,8 @@
       "universities": 0,
       "hub_sites": [
         "port",
-        "plant"
+        "plant",
+        "park"
       ],
       "neighbors": [
         "br-al",
@@ -805,7 +809,8 @@
       "culture_sites": 1,
       "universities": 0,
       "hub_sites": [
-        "plant"
+        "plant",
+        "park"
       ],
       "neighbors": [
         "br-ba",
@@ -902,7 +907,8 @@
       "universities": 0,
       "hub_sites": [
         "port",
-        "plant"
+        "plant",
+        "park"
       ],
       "neighbors": [
         "br-es",
@@ -1082,7 +1088,8 @@
       "universities": 0,
       "hub_sites": [
         "port",
-        "plant"
+        "plant",
+        "park"
       ],
       "neighbors": [
         "br-sc"
@@ -1172,7 +1179,8 @@
       "culture_sites": 1,
       "universities": 0,
       "hub_sites": [
-        "plant"
+        "plant",
+        "park"
       ],
       "neighbors": [
         "br-al",
