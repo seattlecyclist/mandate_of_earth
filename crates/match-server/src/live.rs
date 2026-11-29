@@ -66,6 +66,9 @@ pub struct Live {
     pub directives: BTreeMap<SeatId, String>,
     /// The signed log as JSON, once the match has ended.
     pub log: Option<String>,
+    /// Each player seat's per-match pseudonym and stable player key, once the
+    /// match has ended. Private: saved beside the log, never served.
+    pub links: Vec<(String, String)>,
 }
 
 impl Live {
@@ -96,6 +99,7 @@ impl Handle {
                 players,
                 directives: BTreeMap::new(),
                 log: None,
+                links: Vec::new(),
             })),
             answered: Arc::new(Notify::new()),
         }

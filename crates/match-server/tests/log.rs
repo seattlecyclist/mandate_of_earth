@@ -117,3 +117,17 @@ fn pseudonyms_are_stable_per_match_and_unlinkable_across_matches() {
     );
     assert!(!s.pseudonym(&a, "player-9").contains("player"));
 }
+
+#[test]
+fn player_keys_are_stable_across_matches_and_unlike_any_pseudonym() {
+    let s = Signer::from_seed([7; 32]);
+    let k = s.player_key("player-9");
+    assert_eq!(k, s.player_key("player-9"));
+    assert_ne!(k, s.player_key("player-8"));
+    assert_ne!(k, Signer::from_seed([8; 32]).player_key("player-9"));
+    assert_ne!(
+        &k[1..],
+        &s.pseudonym(&MatchId::new("us-1"), "player-9")[1..]
+    );
+    assert!(!k.contains("player"));
+}

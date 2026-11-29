@@ -176,6 +176,15 @@ impl Signer {
         format!("p{}", hex(&self.key.sign(msg.as_bytes()).to_bytes()[..8]))
     }
 
+    /// A stable key for one player across matches, for the private
+    /// cross-match link only. Keyed by the signing key, so it cannot be
+    /// computed from a player id without that key, and it shares nothing with
+    /// any match's pseudonym. Never put it in a record.
+    pub fn player_key(&self, player: &str) -> String {
+        let msg = format!("moe-player\0{player}");
+        format!("k{}", hex(&self.key.sign(msg.as_bytes()).to_bytes()[..8]))
+    }
+
     /// Serialize and sign a record.
     pub fn sign(&self, r: &Record) -> SignedLog {
         let body = serde_json::to_string(r).expect("record serialises");

@@ -3,7 +3,7 @@
 //! A line is either the match server's `Record` JSON, or its `SignedLog`
 //! (`{"key_id","body","sig"}`), whose `body` is the record. Unknown fields are
 //! ignored, so newer records still load. No personal data: player seats carry
-//! only a per-match pseudonym.
+//! only a per-match pseudonym, plus (in pulled corpora) a keyed player key.
 
 use crate::Res;
 use mandate_engine::{Map, MatchLog, Outcome, Standing, Tuning};
@@ -25,6 +25,11 @@ pub struct SeatCase {
     /// Per-match pseudonym, for player seats.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<String>,
+    /// Stable keyed id for the same player across matches. Only a pull fills
+    /// it, from the server's private link table; it is never in a served
+    /// replay, and a corpus holding it stays out of git.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub player_key: Option<String>,
 }
 
 /// How one seat's moment was decided. Its statement and reason are left out.

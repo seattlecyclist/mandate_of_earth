@@ -3,9 +3,10 @@
 //! Reads the match server's `match_logs` table (signed logs, exactly as
 //! served in replays) and counts feedback filed about each match from
 //! `feedback_reports`. Only the fields in [`Case`] are kept: no statement,
-//! reason or report text, and player seats only carry their per-match
-//! pseudonym, so a pulled corpus holds no personal data. Still, keep real
-//! corpora out of git (`evals/local/` is ignored): the repo is public.
+//! reason or report text. Player seats carry their per-match pseudonym and,
+//! from the private `match_player_links` table, a keyed player key that is
+//! the same across matches (for rematch rates) but is not a player id. Keep
+//! pulled corpora out of git (`evals/local/` is ignored): the repo is public.
 
 use crate::case::Case;
 use crate::Res;
@@ -51,8 +52,23 @@ pub fn pull(url: &str, since: i64, limit: i64) -> Res<Vec<Case>> {
             *kinds.entry(r.get(0)).or_default().entry(kind).or_default() += 1;
         }
     }
+    let mut keys: BTreeMap<(String, String), String> = BTreeMap::new();
+    // The link table may not exist yet either.
+    if let Ok(rows) = c.query(
+        "SELECT match_id, pseudonym, player_key FROM match_player_links WHERE match_id = ANY($1)",
+        &[&ids],
+    ) {
+        for r in rows {
+            keys.insert((r.get(0), r.get(1)), r.get(2));
+        }
+    }
     for c in &mut cases {
         c.feedback = kinds.remove(&c.match_id).unwrap_or_default();
+        for s in &mut c.seats {
+            if let Some(p) = &s.player {
+                s.player_key = keys.remove(&(c.match_id.clone(), p.clone()));
+            }
+        }
     }
     Ok(cases)
 }
