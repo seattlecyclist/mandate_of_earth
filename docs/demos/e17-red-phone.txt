@@ -1,13 +1,13 @@
 # Demo: E17: Red Phone in the match server: drafts, player picks and orders, owner-only events, recorded calls
-# branch claude/project-thread-xd46xf @ 303d508
+# branch claude/project-thread-xd46xf @ 92cb342
 
-$ cargo test -p mandate-match-server --test red_phone --test live -- --nocapture
+$ cargo test -p mandate-match-server --test red_phone --test live --test server -- --nocapture
 
 running 7 tests
 test closed_windows_refuse_answers ... ok
+test a_pick_plays_that_option_and_locks_the_agent_out ... ok
 test an_order_waits_for_the_agents_new_answer ... ok
 test calls_stop_at_two_thirds_of_the_window ... ok
-test a_pick_plays_that_option_and_locks_the_agent_out ... ok
 test directives_are_capped_and_cleaned ... ok
 test only_the_seats_own_open_moment_takes_answers ... ok
 test event_cursor_is_stable_and_capped ... ok
@@ -20,7 +20,19 @@ test picks_orders_and_silence_are_played_and_recorded ... ok
 
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
 
+
+running 6 tests
+test play_now_starts_at_once_and_is_capped ... ok
+test a_player_joins_plays_through_the_service_and_gets_a_replay ... ok
+test the_world_lists_every_country_with_nobody_holding_it_yet ... ok
+test red_phone_calls_reach_the_seats_open_moment ... ok
+test an_ended_match_records_its_influence_once_its_log_is_saved ... ok
+test empty_rooms_are_skipped_and_ended_matches_are_evicted ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
    Compiling mandate-match-server v0.0.0 (/home/user/mandate_of_earth/crates/match-server)
     Finished `test` profile [unoptimized + debuginfo] target(s) in <t>
      Running tests/live.rs (target/debug/deps/live-c4a27ea082b518b6)
      Running tests/red_phone.rs (target/debug/deps/red_phone-299e329db801d5cd)
+     Running tests/server.rs (target/debug/deps/server-afed30e3f11bdc16)
