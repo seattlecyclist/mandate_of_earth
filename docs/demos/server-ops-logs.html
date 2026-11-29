@@ -1,0 +1,22 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Integration: moe-server request and MCP call logs</title><style>:root{color-scheme:light dark;--bg:#faf9f5;--fg:#1f1e1d;--card:#fff;--line:#e8e6dc;--ok:#2f7d4f;--bad:#b3392b}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1918;--fg:#ece9e0;--card:#262523;--line:#3a3835;--ok:#6fcf97;--bad:#ff8a78}}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}main{max-width:880px;margin:auto}
+h1{font-size:22px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0}
+h2{font-size:14px;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.n{opacity:.6}code{font:13px ui-monospace,monospace}
+pre{margin:0;overflow-x:auto;font:12.5px/1.45 ui-monospace,monospace}.ok{color:var(--ok)}.bad{color:var(--bad)}</style>
+<main><h1>Integration: moe-server request and MCP call logs</h1><p>branch <code>claude/project-thread-r76ze1</code> @ <code>c7082be</code></p><section><h2><span class="n">1/4</span> <code>cargo test -q -p mandate-server --lib obs 2&gt;&amp;1 | tail -1</code><b class=ok>ok</b></h2><pre></pre></section><section><h2><span class="n">2/4</span> <code>grep &quot;^info&quot; /tmp/e2e-server.log | grep -vE &quot;tool=(get_moment|submit_moment|answer_offers|get_replay)&quot; | head -14   # moe-server log from crates/server/e2e/run.sh</code><b class=ok>ok</b></h2><pre>info http method=POST path=/mcp status=401 ms=0.0 bytes=stream
+info http method=POST path=/v1/auth/request status=202 ms=0.4 bytes=stream
+info http method=POST path=/v1/auth/verify status=200 ms=6.5 bytes=stream
+info http method=GET path=/.well-known/oauth-protected-resource status=200 ms=0.0 bytes=stream
+info http method=POST path=/oauth/register status=201 ms=0.1 bytes=stream
+info http method=GET path=/oauth/authorize status=302 ms=0.1 bytes=stream
+info http method=GET path=/v1/oauth/request status=200 ms=0.1 bytes=stream
+info http method=POST path=/v1/oauth/consent status=200 ms=0.1 bytes=stream
+info http method=POST path=/oauth/token status=200 ms=0.1 bytes=stream
+info mcp method=initialize tool=- match=- seat=- status=200 outcome=ok ms=0.3 bytes=2507
+info mcp method=notifications/initialized tool=- match=- seat=- status=202 outcome=ok ms=0.1 bytes=0
+info mcp method=tools/call tool=list_countries match=- seat=- status=200 outcome=ok ms=0.3 bytes=249
+info mcp method=tools/call tool=join_room match=- seat=- status=200 outcome=ok ms=0.5 bytes=220</pre></section><section><h2><span class="n">3/4</span> <code>grep -E &quot;tool=(get_moment|submit_moment|get_replay)&quot; /tmp/e2e-server.log | tail -3</code><b class=ok>ok</b></h2><pre>info mcp method=tools/call tool=get_replay match=us-1795916160 seat=red status=200 outcome=tool_error ms=0.6 bytes=172
+info mcp method=tools/call tool=get_moment match=us-1795916160 seat=red status=200 outcome=ok ms=0.7 bytes=259
+info mcp method=tools/call tool=get_replay match=us-1795916160 seat=red status=200 outcome=ok ms=3.2 bytes=60978</pre></section><section><h2><span class="n">4/4</span> <code>grep &quot;^info&quot; /tmp/e2e-server.log | grep -ciE &quot;@|token=|127\.0\.0|[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+&quot; | sed &quot;s/^/info lines with an email, token or IP: /&quot;</code><b class=ok>ok</b></h2><pre>info lines with an email, token or IP: 0</pre></section></main>

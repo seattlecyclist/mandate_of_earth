@@ -1,0 +1,39 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>The game&#x27;s Kamal layout, rehearsed locally</title><style>:root{color-scheme:light dark;--bg:#faf9f5;--fg:#1f1e1d;--card:#fff;--line:#e8e6dc;--ok:#2f7d4f;--bad:#b3392b}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1918;--fg:#ece9e0;--card:#262523;--line:#3a3835;--ok:#6fcf97;--bad:#ff8a78}}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}main{max-width:880px;margin:auto}
+h1{font-size:22px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0}
+h2{font-size:14px;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.n{opacity:.6}code{font:13px ui-monospace,monospace}
+pre{margin:0;overflow-x:auto;font:12.5px/1.45 ui-monospace,monospace}.ok{color:var(--ok)}.bad{color:var(--bad)}</style>
+<main><h1>The game&#x27;s Kamal layout, rehearsed locally</h1><p>branch <code>claude/project-thread-r76ze1</code> @ <code>459e973</code></p><section><h2><span class="n">1/4</span> <code>MOE_HOST=203.0.113.9 ruby -rerb -ryaml -e &#x27;y=YAML.safe_load(ERB.new(File.read(&quot;deploy/kamal/game/deploy.yml&quot;)).result); puts y[&quot;proxy&quot;].to_yaml; y[&quot;accessories&quot;].each { |n, a| puts &quot;#{n}: #{a[&quot;options&quot;][&quot;memory&quot;]}&quot; }; puts &quot;web: #{y[&quot;servers&quot;][&quot;web&quot;][&quot;options&quot;][&quot;memory&quot;]}&quot;&#x27;</code><b class=ok>ok</b></h2><pre>---
+host: mandateofearth.com
+path_prefixes:
+- &quot;/v1&quot;
+- &quot;/oauth&quot;
+- &quot;/mcp&quot;
+- &quot;/.well-known/oauth-authorization-server&quot;
+- &quot;/.well-known/oauth-protected-resource&quot;
+- &quot;/.well-known/jwks.json&quot;
+strip_path_prefix: false
+app_port: 8080
+ssl: true
+response_timeout: 60
+healthcheck:
+  path: &quot;/healthz&quot;
+  interval: 3
+  timeout: 5
+postgres: 256m
+openbao: 128m
+pii-vault: 48m
+web: 128m</pre></section><section><h2><span class="n">2/4</span> <code>docker images moe-game:local --format &#x27;image {{.Repository}}:{{.Tag}} {{.Size}}&#x27;</code><b class=ok>ok</b></h2><pre>image moe-game:local 71.8MB</pre></section><section><h2><span class="n">3/4</span> <code>deploy/kamal/game/smoke.sh</code><b class=ok>ok</b></h2><pre>pii-vault: listening on 0.0.0.0:8080
+moe-server: no house model key; house seats play scripted
+moe-server listening on 0.0.0.0:8080 (countries [&quot;us&quot;, &quot;brazil&quot;])
+healthz: ok
+resource: {&quot;authorization_servers&quot;:[&quot;https://mandateofearth.com&quot;],&quot;bearer_methods_supported&quot;:[&quot;header&quot;],&quot;resource&quot;:&quot;https://mandat...
+/mcp without a token: 401
+tables in moe: feedback_consent feedback_held feedback_reports feedback_updates gw_families gw_passkeys gw_refresh gw_sessions match_logs
+moe-game-web: 6.852MiB / 128MiB
+moe-game-pii-vault: 1.84MiB / 48MiB
+moe-game-openbao: 19.9MiB / 128MiB
+moe-game-postgres: 36.87MiB / 256MiB</pre></section><section><h2><span class="n">4/4</span> <code>MOE_DEPLOY_ENV=/tmp/claude-0/deploy.env deploy/scripts/moe-kamal setup; echo exit $?</code><b class=ok>ok</b></h2><pre>exit 2
+refused: &#x27;kamal setup&#x27; acts on the whole shared server</pre></section></main>

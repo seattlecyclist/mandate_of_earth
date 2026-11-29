@@ -1,0 +1,20 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>O2: house persona seats</title><style>:root{color-scheme:light dark;--bg:#faf9f5;--fg:#1f1e1d;--card:#fff;--line:#e8e6dc;--ok:#2f7d4f;--bad:#b3392b}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1918;--fg:#ece9e0;--card:#262523;--line:#3a3835;--ok:#6fcf97;--bad:#ff8a78}}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}main{max-width:880px;margin:auto}
+h1{font-size:22px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0}
+h2{font-size:14px;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.n{opacity:.6}code{font:13px ui-monospace,monospace}
+pre{margin:0;overflow-x:auto;font:12.5px/1.45 ui-monospace,monospace}.ok{color:var(--ok)}.bad{color:var(--bad)}</style>
+<main><h1>O2: house persona seats</h1><p>branch <code>claude/project-thread-bdt5ji</code> @ <code>83c2aae</code></p><section><h2><span class="n">1/3</span> <code>target/debug/moe run --seed 2 --seats industrialist,steward,connector,opportunist</code><b class=ok>ok</b></h2><pre>seed 2, 40 seasons, hash 73707b317514fc88
+no early victory: placings by score
+wars 1, offers 37, accepted 30
+1. bloc 3 score 53.15
+2. bloc 2 score 43.39
+3. bloc 0 score 40.27
+4. bloc 1 score 21.40</pre></section><section><h2><span class="n">2/3</span> <code>target/debug/moe run --seed 4 --seats opportunist,baseline,baseline,baseline --log /tmp/p.json</code><b class=ok>ok</b></h2><pre>seed 4, 38 seasons, hash d8ca5cc8ce850a7f
+bloc 1 wins by Ascendancy in season 38
+wars 1, offers 9, accepted 0
+1. bloc 1 score 44.96
+2. bloc 3 score 41.46
+3. bloc 0 score 39.44
+4. bloc 2 score 37.80</pre></section><section><h2><span class="n">3/3</span> <code>target/debug/moe verify /tmp/p.json --map grid:10x8:7</code><b class=ok>ok</b></h2><pre>ok: 38 seasons replayed, hash d8ca5cc8ce850a7f</pre></section></main>

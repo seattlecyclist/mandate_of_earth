@@ -1,0 +1,48 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Balance report: starting capital</title><style>:root{color-scheme:light dark;--bg:#faf9f5;--fg:#1f1e1d;--card:#fff;--line:#e8e6dc;--ok:#2f7d4f;--bad:#b3392b}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1918;--fg:#ece9e0;--card:#262523;--line:#3a3835;--ok:#6fcf97;--bad:#ff8a78}}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}main{max-width:880px;margin:auto}
+h1{font-size:22px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0}
+h2{font-size:14px;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.n{opacity:.6}code{font:13px ui-monospace,monospace}
+pre{margin:0;overflow-x:auto;font:12.5px/1.45 ui-monospace,monospace}.ok{color:var(--ok)}.bad{color:var(--bad)}</style>
+<main><h1>Balance report: starting capital</h1><p>branch <code>claude/project-thread-bdt5ji</code> @ <code>7009c0f</code></p><section><h2><span class="n">1/1</span> <code>target/debug/moe balance --matches 200 --maps data/maps/us.json,data/maps/brazil.json --pool baseline</code><b class=ok>ok</b></h2><pre># Balance report
+
+200 matches on 2 map(s), mean length 36.6 seasons.
+
+## How matches end
+
+| Path | Share | Flag |
+|---|---|---|
+| Ascendancy | 40.5% | DOMINANT |
+| Renown | 9.5% |  |
+| Score | 50.0% |  |
+| Dominion | 0.0% | nearly unreachable |
+| Prosperity | 0.0% | nearly unreachable |
+| Concord | 0.0% | nearly unreachable |
+
+## Seats
+
+Fair win rate with 4 blocs is 25%.
+
+| Seat | Matches | Wins | Mean place | Mean score | Flag |
+... (13 lines trimmed) ...
+
+| Capital | Starts | Win rate | Flag |
+|---|---|---|---|
+| Pernambuco | 100 | 96.0% | start decides |
+| New Jersey | 100 | 81.0% | start decides |
+| Georgia | 100 | 19.0% |  |
+| Minas Gerais | 72 | 5.6% | start loses |
+| California | 100 | 0.0% | start loses |
+| Illinois | 100 | 0.0% | start loses |
+| Paraná | 100 | 0.0% | start loses |
+| São Paulo | 100 | 0.0% | start loses |
+
+## Maps
+
+| Map | Matches | Mean score | Score spread | Mean length | Wars per match |
+|---|---|---|---|---|---|
+| data/maps/us.json | 100 | 48.7 | 5.5 | 33.3 | 0.00 |
+| data/maps/brazil.json | 100 | 45.0 | 12.9 | 40.0 | 0.00 |
+
+Deals accepted per match: 0.0.</pre></section></main>

@@ -1,0 +1,13 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>moe-server sends sign-in mail through Postmark</title><style>:root{color-scheme:light dark;--bg:#faf9f5;--fg:#1f1e1d;--card:#fff;--line:#e8e6dc;--ok:#2f7d4f;--bad:#b3392b}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1918;--fg:#ece9e0;--card:#262523;--line:#3a3835;--ok:#6fcf97;--bad:#ff8a78}}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}main{max-width:880px;margin:auto}
+h1{font-size:22px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0}
+h2{font-size:14px;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.n{opacity:.6}code{font:13px ui-monospace,monospace}
+pre{margin:0;overflow-x:auto;font:12.5px/1.45 ui-monospace,monospace}.ok{color:var(--ok)}.bad{color:var(--bad)}</style>
+<main><h1>moe-server sends sign-in mail through Postmark</h1><p>branch <code>claude/project-thread-r76ze1</code> @ <code>c0ec1ba</code></p><section><h2><span class="n">1/3</span> <code>env $(cat /tmp/claude-0/demo/env2) MAIL_API_KEY=00000000-0000-0000-0000-000000000000 MAIL_FROM=hello@mandateofearth.com MAIL_PROVIDER=carrier-pigeon target/debug/moe-server; echo exit $?</code><b class=ok>ok</b></h2><pre>exit 1
+moe-server: MAIL_PROVIDER must be postmark or resend</pre></section><section><h2><span class="n">2/3</span> <code>setsid -f env $(cat /tmp/claude-0/demo/env2) MOE_SITE_URL=https://mandateofearth.com MAIL_API_KEY=00000000-0000-0000-0000-000000000000 MAIL_FROM=hello@mandateofearth.com target/debug/moe-server &lt;/dev/null &gt;/tmp/claude-0/demo/log 2&gt;&amp;1; sleep 1; cat /tmp/claude-0/demo/log; fuser -k 58091/tcp &gt;/dev/null 2&gt;&amp;1; echo stopped</code><b class=ok>ok</b></h2><pre>moe-server: no house model key; house seats play scripted
+moe-server listening on 127.0.0.1:58091 (countries [&quot;us&quot;, &quot;brazil&quot;])
+stopped</pre></section><section><h2><span class="n">3/3</span> <code>grep -n MAIL_ deploy/kamal/game/deploy.yml</code><b class=ok>ok</b></h2><pre>58:    MAIL_FROM: &quot;Mandate of Earth &lt;hello@&lt;%= site %&gt;&gt;&quot;
+59:    MAIL_PROVIDER: postmark
+70:    - MAIL_API_KEY</pre></section></main>
