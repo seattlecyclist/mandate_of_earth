@@ -1,0 +1,27 @@
+# Demo: project-thread-xd46xf
+# branch claude/project-thread-xd46xf @ 0b16dc2
+
+$ git diff --stat origin/main...HEAD | tail -5
+ crates/match-server/src/rooms.rs    |   6 ++
+ crates/match-server/src/server.rs   | 118 ++++++++++++++++++++++++++++--------
+ crates/match-server/tests/server.rs |  29 ++++++++-
+ 3 files changed, 127 insertions(+), 26 deletions(-)
+
+
+$ scripts/verify.sh --skip demo
+
+GATE           RESULT SECS
+clippy         PASS  <s>
+fmt            PASS  <s>
+test           PASS  <s>
+deny           SKIP  0
+golden         PASS  0
+ownership      PASS  0
+paused         SKIP  0
+scope          PASS  0
+secrets        SKIP  0
+selftest       PASS  3
+size           PASS  0
+unsafe         PASS  0
+
+total <t>s  ->  ALL GATES PASSED

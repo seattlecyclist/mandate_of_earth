@@ -44,3 +44,5 @@ body.fs .status:empty { display: none; }
 /* Narrow War Room (a phone, or a small window): your standing and the rooms come before the map. */
 @media (max-width: 879px) { body.war .side { order: -1; } }
 @media (max-width: 879px) { body.fs { height: auto; overflow: visible; } body.fs .main, body.fs .side { overflow: visible; } }
+/* Narrow frames: who holds a country, and the rooms' times, at 12 px. */
+@media (max-width: 480px) { .country h4 small, .room small { font-size: 12px; } }

@@ -111,7 +111,7 @@ footer a{text-decoration-color:var(--rule2)}
 .gs h2{margin:12px 0 8px;font:800 30px/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.01em;color:#eef2ea}
 .gs-p,.gs-f{font:15px/1.5 "IBM Plex Sans",sans-serif;color:#a9b8ac;margin:0 0 14px}
 .gs-f{font-size:13px;margin:14px 0 0;color:var(--muted)}.gs-f a{color:var(--brass2)}
-.gs-box{margin:0;padding:14px 16px;background:#111b15;border:1px solid var(--rule);font:14px/1.5 var(--mono);color:#eef2ea;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
+.gs-box{margin:0;padding:14px 16px;background:#111b15;border:1px solid var(--rule);font:14px/1.5 var(--mono);color:#eef2ea;white-space:pre-wrap;overflow-wrap:break-word;user-select:all}
 .gs-row{display:flex;align-items:center;gap:14px;margin-top:14px}
 .gs-copy{background:var(--brass);color:var(--bg);border:0;padding:12px 18px;font:600 12px/1 var(--mono);letter-spacing:.14em;cursor:pointer}
 .gs-copy:focus-visible,.go:focus-visible,.gs-x:focus-visible{outline:2px solid var(--brass2);outline-offset:2px}
@@ -122,3 +122,13 @@ footer a{text-decoration-color:var(--rule2)}
 .gs-read:hover{background:rgba(185,138,46,.14)}.gs-read:focus-visible{outline:2px solid var(--brass2);outline-offset:2px}
 .gs-box a{color:var(--brass2);text-decoration:underline;text-underline-offset:3px}
 #gs-ok{display:block;min-height:18px;margin-top:10px}
+.bar .lob{color:var(--ink);text-decoration:none;white-space:nowrap}.bar .lob:hover{color:var(--brass2)}@media (max-width:700px){.bar .lob{display:none}}
+/* Phones and touch screens (mobile audit 2026-11-29). The header fits 375px; every button and standalone link gets a 44px hit area drawn by ::after, so the look does not change. */
+@media (max-width:700px){.bar{gap:12px}.go{padding-inline:12px}}
+.t-base .t-by{display:none;color:var(--brass2);text-decoration:none}
+@media (max-width:600px){.t-base{padding-right:16px}.t-base .t-by{display:inline;font-size:12px}}
+@media (pointer:coarse){
+.wm,.nav .brand,.go,.go2,.bar .lob,.cta a,.btn,.crumbs a,.t-key a,.t-base .t-by,.gs-copy,.gs-read,.btn2,.btn3,.wire a,.auth button,.auth .btnrow a,.bd-trig,.bs-x,.rt-steps button{position:relative}
+.wm::after,.nav .brand::after,.go::after,.go2::after,.bar .lob::after,.cta a::after,.btn::after,.crumbs a::after,.t-key a::after,.t-base .t-by::after,.gs-copy::after,.gs-read::after,.gs-x::after,.btn2::after,.btn3::after,.wire a::after,.auth button::after,.auth .btnrow a::after,.bd-trig::after,.bs-x::after,.rt-steps button::after,.ff-snd::after{content:"";position:absolute;left:50%;top:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}
+.t-cols nav a{display:flex;align-items:center;min-height:44px;line-height:1.3}
+}

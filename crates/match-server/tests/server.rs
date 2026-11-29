@@ -263,6 +263,20 @@ fn the_world_lists_every_country_with_nobody_holding_it_yet() {
     assert!(w.dominance.is_empty() && w.civs.is_empty() && w.you.is_none());
 }
 
+/// A fresh process serves players before its first tick: ids and start times
+/// must still come from the real clock, or they repeat after a restart.
+#[tokio::test(start_paused = true)]
+async fn calls_before_the_first_tick_use_the_real_clock() {
+    let s = server(Config::default());
+    let t = s.play_now(&PlayerId::new("ana"), &req()).unwrap();
+    let j = s.join(&PlayerId::new("bo"), &req()).unwrap();
+    for id in [&t.match_id.0, &j.match_id.0] {
+        assert!(!id.contains("-0-"), "{id}");
+    }
+    let year_2020 = 1_577_836_800;
+    assert!(t.starts_at > year_2020 && j.starts_at > year_2020);
+}
+
 #[tokio::test(start_paused = true)]
 async fn play_now_starts_at_once_and_is_capped() {
     let s = server(Config {
@@ -408,7 +422,20 @@ async fn friends_play_a_private_room_and_it_shows_live_then_in_results() {
     };
     let pr = s.create_private(&ana, &saved).unwrap();
     assert_eq!(pr.view.host_name.as_deref(), Some("Cascadia"));
-    assert_eq!(pr.view.seats[0].emblem.as_deref(), Some("orca"));
+    // Looks come from Postgres off the request path: none yet, then the next
+    // tick fetches them on a blocking thread.
+    assert_eq!(pr.view.seats[0].emblem, None);
+    let mut emblem = None;
+    for _ in 0..2_000 {
+        s.tick(1_000);
+        emblem = s.private_view(&pr.code).unwrap().seats[0].emblem.clone();
+        if emblem.is_some() {
+            break;
+        }
+        tokio::task::yield_now().await;
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    assert_eq!(emblem.as_deref(), Some("orca"));
     assert!(
         matches!(s.create_private(&bo, &saved), Err(Error::Invalid(_))),
         "no saved name and none given"

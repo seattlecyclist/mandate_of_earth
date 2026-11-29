@@ -247,6 +247,12 @@ impl Lobby {
         self.now
     }
 
+    /// Move the lobby clock forward to `now` (never back), so ids and times
+    /// made before the first tick are real.
+    pub fn advance(&mut self, now: u64) {
+        self.now = self.now.max(now);
+    }
+
     fn new_id(&mut self, country: &str) -> MatchId {
         self.seq += 1;
         MatchId::new(format!("{country}-{}-{}", self.now, self.seq))

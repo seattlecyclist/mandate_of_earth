@@ -87,3 +87,5 @@
 @keyframes ffflash{from{opacity:1}to{opacity:0}}
 @media (max-width:860px){.rt-grid{grid-template-columns:1fr}}
 @media (max-width:640px){.ff-tally{display:none}.ff-log{max-width:100%;font-size:9px}.ff-log li:nth-child(n+4){display:none}.ff-top{padding:4px 7px;margin-right:84px;gap:2px 8px;font-size:9px}.ff-snd{font-size:9px;padding:4px 6px}.rt-steps b{font-size:22px}}
+/* Phones: text floor 11px, 12px for labels with a number or a name (mobile audit 2026-11-29). */
+@media (max-width:600px){.rt-slip b,.lt-data b,.ff-snd{font-size:11px}.ff-top{font-size:12px;letter-spacing:.06em}.ff-log{font-size:12px}.lt-cap{font-size:12px;letter-spacing:.06em;right:12px}.mt .l{font-size:12px}}

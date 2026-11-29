@@ -1,0 +1,54 @@
+# Demo: Site on phones: tap targets, text floor, seal, install URL wrap
+# branch claude/project-thread-xoou3f @ 5e82596
+
+$ cat /tmp/claude-0/work/site/transcript.txt
+Mobile UX fixes: before = origin/main 8e16a84, after = branch mob-site. Playwright Chromium, moe-consent=denied.
+controls<44: visible a[href]/button/input/select/summary whose hit area (box or ::after) is under 44px either way; links inside sentences (p/li/dd/pre) excluded.
+overflowX: documentElement.scrollWidth - clientWidth. seal: fixed Built-by seal checked every 250px down the landing page for overlap with text.
+
+=== BEFORE ===
+[iPhone 15] landing: controls<44=11 text<11=9 text<12=23 overflowX=0 | seal: shown at 18/18 scroll positions, max text overlaps 2 [DIV:Atlantic convened a ; DIV:West (@kestrel) offe] | footer builder links=0
+[iPhone 15] gs: controls<44=3 text<11=0 text<12=1 overflowX=0 | copy: EXACT | URL lines: https://mandateofearth.com/agent_instal / l
+[iPhone 15] lobby: controls<44=10 text<11=0 text<12=7 overflowX=0
+[iPhone 15] room: controls<44=6 text<11=0 text<12=3 overflowX=0
+[iPhone 15] install: controls<44=5 text<11=0 text<12=1 overflowX=0
+[iPhone 15] privacy: controls<44=4 text<11=0 text<12=1 overflowX=0
+[iPhone 15] terms: controls<44=4 text<11=0 text<12=1 overflowX=0
+[iPhone 15] signin: controls<44=2 text<11=0 text<12=0 overflowX=0
+[iPhone 15] account: controls<44=2 text<11=0 text<12=0 overflowX=0
+[iPhone SE (3rd gen)] landing: controls<44=11 text<11=9 text<12=23 overflowX=10 | seal: shown at 18/18 scroll positions, max text overlaps 2 [B:Concord; DIV:EXAMPLE MATCH · SEAS] | footer builder links=0
+[iPhone SE (3rd gen)] gs: controls<44=3 text<11=0 text<12=1 overflowX=10 | copy: EXACT | URL lines: https://mandateofearth.com/agent_inst / all
+[iPhone SE (3rd gen)] lobby: controls<44=10 text<11=0 text<12=7 overflowX=0
+[iPhone SE (3rd gen)] room: controls<44=6 text<11=0 text<12=3 overflowX=0
+[iPhone SE (3rd gen)] install: controls<44=5 text<11=0 text<12=1 overflowX=0
+[iPhone SE (3rd gen)] privacy: controls<44=4 text<11=0 text<12=1 overflowX=0
+... (41 lines trimmed) ...
+[Pixel 8 Pro] landing: controls<44=0 text<11=0 text<12=13 overflowX=0 | seal: shown at 0/18 scroll positions, max text overlaps 0 | footer builder links=1
+[Pixel 8 Pro] gs: controls<44=0 text<11=0 text<12=1 overflowX=0 | copy: EXACT | URL lines: https://mandateofearth.com/ / agent_install
+[Pixel 8 Pro] lobby: controls<44=0 text<11=0 text<12=1 overflowX=0
+[Pixel 8 Pro] room: controls<44=0 text<11=0 text<12=0 overflowX=0
+[Pixel 8 Pro] install: controls<44=0 text<11=0 text<12=1 overflowX=0
+[Pixel 8 Pro] privacy: controls<44=0 text<11=0 text<12=1 overflowX=0
+[Pixel 8 Pro] terms: controls<44=0 text<11=0 text<12=1 overflowX=0
+[Pixel 8 Pro] signin: controls<44=0 text<11=0 text<12=0 overflowX=0
+[Pixel 8 Pro] account: controls<44=0 text<11=0 text<12=0 overflowX=0
+[Desktop 1280] landing: controls<44=13 text<11=5 text<12=28 overflowX=0 | seal: shown at 13/13 scroll positions, max text overlaps 1 [SPAN:4TH] | footer builder links=1
+[Desktop 1280] gs: controls<44=3 text<11=0 text<12=1 overflowX=0 | copy: EXACT | URL lines: https://mandateofearth.com/agent_install
+[Desktop 1280] lobby: controls<44=11 text<11=0 text<12=7 overflowX=0
+[Desktop 1280] room: controls<44=7 text<11=0 text<12=3 overflowX=0
+[Desktop 1280] install: controls<44=10 text<11=0 text<12=0 overflowX=0
+[Desktop 1280] privacy: controls<44=9 text<11=0 text<12=0 overflowX=0
+[Desktop 1280] terms: controls<44=9 text<11=0 text<12=0 overflowX=0
+[Desktop 1280] signin: controls<44=2 text<11=0 text<12=0 overflowX=0
+[Desktop 1280] account: controls<44=2 text<11=0 text<12=0 overflowX=0
+
+Offender details: before-verbose.txt and after-verbose.txt
+
+
+$ git diff --stat origin/main -- web/site
+ web/site/builder.css     |  2 ++
+ web/site/index.html      |  4 ++--
+ web/site/lobby/lobby.css |  1 +
+ web/site/sections.css    |  2 ++
+ web/site/style.css       | 11 ++++++++++-
+ 5 files changed, 17 insertions(+), 3 deletions(-)

@@ -16,3 +16,10 @@ label.k, .k.sect { display: block; margin: 16px 0 8px; }
 .pledge input[type=checkbox] { accent-color: var(--brass); width: 16px; height: 16px; }
 .pledge input[type=number] { width: 64px; background: var(--well); color: var(--ink); border: 1px solid var(--rule2); border-radius: 3px; padding: 4px 6px; font: 13px var(--mono); }
 .pledge.off { opacity: .45; cursor: default; }
+/* Touch: 44 px targets for the risk scale, the pledge rows (the whole row toggles its box) and the wellbeing floor. */
+@media (pointer: coarse) {
+  .seg, .pledge, .pledge input[type=number] { min-height: 44px; }
+  .pledge input[type=checkbox] { width: 20px; height: 20px; }
+}
+/* Narrow frames: nothing under 11 px. */
+@media (max-width: 480px) { .path small { font-size: 11px; } }
