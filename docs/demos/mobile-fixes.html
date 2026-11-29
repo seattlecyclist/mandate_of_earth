@@ -1,0 +1,39 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Mobile fixes: board header, map swipe, consent banner, gzip</title><style>:root{color-scheme:light dark;--bg:#faf9f5;--fg:#1f1e1d;--card:#fff;--line:#e8e6dc;--ok:#2f7d4f;--bad:#b3392b}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1918;--fg:#ece9e0;--card:#262523;--line:#3a3835;--ok:#6fcf97;--bad:#ff8a78}}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}main{max-width:880px;margin:auto}
+h1{font-size:22px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0}
+h2{font-size:14px;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.n{opacity:.6}code{font:13px ui-monospace,monospace}
+pre{margin:0;overflow-x:auto;font:12.5px/1.45 ui-monospace,monospace}.ok{color:var(--ok)}.bad{color:var(--bad)}</style>
+<main><h1>Mobile fixes: board header, map swipe, consent banner, gzip</h1><p>branch <code>claude/project-thread-xoou3f</code> @ <code>0cc2e63</code></p><section><h2><span class="n">1/3</span> <code>/tmp/claude-0/audit/sizes.sh</code><b class=ok>ok</b></h2><pre>/board/data/us/cities.json         before     878 KB   after    207 KB
+/board/data/us/world.json          before     549 KB   after    119 KB
+/board/data/us/resources.json      before     147 KB   after     30 KB
+/board/js/render/art/terrain.js    before     100 KB   after     30 KB</pre></section><section><h2><span class="n">2/3</span> <code>node /tmp/claude-0/audit/verify-fixes.mjs https://mandateofearth.com   # before: live site</code><b class=ok>ok</b></h2><pre>iPhone SE (3rd gen)  board header: screen 375px, SHOW DAY ends at 400px -&gt; CLIPPED
+                     landing: swipe up over the hero map scrolls the page 0px -&gt; STUCK
+                     /signin/                   analytics banner: shown
+                     /oauth/consent/?request=x  analytics banner: shown
+                     /account/                  analytics banner: shown
+iPhone 15            board header: screen 393px, SHOW DAY ends at 400px -&gt; CLIPPED
+                     landing: swipe up over the hero map scrolls the page 0px -&gt; STUCK
+                     /signin/                   analytics banner: shown
+                     /oauth/consent/?request=x  analytics banner: shown
+                     /account/                  analytics banner: shown
+Pixel 8 Pro          board header: screen 448px, SHOW DAY ends at 432px -&gt; fits
+                     landing: swipe up over the hero map scrolls the page 0px -&gt; STUCK
+                     /signin/                   analytics banner: shown
+                     /oauth/consent/?request=x  analytics banner: shown
+                     /account/                  analytics banner: shown</pre></section><section><h2><span class="n">3/3</span> <code>node /tmp/claude-0/audit/verify-fixes.mjs http://localhost:8080        # after: this branch, served by its nginx config</code><b class=ok>ok</b></h2><pre>iPhone SE (3rd gen)  board header: screen 375px, SHOW DAY ends at 359px -&gt; fits
+                     landing: swipe up over the hero map scrolls the page 218px -&gt; scrolls
+                     /signin/                   analytics banner: not shown
+                     /oauth/consent/?request=x  analytics banner: not shown
+                     /account/                  analytics banner: shown
+iPhone 15            board header: screen 393px, SHOW DAY ends at 377px -&gt; fits
+                     landing: swipe up over the hero map scrolls the page 235px -&gt; scrolls
+                     /signin/                   analytics banner: not shown
+                     /oauth/consent/?request=x  analytics banner: not shown
+                     /account/                  analytics banner: shown
+Pixel 8 Pro          board header: screen 448px, SHOW DAY ends at 432px -&gt; fits
+                     landing: swipe up over the hero map scrolls the page 235px -&gt; scrolls
+                     /signin/                   analytics banner: not shown
+                     /oauth/consent/?request=x  analytics banner: not shown
+                     /account/                  analytics banner: shown</pre></section></main>

@@ -5,6 +5,8 @@
   var ID = 'GTM-K252DZJ8', KEY = 'moe-consent';
   w.dataLayer = w.dataLayer || [];
   function gtag() { w.dataLayer.push(arguments); }
+  // data-quiet on the script tag (sign-in and connector consent): no banner there, so its ALLOW is never confused with the page's own.
+  var quiet = !!(d.currentScript && d.currentScript.hasAttribute('data-quiet'));
   var saved = null;
   try { saved = localStorage.getItem(KEY); } catch (e) {}
   if (navigator.globalPrivacyControl) saved = 'denied';
@@ -33,7 +35,7 @@
     d.body.appendChild(b);
   }
   d.addEventListener('DOMContentLoaded', function () {
-    if (saved === null) banner();
+    if (saved === null && !quiet) banner();
     d.querySelectorAll('[data-consent-open]').forEach(function (a) {
       a.addEventListener('click', function (e) { e.preventDefault(); banner(); });
     });
