@@ -1,0 +1,4 @@
+$ cargo test -p mandate-api-gateway --test summary
+test ended_matches_have_a_public_summary_that_is_kept_and_unfinished_ones_are_404 ... ok
+test reads_are_rate_limited ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

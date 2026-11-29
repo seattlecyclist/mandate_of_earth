@@ -587,6 +587,72 @@ impl MatchServer {
         }
     }
 
+    /// The seat an owner token opens in match `id`, checked in constant time
+    /// against every seat. Anything else is the same `Forbidden`.
+    fn owner_seat(&self, id: &MatchId, token: &str) -> Result<usize> {
+        let deny = || Error::Forbidden("owner token".into());
+        if token.len() != 49 || !token.is_ascii() {
+            return Err(deny());
+        }
+        let mut found = None;
+        for b in 0..crate::bridge::SEATS.len() {
+            let want = self.0.signer.owner_token(id, &crate::bridge::seat(b));
+            if crate::owner::same(token, &want) {
+                found = Some(b);
+            }
+        }
+        let b = found.ok_or_else(deny)?;
+        // An ended match's link lasts an hour.
+        let ended = lock(&self.0.shown).get(id).and_then(|x| x.ended_at);
+        if ended.is_some_and(|t| now() > t + crate::owner::AFTER_END_SECS) {
+            return Err(deny());
+        }
+        Ok(b)
+    }
+
+    /// The owner coaching view of the seat `token` opens, as JSON. Errors:
+    /// `Forbidden` for any token that does not open a player seat of a live
+    /// or recently ended match; `NotFound`-free so tokens can't be probed.
+    fn owner_view_of(&self, id: &MatchId, token: &str) -> Result<String> {
+        let b = self.owner_seat(id, token)?;
+        let deny = || Error::Forbidden("owner token".into());
+        match self.handle(id) {
+            Ok(h) => h.owner_view(&crate::bridge::seat(b)).ok_or_else(deny),
+            Err(e @ Error::Limit(_)) => Err(e),
+            Err(_) => {
+                // A room still waiting to start: its charter and start time.
+                let (starts_at, c) = self.lobby().held_seat(id, b).ok_or_else(deny)?;
+                let charter = crate::owner::OwnerSeat::new(c.as_ref()).charter;
+                Ok(serde_json::json!({
+                    "seat": crate::bridge::seat(b).0,
+                    "starts_at": starts_at,
+                    "ended": false,
+                    "charter": charter,
+                    "policy": null,
+                    "reason": "",
+                    "moment": {"season": 0, "open": false, "deadline_ms": null},
+                    "alerts": [],
+                    "directive": null,
+                })
+                .to_string())
+            }
+        }
+    }
+
+    /// The owner's directive for the seat `token` opens: an order on its open
+    /// moment, else a directive for its next. `Forbidden` as for the view.
+    fn owner_directive_of(&self, id: &MatchId, token: &str, text: &str) -> Result<()> {
+        let b = self.owner_seat(id, token)?;
+        match self.handle(id) {
+            Ok(h) => h.owner_directive(&crate::bridge::seat(b), text),
+            Err(e @ Error::Limit(_)) => Err(e),
+            Err(_) if self.lobby().held_seat(id, b).is_some() => Err(Error::Invalid(
+                "the match has not started; send it once it has".into(),
+            )),
+            Err(_) => Err(Error::Forbidden("owner token".into())),
+        }
+    }
+
     /// Rebuild an ended match's per-season public states from its signed log,
     /// one replay at a time.
     fn season_states(&self, log: &str) -> Result<Vec<MatchState>> {
@@ -889,6 +955,20 @@ impl MatchService for MatchServer {
     fn private_view(&self, code: &str) -> Result<RoomView> {
         let v = self.lobby().private_view(code)?;
         Ok(self.with_emblems(v))
+    }
+    fn owner_view(&self, id: &MatchId, token: &str) -> Result<String> {
+        self.owner_view_of(id, token)
+    }
+    fn owner_directive(&self, id: &MatchId, token: &str, text: &str) -> Result<()> {
+        self.owner_directive_of(id, token, text)
+    }
+    fn pledges(&self, id: &MatchId, seat: &SeatId) -> Result<Vec<(String, bool)>> {
+        Ok(self.handle(id)?.pledges(seat).unwrap_or_default())
+    }
+    fn owner_token(&self, id: &MatchId, player: &PlayerId) -> Result<Option<String>> {
+        Ok(self
+            .seat_of(id, player)?
+            .map(|s| self.0.signer.owner_token(id, &s)))
     }
     fn seat_of(&self, id: &MatchId, player: &PlayerId) -> Result<Option<SeatId>> {
         match self.handle(id) {

@@ -10,7 +10,7 @@ pub const RULES: &str = include_str!("../rules/rules.md");
 
 /// Version of [`RULES`]. Bump it whenever the rules text or game rules change,
 /// so `get_moment` and resource subscribers can tell agents to re-read them.
-pub const RULES_VERSION: &str = "2026-11-29.10";
+pub const RULES_VERSION: &str = "2026-11-29.12";
 
 /// URI of the rules resource.
 pub const RULES_URI: &str = "rules://current";

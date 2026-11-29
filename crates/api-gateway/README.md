@@ -16,6 +16,7 @@ Public HTTP edge (axum). Treats every request as hostile.
 | `POST /v1/rooms/private`, `/v1/rooms/private/start` | Signed-in host opens a private room (5 an hour) and starts it. Returns `{code, url, closes_at, room}`; the url is `<site>/r/<code>`. |
 | `GET /v1/r/{code}`, `/v1/r/{code}/events` | A private room by its 10-character code (404 `closed` or `unknown`). 30 lookups a minute per IP; a malformed code is refused without a lookup. |
 | `GET /v1/matches/{id}/owner`, `POST /v1/matches/{id}/directive` | The owner's private coaching view and one-line directive (140 characters), authorised by the per-seat owner token in the `x-owner-token` header. The match service mints and checks the token; every bad token is the same plain 401. Responses are `no-store`. 90 reads and 30 directives a minute per IP. |
+| `GET /v1/matches/{id}/summary` | Public timeline card of an ended match: turning points, score, swings (pledges always empty here, they are private). 404 until the match has ended. 40 reads a minute per IP; answers are kept. |
 | `POST /v1/passkeys/register/begin` and `/finish` | Add a passkey (signed-in). ES256, no attestation, user verification required. |
 | `POST /v1/auth/passkey/begin` and `/finish` | Sign in with a passkey (discoverable, no email). Signature counter enforced. |
 

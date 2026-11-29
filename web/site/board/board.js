@@ -15,8 +15,7 @@ import { deriveReactions, closest } from "./js/reactions/derive.js";
 import { geoFromBoard } from "./js/reactions/geo.js";
 
 const $ = (id) => document.getElementById(id);
-const DATA = new URL("./data/us/", import.meta.url);
-const get = (n) => fetch(new URL(n + ".json", DATA)).then((r) => { if (!r.ok) throw new Error(n + ".json " + r.status); return r.json(); });
+import { countryName, guessCountry } from "./country.js";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // ---------------- seals ----------------
@@ -36,6 +35,9 @@ document.querySelectorAll("svg[data-seal]").forEach(seal);
 import { loadMatch } from "./match-source.js";
 const MATCH = await loadMatch();
 const { BLOCS, STATE_BLOC, TAKEN, FRONTS, DISPATCHES, META } = MATCH;
+const COUNTRY = META?.country ?? guessCountry(), CNAME = countryName(COUNTRY);
+const DATA = new URL(`./data/${COUNTRY}/`, import.meta.url);
+const get = (n) => fetch(new URL(n + ".json", DATA)).then((r) => { if (!r.ok) throw new Error(n + ".json " + r.status); return r.json(); });
 
 // header chips + dispatches
 $("chips").innerHTML = BLOCS.map((b) => `<span class="chip${b.you ? " you" : ""}"><i style="background:${b.color}"></i>${b.short} <b>${b.score.toFixed(1)}</b></span>`).join("");
@@ -45,7 +47,13 @@ function renderDispatches() {
 renderDispatches();
 
 // ---------------- load the real map ----------------
-const [world, cities, nation, resources] = await Promise.all([get("world"), get("cities"), get("nation"), get("resources").catch(() => null)]);
+let boardData;
+try { boardData = await Promise.all([get("world"), get("cities"), get("nation"), get("resources").catch(() => null)]); }
+catch {
+  document.body.innerHTML = `<main style="font:16px/1.5 'IBM Plex Sans',sans-serif;color:#e9e4d2;background:#17241c;min-height:100vh;display:grid;place-content:center;text-align:center;padding:24px"><h1 style="font:800 28px 'Barlow Condensed',sans-serif;letter-spacing:.06em;text-transform:uppercase;margin:0 0 8px">The ${CNAME} board is not ready yet</h1><p style="margin:0">This map has no board drawing yet. The match itself is unaffected.</p><p><a style="color:#d9b25e" href="/lobby/">Back to Muster Hall</a></p></main>`;
+  throw new Error("no board data for " + COUNTRY);
+}
+const [world, cities, nation, resources] = boardData;
 const w = prepareWorld(world, cities, { resources });
 applyLens(w, null);
 const { grid } = w;
@@ -55,6 +63,7 @@ const abbrOf = world.states.map((s) => s.abbr);
 const keyed = (m, ab) => m[ab] ?? m[ab.split("-")[0]];
 const cellBloc = new Int8Array(n).fill(-1);
 const cityById = new Map(cities.map((c) => [c.id, c]));
+const bigCity = cities.reduce((a, c) => (!a || (c.population || 0) > (a.population || 0) ? c : a), null);
 
 // bloc border segments (outer edge + inset copy), like the engine's own state bands
 const INSET = 0.2;
@@ -187,7 +196,7 @@ const touch = () => { touched = true; lastTouch = performance.now(); };
 function opening(ms) {
   home(false);
   if (ms < 0) return;
-  const p = cityById.get("38300"); if (!p) return;
+  const p = cityById.get("38300") ?? bigCity; if (!p) return;
   const s = cam.fitScale * 2.2;
   if (ms === 0) { cam.scale = cam.clampScale(s); cam.centerOn(p.x + 60, p.y + 120); }
   else cam.flyTo(p.x + 60, p.y + 120, s, ms);
@@ -407,7 +416,7 @@ function showTab(t) {
   $("p-disp").hidden = t !== "disp"; $("p-disp").style.display = t === "disp" ? "flex" : "none"; $("p-city").hidden = t !== "city";
 }
 $("t-disp").onclick = () => showTab("disp");
-$("t-city").onclick = () => { if (!state.selectedCity) selectCity(cityById.get("38300")); else showTab("city"); };
+$("t-city").onclick = () => { if (!state.selectedCity) selectCity(cityById.get("38300") ?? bigCity); else showTab("city"); };
 
 // ---------------- moment clock + directive ----------------
 const ta = $("dir"), cnt = $("cnt"), sendB = $("send");
@@ -478,7 +487,7 @@ function drawTrack() {
 if (META && META.kind !== "live") {
   const lead = BLOCS[META.lead], names = ["DOMINION", "ASCENDANCY", "RENOWN", "PROSPERITY", "CONCORD"];
   const order = [3, 0, 2, 1, 4], esc2 = esc;
-  document.querySelector(".meta").textContent = `RECORDED MATCH · SEED ${META.seed} · UNITED STATES · SEASON ${META.season}`;
+  document.querySelector(".meta").textContent = `RECORDED MATCH · SEED ${META.seed} · ${CNAME} · SEASON ${META.season}`;
   document.querySelector(".left .h").textContent = "RECORDED MATCH"; document.querySelector(".track .h2 span").textContent = "SEASONS 1–40 · ▲ WAR DECLARED";
   document.querySelector(".mandate").innerHTML = `<div class="t">${esc2(lead.name)} ${META.over ? "won" : "leads"}</div><p>${META.over ? (META.outcome ? `Victory by ${esc2(META.outcome.path)} in season ${META.season}.` : `Won on score after season ${META.season}.`) : `Season ${META.season}.`} Four scripted house agents played this match. Every move is replayed through the same engine the game server runs.</p>`;
   document.querySelector(".moment").style.display = "none";
@@ -529,8 +538,8 @@ $("zme").onclick = () => { const f = focusK(); if (f >= 0) flyToBloc(f); };
 function livePanels() {
   const lead = BLOCS[META.lead], seasons = META.seasons || 40, mine = BLOCS.find((x) => x.you);
   const title = META.missing ? "No such match" : META.status === "ended" ? "Match over" : META.status === "waiting" ? "Waiting to start" : "Live match";
-  document.querySelector(".meta").textContent = `${META.status === "live" ? "LIVE" : META.status === "ended" ? "ENDED" : "MATCH"} · ${esc(META.id)} · UNITED STATES${META.season ? ` · SEASON ${META.season}/${seasons}` : ""}`;
-  document.querySelector(".sheet").textContent = `UNITED STATES · ${META.status === "live" ? "LIVE MATCH" : META.status === "ended" ? "MATCH ENDED" : "WAITING"}`;
+  document.querySelector(".meta").textContent = `${META.status === "live" ? "LIVE" : META.status === "ended" ? "ENDED" : "MATCH"} · ${esc(META.id)} · ${CNAME}${META.season ? ` · SEASON ${META.season}/${seasons}` : ""}`;
+  document.querySelector(".sheet").textContent = `${CNAME} · ${META.status === "live" ? "LIVE MATCH" : META.status === "ended" ? "MATCH ENDED" : "WAITING"}`;
   const when = META.startsAt ? new Date(META.startsAt * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
   document.querySelector(".mandate").innerHTML = `<div class="t">${title}</div><p>${META.missing ? "The server does not know this match id." : META.status === "waiting" ? `The match starts${when ? " at " + when : " soon"}. This page follows it as soon as it begins.` : META.status === "ended" ? (META.replay ? "Replayed season by season with every map reaction." : `The match is over. <a class="replay" href="?match=${encodeURIComponent(META.id)}&replay=1${mine ? "&seat=" + encodeURIComponent(mine.seat) : ""}">Replay it season by season</a>.`) : (META.blocs ? `${esc(lead?.name ?? "")} leads on score${META.landLead !== META.lead && BLOCS[META.landLead] ? `; ${esc(BLOCS[META.landLead].name)} holds the most land` : " and holds the most land"}. The map updates every season.` : `${esc(lead?.name ?? "")} holds the most land. The map updates every season.`)}</p>`;
   raceBoard(); whoPanels();
@@ -539,7 +548,7 @@ function livePanels() {
 }
 // Sample story and replays: say what the map is, and on phones show who is winning (a compact Order of Battle, by score).
 if (!isLive()) {
-  document.querySelector(".sheet").textContent = `UNITED STATES · ${META ? `REPLAY · SEED ${META.seed}` : "EXAMPLE MATCH"}`;
+  document.querySelector(".sheet").textContent = `${CNAME} · ${META ? `REPLAY · SEED ${META.seed}` : "EXAMPLE MATCH"}`;
   const oob = $("oob"); oob.classList.add("mini"); oob.hidden = false;
   oob.innerHTML = [...BLOCS].sort((a, b) => b.score - a.score).map((b, k) => `<div class="oc${b.you ? " me" : ""}"><i style="background:${b.color}"></i><div style="min-width:0"><div class="k">${ord(k + 1).toUpperCase()}${b.you ? "<em>YOU</em>" : ""}</div><div class="n">${esc(b.name)}</div></div><div class="r"><b>${b.score.toFixed(1)}</b></div></div>`).join("");
 }
