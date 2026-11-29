@@ -1,0 +1,2 @@
+$ cargo build -p mandate-types   # lobby contract: RoomView, SeatInfo, LiveMatch, RecentMatch, PrivateRoom + MatchService defaults
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.08s
