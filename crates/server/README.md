@@ -1,0 +1,30 @@
+# moe-server
+
+The whole game in one process: match server and house seats, API gateway (`/v1/*`, sign-in, share routes), the OAuth authorization server for the connector (`/oauth/*`, `/.well-known/oauth-authorization-server`, `/.well-known/jwks.json`) and the MCP connector (`/mcp`, `/.well-known/oauth-protected-resource`), all on one listener. They share one `MatchServer` in memory, and `/mcp` checks tokens against the in-process authorization server's key, so no JWKS file is needed. Personal data stays in the separate `mandate-pii-vault` service; this process holds only its caller token.
+
+One process instead of five keeps the footprint small on the shared server and lets the connector and the site see the same live matches without an internal RPC hop.
+
+| Variable | Meaning |
+|---|---|
+| `MOE_LISTEN` | Listen address (default `0.0.0.0:8080`) |
+| `MOE_SITE_URL` | Public origin, OAuth issuer (default `https://mandateofearth.com`) |
+| `MOE_MCP_HOSTS` | Host headers `/mcp` accepts (default `mandateofearth.com`) |
+| `MOE_MCP_RESOURCE` | Token audience (default `<site>/mcp`) |
+| `GATEWAY_ALLOWED_ORIGINS`, `GATEWAY_RP_ID`, `GATEWAY_CLIENT_IP_HEADER` | As in `crates/api-gateway/README.md` |
+| `PII_VAULT_URL`, `PII_VAULT_TOKEN_FILE` | pii-vault service and this caller's token (required) |
+| `OAUTH_SIGNING_KEY_FILE` | Ed25519 seed, 32 bytes base64url (required) |
+| `MATCH_LOG_KEY_FILE` | Ed25519 seed, 64 hex digits, signs match logs (required; keep it stable or old replays stop verifying) |
+| `MOE_MCP_STATE_KEY_FILE` | 32+ random bytes sealing MCP consent state (required) |
+| `MAIL_API_KEY_FILE`, `MAIL_FROM` | Resend key and sender (required outside dev) |
+| `DATABASE_URL_FILE` | Postgres URL: sessions, OAuth grants, match logs, feedback. Unset: memory only |
+| `SOCIAL_INVITE_KEY_FILE` | Turns on `/v1/share/*` and `share_invite` |
+| `MOE_ANTHROPIC_API_KEY` | House seats on the model through the house proxy. Unset: scripted house seats, no spend |
+| `MOE_HOUSE_LEDGER` | House fund ledger file (default `/data/house-ledger.json`, needs a volume) |
+| `MOE_OPERATOR_TOKEN_FILE`, `MOE_OPERATOR_ADDR` | House fund status and kill switch on loopback (see house-proxy) |
+| `MOE_MAPS_DIR`, `MOE_COUNTRIES` | Map folder (`<country>.json`, default `/app/maps`) and countries (default `us`) |
+| `MOE_ROOM_INTERVAL_SECS`, `MOE_PACE`, `MOE_RUN_EMPTY` | Room spacing (1800), `live` or `fast`, run house-only rooms (`1`; off to protect the fund) |
+| `MOE_MCP_VIEWS` | Folder of built MCP App views |
+| `MOE_WORKERS` | Async worker threads (default 2) |
+| `MOE_DEV_MAIL_FILE` | Dev only, loopback only: write sign-in tokens to this file instead of mailing |
+
+Secrets are read only from files. The server refuses to start when a required one is missing.

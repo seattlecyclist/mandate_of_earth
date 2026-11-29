@@ -1,0 +1,31 @@
+# Demo: moe-server: the game in one process
+# branch claude/project-thread-r76ze1 @ 796e218
+
+$ MOE_LISTEN=0.0.0.0:8080 target/debug/moe-server; echo exit $?
+exit 1
+moe-server: MAIL_API_KEY_FILE is not set (MOE_DEV_MAIL_FILE works only on loopback)
+
+
+$ setsid -f env $(cat /tmp/claude-0/demo/env) target/debug/moe-server </dev/null >/tmp/claude-0/demo/log 2>&1; sleep 1; cat /tmp/claude-0/demo/log
+moe-server: no house model key; house seats play scripted
+moe-server listening on 127.0.0.1:58091 (countries ["us", "brazil"])
+
+
+$ curl -s 127.0.0.1:58091/healthz; echo
+ok
+
+
+$ curl -s 127.0.0.1:58091/.well-known/oauth-protected-resource; echo
+{"authorization_servers":["http://127.0.0.1:58091"],"bearer_methods_supported":["header"],"resource":"http://127.0.0.1:58091/mcp","resource_documentation":"https://mandateofearth.com/play-from-claude","resource_name":"Mandate of Earth","scopes_supported":["play"]}
+
+
+$ curl -s 127.0.0.1:58091/.well-known/oauth-authorization-server | head -c 400; echo
+{"authorization_endpoint":"http://127.0.0.1:58091/oauth/authorize","code_challenge_methods_supported":["S256"],"grant_types_supported":["authorization_code","refresh_token"],"issuer":"http://127.0.0.1:58091","jwks_uri":"http://127.0.0.1:58091/.well-known/jwks.json","registration_endpoint":"http://127.0.0.1:58091/oauth/register","response_types_supported":["code"],"scopes_supported":["play"],"token
+
+
+$ curl -s -o /dev/null -w '/mcp without a token: %{http_code}\n' -X POST 127.0.0.1:58091/mcp
+/mcp without a token: 401
+
+
+$ fuser -k 58091/tcp >/dev/null 2>&1; echo stopped
+stopped

@@ -1,0 +1,173 @@
+//! Settings from environment variables and secret files. Secrets are only
+//! ever read from files named by `*_FILE` variables (Kamal and Compose mount
+//! them), except `MOE_ANTHROPIC_API_KEY`, which the house proxy reads itself.
+
+use std::path::PathBuf;
+use std::time::Duration;
+
+use mandate_api_gateway::Config as GatewayConfig;
+use mandate_match_server::actor::Pace;
+use mandate_pii_vault::HttpVault;
+
+/// Everything `moe-server` is configured with.
+#[derive(Clone)]
+pub struct Settings {
+    /// Listen address for every route.
+    pub listen: String,
+    /// Public site origin: OAuth issuer and the base of every link.
+    pub site: String,
+    /// The MCP resource (token audience), `<site>/mcp`.
+    pub mcp_resource: String,
+    /// Host headers `/mcp` accepts (DNS-rebinding guard).
+    pub mcp_hosts: Vec<String>,
+    /// API gateway settings.
+    pub gateway: GatewayConfig,
+    /// Postgres URL for sessions, OAuth grants, match logs and feedback.
+    pub database_url: Option<String>,
+    /// pii-vault service address and this caller's token.
+    pub vault_url: String,
+    vault_token: String,
+    /// Ed25519 seed (base64url) of the OAuth signing key.
+    pub oauth_seed: String,
+    /// Ed25519 seed (64 hex digits) that signs match logs.
+    pub log_key: String,
+    /// Key (32+ bytes) that seals MCP consent state; the same on every instance.
+    pub mcp_state_key: Vec<u8>,
+    /// Invite signing key; turns the share routes and `share_invite` on.
+    pub invite_key: Option<String>,
+    /// Resend API key and sender; unset means the dev mail file (loopback only).
+    pub mail: Option<(String, String)>,
+    /// Dev only: append sign-in tokens to this file instead of emailing them.
+    pub dev_mail_file: Option<PathBuf>,
+    /// Folder holding `<country>.json` maps.
+    pub maps_dir: String,
+    /// Countries with rooms.
+    pub countries: Vec<String>,
+    /// Seconds between a country's rooms.
+    pub room_interval_secs: u64,
+    /// Match timings.
+    pub pace: Pace,
+    /// Run rooms nobody joined (spends house fund with nobody playing).
+    pub run_empty: bool,
+    /// House fund ledger file; set only when a house model key is present.
+    pub house_ledger: Option<PathBuf>,
+    /// Folder of built MCP App views (`lobby.html`, ...); unset serves none.
+    pub mcp_views: Option<PathBuf>,
+    /// Async worker threads.
+    pub workers: usize,
+}
+
+fn var(k: &str) -> Option<String> {
+    std::env::var(k).ok().filter(|v| !v.is_empty())
+}
+
+fn need(k: &str) -> Result<String, String> {
+    var(k).ok_or_else(|| format!("{k} is not set"))
+}
+
+fn secret(k: &str) -> Result<Option<String>, String> {
+    match var(k) {
+        None => Ok(None),
+        Some(path) => std::fs::read_to_string(path)
+            .map(|s| Some(s.trim().to_owned()))
+            .map_err(|_| format!("{k} is unreadable")),
+    }
+}
+
+fn need_secret(k: &str) -> Result<String, String> {
+    secret(k)?.ok_or_else(|| format!("{k} is not set"))
+}
+
+fn list(v: &str) -> Vec<String> {
+    v.split(',')
+        .map(|s| s.trim().to_owned())
+        .filter(|s| !s.is_empty())
+        .collect()
+}
+
+fn num<T: std::str::FromStr>(k: &str, default: T) -> Result<T, String> {
+    var(k).map_or(Ok(default), |v| {
+        v.parse().map_err(|_| format!("{k} is not a number"))
+    })
+}
+
+/// Match timings by name: `live` (about five minutes a match) or `fast`
+/// (seconds, for local end-to-end tests).
+pub fn pace(name: &str) -> Result<Pace, String> {
+    match name {
+        "live" => Ok(Pace::LIVE),
+        "fast" => Ok(Pace {
+            season: Duration::from_millis(20),
+            player: Duration::from_secs(3),
+            house: Duration::from_millis(500),
+        }),
+        _ => Err(format!("MOE_PACE must be live or fast, not {name:?}")),
+    }
+}
+
+/// True for a loopback listen address, the only place dev shortcuts work.
+pub fn is_loopback(addr: &str) -> bool {
+    addr.starts_with("127.0.0.1:") || addr.starts_with("[::1]:") || addr.starts_with("localhost:")
+}
+
+impl Settings {
+    /// Read the environment. Fails closed: a missing secret is an error, and
+    /// the dev mail file is refused unless the server listens on loopback.
+    pub fn from_env() -> Result<Settings, String> {
+        let listen = var("MOE_LISTEN").unwrap_or_else(|| "0.0.0.0:8080".into());
+        let site = var("MOE_SITE_URL").unwrap_or_else(|| "https://mandateofearth.com".into());
+        let defaults = GatewayConfig::default();
+        let gateway = GatewayConfig {
+            allowed_origins: var("GATEWAY_ALLOWED_ORIGINS")
+                .map_or(vec![site.clone()], |v| list(&v)),
+            rp_id: var("GATEWAY_RP_ID").unwrap_or(defaults.rp_id.clone()),
+            client_ip_header: var("GATEWAY_CLIENT_IP_HEADER"),
+            ..defaults
+        };
+        let mail = match secret("MAIL_API_KEY_FILE")? {
+            Some(key) => Some((key, need("MAIL_FROM")?)),
+            None => None,
+        };
+        let dev_mail_file = var("MOE_DEV_MAIL_FILE").map(PathBuf::from);
+        if mail.is_none() && (dev_mail_file.is_none() || !is_loopback(&listen)) {
+            return Err(
+                "MAIL_API_KEY_FILE is not set (MOE_DEV_MAIL_FILE works only on loopback)".into(),
+            );
+        }
+        let state_key = need_secret("MOE_MCP_STATE_KEY_FILE")?.into_bytes();
+        let house_ledger = var(mandate_house_proxy::prod::KEY_VAR).map(|_| {
+            PathBuf::from(
+                var("MOE_HOUSE_LEDGER").unwrap_or_else(|| "/data/house-ledger.json".into()),
+            )
+        });
+        Ok(Settings {
+            mcp_resource: var("MOE_MCP_RESOURCE").unwrap_or_else(|| format!("{site}/mcp")),
+            mcp_hosts: list(&var("MOE_MCP_HOSTS").unwrap_or_else(|| "mandateofearth.com".into())),
+            gateway,
+            database_url: secret("DATABASE_URL_FILE")?,
+            vault_url: need("PII_VAULT_URL")?,
+            vault_token: need_secret("PII_VAULT_TOKEN_FILE")?,
+            oauth_seed: need_secret("OAUTH_SIGNING_KEY_FILE")?,
+            log_key: need_secret("MATCH_LOG_KEY_FILE")?,
+            mcp_state_key: state_key,
+            invite_key: secret("SOCIAL_INVITE_KEY_FILE")?,
+            mail,
+            dev_mail_file,
+            maps_dir: var("MOE_MAPS_DIR").unwrap_or_else(|| "/app/maps".into()),
+            countries: list(&var("MOE_COUNTRIES").unwrap_or_else(|| "us".into())),
+            room_interval_secs: num("MOE_ROOM_INTERVAL_SECS", 1_800)?,
+            pace: pace(&var("MOE_PACE").unwrap_or_else(|| "live".into()))?,
+            run_empty: var("MOE_RUN_EMPTY").is_some_and(|v| v == "1"),
+            house_ledger,
+            mcp_views: var("MOE_MCP_VIEWS").map(PathBuf::from),
+            workers: num("MOE_WORKERS", 2)?,
+            listen,
+            site,
+        })
+    }
+
+    /// The pii-vault client for this process's caller token.
+    pub fn vault(&self) -> Result<HttpVault, String> {
+        HttpVault::new(&self.vault_url, &self.vault_token).map_err(|e| e.to_string())
+    }
+}
