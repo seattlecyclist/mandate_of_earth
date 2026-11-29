@@ -1263,6 +1263,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "mandate-server"
+version = "0.0.0"
+dependencies = [
+ "axum",
+ "base64 0.22.1",
+ "mandate-api-gateway",
+ "mandate-engine",
+ "mandate-feedback",
+ "mandate-house-proxy",
+ "mandate-match-server",
+ "mandate-mcp-gateway",
+ "mandate-pii-vault",
+ "mandate-social-gateway",
+ "mandate-types",
+ "rmcp",
+ "serde_json",
+ "sha2 0.10.9",
+ "tokio",
+ "ureq 3.5.2",
+]
+
+[[package]]
 name = "mandate-social-gateway"
 version = "0.0.0"
 dependencies = [
