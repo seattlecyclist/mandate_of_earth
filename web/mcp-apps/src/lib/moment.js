@@ -8,18 +8,22 @@ export const setRegionNames = (f) => { names = f; };
 const region = (id) => (id ? esc(names(String(id).replace(/^[a-z]+-/, "").toUpperCase())) : "");
 const name = (s, me) => (s === me ? "you" : s);
 
-/** One offer's terms, in plain words. */
-export function offerText(t, me) {
+// Percent from the engine's permille or the answer's fraction (submit_moment offers are flat: {to, type, split, share}).
+const pct = (permille, frac) => Math.round(permille != null ? permille / 10 : (+frac || 0) * 100);
+
+/** One offer's terms, in plain words: the engine's `terms` or a flat submit_moment offer. */
+export function offerText(t, me, mine = false) {
+  const they = mine ? "we" : "they", They = mine ? "We" : "They";
   switch (t?.type) {
-    case "corridor_pact": return `A trade corridor from ${region(t.a)} to ${region(t.b)}; they pay ${Math.round(t.split_permille / 10)}% of it.`;
+    case "corridor_pact": return `A trade corridor from ${region(t.a)} to ${region(t.b)}; ${they} pay ${pct(t.split_permille, t.split)}% of it.`;
     case "fund_coalition": return `Pool money for a ${esc(t.project)} project for ${t.seasons} seasons.`;
     case "border_truce": return `No fighting on your shared border for ${t.seasons} seasons.`;
-    case "aid_transfer": return `They send ${Math.round(t.share_permille / 10)}% of their treasury${t.when === "after_shock" ? " after the next disaster" : " now"}.`;
+    case "aid_transfer": return `${They} send ${pct(t.share_permille, t.share)}% of ${mine ? "our" : "their"} treasury${t.when === "after_shock" ? " after the next disaster" : " now"}.`;
     case "alliance": return `An alliance against ${esc(name(t.against, me))}.`;
     case "ceasefire": return `A ceasefire for ${t.seasons} seasons.`;
-    case "peace": return `Peace${t.cede ? `; they give up ${region(t.cede)}` : ""}${t.demand ? `; they want ${region(t.demand)}` : ""}.`;
-    case "tribute": return `${t.direction === "pay" ? "They pay you" : "They want"} ${Math.round(t.share_permille / 10)}% a season for ${t.seasons} seasons.`;
-    default: return esc(JSON.stringify(t));
+    case "peace": return `Peace${t.cede ? `; ${they} give up ${region(t.cede)}` : ""}${t.demand ? `; ${they} want ${region(t.demand)}` : ""}.`;
+    case "tribute": return `${t.direction === "pay" ? (mine ? "We pay them" : "They pay you") : (mine ? "We want" : "They want")} ${pct(t.share_permille, t.share)}% a season for ${t.seasons} seasons.`;
+    default: return t ? esc(String(t.type || "An offer")) : "An offer";
   }
 }
 
@@ -65,7 +69,7 @@ export function decisionHtml(a, me) {
     ...(war.push || []).map((x) => `Attack ${region(x.to)} from ${region(x.from)}`),
     ...(war.raise || []).map((r) => `Raise troops in ${region(r)}`),
     ...(war.hold || []).map((r) => `Hold ${region(r)}`),
-    ...(a.offers || []).map((o) => `Offer ${seatChip(o.to)}: ${offerText(o.terms, me)}`),
+    ...(a.offers || []).map((o) => `Offer ${seatChip(o.to)}: ${offerText(o.terms || o, me, true)}`),
   ];
   return `
     ${a.reason ? `<p class="reason"><span class="k">Why</span> ${esc(a.reason)}</p>` : ""}

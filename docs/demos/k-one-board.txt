@@ -1,0 +1,19 @@
+# Demo: One live board per chat
+# branch claude/project-thread-xkwqlq @ 7679f5d
+
+$ git diff --stat origin/main...HEAD | tail -8
+ web/mcp-apps/src/lib/moment.js               | 20 ++++++++------
+ web/mcp-apps/src/lib/supersede.js            | 39 ++++++++++++++++++++++++++++
+ web/mcp-apps/src/views/match-live/index.html |  2 +-
+ web/mcp-apps/src/views/match-live/main.js    | 16 +++++++++++-
+ web/mcp-apps/src/views/match-live/phone.js   | 10 +++----
+ web/mcp-apps/src/views/match-live/style.css  |  5 ++++
+ web/mcp-apps/test/supersede.test.mjs         | 35 +++++++++++++++++++++++++
+ 9 files changed, 133 insertions(+), 16 deletions(-)
+
+
+$ cd web/mcp-apps && node --test test/supersede.test.mjs 2>&1 | grep -E '^(ok|not ok|# pass|# fail)'
+ok 1 - the board mounted later wins without server keys
+ok 2 - the server's key outranks mount order, and other views are left alone
+# pass 2
+# fail 0

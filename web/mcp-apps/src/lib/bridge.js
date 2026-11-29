@@ -33,7 +33,7 @@ export function connect(info, on = {}, win = window) {
   const handlers = {
     "ui/notifications/tool-input": (p) => on.input?.(p?.arguments || {}),
     "ui/notifications/tool-input-partial": (p) => on.partial?.(p?.arguments || {}),
-    "ui/notifications/tool-result": (p) => on.result?.(p),
+    "ui/notifications/tool-result": (p) => { on.result?.(p); rendered(); },
     "ui/notifications/tool-cancelled": (p) => on.cancelled?.(p?.reason || ""),
     "ui/notifications/host-context-changed": (p) => { hostContext = { ...hostContext, ...p }; on.context?.(hostContext); },
   };
@@ -52,6 +52,23 @@ export function connect(info, on = {}, win = window) {
       reply(m.id, {});
     } else handlers[m.method]?.(m.params);
   });
+  // Breadcrumbs to the server log (app-only `view_log`), so a view that fails inside a host's frame is visible.
+  // Best effort: never throws, at most one "rendered" and five errors per view.
+  const view = String(info.name || "").replace(/^mandate-(charter-)?/, "");
+  let live = false, errors = 0, shown = false;
+  const report = (stage, message) => {
+    if (!live) return;
+    const args = { view, stage, ...(message ? { message: String(message).replace(/[\u0000-\u001f]/g, " ").slice(0, 200) } : {}) };
+    request("tools/call", { name: "view_log", arguments: args }).catch(() => {});
+  };
+  const rendered = () => {
+    if (shown) return;
+    shown = true;
+    win.requestAnimationFrame?.(() => report("rendered", `h=${Math.ceil(win.document.documentElement.getBoundingClientRect().height)}`));
+  };
+  const oops = (m) => { if (errors++ < 5) report("error", m); };
+  win.addEventListener("error", (e) => oops(`${e.message || "error"} @${(e.filename || "").split("/").pop()}:${e.lineno || 0}`));
+  win.addEventListener("unhandledrejection", (e) => oops(`unhandled: ${e.reason?.message || e.reason || ""}`));
   // Tell the host how tall the view wants to be.
   let lastH = 0;
   const size = () => {
@@ -66,6 +83,8 @@ export function connect(info, on = {}, win = window) {
     hostContext = init?.hostContext || {};
     on.context?.(hostContext);
     notify("ui/notifications/initialized", {});
+    live = true;
+    report("initialized", `${init?.hostInfo?.name || "host"}/${init?.hostInfo?.version || "?"} ${init?.protocolVersion || ""}`);
     if (win.ResizeObserver) new win.ResizeObserver(size).observe(win.document.documentElement);
     size();
     return {

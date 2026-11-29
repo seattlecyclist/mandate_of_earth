@@ -5,6 +5,7 @@ import { $, esc, seatChip } from "../../lib/dom.js";
 import { board, neighbours, stateName, properNames } from "../../lib/board.js";
 import { situationHtml, decisionHtml, strengthHtml, setRegionNames } from "../../lib/moment.js";
 import { redPhone, callLine } from "./phone.js";
+import { supersession } from "../../lib/supersede.js";
 
 setRegionNames(stateName);
 
@@ -113,8 +114,16 @@ function waiting(t) {
 }
 
 let app = null;
+// Older boards in the chat freeze once a newer one appears; offscreen boards don't poll.
+let onScreen = true;
+if (window.IntersectionObserver) new IntersectionObserver((es) => { onScreen = es.some((e) => e.isIntersecting); }).observe(document.body);
+const elect = supersession("match-live", () => {
+  ui.phone?.stop(); ui.phone?.update(null);
+  document.body.classList.add("superseded");
+  status("A newer board is open further down this chat. This one has stopped updating.");
+});
 async function poll() {
-  if (!app || !ui.matchId || document.hidden) return;
+  if (!app || !ui.matchId || document.hidden || !onScreen || elect.superseded()) return;
   try {
     const r = await app.call("get_moment", { match_id: ui.matchId, from_board: true });
     const d = resultData(r);
@@ -134,6 +143,7 @@ app = await connect({ name: "mandate-match-live", version: "1" }, {
     else if (a.country) { $("#title").textContent = `Joining ${COUNTRY[a.country] || a.country}`; status(`Your agent is taking a seat as ${a.civilization || "your civilization"}…`); }
   },
   result: (r) => {
+    elect.setKey(r?.structuredContent?.board);
     const err = resultError(r);
     if (err) { status(err, "bad"); return; }
     const d = resultData(r);
@@ -142,6 +152,10 @@ app = await connect({ name: "mandate-match-live", version: "1" }, {
     else if (d?.accepted) { status("The game accepted your agent's answer.", "ok"); poll(); }
   },
 });
+// Expand to full screen; Claude only allows it straight from a click.
+const big = $("#zbig");
+if (!(app.hostContext().availableDisplayModes || ["fullscreen"]).includes("fullscreen")) big.hidden = true;
+big.onclick = () => app.fullscreen().catch(() => {});
 ui.phone = redPhone({ preview: (policy) => { ui.preview = policy; drawMap(); }, call: (n, a) => app.call(n, a) });
 if (ui.moment) ui.phone.update(ui.moment);
 poll();

@@ -84,3 +84,8 @@ body.ringing .stage { border-color: var(--brass); animation: alarm 1.1s ease-in-
   body.phone-on .zoom { right: 10px; }
   .phone { border-left: 0; border-top: 1px solid var(--rule2); }
 }
+
+/* A newer board took over further down the chat. */
+body.superseded .stage, body.superseded .moment { opacity: .45; filter: grayscale(.6); pointer-events: none; }
+.zoom button[hidden] { display: none; }
+body.superseded header::after { content: "Paused · a newer board is open further down this chat"; display: inline-block; margin-top: 8px; padding: 4px 8px; border: 1px solid var(--brass, #b98a2e); border-radius: 3px; font: 600 11px/1.3 var(--f-mono, monospace); letter-spacing: .1em; text-transform: uppercase; color: var(--brass2, #d9b25e); }
