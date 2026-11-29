@@ -1,0 +1,40 @@
+/* Landing-page sections below the hero: "Ways to win" (one map, five lights). War Room tokens from style.css. */
+.sh{font:800 clamp(2rem,4.2vw,3.25rem)/.92 var(--label);text-transform:uppercase;color:var(--head);margin:14px 0 28px;max-width:19ch;text-wrap:balance}
+.lt{--you:#f0503b}
+.lt-tabs{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--rule);border-bottom:0}
+.lt-tabs button{background:none;border:0;border-right:1px solid var(--rule);padding:14px 12px;display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;text-align:left;color:var(--muted);position:relative;cursor:pointer;font:inherit}
+.lt-tabs button:last-child{border-right:0}
+.lt-tabs button:hover{color:var(--ink)}
+.lt-tabs button:focus-visible{outline:2px solid var(--brass2);outline-offset:-2px}
+.lt-tabs svg{width:34px;height:34px}
+.lt-tabs b{display:block;font:800 20px/1 var(--label);text-transform:uppercase;letter-spacing:.02em}
+.lt-tabs small{font:400 11px var(--mono)}
+.lt-tabs button[aria-selected="true"]{background:#1f3226;color:var(--head)}
+.lt-tabs button[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--pc)}
+.lt-tabs button[aria-selected="true"] svg{color:var(--pc)}
+.lt-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);border:1px solid var(--rule)}
+.lt-map{border-right:1px solid var(--rule);background:radial-gradient(ellipse at 60% 40%,#1c3124,#111c15);position:relative}
+.lt-map canvas{display:block;width:100%;aspect-ratio:1.6}
+.lt-cap{position:absolute;left:12px;top:10px;font:500 10px var(--mono);letter-spacing:.14em;color:var(--tick)}
+.lt-info{padding:22px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.lt-info h3{font:800 38px/.95 var(--label);text-transform:uppercase;color:var(--head);margin:0}
+.lt-info .by{font:500 11px var(--mono);letter-spacing:.16em;color:var(--pc);text-transform:uppercase}
+.lt-info .rule{margin:0;color:var(--ink);font:400 15px/1.55 var(--sans)}
+.lt-chart{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:12px 0;display:grid;gap:8px}
+.lt-chart svg{width:100%;height:auto;display:block}
+.lt-data{font:400 12px/1.5 var(--mono);color:var(--muted);margin:0}
+.lt-data b{display:block;color:var(--body);font-weight:500;letter-spacing:.12em;font-size:10px}
+.lt-ex{margin:0;border-left:2px solid var(--brass);padding:4px 0 4px 10px;font:400 13px/1.5 var(--mono);color:var(--body)}
+.mt{display:grid;gap:5px}
+.mt .l{display:flex;justify-content:space-between;gap:12px;font:500 11px var(--mono);color:var(--muted)}
+.mt .l b{color:var(--head);font-weight:600;text-align:right}
+.mt .tr{height:10px;background:var(--rule);position:relative}
+.mt .tr i{position:absolute;left:0;top:0;bottom:0}
+.mt .tr s{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--head)}
+.win .lt-static{display:grid;gap:8px;margin:0;padding:22px 22px 22px 40px;list-style:disc;color:var(--body);font:400 14px/1.5 var(--sans)}
+.win .lt-static li{border:0;padding:0;font:inherit;letter-spacing:0;color:inherit}
+.win .lt-static b{color:var(--head)}
+.win .lt-static[hidden]{display:none}
+@media (max-width:900px){.lt-tabs button{grid-template-columns:1fr;justify-items:center;text-align:center;padding:10px 4px}.lt-tabs small{display:none}.lt-tabs b{font-size:15px}.lt-tabs svg{width:28px;height:28px}}
+@media (max-width:760px){.lt-grid{grid-template-columns:1fr}.lt-map{border-right:0;border-bottom:1px solid var(--rule)}.lt-info{padding:18px}}
+@media (max-width:440px){.lt-tabs b{font-size:12px}.lt-tabs svg{width:24px;height:24px}.lt-cap{font-size:9px}}
