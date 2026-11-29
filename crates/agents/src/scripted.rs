@@ -271,6 +271,7 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
                 policy.war.push.push(Push {
                     from: c.clone(),
                     to: region.id.clone(),
+                    via: vec![],
                 });
                 offers.retain(|o| &o.to != t);
                 statement = format!(
@@ -357,10 +358,19 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
                     if let Some(c) = &capital {
                         policy.war.raise.push(c.clone());
                         policy.war.hold.push(c.clone());
-                        for r in v.soft_border_of(t).into_iter().take(FRONTS) {
+                        // Strike the softest border region, then drive on the rival's capital:
+                        // the code keeps marching on it between moments as regions fall.
+                        let soft = v.soft_border_of(t);
+                        let goal = v.standing(t).and_then(|x| x.capital.as_ref());
+                        let mut tos: Vec<&TerritoryId> =
+                            soft.iter().take(1).map(|r| &r.id).collect();
+                        tos.extend(goal.filter(|g| !tos.contains(g)));
+                        tos.extend(soft.iter().skip(1).map(|r| &r.id));
+                        for to in tos.into_iter().take(FRONTS) {
                             policy.war.push.push(Push {
                                 from: c.clone(),
-                                to: r.id.clone(),
+                                to: to.clone(),
+                                via: vec![],
                             });
                         }
                     }
@@ -455,6 +465,7 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
                 policy.war.push.push(Push {
                     from: c.clone(),
                     to: r.id.clone(),
+                    via: vec![],
                 });
             }
         }
@@ -491,6 +502,7 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
                 policy.war.push.push(Push {
                     from: c.clone(),
                     to: r.id.clone(),
+                    via: vec![],
                 });
             }
         }
@@ -559,6 +571,7 @@ pub fn rusher(ctx: &MomentContext, d: &Digest) -> ProposeOutput {
                 policy.war.push.push(Push {
                     from: c.clone(),
                     to: r.id.clone(),
+                    via: vec![],
                 });
             }
         }

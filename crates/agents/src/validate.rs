@@ -376,7 +376,29 @@ fn validate_war(w: &WarPlan, ctx: &MomentContext, issues: &mut Issues) -> WarPla
     };
     let raise = held("policy.war.raise", &w.raise, issues);
     let hold = held("policy.war.hold", &w.hold, issues);
-    let push = filter_list(&w.push, MAX_WAR_ENTRIES, "policy.war.push", issues, |p| {
+    // Waypoints first: a bad one is dropped on its own and the push keeps the rest.
+    let pushes: Vec<Push> = w
+        .push
+        .iter()
+        .enumerate()
+        .map(|(i, p)| Push {
+            via: filter_list(
+                &p.via,
+                MAX_PUSH_VIA,
+                &format!("policy.war.push[{i}].via"),
+                issues,
+                |r| match ctx.regions.get(r) {
+                    None => Err("unknown region"),
+                    Some(Some(h)) if h != &ctx.me && !enemies.contains(h) => {
+                        Err("held by a seat you are not at war with")
+                    }
+                    _ => Ok(()),
+                },
+            ),
+            ..p.clone()
+        })
+        .collect();
+    let push = filter_list(&pushes, MAX_WAR_ENTRIES, "policy.war.push", issues, |p| {
         if !ctx.holds(&p.from) {
             return Err("`from` not held by you");
         }

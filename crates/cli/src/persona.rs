@@ -99,6 +99,7 @@ fn view(m: &Match, bloc: usize, offers: Vec<IncomingOffer>) -> (MomentContext, D
                 kept: s.blocs[b].record.kept as u32,
                 broken: s.blocs[b].record.broken as u32,
                 statement: String::new(),
+                capital: Some(id(s.blocs[b].capital as usize)),
             }
         })
         .collect();
@@ -111,6 +112,8 @@ fn view(m: &Match, bloc: usize, offers: Vec<IncomingOffer>) -> (MomentContext, D
         frontier: s.blocs[bloc].stages,
         mine: top(mine),
         border: top(border),
+        fronts: vec![],
+        war_orders: vec![],
         events: vec![],
         directive: None,
         current_policy: None,
@@ -143,8 +146,9 @@ fn policy(p: &ValidPolicy) -> PolicyInput {
             Some(mandate_agents::moment::BidStyle::Merit) => EngineBid::Return,
             _ => EngineBid::Need,
         },
-        fronts: p.war.push.iter().map(|x| x.to.0.clone()).collect(),
+        fronts: vec![],
         hold: p.war.hold.iter().map(|x| x.0.clone()).collect(),
+        orders: p.war.push.iter().map(|x| x.chain()).collect(),
     }
 }
 

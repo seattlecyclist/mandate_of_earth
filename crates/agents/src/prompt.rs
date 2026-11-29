@@ -41,8 +41,9 @@ makes up to two offers and posts one public statement. answer_offers accepts or 
 
 Policy: weights share your action points between invest, link, fortify, found, care and military. \
 Targets, sector focus and hazards steer where they go. Reserve keeps treasury unspent. \
-The war plan declares war (only possible at a moment), raises forces in your regions, pushes fronts \
-into unheld or enemy regions, and holds regions with garrisons.
+The war plan declares war (only possible at a moment), raises forces in your regions, pushes \
+toward unheld or enemy objectives, and holds regions with garrisons. A push may list via waypoints; \
+the code takes them in turn, moves on when one falls and finds the shortest road through enemy land.
 
 Combat: attack = forces x supply x (1 + 0.1 x tech); defence = forces x terrain x (1 + 0.2 x garrison) x (1 + 0.1 x tech). \
 An attack takes a region if it beats 1.2 x defence, with a little seeded luck. Capitals defend at double strength. \
@@ -105,6 +106,43 @@ pub struct Standing {
     pub broken: u32,
     /// Last public statement; untrusted.
     pub statement: String,
+    /// The seat's capital, a natural war objective.
+    #[serde(default)]
+    pub capital: Option<TerritoryId>,
+}
+
+/// One edge of your frontier: a region you hold and a neighbour you don't.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FrontLine {
+    /// Your region.
+    pub from: TerritoryId,
+    /// The neighbour an assault from `from` can strike.
+    pub to: TerritoryId,
+    /// The neighbour's holder, if any.
+    pub holder: Option<SeatId>,
+    /// True if you are at war with the holder.
+    pub enemy: bool,
+    /// True if the edge is a corridor (freight or sea link) rather than a land border:
+    /// a link raid. Armies cross both alike.
+    pub link: bool,
+}
+
+/// Where one of your war orders (a `push`) stands.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OrderLine {
+    /// The order's objective.
+    pub to: TerritoryId,
+    /// The step it is on, from 1; `steps + 1` once every step is taken.
+    pub step: u8,
+    /// Steps in the order: its waypoints plus the objective.
+    pub steps: u8,
+    /// The region of the current step.
+    pub goal: Option<TerritoryId>,
+    /// The enemy region the order strikes now, on the shortest road to `goal`.
+    pub striking: Option<TerritoryId>,
+    /// `advancing`, `done`, or `blocked` (the step isn't held by an enemy, or no road
+    /// through enemy land reaches it).
+    pub state: String,
 }
 
 /// One region in the digest. Numbers are engine units, already rounded.
@@ -146,6 +184,12 @@ pub struct Digest {
     pub mine: Vec<RegionLine>,
     /// Rival or unheld regions on your borders, most important first.
     pub border: Vec<RegionLine>,
+    /// Your frontier edges, enemy edges first, then by the neighbour's output.
+    #[serde(default)]
+    pub fronts: Vec<FrontLine>,
+    /// Your war orders as the code is carrying them out, in priority order.
+    #[serde(default)]
+    pub war_orders: Vec<OrderLine>,
     /// Recent engine events, newest first. Engine text.
     pub events: Vec<String>,
     /// Your player's directive for this moment; untrusted.
@@ -277,6 +321,9 @@ fn render_digest(ctx: &MomentContext, d: &Digest, lim: Limits) -> String {
             "#{} {} score={} regions={} pacts kept={} broken={}",
             st.rank, st.seat.0, st.score_permille, st.regions, st.kept, st.broken
         ));
+        if let Some(c) = &st.capital {
+            s.push_str(&format!(" capital={}", c.0));
+        }
         if st.seat != ctx.me && !st.statement.is_empty() {
             s.push_str(" said: ");
             s.push_str(&fence(
@@ -302,6 +349,41 @@ fn render_digest(ctx: &MomentContext, d: &Digest, lim: Limits) -> String {
     };
     list("Your regions", &d.mine, lim.mine);
     list("Border regions", &d.border, lim.border);
+    if !d.fronts.is_empty() {
+        s.push_str("\nFront edges (your region -> neighbour; link = over a corridor, not a land border):\n");
+        for f in d.fronts.iter().take(lim.border) {
+            s.push_str(&format!(
+                "{} -> {} holder={}{}{}\n",
+                f.from.0,
+                f.to.0,
+                f.holder.as_ref().map_or("unheld", |h| h.0.as_str()),
+                if f.enemy { " ENEMY" } else { "" },
+                if f.link { " link" } else { "" }
+            ));
+        }
+        if d.fronts.len() > lim.border {
+            s.push_str(&format!("...and {} more\n", d.fronts.len() - lim.border));
+        }
+    }
+    if !d.war_orders.is_empty() {
+        s.push_str("\nWar orders (your pushes, as the code carries them out):\n");
+        for o in &d.war_orders {
+            s.push_str(&format!(
+                "- to {}: step {}/{} {}",
+                o.to.0,
+                o.step.min(o.steps),
+                o.steps,
+                o.state
+            ));
+            if let Some(g) = o.goal.as_ref().filter(|g| **g != o.to) {
+                s.push_str(&format!(", next step {}", g.0));
+            }
+            if let Some(x) = &o.striking {
+                s.push_str(&format!(", striking {}", x.0));
+            }
+            s.push('\n');
+        }
+    }
     if !d.events.is_empty() {
         s.push_str("\nRecent events:\n");
         for e in d.events.iter().take(lim.events) {

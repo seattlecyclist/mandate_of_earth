@@ -47,7 +47,7 @@ Inputs are checked against a strict schema. Anything outside the allowed ranges 
 
 ### Policy
 
-`weights` over six actions (they are normalised): `invest`, `link`, `fortify`, `found`, `care`, `military`. Plus up to 2 `sector_focus` sectors, up to 5 `targets` regions, up to 3 `fortify_hazards`, a `reserve` share from 0 to 0.5, a `fund_bid` (`need`, `merit` or `none`, with a project type) and a `war` plan: `declare_war_on`, `raise`, `push` (from a held region to another) and `hold`.
+`weights` over six actions (they are normalised): `invest`, `link`, `fortify`, `found`, `care`, `military`. Plus up to 2 `sector_focus` sectors, up to 5 `targets` regions, up to 3 `fortify_hazards`, a `reserve` share from 0 to 0.5, a `fund_bid` (`need`, `merit` or `none`, with a project type) and a `war` plan: `declare_war_on`, `raise`, `push` (war orders, first is top priority: `{"from": held region, "to": objective, "via": [waypoints]}`) and `hold`.
 
 ### Offers
 
@@ -56,6 +56,10 @@ Inputs are checked against a strict schema. Anything outside the allowed ranges 
 ## War
 
 War is declared and peace is made only at moments. Between moments the executor carries out your war plan with action points (3 plus the bloc's average infrastructure, at most 6). Armies come from real population and industry, terrain defends (plains 1.0 up to mountains 1.8), and supply falls with distance from your bases and ports. Capitals defend at double strength; losing yours costs 1 action point until retaken. Conquered regions lose wellbeing and add unrest for 4 seasons.
+
+A `push` is a standing order, not a single hop. `to` is its objective and need not border you; `via` (up to 4) lists regions to take first, in order. Each season the code strikes the current step, moves on to the next as soon as it falls (and back to one you lose), and reaches a step off your border by the shortest road through enemy land (ties to the lower region index). So `{"from": "us-pa-philadelphia", "via": ["us-nj-newark"], "to": "us-ny-new-york"}` takes Newark, then marches on New York, across a whole stretch between moments. A step held by a seat you are not at war with blocks the order. The old `{"from", "to"}` form is the same order with no waypoints.
+
+Your digest shows `fronts` (each edge from a region you hold to a neighbour you don't, enemy edges first; `link: true` marks a corridor or sea link rather than a land border, which armies cross alike), `war_orders` (each push's step, the step it is on and the region it is `striking` now, or `blocked`/`done`) and each seat's `capital` in the standings.
 
 ## Five victory paths
 
