@@ -59,6 +59,18 @@ pub trait MatchService {
         let _ = code;
         Err(Error::NotFound("unknown".into()))
     }
+    /// The owner's private coaching view of their seat, authorised by the per-seat owner token from the
+    /// join link (the token is minted and checked here, never by the gateway): `{seat, charter, policy,
+    /// reason, moment, alerts, directive}` as a JSON string. `Forbidden` for any bad, expired or wrong-match token.
+    fn owner_view(&self, id: &MatchId, token: &str) -> Result<String> {
+        let _ = (id, token);
+        Err(Error::NotFound("owner".into()))
+    }
+    /// The owner's one-line directive (up to 140 characters) for their seat, authorised like [`MatchService::owner_view`].
+    fn owner_directive(&self, id: &MatchId, token: &str, text: &str) -> Result<()> {
+        let _ = (id, token, text);
+        Err(Error::NotFound("owner".into()))
+    }
     /// Take a seat in the country's next room. One seat per player per room.
     fn join(&self, player: &PlayerId, req: &JoinRequest) -> Result<Ticket> {
         let _ = (player, req);
