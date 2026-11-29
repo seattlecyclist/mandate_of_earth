@@ -8,6 +8,7 @@
 pub mod case;
 pub mod fun;
 pub mod knobs;
+pub mod regress;
 pub mod sim;
 pub mod synth;
 
