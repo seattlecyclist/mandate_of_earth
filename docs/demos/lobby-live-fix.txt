@@ -1,0 +1,9 @@
+# Demo: Lobby live fixes
+# branch claude/project-thread-308pkv @ 3d1b8fd
+
+$ grep -n "hidden" web/site/lobby/lobby.css
+51:[hidden]{display:none!important}
+
+
+$ grep -n "sample board" web/site/js/lobby.js
+45:  if (!r.ok) { $("live-k").textContent = "Live now · sample board"; seats.replaceChildren(); $("watch").hidden = true; return; } // a failing feed degrades quietly

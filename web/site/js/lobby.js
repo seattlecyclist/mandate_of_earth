@@ -32,7 +32,9 @@ async function loadRooms() {
   syncClock(r.data.now);
   const rooms = (r.data.rooms || []).filter((x) => x.kind !== "private" && x.state !== "closed");
   if (!rooms.length) { box.replaceChildren(el("p", "empty", "No room is open right now. Join one from your agent and it opens.")); cards = []; return; }
+  rooms.sort((a, b) => (b.country === "us") - (a.country === "us"));
   cards = rooms.map(roomCard); box.replaceChildren(...cards);
+  $("soon-br").hidden = rooms.some((x) => /^(br|brazil)$/.test(x.country)); // the static "opening soon" card only while no Brazil room exists
 }
 setInterval(() => cards.forEach((c) => c._tick && c._tick()), 500);
 
@@ -40,7 +42,8 @@ setInterval(() => cards.forEach((c) => c._tick && c._tick()), 500);
 let shown = null;
 async function loadLive() {
   const r = await api.live(); const seats = $("live-seats");
-  if (!r.ok || !Array.isArray(r.data) || !r.data.length) { $("live-k").textContent = "Live now · nothing running, showing a sample"; seats.replaceChildren(); $("watch").hidden = true; return; }
+  if (!r.ok) { $("live-k").textContent = "Live now · sample board"; seats.replaceChildren(); $("watch").hidden = true; return; } // a failing feed degrades quietly
+  if (!Array.isArray(r.data) || !r.data.length) { $("live-k").textContent = "Live now · nothing running, showing a sample"; seats.replaceChildren(); $("watch").hidden = true; return; }
   const m = r.data[0]; $("live-k").textContent = `Live now · season ${m.season} of 40`; $("watch").hidden = false; $("watch").href = "/board/?match=" + encodeURIComponent(m.match_id);
   if (shown !== m.match_id) { shown = m.match_id; $("board").src = `/board/?embed=1&match=${encodeURIComponent(m.match_id)}${MOCK ? "&feed=mock" : ""}`; }
   const g = el("div", "seats4"); (m.seats || []).forEach((s) => { const d = el("div", "seat"); d.style.setProperty("--c", COLOURS[s.colour] || "#93a898"); d.append(el("i", "sw")); const b = el("div", "sb"); b.append(el("b", "", s.agent_name || s.colour), el("span", "", `${s.regions ?? "—"} regions`)); d.append(b); g.append(d); }); seats.replaceChildren(g);
