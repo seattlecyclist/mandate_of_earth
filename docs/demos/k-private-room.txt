@@ -1,0 +1,24 @@
+# Demo: Lobby: private room card
+# branch k-room @ 3b7569b
+
+$ git diff --stat origin/main...HEAD
+ docs/demos/k-private-room.png           | Bin 0 -> 306104 bytes
+ web/mcp-apps/dev/scenarios.js           |  16 +++++++++++++
+ web/mcp-apps/src/views/lobby/index.html |   2 +-
+ web/mcp-apps/src/views/lobby/main.js    |  41 +++++++++++++++++++++++++++++++-
+ web/mcp-apps/src/views/lobby/private.js |  30 +++++++++++++++++++++++
+ web/mcp-apps/src/views/lobby/style.css  |  17 +++++++++++++
+ web/mcp-apps/test/private.test.mjs      |  19 +++++++++++++++
+ 7 files changed, 123 insertions(+), 2 deletions(-)
+
+
+$ cd web/mcp-apps && node --test test/private.test.mjs 2>&1 | grep -E '^(ok|not ok)|^# (pass|fail)'
+ok 1 - a private room is told apart from the public list
+ok 2 - the card shows the code, escapes names, and counts open seats for Start
+ok 3 - closing time
+# pass 3
+# fail 0
+
+
+$ echo 'Dev host, scenario "lobby: a private room": Start calls start_room, then puts "I started our private room K7QX2M from the lobby. Open the live match." in the message box. Screenshot: docs/demos/k-private-room.png'
+Dev host, scenario "lobby: a private room": Start calls start_room, then puts "I started our private room K7QX2M from the lobby. Open the live match." in the message box. Screenshot: docs/demos/k-private-room.png
