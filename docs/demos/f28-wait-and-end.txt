@@ -1,5 +1,5 @@
-# Demo: get_moment waits for the next moment and says when the match is over
-# branch claude/project-thread-227x4d @ 36377c8
+# Demo: get_moment waits for the next moment and says when the match is over; seat asked for in words
+# branch claude/project-thread-227x4d @ bac3903
 
 $ cargo test -q -p mandate-mcp-gateway --test wait 2>&1 | tail -4
 running 6 tests
@@ -7,8 +7,9 @@ running 6 tests
 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
 
 
-$ cargo test -q -p mandate-mcp-gateway --test game 2>&1 | tail -2
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+$ cargo test -q -p mandate-mcp-gateway --test game --test apps 2>&1 | grep "test result"
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
 
 
 $ grep -n "wait_secs\|status ended" crates/mcp-gateway/rules/instructions.md
