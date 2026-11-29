@@ -49,3 +49,7 @@ The header's GET STARTED button (`js/getstarted.js`, `#gs` in `index.html`) open
 ## Owner coaching view
 
 `board/owner.js` mounts a private panel on a live match when the page URL carries `#owner=<token>` (the owner link from `join_room`). The token is kept in sessionStorage for the match, removed from the address bar, and sent as the `x-owner-token` header to `GET /v1/matches/{id}/owner` (charter, policy weights, private reason, alerts, last directive) and `POST /v1/matches/{id}/directive`. `#owner=mock` shows it with example data on any live or mock match (`?match=x&feed=mock`). The routes are built by the match server and API gateway threads; without them the panel says the view is not available and retries.
+
+## Post-match timeline card
+
+When a live-kind match has ended, `board/summary.js` fetches `GET /v1/matches/{id}/summary` (`{turning_points, score, pledges, swings}`, built by the types crate) and adds a "How it was decided" card to the left panel: turning points on a season axis, final score bars, pledge audit and a Copy replay link button. If the route is missing or fails, nothing is drawn. `?summary=mock` shows example data.
