@@ -444,6 +444,15 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
             OfferTerms::Ceasefire { seasons: 4 }
         };
         offers.insert(0, offer(e, terms));
+        // The Steward rallies a neighbour against whoever broke the peace.
+        if persona == Persona::Steward {
+            if let Some(ally) = rivals
+                .iter()
+                .find(|r| *r != &e && !ctx.at_war_with.contains(**r))
+            {
+                offers[0] = offer(ally, OfferTerms::Alliance { against: e.clone() });
+            }
+        }
     }
     offers.truncate(MAX_OFFERS);
 

@@ -278,7 +278,11 @@ fn defenders_counter_attack() {
         &gulf_digest(),
         ScriptedReason::FundEmpty,
     );
-    let war = r.propose.policy.unwrap().war;
+    let p = r.propose;
+    let war = p.policy.unwrap().war;
     assert_eq!(war.push.len(), 1);
     assert_eq!(war.push[0].to.0, "us-tx-austin");
+    // The Steward rallies a neighbour against the aggressor.
+    assert!(p.offers.iter().any(|o| o.to.0 != "green"
+        && matches!(&o.terms, ValidOffer::Alliance { against } if against.0 == "green")));
 }
