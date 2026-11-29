@@ -125,8 +125,8 @@ async fn silent_player_falls_back_and_never_stalls_the_match() {
         p.starts_with('p') && !p.contains("p0"),
         "pseudonym, not the id"
     );
-    // 40 seasons at 4 s plus about 30 s per window, never more.
-    assert!(started.elapsed() < Duration::from_secs(40 * 4 + 8 * 60 + 60));
+    // 40 seasons at 4 s plus about 60 s per unwatched window, never more.
+    assert!(started.elapsed() < Duration::from_secs(40 * 4 + 8 * 120 + 60));
 }
 
 #[tokio::test(start_paused = true)]

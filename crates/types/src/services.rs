@@ -58,9 +58,18 @@ pub trait MatchService {
         let _ = (id, seat, moment, draft);
         Err(Error::NotFound("draft".into()))
     }
+    /// Red Phone: the seat's player has the live view open. Call it whenever the
+    /// view polls; a seat watched in the last minute gets the longer window
+    /// and the 25 s pick clock.
+    fn watching(&self, id: &MatchId, seat: &SeatId) -> Result<()> {
+        let _ = (id, seat);
+        Ok(())
+    }
     /// Red Phone: the player's pick or order on the seat's open moment.
-    /// Errors: `NotFound` with no open window, `Invalid("too_late")` after
-    /// two thirds of the window (20 s of 30 s), `Invalid("no_such_option")`.
+    /// Orders are taken from the moment the window opens; picks once a draft
+    /// exists. Errors: `NotFound` with no open window, `Invalid("no_draft")`
+    /// for a pick before the draft, `Invalid("too_late")` once the 25 s after
+    /// the draft have passed, `Invalid("no_such_option")`.
     fn command(&self, id: &MatchId, seat: &SeatId, command: &Command) -> Result<()> {
         let _ = (id, seat, command);
         Err(Error::NotFound("command".into()))

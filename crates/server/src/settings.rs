@@ -4,7 +4,6 @@
 //! is read by the house proxy itself.
 
 use std::path::PathBuf;
-use std::time::Duration;
 
 use mandate_api_gateway::Config as GatewayConfig;
 use mandate_match_server::actor::Pace;
@@ -115,11 +114,7 @@ fn num<T: std::str::FromStr>(k: &str, default: T) -> Result<T, String> {
 pub fn pace(name: &str) -> Result<Pace, String> {
     match name {
         "live" => Ok(Pace::LIVE),
-        "fast" => Ok(Pace {
-            season: Duration::from_millis(20),
-            player: Duration::from_secs(3),
-            house: Duration::from_millis(500),
-        }),
+        "fast" => Ok(Pace::FAST),
         _ => Err(format!("MOE_PACE must be live or fast, not {name:?}")),
     }
 }

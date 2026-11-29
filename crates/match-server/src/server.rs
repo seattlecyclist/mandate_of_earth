@@ -393,6 +393,10 @@ impl MatchService for MatchServer {
     fn command(&self, id: &MatchId, seat: &SeatId, command: &Command) -> Result<()> {
         self.handle(id)?.command(seat, command)
     }
+    fn watching(&self, id: &MatchId, seat: &SeatId) -> Result<()> {
+        self.handle(id)?.watching(seat);
+        Ok(())
+    }
     fn directive(&self, id: &MatchId, seat: &SeatId, text: &str) -> Result<()> {
         self.handle(id)?.directive(seat, text)
     }

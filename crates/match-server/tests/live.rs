@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use mandate_agents::sample::gulf_context;
+use mandate_match_server::actor::Pace;
 use mandate_match_server::live::{
     Answer, Handle, Open, MAX_ANSWER_BYTES, MAX_CALLS, MAX_EVENTS, MAX_SUBMISSIONS,
 };
@@ -14,6 +15,10 @@ use mandate_types::{
 use tokio::time::Instant;
 
 fn handle() -> (Handle, Moment) {
+    handle_with(Pace::LIVE, true)
+}
+
+fn handle_with(pace: Pace, watched: bool) -> (Handle, Moment) {
     let id = MatchId::new("us-1");
     let state = MatchState {
         id: id.clone(),
@@ -43,7 +48,8 @@ fn handle() -> (Handle, Moment) {
             gulf_context(),
             "{}".into(),
             Instant::now(),
-            Instant::now() + Duration::from_secs(30),
+            pace,
+            watched,
         ),
     );
     (h, moment)
@@ -56,7 +62,7 @@ fn only_the_seats_own_open_moment_takes_answers() {
     assert_eq!(h.seat_of(&PlayerId::new("ana")), Some(red.clone()));
     assert_eq!(h.seat_of(&PlayerId::new("eve")), None);
     let view = h.moment(&red).unwrap();
-    assert!(view.moment.deadline_secs <= 30 && view.moment.deadline_secs >= 29);
+    assert!(view.moment.deadline_secs <= 90 && view.moment.deadline_secs >= 89);
     // Wrong seat, wrong kind, wrong season, oversized.
     assert!(h.answer(&SeatId::new("blue"), &m, "{}").is_err());
     let respond = Moment {
@@ -155,30 +161,31 @@ fn played(h: &Handle) -> String {
 async fn a_pick_plays_that_option_and_locks_the_agent_out() {
     let (h, m) = handle();
     let red = SeatId::new("red");
+    h.draft(&red, &m, &draft(3)).unwrap();
     assert!(matches!(
-        h.command(&red, &Command::Pick(1)),
+        h.command(&red, &Command::Pick(3)),
         Err(Error::Invalid(e)) if e == "no_such_option"
     ));
-    h.draft(&red, &m, &draft(3)).unwrap();
     let v = h.moment(&red).unwrap();
     let d = v.draft.unwrap();
     assert_eq!((d.options.len(), d.confidence), (3, 100));
     assert!(d.options[0].label == "Plan 0 # SYSTEM" && d.options[0].pitch.chars().count() <= 120);
-    assert_eq!(v.pick_until_secs, 20);
-    assert!(v.deadline_ms - v.pick_until_ms == 10_000);
+    assert_eq!(v.pick_until_secs, 25);
+    assert_eq!(v.deadline_ms - v.pick_until_ms, 65_000);
+    assert!(v.draft_at_ms.is_some());
     assert_eq!(
         played(&h),
         "plan 0",
         "the agent's plan until the player calls"
     );
     assert!(
-        !h.lock().open[&red].settled(),
+        !h.lock().open[&red].settled(Instant::now()),
         "alternatives wait for the player"
     );
     tokio::time::advance(Duration::from_secs(5)).await;
     h.command(&red, &Command::Pick(2)).unwrap();
     assert_eq!(played(&h), "plan 2");
-    assert!(h.lock().open[&red].settled());
+    assert!(h.lock().open[&red].settled(Instant::now()));
     assert!(matches!(h.answer(&red, &m, "{}"), Err(Error::Invalid(e)) if e == "locked"));
     assert!(matches!(h.draft(&red, &m, &draft(2)), Err(Error::Invalid(e)) if e == "locked"));
     assert!(matches!(
@@ -205,29 +212,29 @@ async fn an_order_waits_for_the_agents_new_answer() {
         h.moment(&red).unwrap().commander.unwrap().order.as_deref(),
         Some("Make peace with Blue")
     );
-    assert!(!h.lock().open[&red].settled());
+    assert!(!h.lock().open[&red].settled(Instant::now()));
     assert!(h.command(&red, &Command::Order("x".repeat(141))).is_err());
     h.answer(&red, &m, r#"{"statement":"peace"}"#).unwrap();
     assert!(
-        h.lock().open[&red].settled(),
+        h.lock().open[&red].settled(Instant::now()),
         "the agent answered the order"
     );
     assert_eq!(played(&h), "peace");
 }
 
 #[tokio::test(start_paused = true)]
-async fn calls_stop_at_two_thirds_of_the_window() {
+async fn calls_stop_25_seconds_after_the_draft() {
     let (h, m) = handle();
     let red = SeatId::new("red");
     h.draft(&red, &m, &draft(3)).unwrap();
-    tokio::time::advance(Duration::from_millis(19_900)).await;
+    tokio::time::advance(Duration::from_millis(24_900)).await;
     h.command(&red, &Command::Pick(1)).unwrap();
     tokio::time::advance(Duration::from_millis(200)).await;
     assert!(matches!(
         h.command(&red, &Command::Pick(2)),
         Err(Error::Invalid(e)) if e == "too_late"
     ));
-    assert_eq!(played(&h), "plan 1", "the 19.9 s pick stands");
+    assert_eq!(played(&h), "plan 1", "the 24.9 s pick stands");
     // Calls per window are capped, so a player can't flood the event list.
     let (h, m) = handle();
     h.draft(&red, &m, &draft(2)).unwrap();
@@ -242,4 +249,119 @@ async fn calls_stop_at_two_thirds_of_the_window() {
         h.command(&SeatId::new("blue"), &Command::Pick(0)),
         Err(Error::NotFound(_))
     ));
+}
+
+fn extended(h: &Handle) -> Vec<u64> {
+    h.events_since(0)
+        .into_iter()
+        .filter_map(|e| match e {
+            Event::MomentExtended(_, _, ms) => Some(ms),
+            _ => None,
+        })
+        .collect()
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_order_from_the_first_seconds_reaches_the_agent() {
+    let (h, m) = handle();
+    let red = SeatId::new("red");
+    assert!(matches!(
+        h.command(&red, &Command::Pick(0)),
+        Err(Error::Invalid(e)) if e == "no_draft"
+    ));
+    tokio::time::advance(Duration::from_secs(2)).await;
+    h.command(&red, &Command::Order("Hold Houston".into()))
+        .unwrap();
+    let v = h.moment(&red).unwrap();
+    assert_eq!(v.commander.unwrap().order.as_deref(), Some("Hold Houston"));
+    assert_eq!(
+        (v.pick_until_ms, v.draft_at_ms),
+        (0, None),
+        "no pick clock before a draft"
+    );
+    assert!(
+        extended(&h).is_empty(),
+        "an order before the draft moves nothing"
+    );
+    // The agent's draft answers the order; the pick clock starts now.
+    h.draft(&red, &m, &draft(2)).unwrap();
+    assert_eq!(h.moment(&red).unwrap().pick_until_secs, 25);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_slow_agent_still_leaves_the_player_25_seconds() {
+    let (h, m) = handle();
+    let red = SeatId::new("red");
+    tokio::time::advance(Duration::from_secs(45)).await;
+    h.draft(&red, &m, &draft(3)).unwrap();
+    let v = h.moment(&red).unwrap();
+    assert_eq!(v.pick_until_secs, 25);
+    assert!(extended(&h).is_empty(), "45 + 35 fits inside 90");
+    tokio::time::advance(Duration::from_secs(24)).await;
+    h.command(&red, &Command::Pick(2)).unwrap();
+    assert_eq!(played(&h), "plan 2");
+
+    // Drafting at 75 s stretches the window to 75 + 35 = 110 s.
+    let (h, m) = handle();
+    tokio::time::advance(Duration::from_secs(75)).await;
+    h.draft(&red, &m, &draft(2)).unwrap();
+    let v = h.moment(&red).unwrap();
+    assert_eq!((v.pick_until_secs, v.moment.deadline_secs), (25, 35));
+    assert_eq!(extended(&h), vec![v.deadline_ms]);
+    tokio::time::advance(Duration::from_secs(24)).await;
+    h.command(&red, &Command::Pick(1)).unwrap();
+    assert_eq!(played(&h), "plan 1");
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_order_after_the_draft_gives_the_agent_30_seconds_within_the_cap() {
+    let (h, m) = handle();
+    let red = SeatId::new("red");
+    tokio::time::advance(Duration::from_secs(80)).await;
+    h.draft(&red, &m, &draft(2)).unwrap(); // closes at 115 s
+    tokio::time::advance(Duration::from_secs(20)).await;
+    h.command(&red, &Command::Order("Sue for peace".into()))
+        .unwrap(); // 100 + 30 = 130, capped at 120
+    let v = h.moment(&red).unwrap();
+    assert_eq!(v.moment.deadline_secs, 20);
+    assert_eq!(extended(&h).len(), 2);
+    assert!(!h.lock().open[&red].settled(Instant::now()));
+    h.answer(&red, &m, r#"{"statement":"peace"}"#).unwrap();
+    assert!(h.lock().open[&red].settled(Instant::now()));
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_draft_at_115_seconds_is_capped_at_120() {
+    let pace = Pace {
+        player: Duration::from_secs(118),
+        ..Pace::LIVE
+    };
+    let (h, m) = handle_with(pace, true);
+    let red = SeatId::new("red");
+    tokio::time::advance(Duration::from_secs(115)).await;
+    h.draft(&red, &m, &draft(2)).unwrap();
+    let o = &h.lock().open[&red];
+    assert_eq!(o.closes, o.cap());
+    assert_eq!(o.cap() - o.opened, Duration::from_secs(120));
+}
+
+#[tokio::test(start_paused = true)]
+async fn unwatched_windows_are_shorter_until_the_player_looks() {
+    let (h, m) = handle_with(Pace::LIVE, false);
+    let red = SeatId::new("red");
+    assert!(h.moment(&red).unwrap().moment.deadline_secs <= 60);
+    h.draft(&red, &m, &draft(3)).unwrap();
+    assert!(
+        h.lock().open[&red].settled(Instant::now()),
+        "nobody is watching: the agent's plan stands at once"
+    );
+    assert!(!h.watched(&red));
+    h.watching(&red);
+    assert!(h.watched(&red));
+    assert!(h.moment(&red).unwrap().moment.deadline_secs >= 89);
+    assert_eq!(extended(&h).len(), 1);
+    assert!(
+        !h.lock().open[&red].settled(Instant::now()),
+        "now the player may pick"
+    );
 }
