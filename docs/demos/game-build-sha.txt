@@ -1,0 +1,27 @@
+# Demo: Deploy: game image records its git sha
+# branch claude/project-thread-r76ze1 @ 3407a97
+
+$ git diff HEAD~1 -- deploy/kamal/game/Dockerfile .github/workflows/game-image.yml deploy/kamal/game/deploy.yml | grep "^[+-][^+-]"
++          build-args: MOE_BUILD=${{ github.sha }}
++# The git sha, recorded in signed match logs and `event=end` log lines (CI and moe-kamal pass it).
++ARG MOE_BUILD=dev
++ENV MOE_BUILD=$MOE_BUILD
++  args:
++    MOE_BUILD: <%= `git rev-parse HEAD`.strip %>
+
+
+$ kamal config -c deploy/kamal/game/deploy.yml 2>/dev/null | grep -A1 "^  args:" | sed "s/[0-9a-f]\{40\}/<HEAD sha>/"
+  args:
+    MOE_BUILD: <HEAD sha>
+
+
+$ grep -n -A3 "pub const BUILD" crates/match-server/src/log.rs
+66:pub const BUILD: &str = match option_env!("MOE_BUILD") {
+67-    Some(b) => b,
+68-    None => "dev",
+69-};
+
+
+$ deploy/tests/check.sh
+
+deploy checks passed

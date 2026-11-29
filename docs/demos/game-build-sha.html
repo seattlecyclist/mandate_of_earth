@@ -1,0 +1,18 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Deploy: game image records its git sha</title><style>:root{color-scheme:light dark;--bg:#faf9f5;--fg:#1f1e1d;--card:#fff;--line:#e8e6dc;--ok:#2f7d4f;--bad:#b3392b}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1918;--fg:#ece9e0;--card:#262523;--line:#3a3835;--ok:#6fcf97;--bad:#ff8a78}}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}main{max-width:880px;margin:auto}
+h1{font-size:22px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0}
+h2{font-size:14px;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.n{opacity:.6}code{font:13px ui-monospace,monospace}
+pre{margin:0;overflow-x:auto;font:12.5px/1.45 ui-monospace,monospace}.ok{color:var(--ok)}.bad{color:var(--bad)}</style>
+<main><h1>Deploy: game image records its git sha</h1><p>branch <code>claude/project-thread-r76ze1</code> @ <code>3407a97</code></p><section><h2><span class="n">1/4</span> <code>git diff HEAD~1 -- deploy/kamal/game/Dockerfile .github/workflows/game-image.yml deploy/kamal/game/deploy.yml | grep &quot;^[+-][^+-]&quot;</code><b class=ok>ok</b></h2><pre>+          build-args: MOE_BUILD=${{ github.sha }}
++# The git sha, recorded in signed match logs and `event=end` log lines (CI and moe-kamal pass it).
++ARG MOE_BUILD=dev
++ENV MOE_BUILD=$MOE_BUILD
++  args:
++    MOE_BUILD: &lt;%= `git rev-parse HEAD`.strip %&gt;</pre></section><section><h2><span class="n">2/4</span> <code>kamal config -c deploy/kamal/game/deploy.yml 2&gt;/dev/null | grep -A1 &quot;^  args:&quot; | sed &quot;s/[0-9a-f]\{40\}/&lt;HEAD sha&gt;/&quot;</code><b class=ok>ok</b></h2><pre>  args:
+    MOE_BUILD: &lt;HEAD sha&gt;</pre></section><section><h2><span class="n">3/4</span> <code>grep -n -A3 &quot;pub const BUILD&quot; crates/match-server/src/log.rs</code><b class=ok>ok</b></h2><pre>66:pub const BUILD: &amp;str = match option_env!(&quot;MOE_BUILD&quot;) {
+67-    Some(b) =&gt; b,
+68-    None =&gt; &quot;dev&quot;,
+69-};</pre></section><section><h2><span class="n">4/4</span> <code>deploy/tests/check.sh</code><b class=ok>ok</b></h2><pre>
+deploy checks passed</pre></section></main>
