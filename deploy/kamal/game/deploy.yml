@@ -34,7 +34,10 @@ proxy:
   host: <%= site %>
   path_prefixes:
     - /v1
-    - /oauth
+    # Only the OAuth endpoints: /oauth/consent is a page on the landing site.
+    - /oauth/register
+    - /oauth/authorize
+    - /oauth/token
     - /mcp
     - /.well-known/oauth-authorization-server
     - /.well-known/oauth-protected-resource
