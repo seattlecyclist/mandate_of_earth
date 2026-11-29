@@ -1,0 +1,10 @@
+# Demo: Plain top-bar line
+# branch claude/project-thread-308pkv @ 401c31f
+
+$ grep -rn "LIVE MATCH" web/site/index.html web/site/board/index.html | cut -c1-120
+web/site/index.html:22:  <span class="sheet">UNITED STATES · LIVE MATCH</span>
+web/site/board/index.html:146:    <div class="sheet">UNITED STATES · LIVE MATCH</div>
+
+
+$ grep -rc "ALBERS EQUAL-AREA" web/site/index.html || true
+0
