@@ -1,5 +1,5 @@
 # Demo: Engine guard on a reproducible build
-# branch claude/project-thread-308pkv @ 3cfb92f
+# branch claude/project-thread-308pkv @ 7966ee0
 
 $ BASE= web/site/tools/check-engine.sh
     Finished `release` profile [optimized] target(s) in <t>
