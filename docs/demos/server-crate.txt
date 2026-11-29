@@ -1,5 +1,5 @@
 # Demo: moe-server: the game in one process
-# branch claude/project-thread-r76ze1 @ 8f0ddcb
+# branch claude/project-thread-r76ze1 @ 796e218
 
 $ MOE_LISTEN=0.0.0.0:8080 target/debug/moe-server; echo exit $?
 exit 1
