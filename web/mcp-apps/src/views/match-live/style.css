@@ -123,3 +123,16 @@ body.superseded header::after { content: "Paused · a newer board is open furthe
 .oc.me .k { color: var(--brass2); }
 body.superseded .ident, body.superseded .blocs, body.superseded .vstatus { display: none; }
 .chips[hidden] { display: none; }
+/* Touch: 44 px hit areas. The zoom buttons keep their drawn 32 px; an invisible ::after reaches 44 and the gap
+   widens so neighbouring targets don't overlap. */
+@media (pointer: coarse) {
+  .zoom { gap: 12px; }
+  .zoom button { position: relative; }
+  .zoom button::after { content: ""; position: absolute; inset: -6px; }
+  #see-replay { min-height: 44px; }
+}
+/* Narrow frames: nothing under 11 px; scores, seasons, names and the states table at 12 px. */
+@media (max-width: 480px) {
+  .moment h3 .k, .facts small, .ident .k, .ident .mandate summary, .oc .k { font-size: 11px; }
+  .chip, .states th, .oc .w, .ident .st small, #when, .callout .k { font-size: 12px; }
+}
