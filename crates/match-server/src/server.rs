@@ -277,6 +277,11 @@ impl MatchServer {
                 continue;
             };
             let id = saved.started.id.clone();
+            let shown = Shown {
+                country: saved.started.country.clone(),
+                seats: lineup(&saved.started),
+                ended_at: None,
+            };
             let setup = Setup {
                 started: saved.started.clone(),
                 map,
@@ -289,6 +294,7 @@ impl MatchServer {
             match resume(setup, saved) {
                 Ok(h) => {
                     lock(&s.matches).insert(id.clone(), h);
+                    lock(&s.shown).insert(id.clone(), shown);
                     out.push(id);
                 }
                 Err(_) => bad += 1,
