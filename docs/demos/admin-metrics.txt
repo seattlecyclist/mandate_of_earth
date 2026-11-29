@@ -1,0 +1,23 @@
+# Demo: Admin metrics API on a local stack (Postgres, OpenBao, pii-vault, moe-server; e2e matches played)
+# branch claude/project-thread-9ej16w @ 0cd448f
+
+$ cargo test -p mandate-server --lib 2>&1 | grep -E "^test (stats|insights)"
+test insights::tests::summaries_read_the_record ... ok
+test insights::tests::aggregates_count_paths_days_and_answer_rate ... ok
+test stats::tests::lines_become_counts_and_hourly_series ... ok
+test stats::tests::routes_group_match_ids ... ok
+
+
+$ curl -s -o /dev/null -w "signed out: %{http_code}\n" http://127.0.0.1:58090/v1/admin/api/metrics
+signed out: 404
+
+
+$ curl -s -H "Cookie: $(cat /tmp/claude-0/stack/cookie)" http://127.0.0.1:58090/v1/admin/api/metrics | python3 /tmp/claude-0/stack/summary.py
+spend    {'model': False, 'total_cap': 100000000, 'daily_cap': 3000000}
+signups  {'total': 2, 'last_24h': 2, 'last_7d': 2}
+players  {'agents_connected': 1, 'civilizations': 0, 'played': 1, 'returned': 1, 'signed_in_now': 2}
+matches  {'total': 11, 'last_24h': 11, 'with_players': 3, 'avg_seasons': 36.18181818181818, 'paths': {'ascendancy': 1, 'concord': 4, 'score': 6}, 'winners': {'house': 10, 'player_mcp': 1}, 'moments': {'model': 294, 'player': 40, 'scripted': 281}, 'player_answer_rate': 1.0}
+recent   [('us-1795919880-4', 'concord', ['gold', 'house'], {'model': 25, 'scripted': 25}), ('us-1795919820-3', 'concord', ['blue', 'house'], {'model': 37, 'scripted': 30})]
+mcp      {'mcp.tool.answer_offers': 9, 'mcp.tool.get_moment': 226, 'mcp.tool.get_replay': 227, 'mcp.tool.initialize': 1, 'mcp.tool.join_room': 1, 'mcp.tool.list_countries': 1, 'mcp.tool.notifications/initialized': 1, 'mcp.tool.submit_moment': 4}
+server   {'build': 'dev', 'database': True, 'rss_mb': 26.2, 'started_at': 1795919731, 'uptime_s': 237}
+rooms    [{'country': 'us', 'match_id': 'us-1795919940-5', 'players': 0, 'seats': 4, 'starts_at': 1795920000}]
