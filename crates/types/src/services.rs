@@ -119,6 +119,13 @@ pub trait MatchService {
         let _ = id;
         Ok(vec![])
     }
+    /// The public state after every season of an ended match (index 0 is
+    /// after season 1), same shape as [`MatchService::state`], for stepping
+    /// a replay. Empty when the service can't rebuild it.
+    fn history(&self, id: &MatchId) -> Result<Vec<MatchState>> {
+        let _ = id;
+        Ok(vec![])
+    }
     /// The world map this era (see [`World::from_shares`]); `player` names the caller.
     fn world(&self, player: Option<&PlayerId>) -> Result<World> {
         let _ = player;

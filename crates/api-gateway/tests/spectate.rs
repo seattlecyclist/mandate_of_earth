@@ -47,6 +47,17 @@ impl MatchService for Fake {
         ];
         Ok(all.into_iter().skip(cursor as usize).collect())
     }
+    fn history(&self, id: &MatchId) -> Result<Vec<MatchState>> {
+        let end = self.state(id)?;
+        Ok(vec![
+            MatchState {
+                season: Season(1),
+                ended: false,
+                ..end.clone()
+            },
+            end,
+        ])
+    }
 }
 
 fn app() -> axum::Router {
@@ -100,6 +111,27 @@ async fn anyone_can_follow_a_match_without_signing_in() {
     assert_eq!(code, StatusCode::OK);
     assert!(v["state"].is_null());
     assert_eq!(v["events"][0]["MatchStarting"][1], 1_800);
+}
+
+#[tokio::test]
+async fn ended_matches_send_their_season_history_on_request() {
+    let app = app();
+    let (_, v) = get(&app, "/v1/matches/us-2/spectate?history=1").await;
+    let h = v["history"].as_array().unwrap();
+    assert_eq!(h.len(), 2);
+    assert_eq!(
+        (h[0]["season"].as_u64(), h[1]["ended"].as_bool()),
+        (Some(1), Some(true))
+    );
+    assert_eq!(v["cursor"], 4, "the feed is unchanged");
+    for path in [
+        "/v1/matches/us-2/spectate",
+        "/v1/matches/us-2/spectate?cursor=2&history=1",
+        "/v1/matches/us-1/spectate?history=1",
+    ] {
+        let (_, v) = get(&app, path).await;
+        assert!(v.get("history").is_none(), "{path}");
+    }
 }
 
 #[tokio::test]

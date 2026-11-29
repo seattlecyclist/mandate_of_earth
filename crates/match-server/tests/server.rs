@@ -11,7 +11,7 @@ use mandate_match_server::server::{Config, MatchServer};
 use mandate_match_server::store::MemoryStore;
 use mandate_social_gateway::invite::SeatAllocator;
 use mandate_types::services::MatchService;
-use mandate_types::{Error, Event, JoinRequest, MatchId, PlayerId};
+use mandate_types::{Error, Event, JoinRequest, MatchId, PlayerId, SeatId};
 
 fn server(cfg: Config) -> MatchServer {
     let map = Arc::new(Map::load(&testmap::grid(8, 6, 1)).unwrap());
@@ -160,11 +160,13 @@ async fn empty_rooms_are_skipped_and_ended_matches_are_evicted() {
     let s = server(Config::default());
     s.tick(1_000);
     assert!(s.tick(1_800).is_empty(), "nobody joined, nothing runs");
+    let store = Arc::new(MemoryStore::default());
     let s = server(Config {
         run_empty: true,
         keep_ended: 1,
         ..Config::default()
-    });
+    })
+    .with_store(store.clone());
     s.tick(1_000);
     let a = s.tick(1_800);
     let b = s.tick(3_600);
@@ -176,7 +178,7 @@ async fn empty_rooms_are_skipped_and_ended_matches_are_evicted() {
     let gone = |s: &MatchServer| {
         [&a[0], &b[0]]
             .into_iter()
-            .filter(|id| s.state(id).is_err())
+            .filter(|id| s.moment(id, &SeatId::new("red")).is_err())
             .count()
     };
     for _ in 0..2_000 {
@@ -197,6 +199,39 @@ async fn empty_rooms_are_skipped_and_ended_matches_are_evicted() {
             "replays come from memory or the store"
         );
     }
+    // Watch links outlive eviction and restarts: the public archive keeps the
+    // final state and the spectator feed.
+    let fresh = server(Config::default()).with_store(store.clone());
+    for srv in [&s, &fresh] {
+        for id in [&a[0], &b[0]] {
+            let st = srv.state(id).unwrap();
+            assert!(st.ended && st.winner.is_some(), "final state");
+            let ev = srv.events_since(id, 0).unwrap();
+            assert!(matches!(ev.last(), Some(Event::MatchEnded(_))));
+            assert!(ev.iter().any(|e| matches!(e, Event::SeasonStarted(..))));
+            assert!(!ev
+                .iter()
+                .any(|e| matches!(e, Event::DraftReady(..) | Event::CommanderPicked(..))));
+            let n = ev.len() as u64;
+            assert_eq!(srv.events_since(id, n - 1).unwrap().len(), 1);
+            assert!(srv.events_since(id, u64::MAX).unwrap().is_empty());
+            // Season by season for the replay board, ending on the final state.
+            let h = srv.history(id).unwrap();
+            assert!(!h.is_empty() && h.len() as u32 == st.season.0);
+            assert_eq!(h.last().unwrap(), &st);
+            assert!(h
+                .iter()
+                .enumerate()
+                .all(|(i, s)| s.season.0 == i as u32 + 1));
+            assert!(h[..h.len() - 1].iter().all(|s| !s.ended));
+        }
+    }
+    let nobody = MatchId::new("us-nope");
+    assert!(matches!(fresh.state(&nobody), Err(Error::NotFound(_))));
+    assert!(matches!(
+        fresh.events_since(&nobody, 0),
+        Err(Error::NotFound(_))
+    ));
     let capped = server(Config {
         run_empty: true,
         max_live: 0,

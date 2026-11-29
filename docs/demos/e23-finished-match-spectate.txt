@@ -1,0 +1,18 @@
+# Demo: E23: watch links outlive eviction and redeploys: archived final state, public feed and season history
+# branch claude/project-thread-xd46xf @ 64bcbe4
+
+$ cargo test -p mandate-match-server --test server empty_rooms
+
+running 1 test
+test empty_rooms_are_skipped_and_ended_matches_are_evicted ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in <t>
+
+   Compiling mandate-types v0.0.0 (/home/user/mandate_of_earth/crates/types)
+   Compiling mandate-agents v0.0.0 (/home/user/mandate_of_earth/crates/agents)
+   Compiling mandate-engine v0.0.0 (/home/user/mandate_of_earth/crates/engine)
+   Compiling mandate-social-gateway v0.0.0 (/home/user/mandate_of_earth/crates/social-gateway)
+   Compiling mandate-house-proxy v0.0.0 (/home/user/mandate_of_earth/crates/house-proxy)
+   Compiling mandate-match-server v0.0.0 (/home/user/mandate_of_earth/crates/match-server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in <t>
+     Running tests/server.rs (target/debug/deps/server-afed30e3f11bdc16)
