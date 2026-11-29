@@ -1,5 +1,5 @@
 # Demo: Replaying archived matches three ways
-# branch claude/project-thread-5u8vh1 @ e86b750
+# branch claude/project-thread-5u8vh1 @ c4c64b6
 
 $ target/release/moe-eval synth --matches 8 --out /tmp/now.jsonl
 wrote 8 matches to <tmp>
