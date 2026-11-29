@@ -38,6 +38,9 @@ test("handshake, tool input and result, and tool calls follow the spec", async (
   const app = await connect({ name: "t", version: "1" }, { input: (a) => got.push(["input", a]), result: (r) => got.push(["result", resultData(r)]) }, win);
   assert.equal(sent[0].method, "ui/initialize");
   assert.equal(sent[0].params.protocolVersion, "2026-01-26");
+  // The spec names it appInfo; a host built on the official SDK rejects the handshake without it.
+  assert.deepEqual(sent[0].params.appInfo, { name: "t", version: "1" });
+  assert.ok(sent[0].params.appCapabilities);
   assert.ok(sent.some((m) => m.method === "ui/notifications/initialized"));
   assert.ok(sent.some((m) => m.method === "ui/notifications/size-changed" && m.params.height === 300));
   win.deliver({ method: "ui/notifications/tool-input", params: { arguments: { risk: 2 } } });

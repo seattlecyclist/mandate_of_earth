@@ -55,8 +55,12 @@ async function play(sc) {
   const post = (m) => { log("out", m); frame.contentWindow.postMessage({ jsonrpc: "2.0", ...m }, "*"); };
   const result = callTool(sc, sc.tool, sc.args);
   const handlers = {
-    "ui/initialize": () => ({ protocolVersion: "2026-01-26", hostInfo: { name: "moe-dev-host", version: "1" }, hostCapabilities: { serverTools: {}, openLinks: {} },
-      hostContext: { theme: "light", displayMode: "inline", containerDimensions: { maxHeight: 2000 }, locale: "en-US", toolInfo: { tool: { name: sc.tool } } } }),
+    "ui/initialize": (p) => {
+      // Strict like a host on the official SDK: these are the spec's required params.
+      if (!p?.appInfo?.name || !p.appCapabilities || !p.protocolVersion) throw new Error("Invalid params for ui/initialize: appInfo, appCapabilities and protocolVersion are required");
+      return { protocolVersion: "2026-01-26", hostInfo: { name: "moe-dev-host", version: "1" }, hostCapabilities: { serverTools: {}, openLinks: {} },
+      hostContext: { theme: "light", displayMode: "inline", containerDimensions: { maxHeight: 2000 }, locale: "en-US", toolInfo: { tool: { name: sc.tool } } } };
+    },
     "tools/call": (p) => callTool(sc, p.name, p.arguments),
     "ui/message": (p) => { say("user", p.content.map((c) => c.text).join(" ")).classList.add("from-view"); return {}; },
     "ui/update-model-context": (p) => { const t = document.createElement("div"); t.className = "tool"; t.textContent = "model context ← " + p.content.map((c) => c.text).join(" "); turn.append(t); return {}; },

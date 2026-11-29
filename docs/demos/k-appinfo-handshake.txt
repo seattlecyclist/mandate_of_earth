@@ -1,0 +1,43 @@
+# Demo: Views complete the MCP Apps handshake with hosts built on the official SDK
+# branch claude/project-thread-xkwqlq @ b95e826
+
+$ cd web/mcp-apps && npm test 2>&1 | grep -E '^# (pass|fail)'
+# pass 3
+# fail 0
+
+
+$ cd web/mcp-apps && for v in match-live lobby world; do echo $v; NODE_PATH=$(npm root -g) node /tmp/claude-0/extapps/sdk-test.cjs dist/$v.html /tmp/claude-0/x.png; done
+match-live
+{
+ "log": [
+  "connected",
+  "initialized",
+  "sent result"
+ ],
+ "title": "United States · Season 20 of 40",
+ "errs": []
+}
+lobby
+{
+ "log": [
+  "connected",
+  "initialized",
+  "sent result"
+ ],
+ "errs": []
+}
+world
+{
+ "log": [
+  "connected",
+  "initialized",
+  "sent result"
+ ],
+ "title": "Who holds the Earth",
+ "errs": []
+}
+
+# Before the fix, the same harness on match-live.html (the host is @modelcontextprotocol/ext-apps 2.0.4's
+# AppBridge + PostMessageTransport, loading the view in a sandboxed iframe):
+# {"log":["connected"],"title":"Waiting for your match",
+#  "errs":["Error: Invalid params for ui/initialize: appInfo: Invalid input: expected object, received undefined"]}
