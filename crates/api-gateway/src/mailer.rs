@@ -2,6 +2,14 @@
 
 use crate::Mailer;
 use std::time::Duration;
+
+/// The sign-in email text. With a code, it can be typed where the person asked for the link.
+fn text(link: &str, code: Option<&str>) -> String {
+    let typed = code.map_or(String::new(), |c| {
+        format!("\n\nOr type this code where you asked for the link: {c}")
+    });
+    format!("Open this link to sign in. It works once and expires in 15 minutes:\n\n{link}{typed}\n\nIf you did not ask for it, ignore this email.")
+}
 use zeroize::Zeroizing;
 
 /// Sends sign-in links through Resend's HTTPS API.
@@ -32,25 +40,34 @@ impl ResendMailer {
     }
 
     /// The token rides in the URL fragment, so it is never sent to a server, logged or put in a Referer.
-    fn body(&self, to: &str, token: &str) -> serde_json::Value {
+    fn body(&self, to: &str, token: &str, code: Option<&str>) -> serde_json::Value {
         let link = format!("{}/signin#token={token}", self.site_url);
         serde_json::json!({
             "from": self.from,
             "to": [to],
             "subject": "Your Mandate of Earth sign-in link",
-            "text": format!("Open this link to sign in. It works once and expires in 15 minutes:\n\n{link}\n\nIf you did not ask for it, ignore this email."),
+            "text": text(&link, code),
         })
     }
 }
 
 impl Mailer for ResendMailer {
     fn send_login(&self, to: &str, token: &str) {
+        self.send(to, token, None);
+    }
+    fn send_login_code(&self, to: &str, token: &str, code: &str) {
+        self.send(to, token, Some(code));
+    }
+}
+
+impl ResendMailer {
+    fn send(&self, to: &str, token: &str, code: Option<&str>) {
         let auth = Zeroizing::new(format!("Bearer {}", self.key.as_str()));
         let sent = self
             .agent
             .post("https://api.resend.com/emails")
             .set("Authorization", &auth)
-            .send_json(self.body(to, token));
+            .send_json(self.body(to, token, code));
         if let Err(e) = sent {
             // Status or transport kind only: never the address, token or response body.
             let kind = match e {
@@ -92,13 +109,13 @@ impl PostmarkMailer {
         })
     }
 
-    fn body(&self, to: &str, token: &str) -> serde_json::Value {
+    fn body(&self, to: &str, token: &str, code: Option<&str>) -> serde_json::Value {
         let link = format!("{}/signin#token={token}", self.site_url);
         serde_json::json!({
             "From": self.from,
             "To": to,
             "Subject": "Your Mandate of Earth sign-in link",
-            "TextBody": format!("Open this link to sign in. It works once and expires in 15 minutes:\n\n{link}\n\nIf you did not ask for it, ignore this email."),
+            "TextBody": text(&link, code),
             "MessageStream": self.stream,
             // The link carries a secret: keep Postmark from rewriting it or storing it in click tracking.
             "TrackLinks": "None",
@@ -109,12 +126,21 @@ impl PostmarkMailer {
 
 impl Mailer for PostmarkMailer {
     fn send_login(&self, to: &str, token: &str) {
+        self.send(to, token, None);
+    }
+    fn send_login_code(&self, to: &str, token: &str, code: &str) {
+        self.send(to, token, Some(code));
+    }
+}
+
+impl PostmarkMailer {
+    fn send(&self, to: &str, token: &str, code: Option<&str>) {
         let sent = self
             .agent
             .post("https://api.postmarkapp.com/email")
             .set("X-Postmark-Server-Token", &self.token)
             .set("Accept", "application/json")
-            .send_json(self.body(to, token));
+            .send_json(self.body(to, token, code));
         if let Err(e) = sent {
             let kind = match e {
                 ureq::Error::Status(c, _) => format!("status {c}"),
@@ -137,12 +163,18 @@ mod tests {
             "https://mandateofearth.com/",
         )
         .unwrap();
-        let b = m.body("a@example.com", "TOK");
+        let b = m.body("a@example.com", "TOK", None);
         assert!(b["text"]
             .as_str()
             .unwrap()
             .contains("https://mandateofearth.com/signin#token=TOK"));
         assert_eq!(b["to"][0], "a@example.com");
+        assert!(!b["text"].as_str().unwrap().contains("code"));
+        let with = m.body("a@example.com", "TOK", Some("123456"));
+        assert!(with["text"]
+            .as_str()
+            .unwrap()
+            .contains("this code where you asked for the link: 123456"));
         assert!(ResendMailer::new("short", "x", "https://x.com").is_err());
         assert!(ResendMailer::new(&"k".repeat(20), "x", "http://x.com").is_err());
         assert!(ResendMailer::new(&"k".repeat(20), "x\r\nBcc: e@x.com", "https://x.com").is_err());
@@ -157,7 +189,7 @@ mod tests {
             "https://mandateofearth.com/",
         )
         .unwrap();
-        let b = m.body("a@example.com", "TOK");
+        let b = m.body("a@example.com", "TOK", None);
         assert!(b["TextBody"]
             .as_str()
             .unwrap()

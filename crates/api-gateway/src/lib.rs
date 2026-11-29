@@ -46,11 +46,15 @@ pub const SESSION_COOKIE: &str = "__Host-mandate_session";
 pub trait Mailer: Send + Sync {
     /// Deliver a sign-in token to `to`. Implementations must never log the token.
     fn send_login(&self, to: &str, token: &str);
+    /// Deliver the link and a 6-digit code that can be typed instead. The default sends the link only.
+    fn send_login_code(&self, to: &str, token: &str, _code: &str) {
+        self.send_login(to, token);
+    }
 }
 
 /// Test mailer that remembers what it was asked to send.
 #[derive(Default)]
-pub struct Outbox(pub Mutex<Vec<(String, String)>>);
+pub struct Outbox(pub Mutex<Vec<(String, String)>>, pub Mutex<Vec<String>>);
 
 impl Mailer for Outbox {
     fn send_login(&self, to: &str, token: &str) {
@@ -58,6 +62,13 @@ impl Mailer for Outbox {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .push((to.into(), token.into()));
+    }
+    fn send_login_code(&self, to: &str, token: &str, code: &str) {
+        self.send_login(to, token);
+        self.1
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push(code.into());
     }
 }
 
@@ -294,6 +305,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/healthz", get(|| async { "ok" }))
         .route("/v1/auth/request", post(auth_request))
         .route("/v1/auth/verify", post(auth_verify))
+        .route("/v1/auth/verify-code", post(auth_verify_code))
         .route("/v1/auth/logout", post(auth_logout))
         .route("/v1/me", get(me))
         .route("/v1/me/agent", post(agent::set))
@@ -515,13 +527,18 @@ async fn auth_request(
     let email = validate::email(&b.email).ok_or(BAD_REQUEST)?;
     limited(&st, format!("login-ip:{ip}"), 10, 900)?;
     limited(&st, format!("login-email:{}", hex(&sha(&email))), 3, 900)?;
-    let token = st
+    let (token, request, code) = st
         .store
-        .issue_token(&email, st.cfg.token_ttl, st.now())
+        .issue_login(&email, st.cfg.token_ttl, st.now())
         .map_err(|_| BUSY)?;
     let mailer = st.mailer.clone();
-    blocking(move || mailer.send_login(&email, &token)).await?;
-    Ok((StatusCode::ACCEPTED, Json(json!({ "status": "sent" }))))
+    blocking(move || mailer.send_login_code(&email, &token, &code)).await?;
+    // `request` is the handle for typing the emailed code in this browser (`/v1/auth/verify-code`); it is
+    // useless without the code, which only the inbox sees. Every valid address gets one, so it reveals nothing.
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(json!({ "status": "sent", "request": request })),
+    ))
 }
 
 /// Trade a sign-in token for a session cookie. Creates the account on first sign-in.
@@ -540,6 +557,37 @@ async fn auth_verify(
         .store
         .consume_token(&b.token, st.now())
         .ok_or(UNAUTHORIZED)?;
+    sign_in_email(&st, email).await
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CodeBody {
+    request: String,
+    code: String,
+}
+
+/// `POST /v1/auth/verify-code`: sign in with the request handle and the 6-digit code from the email.
+async fn auth_verify_code(
+    State(st): State<Arc<AppState>>,
+    Extension(ClientIp(ip)): Extension<ClientIp>,
+    h: HeaderMap,
+    body: Bytes,
+) -> Result<Response, ApiError> {
+    let b: CodeBody = json_body(&h, &body)?;
+    limited(&st, format!("code-ip:{ip}"), 30, 900)?;
+    if !validate::token_shape(&b.request) || !validate::code_shape(&b.code) {
+        return Err(UNAUTHORIZED);
+    }
+    let email = st
+        .store
+        .consume_code(&b.request, &b.code, st.now())
+        .ok_or(UNAUTHORIZED)?;
+    sign_in_email(&st, email).await
+}
+
+/// Find or create the player behind a verified address and start their session.
+async fn sign_in_email(st: &Arc<AppState>, email: String) -> Result<Response, ApiError> {
     let vault = st.vault.clone();
     let hook = st.on_signup.clone();
     let player = blocking(move || match vault.find_by_email(&email) {
@@ -556,9 +604,8 @@ async fn auth_verify(
     })
     .await?
     .map_err(|_| internal())?;
-    start_session(&st, &player)
+    start_session(st, &player)
 }
-
 /// Open a session for `player` and answer with its cookie.
 pub(crate) fn start_session(st: &AppState, player: &PlayerId) -> Result<Response, ApiError> {
     let session = st
