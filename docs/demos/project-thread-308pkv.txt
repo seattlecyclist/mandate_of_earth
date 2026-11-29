@@ -1,12 +1,11 @@
 # Demo: project-thread-308pkv
-# branch claude/project-thread-308pkv @ 0550de4
+# branch claude/project-thread-308pkv @ 1b5a770
 
 $ git diff --stat origin/main...HEAD | tail -5
- web/site/board/board.js         | 27 ++++++++++++++++++---------
- web/site/board/country.js       | 13 +++++++++++++
- web/site/board/engine-source.js |  4 ++--
- web/site/board/live-source.js   | 15 +++++++++------
- 5 files changed, 49 insertions(+), 17 deletions(-)
+ docs/demos/project-thread-308pkv.html | 6 +-----
+ docs/demos/project-thread-308pkv.txt  | 8 ++------
+ web/site/js/rooms.js                  | 5 ++++-
+ 3 files changed, 7 insertions(+), 12 deletions(-)
 
 
 $ scripts/verify.sh --skip demo
@@ -21,7 +20,7 @@ ownership      PASS  0
 paused         SKIP  0
 scope          PASS  0
 secrets        SKIP  0
-selftest       PASS  1
+selftest       PASS  2
 size           PASS  0
 unsafe         PASS  0
 
