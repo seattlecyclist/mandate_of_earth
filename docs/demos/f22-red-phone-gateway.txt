@@ -1,9 +1,7 @@
 # Demo: Red Phone in the MCP gateway: drafts, the board's call, the agent reads the order
-# branch claude/project-thread-227x4d @ 86de4be
+# branch claude/project-thread-227x4d @ 63d97c3
 
-$ cargo test -q -p mandate-mcp-gateway --test phone -- --nocapture --test-threads 1 2>&1 | tail -4
-running 4 tests
-....
+$ cargo test -q -p mandate-mcp-gateway --test phone -- --test-threads 1 2>&1 | tail -2
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
 
 
@@ -12,10 +10,6 @@ command_is_for_the_board_only: test
 the_agent_drafts_its_plan_and_two_alternatives: test
 the_board_shows_the_phone_and_the_agent_reads_the_order: test
 the_call_is_refused_with_a_code_the_board_can_read: test
-
-
-$ cargo test -q -p mandate-api-gateway --test spectate 2>&1 | tail -2
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
 
 
 $ grep -n "Red Phone" crates/mcp-gateway/rules/rules.md

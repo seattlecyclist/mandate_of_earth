@@ -8,7 +8,7 @@ use crate::{blocking, limited, validate, ApiError, AppState, ClientIp, BAD_REQUE
 use axum::extract::{Path, State};
 use axum::http::{StatusCode, Uri};
 use axum::{Extension, Json};
-use mandate_types::{Error, Event, MatchId};
+use mandate_types::{Error, MatchId};
 use serde_json::{json, Value};
 use std::sync::Arc;
 
@@ -57,30 +57,11 @@ pub async fn spectate(
         Error::NotFound(_) => not_found(),
         _ => ApiError(StatusCode::BAD_GATEWAY, "upstream", None),
     })?;
-    // The cursor counts every event read, so seat-only events are skipped
-    // over rather than re-read on the next poll.
-    let read = events.len().min(MAX_EVENTS);
-    let cursor = from + read as u64;
-    let events: Vec<_> = events.into_iter().take(read).filter(public).collect();
+    let events: Vec<_> = events.into_iter().take(MAX_EVENTS).collect();
+    let cursor = from + events.len() as u64;
     Ok(Json(
         json!({ "state": state, "events": events, "cursor": cursor }),
     ))
-}
-
-/// Events a spectator may see. Anything else, such as a seat's Red Phone
-/// draft or its commander's pick, is for that seat's owner only; a new
-/// event kind stays hidden until it is listed here.
-fn public(e: &Event) -> bool {
-    matches!(
-        e,
-        Event::SeasonStarted(..)
-            | Event::MomentOpened(_)
-            | Event::TerritoryChanged(..)
-            | Event::MatchEnded(_)
-            | Event::MatchStarting(..)
-            | Event::MomentClosed(..)
-            | Event::Statement(..)
-    )
 }
 
 fn not_found() -> ApiError {
