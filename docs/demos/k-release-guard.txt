@@ -1,16 +1,24 @@
-# Demo: Board: no drawing after release
-# branch k-guard @ 6267327
+# Demo: Board: no drawing after release; gone matches are final
+# branch k-guard @ 784b75e
 
 $ git diff --stat origin/main...HEAD
- web/mcp-apps/dev/release-check.cjs | 15 +++++++++++++++
- web/mcp-apps/src/lib/board.js      |  5 +++--
- 2 files changed, 18 insertions(+), 2 deletions(-)
+ docs/demos/k-release-guard.html           | 13 +++++++++++++
+ docs/demos/k-release-guard.txt            | 18 ++++++++++++++++++
+ web/mcp-apps/dev/release-check.cjs        | 15 +++++++++++++++
+ web/mcp-apps/src/lib/board.js             |  5 +++--
+ web/mcp-apps/src/views/match-live/main.js |  6 +++++-
+ 5 files changed, 54 insertions(+), 3 deletions(-)
 
 
 $ printf '%s\n' 'node web/mcp-apps/dev/release-check.cjs (dev host running): a newer board appears and the first one releases its canvases' 'main:  superseded: true | errors: drawImage ... a canvas element with a width or height of 0 (view_log stage=error, as in production 04:42:59 UTC)' 'this PR:  superseded: true | errors: none'
 node web/mcp-apps/dev/release-check.cjs (dev host running): a newer board appears and the first one releases its canvases
 main:  superseded: true | errors: drawImage ... a canvas element with a width or height of 0 (view_log stage=error, as in production 04:42:59 UTC)
 this PR:  superseded: true | errors: none
+
+
+$ grep -n 'status === "gone"\|changed_regions' web/mcp-apps/src/views/match-live/main.js
+109:    : { ...ui.owners, ...Object.fromEntries(Object.entries(c.changed_regions || {}).map(([k, v]) => [abbr(k), v])) };
+227:  if (d.status === "gone" || (d.ended && !d.state)) return ended({ ...d, ...(d.ended && typeof d.ended === "object" ? d.ended : {}) });
 
 
 $ cd web/mcp-apps && npm test --silent 2>&1 | grep -E '^# (pass|fail)'
