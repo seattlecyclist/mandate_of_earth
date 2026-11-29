@@ -15,7 +15,8 @@ One process instead of five keeps the footprint small on the shared server and l
 | `OAUTH_SIGNING_KEY_FILE` | Ed25519 seed, 32 bytes base64url (required) |
 | `MATCH_LOG_KEY_FILE` | Ed25519 seed, 64 hex digits, signs match logs (required; keep it stable or old replays stop verifying) |
 | `MOE_MCP_STATE_KEY_FILE` | 32+ random bytes sealing MCP consent state (required) |
-| `MAIL_API_KEY_FILE`, `MAIL_FROM` | Resend key and sender (required outside dev) |
+| `MAIL_API_KEY_FILE`, `MAIL_FROM` | Mail provider token and sender, e.g. `Mandate of Earth <hello@mandateofearth.com>` (required outside dev) |
+| `MAIL_PROVIDER`, `MAIL_MESSAGE_STREAM` | `postmark` (default) or `resend`; Postmark stream (default `outbound`) |
 | `DATABASE_URL_FILE` | Postgres URL: sessions, OAuth grants, match logs, feedback. Unset: memory only |
 | `SOCIAL_INVITE_KEY_FILE` | Turns on `/v1/share/*` and `share_invite` |
 | `MOE_ANTHROPIC_API_KEY` | House seats on the model through the house proxy. Unset: scripted house seats, no spend |

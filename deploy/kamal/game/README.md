@@ -21,7 +21,7 @@ Routing: kamal-proxy sends only `/v1`, `/oauth`, `/mcp`, `/.well-known/oauth-aut
    - `match_log_key`: hex; never change it, or old replays stop verifying
    - `mcp_state_key`, `social_invite_key`, `pii_api_token`, `operator_token`: hex
    - `postgres_password`, `db_password_app`, `db_password_pii`: hex
-   - `mail_api_key`: a Resend API key, with `mandateofearth.com` verified as a sending domain in Resend (DNS records in Cloudflare)
+   - `mail_api_key`: the Postmark server token (from Mike's `postmark-key`); `mandateofearth.com` is verified in Postmark (DKIM, Return-Path) and mail goes from `hello@`, where replies reach Mike
    - `anthropic_api_key`: the house agents' key (Mike approved starting on it, 2026-11-29). The house proxy enforces the $100 total, $3 a day and $0.50 a match caps, and its ledger in the `moe-game-data` volume keeps spend across restarts. Setting it to `""` falls back to scripted house seats at no cost.
    - `openbao_token_pii`: printed by the OpenBao bootstrap in step 4.
 3. CI builds `ghcr.io/seattlecyclist/moe-game:<sha>`, or once from the Mac: `MOE_KAMAL_CONFIG=deploy/kamal/game/deploy.yml deploy/scripts/moe-kamal build push`.
