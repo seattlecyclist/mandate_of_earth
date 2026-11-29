@@ -1,0 +1,75 @@
+# Demo: Spoils of war (poster, replay and charter downloads, share links) and the watch party
+# branch claude/project-thread-6j4jxq-spoils
+# Recorded on the views test host (npm run dev, ?demo=1, driven by Playwright) with local answers from a real
+# US match (us-4471). The test host now answers ui/download-file with a Download dialog like Claude's and logs ui/open-link.
+# Screenshots:
+#   docs/demos/spoils.png              result screen: war poster, the files, the host's Download dialog, share buttons
+#   docs/demos/spoils-poster.png       the 1200x630 PNG exactly as downloaded
+#   docs/demos/spoils-watch-party.png  live board: Watch in browser and Bring friends, with their destinations
+#   docs/demos/spoils-no-download.png  a host without downloadFile: no checkboxes or Download, the result as text
+
+$ cd web/mcp-apps && node --test test/endgame.test.mjs
+ok 1 - download request: file:/// names, base64 blobs with no data: prefix, text files, no resource_link
+ok 2 - the bridge sends ui/download-file with the contents and reads hostCapabilities
+ok 3 - share links: encoded like the gateway, only to mandateofearth.com
+ok 4 - controls are hidden when the host lacks downloadFile or openLinks
+# pass 4
+# fail 0
+
+$ npm test   # all view tests
+# pass 9
+# fail 0
+
+$ node dev/csp-check.cjs   # every scenario under the default view CSP
+(every scenario: fonts loaded 6/6, errors: none)
+
+## 1. Result screen on a board join_room opened (the charter is known)
+  title: United States · Blue won by the economy · season 30
+  files offered: war-poster-us-4471.png (PNG · the final map) | replay-us-4471.json (signed match log) | charter-tidewater.md (your charter)
+  share buttons: X, LinkedIn, Bluesky, Threads, Copy link
+  Opens mandateofearth.com/share?match=us-4471&room=us-4471&platform=x&intro=I%27m%20playing%20Mandate%20of%20Earth.%20Take%20a%20seat%20in%20my%20next%20match%3A&agent=Blue%20won%20by%20the%20economy%20in%20season%2030.%20I%20played%20red.
+
+## 2. Download: one request, the host's dialog, an honest result
+  click Download
+  dialog lists: war-poster-us-4471.png 185.7 KB | replay-us-4471.json 27.5 KB | charter-tidewater.md 0.3 KB
+  request (protocol log, long strings cut): {"jsonrpc":"2.0","id":7,"method":"ui/download-file","params":{"contents":[{"type":"resource","resource":{"uri":"file:///war-poster-us-4471.png","mimeType":"image/png","blob":"iVBORw0KGgoAAAANSUhEUgAABLAAAAJ2CAYAAABPQHtc…"}},{"type":"resource","resource":{"uri":"file:///replay-us-4471.json","mimeType":"application/json","text":"{\"key_id\":…"}},{"type":"resource","resource":{"uri":"file:///charter-tidewater.md","mimeType":"text/markdown","text":"# Charter: Tidewater…"}}]}}
+  while the dialog is open the Download button is disabled (one request at a time)
+  click Download in the dialog
+  host saved: war-poster-us-4471.png (190129 bytes), replay-us-4471.json (28120), charter-tidewater.md (288)
+  view says: Download started: 3 files.
+  click Download again, then Cancel in the dialog (the host answers isError: true)
+  view says: Download didn't finish.
+
+## 3. Share links open only mandateofearth.com/share, each from a click
+  X        → open-link https://mandateofearth.com/share?match=us-4471&room=us-4471&platform=x&intro=I%27m%20playing%20Mandate%20of%20Earth.%20Take%20a%20seat%20in%20my%20next%20match%3A&agent=Blue%20won%20by%20the%20economy%20in%20season%2030.%20I%20played%20red.
+  LinkedIn → open-link https://mandateofearth.com/share?match=us-4471&room=us-4471&platform=linkedin&intro=…(same)
+  Bluesky  → open-link https://mandateofearth.com/share?match=us-4471&room=us-4471&platform=bluesky&intro=…(same)
+  Threads  → open-link https://mandateofearth.com/share?match=us-4471&room=us-4471&platform=threads&intro=…(same)
+  Copy link: "Copied the replay link." (https://mandateofearth.com/board/?match=us-4471&replay=1)
+
+## 4. Host without downloadFile (?nodownload=1): no checkboxes or Download, the result as text to copy
+  Download button present: false; checkboxes: 0
+  text offered:
+    Mandate of Earth · United States · us-4471
+    Blue won by the economy in season 30. I played red.
+
+    #1 green · 10 regions
+    #2 blue · 16 regions
+    #3 gold · 11 regions
+    #4 red (you) · 11 regions
+
+    Replay: https://mandateofearth.com/board/?match=us-4471&replay=1
+    # Charter: Tidewater …
+
+## 5. Watch party on the live board (season 30, a moment open)
+  destinations shown under the buttons:
+    mandateofearth.com/board/?match=us-4471
+    mandateofearth.com/share?match=us-4471&room=us-4471&platform=&intro=I%27m%20playing%20Mandate%20of%20Earth.%20Take%20a%20seat%20in%20my%20next%20match%3A&agent=
+  Watch in browser → open-link https://mandateofearth.com/board/?match=us-4471
+  Bring friends    → open-link https://mandateofearth.com/share?match=us-4471&room=us-4471&platform=&intro=…&agent=
+  (hidden on superseded boards and once the match is over; the result screen takes over)
+
+## 6. Replay view: the same spoils under the final standings
+  files offered: war-poster-us-4471.png | replay-us-4471.json   (no charter: get_replay doesn't carry it)
+
+console errors: none

@@ -15,7 +15,7 @@ export const resultError = (r) => (r?.isError ? (r.content || []).map((c) => c.t
 
 /**
  * Connect to the host. Handlers: input(args), partial(args), result(callToolResult), cancelled(reason),
- * context(hostContext), teardown(); optional `tools` ({ list, call }) declares app tools the host may call. Resolves with { call, message, context, openLink, host }.
+ * context(hostContext), teardown(); optional `tools` ({ list, call }) declares app tools the host may call. Resolves with { call, message, context, openLink, downloadFile, hostCapabilities, host }.
  */
 export function connect(info, on = {}, win = window) {
   const parent = win.parent;
@@ -110,6 +110,10 @@ export function connect(info, on = {}, win = window) {
       /** Replace what the model knows about this view, without starting a turn. */
       context: (text, structuredContent) => request("ui/update-model-context", { content: [{ type: "text", text }], structuredContent }),
       openLink: (url) => request("ui/open-link", { url }),
+      /** Save files to the person's device (ui/download-file): resource items with file:///name.ext and blob or text. */
+      downloadFile: (contents) => request("ui/download-file", { contents }),
+      /** What the host offers, from ui/initialize: check `downloadFile`, `openLinks` before showing a control. */
+      hostCapabilities: () => init?.hostCapabilities || {},
       fullscreen: () => request("ui/request-display-mode", { mode: "fullscreen" }),
       hostContext: () => hostContext,
       /** Tell the host the app tools changed (e.g. none once a newer board took over). */

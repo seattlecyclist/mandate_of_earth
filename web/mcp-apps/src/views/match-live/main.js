@@ -9,6 +9,7 @@ import { supersession } from "../../lib/supersede.js";
 import { regions } from "../../lib/board.js";
 import { overlay } from "../../lib/overlay.js";
 import { telestrator } from "../../lib/telestrator.js";
+import { spoils, watchParty } from "../../lib/endgame.js";
 import { roster, nameOf, identityHtml, cardsHtml, statusText } from "../../lib/whoami.js";
 import { warRoom } from "../../lib/asks.js";
 
@@ -177,6 +178,8 @@ function ended(e) {
   $("#situation").innerHTML = `<h3>How it ended</h3><p>${winner ? `${you ? "You" : esc(winner[0].toUpperCase() + winner.slice(1))} took the mandate${e.path ? ` by ${esc(PATH[e.path] || e.path)}` : " on score"}${e.season ? ` in season ${esc(String(e.season))}` : ""}.` : "The match is over."} Every decision, statement and private reason is in the replay.</p>`;
   if (!Object.keys(ui.owners).length && app) spectate().catch(() => {}); // the final map, if the feed still has it
   status("Final. This board has stopped updating.");
+  if (!elect.superseded()) spoils($("#decision"), { app: () => app, superseded: elect.superseded, result: () => ({ ...e, matchId: ui.matchId, replayUrl: e.replay_url, winner, me: ui.me, owners: ui.owners, civ: ui.civ, charter: ui.charter,
+    standings: (e.standings || []).map((s, i) => ({ place: s.place ?? s.rank ?? i + 1, seat: seatOf(s.seat ?? s.bloc), regions: s.regions })).sort((a, b) => a.place - b.place) }) });
 }
 
 /** Who holds what from the public spectate feed, for when no moment is open; it also says when the match ends. */
@@ -210,6 +213,7 @@ const elect = supersession("match-live", () => {
   map.release();
   status("A newer board is open further down this chat. This one has stopped updating.");
 });
+const party = watchParty($("#status"), { app: () => app, superseded: elect.superseded });
 async function poll() {
   if (!app || !ui.matchId || ui.over || document.hidden || !onScreen || elect.superseded()) return;
   try {
@@ -233,6 +237,7 @@ app = await connect({ name: "mandate-match-live", version: "1" }, {
   tools,
   input: (a) => {
     if (a.match_id) ui.matchId = a.match_id;
+    if (a.charter) { ui.charter = a.charter; ui.civ = a.civilization; }
     if (a.policy || Array.isArray(a.answers)) showDecision(a);
     else if (a.country) { $("#title").textContent = `Joining ${COUNTRY[a.country] || a.country}`; status(`Your agent is taking a seat as ${a.civilization || "your civilization"}…`); }
   },
@@ -241,6 +246,8 @@ app = await connect({ name: "mandate-match-live", version: "1" }, {
     const err = resultError(r);
     if (err) { status(err, "bad"); return; }
     const d = resultData(r);
+    party.set(d?.match_id || d?.ticket?.match_id || ui.matchId, d?.watch_url);
+    if (d?.ticket?.seat) ui.me ??= d.ticket.seat;
     if (d?.status === "ended" || d?.ended) { if (d.match_id) ui.matchId = d.match_id; ended(d.ended && typeof d.ended === "object" ? d.ended : d); }
     else if (d?.situation) showMoment(d);
     else if (d?.ticket) waiting(d.ticket);

@@ -9,6 +9,7 @@ import { framesOf } from "../../lib/frames.js";
 import { regions } from "../../lib/board.js";
 import { overlay } from "../../lib/overlay.js";
 import { telestrator } from "../../lib/telestrator.js";
+import { spoils, fromReplay } from "../../lib/endgame.js";
 import { warRoom } from "../../lib/asks.js";
 
 const PATH = { dominion: "military conquest", ascendancy: "science", renown: "culture", prosperity: "the economy", concord: "diplomacy" };
@@ -76,6 +77,7 @@ function load(text, sc) {
   $("#verified").textContent = `Signed by the game server (key ${signed.key_id}).` + (have ? "" : " The season-by-season map isn't available for this match yet.");
   $(".stage").hidden = !have;
   show(0);
+  spoils(document.body, { app: () => app, replayText: () => text, result: () => fromReplay(rec, ui.frames, player()) });
 }
 
 $("#season").addEventListener("input", (e) => { stop(); show(+e.target.value - 1); });
@@ -87,11 +89,13 @@ $("#play").onclick = () => {
   ui.timer = setInterval(() => (ui.at < ui.frames.length - 1 ? show(ui.at + 1) : stop()), 700);
 };
 
-room.connect(await connect({ name: "mandate-replay", version: "1" }, {
+let app = null;
+app = await connect({ name: "mandate-replay", version: "1" }, {
   tools,
   result: (r) => {
     const err = resultError(r);
     if (err) { $("#title").textContent = err; return; }
     load((r.content || []).find((c) => c.type === "text")?.text || "", r.structuredContent);
   },
-}));
+});
+room.connect(app);
