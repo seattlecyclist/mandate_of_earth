@@ -29,9 +29,19 @@ One process instead of five keeps the footprint small on the shared server and l
 | `MOE_JOIN_WAIT_SECS` | Seconds from a room's first join to its start (default 60); a full room starts at once |
 | `MOE_MAX_INSTANT` | Most play-now matches running at once (default 5, one per player) |
 | `MOE_WORKERS` | Async worker threads (default 2) |
+| `MOE_LOG` | `off` silences the operations logs below (default on) |
 | `MOE_DEV_MAIL_FILE` | Dev only, loopback only: write sign-in tokens to this file instead of mailing |
 
 Secrets are read from files (`X_FILE`), or else from the variable `X` itself, which is how Kamal passes secrets to app roles. The server refuses to start when a required one is missing.
+
+## Logs
+
+One `logfmt` line on stderr per event, starting `info <kind>`:
+
+- `info http method= path= status= ms= bytes=`: every request except `/healthz`. `/mcp` requests that pass the token check get an `mcp` line instead. `path` never has the query string, and `bytes` is `stream` when the size is unknown.
+- `info mcp method= tool= match= seat= status= outcome= ms= bytes=`: every MCP request. `outcome` is `ok`, `tool_error` (the tool answered `isError`), `rpc_error` or `refused`. `seat` is the caller's seat in `match`. `ms` runs until the last byte is sent.
+
+Lines never carry tokens, emails, client addresses, tool arguments other than `match_id`, or player text.
 
 ## End-to-end test
 

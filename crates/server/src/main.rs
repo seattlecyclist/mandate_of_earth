@@ -1,10 +1,11 @@
 //! `moe-server`: run the game. Configured only by environment variables and
 //! secret files; see the crate README for the list.
 
-use mandate_server::{build, mail, router, Settings};
+use mandate_server::{build, mail, obs, router, Settings};
 
 fn run() -> Result<(), String> {
     let s = Settings::from_env()?;
+    obs::init();
     // Blocking Postgres clients connect here, before the runtime starts.
     let game = build(&s, mail::mailer(&s)?)?;
     let rt = tokio::runtime::Builder::new_multi_thread()

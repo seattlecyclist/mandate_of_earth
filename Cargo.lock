@@ -1320,6 +1320,9 @@ version = "0.0.0"
 dependencies = [
  "axum",
  "base64 0.22.1",
+ "futures-util",
+ "http-body",
+ "http-body-util",
  "mandate-api-gateway",
  "mandate-engine",
  "mandate-feedback",

@@ -32,6 +32,12 @@ deploy/scripts/moe-kamal deploy --skip-push --version <sha>   # the image is bui
   deploy/scripts/moe-kamal app exec --reuse "/app/moe house kill off"
   ```
 - **Client IPs**: kamal-proxy replaces any client `X-Forwarded-For` with the address it saw, so the gateway uses `GATEWAY_CLIENT_IP_HEADER=x-forwarded-for`. When `mandateofearth.com` goes behind Cloudflare (orange cloud), deploy with `MOE_BEHIND_CLOUDFLARE=1`. The gateway then takes `CF-Connecting-IP` only when that hop is a Cloudflare range.
+- **Logs**: moe-server writes one `info http ...` line per request and one `info mcp ...` line per MCP call, with the tool, match, seat, outcome and duration. No tokens, emails, IPs or player text. The fields are listed in `crates/server/README.md` ("Logs"). To read them (with `MOE_KAMAL_CONFIG` set as above):
+  ```
+  deploy/scripts/moe-kamal app logs -f                         # follow everything
+  deploy/scripts/moe-kamal app logs --grep "info mcp" -n 200   # the last 200 MCP calls
+  deploy/scripts/moe-kamal app logs --grep "outcome=tool_error\|outcome=rpc_error"
+  ```
 - **Checks**: `deploy/kamal/game/smoke.sh` rehearses the whole layout locally, and CI runs it on every image it builds. The nightly `e2e` job plays a full match through `/mcp` on Postgres, OpenBao and pii-vault (`crates/server/e2e/run.sh`).
 - Every deploy of a new service needs Mike's own go in the Kamal deploy thread.
 
