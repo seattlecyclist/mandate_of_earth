@@ -1,11 +1,10 @@
 //! `moe-eval`: archive corpora and regression evals for Mandate of Earth.
-use mandate_engine::Tuning;
-use mandate_evals::{case, synth, Res};
+use mandate_evals::{case, knobs, sim, synth, Res};
 use std::collections::HashMap;
-use std::sync::Arc;
 
 const USAGE: &str =
-    "usage: moe-eval synth --maps M1,M2 --matches N [--seed S] [--blocs 4] --out corpus.jsonl";
+    "usage: moe-eval synth --maps M1,M2 --matches N [--seed S] [--blocs 4] --out corpus.jsonl
+       moe-eval replay corpus.jsonl --maps M1,M2 [--mode exact|resim|replay] [--tuning t.json] [--set k=v,..]";
 
 fn flags(raw: &[String]) -> Res<(HashMap<String, String>, Vec<String>)> {
     let (mut f, mut pos) = (HashMap::new(), vec![]);
@@ -31,12 +30,15 @@ fn num(f: &HashMap<String, String>, k: &str, d: u64) -> Res<u64> {
 }
 
 fn run(raw: &[String]) -> Res<String> {
-    let (f, _pos) = flags(raw.get(1..).unwrap_or_default())?;
+    let (f, pos) = flags(raw.get(1..).unwrap_or_default())?;
     let maps = case::Maps::load(
         f.get("maps")
             .map_or("data/maps/us.json,data/maps/brazil.json", |s| s),
     )?;
-    let tuning = Arc::new(Tuning::default());
+    let tuning = knobs::load(
+        f.get("tuning").map(String::as_str),
+        f.get("set").map(String::as_str),
+    )?;
     match raw.first().map(String::as_str) {
         Some("synth") => {
             let out = f.get("out").ok_or("--out is required")?;
@@ -50,6 +52,33 @@ fn run(raw: &[String]) -> Res<String> {
             )?;
             case::write(out, &cases)?;
             Ok(format!("wrote {} matches to {out}\n", cases.len()))
+        }
+        Some("replay") => {
+            let path = pos.first().ok_or(USAGE)?;
+            let mode = match f.get("mode").map_or("exact", |s| s) {
+                "exact" => sim::Mode::Exact,
+                "resim" => sim::Mode::Resim,
+                "replay" => sim::Mode::Replay,
+                m => return Err(format!("unknown mode {m:?}")),
+            };
+            let mut out = String::new();
+            for c in case::read(path)? {
+                let (map, same) = maps.get(&c)?;
+                let t = sim::run(&c, map, tuning.clone(), mode)?;
+                out += &format!(
+                    "{:<20} map {} winner {}->{} {:<10} seasons {:>2} wars {:>2} diverged {}\n",
+                    c.match_id,
+                    if same { "same" } else { "NEW " },
+                    c.winner().map_or("?".into(), |w| w.to_string()),
+                    t.winner(),
+                    t.path(),
+                    t.seasons.len(),
+                    t.seasons.iter().map(|s| s.wars).sum::<u32>(),
+                    t.diverged_at
+                        .map_or("-".into(), |s| format!("at season {s}")),
+                );
+            }
+            Ok(out)
         }
         _ => Err(USAGE.into()),
     }
