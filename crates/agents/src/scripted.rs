@@ -21,6 +21,10 @@ const STRIKE_SEASON: u32 = 9;
 const SEIZE_SEASON: u32 = 19;
 /// Most fronts a persona opens at once.
 const FRONTS: usize = 2;
+/// From this season the houses may turn on a runaway leader: one whose nearest rival is at most
+/// `RUNAWAY_PERMILLE` thousandths of their score.
+const RUNAWAY_SEASON: u32 = 12;
+const RUNAWAY_PERMILLE: u16 = 900;
 /// Length of a lasting pact: the longest the rules allow. Concord only counts
 /// pacts a pair has held for most of the last ten seasons.
 const LASTING_SEASONS: u32 = 10;
@@ -44,6 +48,19 @@ impl<'a> View<'a> {
         let mut v: Vec<&SeatId> = self.ctx.rivals.iter().collect();
         v.sort_by_key(|s| (self.standing(s).map_or(u8::MAX, |x| x.rank), (*s).clone()));
         v
+    }
+
+    /// The leader, when they are clearly ahead of second place and this persona turns on leaders.
+    fn runaway(&self, persona: Persona) -> Option<SeatId> {
+        if self.d.season < RUNAWAY_SEASON || persona == Persona::Scholar {
+            return None;
+        }
+        let rank = |r: u8| self.d.standings.iter().find(|s| s.rank == r);
+        let (first, second) = (rank(1)?, rank(2)?);
+        (first.seat != self.ctx.me
+            && second.score_permille <= RUNAWAY_PERMILLE
+            && self.ctx.rivals.contains(&first.seat))
+        .then(|| first.seat.clone())
     }
 
     fn broken(&self, seat: &SeatId) -> u32 {
@@ -325,8 +342,12 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
                 .rev()
                 .find_map(|r| v.soft_border_of(r).first().map(|b| (*r, *b)));
             match target {
-                Some((t, region)) if d.season >= STRIKE_SEASON || ctx.at_war_with.contains(t) => {
-                    policy.weights = weights(0.25, 0.1, 0.1, 0.05, 0.2, 0.3);
+                Some((t, region))
+                    if ctx.at_war_with.contains(t)
+                        || (d.season >= STRIKE_SEASON
+                            && region.forces * 2 <= v.my_forces() * 3) =>
+                {
+                    policy.weights = weights(0.2, 0.1, 0.05, 0.05, 0.1, 0.5);
                     policy.reserve = 0.05;
                     if !ctx.at_war_with.contains(t) {
                         policy.war.declare_war_on.push(t.clone());
@@ -364,7 +385,7 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
                     reason = "Dominion: strike the weakest neighbour now that it trusts us.".into();
                 }
                 Some((t, _)) => {
-                    policy.weights = weights(0.35, 0.15, 0.1, 0.1, 0.05, 0.25);
+                    policy.weights = weights(0.45, 0.15, 0.1, 0.1, 0.1, 0.1);
                     if let Some(c) = &capital {
                         policy.war.raise.push(c.clone());
                     }
@@ -373,7 +394,7 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
                     reason = "Dominion: lull the target with a truce while forces build.".into();
                 }
                 None => {
-                    policy.weights = weights(0.35, 0.15, 0.1, 0.1, 0.05, 0.25);
+                    policy.weights = weights(0.45, 0.15, 0.1, 0.1, 0.1, 0.1);
                     statement = "Patience. Every map changes hands eventually.".into();
                     reason = "No border target yet; build forces.".into();
                 }
@@ -454,6 +475,40 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
             }
         }
     }
+    // Gang up on a runaway leader: once someone is clearly ahead, the chasing houses go to war
+    // with them together.
+    if let Some(leader) = v.runaway(persona) {
+        if !ctx.at_war_with.contains(&leader) {
+            policy.war.declare_war_on.push(leader.clone());
+        }
+        policy.weights.military = policy.weights.military.max(0.3);
+        if let Some(c) = &capital {
+            policy.war.raise.push(c.clone());
+            policy.war.hold.push(c.clone());
+            for r in v.soft_border_of(&leader).into_iter().take(FRONTS) {
+                policy.war.push.push(Push {
+                    from: c.clone(),
+                    to: r.id.clone(),
+                });
+            }
+        }
+        offers.retain(|o| o.to != leader);
+        // The alliance comes first so truncation drops a truce, not the call to arms.
+        if let Some(ally) = rivals
+            .iter()
+            .find(|r| **r != &leader && !ctx.at_war_with.contains(**r))
+        {
+            offers.insert(
+                0,
+                offer(
+                    ally,
+                    OfferTerms::Alliance {
+                        against: leader.clone(),
+                    },
+                ),
+            );
+        }
+    }
     offers.truncate(MAX_OFFERS);
 
     ProposeOutput {
@@ -461,6 +516,59 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
         offers,
         statement,
         reason,
+    }
+}
+
+/// A scripted stand-in for a human-style aggressive agent, for evals only (never a house seat):
+/// from the first moment it declares war on the rival with the softest border, raises forces
+/// at its capital and pushes at that rival's weakest regions, and buys quiet from everyone else.
+pub fn rusher(ctx: &MomentContext, d: &Digest) -> ProposeOutput {
+    let v = View { ctx, d };
+    let capital = v.capital().cloned();
+    let target = ctx.at_war_with.iter().next().cloned().or_else(|| {
+        ctx.rivals
+            .iter()
+            .filter_map(|r| {
+                v.soft_border_of(r)
+                    .first()
+                    .map(|b| (b.forces, (*r).clone()))
+            })
+            .min()
+            .map(|(_, r)| r)
+    });
+    let mut policy = Policy {
+        weights: weights(0.2, 0.05, 0.05, 0.0, 0.1, 0.6),
+        sector_focus: vec![],
+        targets: v.mine().iter().take(2).map(|r| (*r).clone()).collect(),
+        fortify_hazards: vec![],
+        reserve: 0.0,
+        fund_bid: None,
+        war: WarPlan::default(),
+    };
+    let mut offers = vec![];
+    if let Some(t) = &target {
+        if !ctx.at_war_with.contains(t) {
+            policy.war.declare_war_on.push(t.clone());
+        }
+        if let Some(c) = &capital {
+            policy.war.raise.push(c.clone());
+            policy.war.hold.push(c.clone());
+            for r in v.soft_border_of(t).into_iter().take(FRONTS) {
+                policy.war.push.push(Push {
+                    from: c.clone(),
+                    to: r.id.clone(),
+                });
+            }
+        }
+        for r in ctx.rivals.iter().filter(|r| *r != t).take(MAX_OFFERS) {
+            offers.push(offer(r, OfferTerms::BorderTruce { seasons: 4 }));
+        }
+    }
+    ProposeOutput {
+        policy,
+        offers,
+        statement: "Take the land while they sleep.".into(),
+        reason: "Dominion: strike the softest border at once.".into(),
     }
 }
 
@@ -488,11 +596,15 @@ pub fn respond(persona: Persona, ctx: &MomentContext, d: &Digest) -> RespondOutp
                 ValidOffer::CorridorPact { .. } => persona != Persona::Steward || !leading,
                 ValidOffer::FundCoalition { .. } => persona != Persona::Opportunist,
                 ValidOffer::BorderTruce { .. } => true,
-                ValidOffer::Alliance { .. } => {
-                    matches!(
-                        persona,
-                        Persona::Opportunist | Persona::Connector | Persona::Industrialist
-                    )
+                ValidOffer::Alliance { against } => {
+                    // Anyone but the peaceful Scholar joins a war on the leader.
+                    let on_leader = persona != Persona::Scholar
+                        && v.standing(against).is_some_and(|s| s.rank == 1);
+                    on_leader
+                        || matches!(
+                            persona,
+                            Persona::Opportunist | Persona::Connector | Persona::Industrialist
+                        )
                 }
                 ValidOffer::Ceasefire { .. } | ValidOffer::Peace { .. } => {
                     persona != Persona::Opportunist || !leading

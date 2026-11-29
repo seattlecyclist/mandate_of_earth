@@ -47,10 +47,11 @@ pub fn war_room(
             None => json!({"civ": civ, "rank": null, "score_permille": 0, "countries": 0}),
         }
     });
-    let next = match (signed_in, &standing) {
-        (false, _) => "This is the War Room: the world map, the dominance board and the next rooms. Sign in to Mandate of Earth (connect the connector) to play.",
-        (true, None) => "This is the War Room. Your player has no civilization yet: ask what to call it and call create_civilization, then help them write a charter and join_room one of these rooms.",
-        (true, Some(_)) => "This is the War Room. To play, help your player pick one of these rooms and call join_room with their charter (save_charter checks a new one).",
+    let next = match (signed_in, &standing, rooms.is_empty()) {
+        (false, _, _) => "This is the War Room: the world map, the dominance board and the next rooms. Sign in to Mandate of Earth (connect the connector) to play.",
+        (true, None, _) => "This is the War Room. Your player has no civilization yet: ask what to call it and call create_civilization, then help them write a charter (save_charter) and join a room.",
+        (true, Some(_), false) => "This is the War Room. To play, help your player pick one of these rooms and call join_room (it uses the charter saved with save_charter).",
+        (true, Some(_), true) => NO_ROOMS,
     };
     v["standing"] = standing.unwrap_or(Value::Null);
     v["rooms"] = json!(rooms);
@@ -58,3 +59,6 @@ pub fn war_room(
     v["next"] = json!(next);
     v
 }
+
+/// The War Room's next step when no public room is open.
+pub const NO_ROOMS: &str = "This is the War Room. No public room is open right now: offer your player join_room with play_now to start a match against house agents at once, or create_private_room to play with friends.";

@@ -9,6 +9,7 @@ pub mod cloudflare;
 mod lobby;
 pub mod mailer;
 pub mod oauth;
+mod owner;
 mod passkey;
 pub mod persist;
 pub mod pg;
@@ -328,6 +329,8 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/v1/auth/passkey/finish", post(passkey::login_finish))
         .route("/v1/matches/{id}/events", get(sse::events))
         .route("/v1/matches/{id}/spectate", get(spectate::spectate))
+        .route("/v1/matches/{id}/owner", get(owner::view))
+        .route("/v1/matches/{id}/directive", post(owner::directive))
         .route("/v1/rooms", get(lobby::rooms))
         .route("/v1/rooms/events", get(lobby::rooms_events))
         .route("/v1/rooms/private", post(lobby::create))

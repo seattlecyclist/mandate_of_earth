@@ -17,12 +17,18 @@ struct Feed;
 
 impl MatchService for Feed {
     fn state(&self, id: &MatchId) -> Result<MatchState> {
+        if id.0 == "gone" {
+            return Err(mandate_types::Error::NotFound(id.0.clone()));
+        }
         mandate_types::mocks::MockMatch.state(id)
     }
     fn answer(&self, _: &MatchId, _: &SeatId, _: &Moment, _: &str) -> Result<()> {
         Ok(())
     }
     fn events_since(&self, id: &MatchId, cursor: u64) -> Result<Vec<Event>> {
+        if id.0 == "gone" {
+            return Err(mandate_types::Error::NotFound(id.0.clone()));
+        }
         let all = [
             Event::SeasonStarted(id.clone(), Season(1)),
             Event::CommanderPicked(
@@ -182,4 +188,18 @@ async fn board_results_carry_a_newest_marker() {
         body(&b),
         "structuredContent is the whole payload plus board"
     );
+}
+
+#[tokio::test]
+async fn spectate_on_a_match_no_longer_on_the_server_is_final_not_an_error() {
+    let c = connect("p1").await;
+    let r = call(&c, "spectate", json!({"match_id": "gone", "cursor": 7})).await;
+    assert_eq!(r.is_error, Some(false), "{:?}", r.content);
+    let v = body(&r);
+    assert_eq!(
+        (v["status"].clone(), v["ended"].clone()),
+        (json!("gone"), json!(true))
+    );
+    assert_eq!(v["cursor"], 7);
+    assert!(v["note"].as_str().unwrap().contains("Stop polling"), "{v}");
 }

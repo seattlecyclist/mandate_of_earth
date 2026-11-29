@@ -1,0 +1,17 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Board: no drawing after release; gone matches are final</title><style>:root{color-scheme:light dark;--bg:#faf9f5;--fg:#1f1e1d;--card:#fff;--line:#e8e6dc;--ok:#2f7d4f;--bad:#b3392b}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1918;--fg:#ece9e0;--card:#262523;--line:#3a3835;--ok:#6fcf97;--bad:#ff8a78}}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}main{max-width:880px;margin:auto}
+h1{font-size:22px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0}
+h2{font-size:14px;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.n{opacity:.6}code{font:13px ui-monospace,monospace}
+pre{margin:0;overflow-x:auto;font:12.5px/1.45 ui-monospace,monospace}.ok{color:var(--ok)}.bad{color:var(--bad)}</style>
+<main><h1>Board: no drawing after release; gone matches are final</h1><p>branch <code>k-guard</code> @ <code>784b75e</code></p><section><h2><span class="n">1/4</span> <code>git diff --stat origin/main...HEAD</code><b class=ok>ok</b></h2><pre> docs/demos/k-release-guard.html           | 13 +++++++++++++
+ docs/demos/k-release-guard.txt            | 18 ++++++++++++++++++
+ web/mcp-apps/dev/release-check.cjs        | 15 +++++++++++++++
+ web/mcp-apps/src/lib/board.js             |  5 +++--
+ web/mcp-apps/src/views/match-live/main.js |  6 +++++-
+ 5 files changed, 54 insertions(+), 3 deletions(-)</pre></section><section><h2><span class="n">2/4</span> <code>printf &#x27;%s\n&#x27; &#x27;node web/mcp-apps/dev/release-check.cjs (dev host running): a newer board appears and the first one releases its canvases&#x27; &#x27;main:  superseded: true | errors: drawImage ... a canvas element with a width or height of 0 (view_log stage=error, as in production 04:42:59 UTC)&#x27; &#x27;this PR:  superseded: true | errors: none&#x27;</code><b class=ok>ok</b></h2><pre>node web/mcp-apps/dev/release-check.cjs (dev host running): a newer board appears and the first one releases its canvases
+main:  superseded: true | errors: drawImage ... a canvas element with a width or height of 0 (view_log stage=error, as in production 04:42:59 UTC)
+this PR:  superseded: true | errors: none</pre></section><section><h2><span class="n">3/4</span> <code>grep -n &#x27;status === &quot;gone&quot;\|changed_regions&#x27; web/mcp-apps/src/views/match-live/main.js</code><b class=ok>ok</b></h2><pre>109:    : { ...ui.owners, ...Object.fromEntries(Object.entries(c.changed_regions || {}).map(([k, v]) =&gt; [abbr(k), v])) };
+227:  if (d.status === &quot;gone&quot; || (d.ended &amp;&amp; !d.state)) return ended({ ...d, ...(d.ended &amp;&amp; typeof d.ended === &quot;object&quot; ? d.ended : {}) });</pre></section><section><h2><span class="n">4/4</span> <code>cd web/mcp-apps &amp;&amp; npm test --silent 2&gt;&amp;1 | grep -E &#x27;^# (pass|fail)&#x27;</code><b class=ok>ok</b></h2><pre># pass 47
+# fail 0</pre></section></main>

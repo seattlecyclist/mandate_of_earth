@@ -129,6 +129,10 @@ pub enum Kind {
     },
 }
 
+/// How long past its start a saved room may still start after a restart.
+/// A deploy swaps owners in seconds; older rooms were never ticked.
+pub const STALE_ROOM_SECS: u64 = 300;
+
 /// One upcoming room. Public so the server can persist the lobby.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Room {
@@ -226,8 +230,13 @@ impl Lobby {
     }
 
     /// Take back the rooms another process saved. Rooms this process opened
-    /// meanwhile stay unless a saved room has the same id.
-    pub fn restore(&mut self, saved: SavedLobby) {
+    /// meanwhile stay unless a saved room has the same id. A saved room due
+    /// more than [`STALE_ROOM_SECS`] before `now` is dropped: a live owner
+    /// would have started it (or closed it) long ago, so its seats are stale.
+    pub fn restore(&mut self, mut saved: SavedLobby, now: u64) {
+        saved
+            .rooms
+            .retain(|_, r| r.starts_at.saturating_add(STALE_ROOM_SECS) >= now);
         // One open public room per country: an empty one opened here gives
         // way to the saved one, which may hold players.
         self.rooms.retain(|_, r| {

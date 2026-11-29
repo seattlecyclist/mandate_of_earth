@@ -244,9 +244,17 @@ fn incoming(m: &Match, p: &mandate_engine::diplomacy::Pending) -> IncomingOffer 
 
 /// Propose phase: set the policy, declare wars, make offers.
 pub fn propose(persona: Persona, m: &mut Match, bloc: usize) -> Res<()> {
+    propose_with(m, bloc, |c, d| scripted::propose(persona, c, d))
+}
+
+/// Propose phase with any scripted rule, such as the eval-only rusher.
+pub fn propose_with(
+    m: &mut Match,
+    bloc: usize,
+    rule: impl Fn(&MomentContext, &Digest) -> ProposeOutput,
+) -> Res<()> {
     let (ctx, d) = view(m, bloc, vec![]);
-    let json =
-        serde_json::to_string(&scripted::propose(persona, &ctx, &d)).map_err(|e| e.to_string())?;
+    let json = serde_json::to_string(&rule(&ctx, &d)).map_err(|e| e.to_string())?;
     let (v, _) = validate_propose(&json, &ctx);
     if let Some(p) = &v.policy {
         m.set_policy(bloc, &policy(p)).map_err(|e| e.to_string())?;

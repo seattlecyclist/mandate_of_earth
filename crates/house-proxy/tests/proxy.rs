@@ -349,6 +349,28 @@ mod anthropic {
     }
 
     #[test]
+    fn empty_replies_are_billed_and_then_stop_for_that_seat() {
+        const EMPTY: &str = r#"{"stop_reason":"max_tokens","content":[{"type":"thinking"}],"usage":{"input_tokens":2000,"output_tokens":0}}"#;
+        let fake = Arc::new(Fake(Mutex::new(vec![]), EMPTY));
+        let p = HouseProxy::new(
+            Config::default(),
+            Arc::new(AnthropicBackend::new(fake.clone())),
+        );
+        let mut r = req("m", Bucket::HouseSeats);
+        r.prompt = CALL.to_owned();
+        let before = p.ledger().fund_remaining();
+        for _ in 0..4 {
+            let Outcome::Scripted { reason, .. } = p.call(&r) else {
+                panic!("empty reply must fall back")
+            };
+            assert_eq!(reason, Denied::EmptyReply);
+        }
+        // Three billed calls, then the seat is cut off without calling the provider.
+        assert_eq!(fake.0.lock().unwrap().len(), 3);
+        assert!(p.ledger().fund_remaining() < before);
+    }
+
+    #[test]
     fn proxy_runs_end_to_end_over_a_fake_transport() {
         let fake = Arc::new(Fake(Mutex::new(vec![]), REPLY));
         let p = HouseProxy::new(

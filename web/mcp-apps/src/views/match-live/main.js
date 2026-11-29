@@ -104,7 +104,9 @@ function whoami(m) {
 function showMoment(m) {
   const { context: c = {}, digest: d = {} } = m.situation || {};
   ui.matchId = m.match_id; ui.me = c.me; ui.moment = m; ui.secs = m.seconds_left;
-  const owners = Object.fromEntries(Object.entries(c.regions || {}).map(([k, v]) => [abbr(k), v]));
+  // A model-called get_moment may send only the regions that changed hands since the seat's last moment.
+  const owners = c.regions ? Object.fromEntries(Object.entries(c.regions).map(([k, v]) => [abbr(k), v]))
+    : { ...ui.owners, ...Object.fromEntries(Object.entries(c.changed_regions || {}).map(([k, v]) => [abbr(k), v])) };
   if (ui.season !== m.season) { ui.prev = ui.owners; ui.season = m.season; }
   ui.owners = owners;
   ui.first ??= { ...ui.owners };
@@ -221,6 +223,8 @@ async function spectate() {
   const r = await app.call("spectate", { match_id: ui.matchId, cursor: ui.cursor });
   const d = resultData(r);
   if (resultError(r) || !d) return;
+  // A finished match the server no longer holds: final, stop polling.
+  if (d.status === "gone" || (d.ended && !d.state)) return ended({ ...d, ...(d.ended && typeof d.ended === "object" ? d.ended : {}) });
   if (Number.isFinite(d.cursor)) ui.cursor = d.cursor;
   const st = d.state;
   if (!st) return;

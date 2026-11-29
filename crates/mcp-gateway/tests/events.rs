@@ -158,7 +158,7 @@ async fn seat_resource_and_templates() {
         .as_str()
         .unwrap()
         .to_owned();
-    assert!(text.contains("\"season\":10"));
+    assert!(text.contains("\"season\":11"));
     assert!(c
         .read_resource(ReadResourceRequestParams::new("match://../seat"))
         .await
