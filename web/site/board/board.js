@@ -250,7 +250,7 @@ $("zhome").onclick = () => { touch(); state.selectedState = null; home(true); re
 document.querySelectorAll(".lenses button").forEach((b) => b.addEventListener("click", () => {
   const k = b.dataset.lens; ui[k] = !ui[k]; b.setAttribute("aria-pressed", String(ui[k])); request();
 }));
-$("day").onclick = () => { const on = !document.documentElement.hasAttribute("data-day"); document.documentElement.toggleAttribute("data-day", on); $("day").textContent = on ? "NIGHT" : "DAY"; $("day").setAttribute("aria-pressed", String(on)); drawTrack(); };
+$("day").onclick = () => { const on = !document.documentElement.hasAttribute("data-day"); document.documentElement.toggleAttribute("data-day", on); $("day").textContent = on ? "SHOW NIGHT" : "SHOW DAY"; $("day").setAttribute("aria-pressed", String(on)); drawTrack(); };
 
 const tip = $("tip");
 function hideTip() { tip.style.display = "none"; }
@@ -330,14 +330,27 @@ sendB.onclick = () => {
   DISPATCHES.unshift({ s: `S${season} · ATLANTIC · YOU · DIRECTIVE`, you: 1, h: `You sent: “${esc(txt)}”. <b>Tidewater accepted it</b>: it fits line 2 of your Mandate.` });
   renderDispatches(); showTab("disp"); sendB.disabled = true; sendB.textContent = "SENT · WAITING FOR NEXT MOMENT";
 };
+// The header clock says what it counts: a countdown before a live match, the season during it, the final season after it.
+const mmss = (s) => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return (h ? h + ":" + String(m).padStart(2, "0") : String(m).padStart(2, "0")) + ":" + String(s % 60).padStart(2, "0"); };
+function tickClock() {
+  let label = "MATCH CLOCK", value = `${String(Math.floor(clockS / 60)).padStart(2, "0")}:${String(clockS % 60).padStart(2, "0")}`;
+  if (META && META.kind === "live") {
+    if (META.missing) { label = "MATCH"; value = "NOT FOUND"; }
+    else if (META.status === "ended") { label = "FINAL"; value = `S${META.season}`; }
+    else if (META.status === "live") { label = "SEASON"; value = `${META.season} OF ${META.seasons || 40}`; }
+    else if (META.startsAt) { const left = META.startsAt - Date.now() / 1000; label = left > 0 ? "STARTS IN" : "STARTING"; value = left > 0 ? mmss(left) : "NOW"; }
+    else { label = "WAITING"; value = "TO START"; }
+  } else if (META) { label = META.over ? "FINAL" : "SEASON"; value = META.over ? `S${META.season}` : `${META.season} OF 40`; }
+  $("clocklbl").textContent = label; $("clock").textContent = value;
+}
 setInterval(() => {
   clockS = clockS > 0 ? clockS - 1 : 300;
-  $("clock").textContent = `${String(Math.floor(clockS / 60)).padStart(2, "0")}:${String(clockS % 60).padStart(2, "0")}`;
+  tickClock();
   momentT -= 1;
   if (momentT <= 0) { momentT = 15; season += 1; $("mlabel").textContent = `MOMENT · SEASON ${season}`; sendB.disabled = false; sendB.textContent = "SEND DIRECTIVE"; }
   ring();
 }, 1000);
-ring();
+ring(); tickClock();
 
 // ---------------- season track ----------------
 const SERIES = META ? META.series : (() => { const out = [[], [], [], []], v = [25, 25, 25, 25];
@@ -395,7 +408,7 @@ if (META && META.kind === "live") {
   document.querySelector(".left > .note").textContent = "Territory share per bloc. The terrain, borders and cities are real data.";
   document.querySelector(".track .h2 span").textContent = "SEASONS · TERRITORY SHARE BY BLOC";
   livePanels();
-  MATCH.onChange(() => { buildBlocs(); livePanels(); renderDispatches(); drawTrack(); refresh(); });
+  MATCH.onChange(() => { tickClock(); buildBlocs(); livePanels(); renderDispatches(); drawTrack(); refresh(); });
 }
 
 // ---------------- start ----------------
