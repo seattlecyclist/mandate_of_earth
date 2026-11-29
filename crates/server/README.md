@@ -10,7 +10,7 @@ One process instead of five keeps the footprint small on the shared server and l
 | `MOE_SITE_URL` | Public origin, OAuth issuer (default `https://mandateofearth.com`) |
 | `MOE_MCP_HOSTS` | Host headers `/mcp` accepts (default `mandateofearth.com`) |
 | `MOE_MCP_RESOURCE` | Token audience (default `<site>/mcp`) |
-| `GATEWAY_ALLOWED_ORIGINS`, `GATEWAY_RP_ID`, `GATEWAY_CLIENT_IP_HEADER` | As in `crates/api-gateway/README.md` |
+| `GATEWAY_ALLOWED_ORIGINS`, `GATEWAY_RP_ID`, `GATEWAY_CLIENT_IP_HEADER`, `GATEWAY_BEHIND_CLOUDFLARE` | As in `crates/api-gateway/README.md` |
 | `PII_VAULT_URL`, `PII_VAULT_TOKEN_FILE` | pii-vault service and this caller's token (required) |
 | `OAUTH_SIGNING_KEY_FILE` | Ed25519 seed, 32 bytes base64url (required) |
 | `MATCH_LOG_KEY_FILE` | Ed25519 seed, 64 hex digits, signs match logs (required; keep it stable or old replays stop verifying) |
@@ -24,7 +24,12 @@ One process instead of five keeps the footprint small on the shared server and l
 | `MOE_MAPS_DIR`, `MOE_COUNTRIES` | Map folder (`<country>.json`, default `/app/maps`) and countries (default `us`) |
 | `MOE_ROOM_INTERVAL_SECS`, `MOE_PACE`, `MOE_RUN_EMPTY` | Room spacing (1800), `live` or `fast`, run house-only rooms (`1`; off to protect the fund) |
 | `MOE_MCP_VIEWS` | Folder of built MCP App views |
+| `MOE_MAX_LIVE` | Most house-only matches running at once (default 20); player rooms always start |
 | `MOE_WORKERS` | Async worker threads (default 2) |
 | `MOE_DEV_MAIL_FILE` | Dev only, loopback only: write sign-in tokens to this file instead of mailing |
 
-Secrets are read only from files. The server refuses to start when a required one is missing.
+Secrets are read from files (`X_FILE`), or else from the variable `X` itself, which is how Kamal passes secrets to app roles. The server refuses to start when a required one is missing.
+
+## End-to-end test
+
+`crates/server/e2e/run.sh` (needs docker and cargo) starts Postgres and a dev OpenBao in docker, runs `mandate-pii-vault` and `moe-server` on loopback with throwaway secrets, and runs `tests/e2e.rs`: a player signs in by email, connects an agent the way Claude's connector does (registration, PKCE, consent, token), and the agent plays a full match over `/mcp` against three house seats. It then checks the signed match log, session and OAuth grant are in Postgres and the email is only in the vault. Without the stack the test skips.

@@ -1,6 +1,7 @@
-//! Settings from environment variables and secret files. Secrets are only
-//! ever read from files named by `*_FILE` variables (Kamal and Compose mount
-//! them), except `MOE_ANTHROPIC_API_KEY`, which the house proxy reads itself.
+//! Settings from environment variables and secret files. Secrets are read from
+//! files named by `*_FILE` variables, or else from the variable without the
+//! suffix (Kamal passes role secrets as variables). `MOE_ANTHROPIC_API_KEY`
+//! is read by the house proxy itself.
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -47,6 +48,8 @@ pub struct Settings {
     pub room_interval_secs: u64,
     /// Match timings.
     pub pace: Pace,
+    /// Most matches running at once.
+    pub max_live: usize,
     /// Run rooms nobody joined (spends house fund with nobody playing).
     pub run_empty: bool,
     /// House fund ledger file; set only when a house model key is present.
@@ -65,9 +68,14 @@ fn need(k: &str) -> Result<String, String> {
     var(k).ok_or_else(|| format!("{k} is not set"))
 }
 
+/// A secret from the file named by `k` (`X_FILE`), or else from the variable
+/// `X` itself (how Kamal passes secrets to app roles).
 fn secret(k: &str) -> Result<Option<String>, String> {
     match var(k) {
-        None => Ok(None),
+        None => Ok(k
+            .strip_suffix("_FILE")
+            .and_then(var)
+            .map(|v| v.trim().to_owned())),
         Some(path) => std::fs::read_to_string(path)
             .map(|s| Some(s.trim().to_owned()))
             .map_err(|_| format!("{k} is unreadable")),
@@ -122,6 +130,7 @@ impl Settings {
                 .map_or(vec![site.clone()], |v| list(&v)),
             rp_id: var("GATEWAY_RP_ID").unwrap_or(defaults.rp_id.clone()),
             client_ip_header: var("GATEWAY_CLIENT_IP_HEADER"),
+            behind_cloudflare: var("GATEWAY_BEHIND_CLOUDFLARE").is_some_and(|v| v == "1"),
             ..defaults
         };
         let mail = match secret("MAIL_API_KEY_FILE")? {
@@ -157,6 +166,7 @@ impl Settings {
             countries: list(&var("MOE_COUNTRIES").unwrap_or_else(|| "us".into())),
             room_interval_secs: num("MOE_ROOM_INTERVAL_SECS", 1_800)?,
             pace: pace(&var("MOE_PACE").unwrap_or_else(|| "live".into()))?,
+            max_live: num("MOE_MAX_LIVE", 20)?,
             run_empty: var("MOE_RUN_EMPTY").is_some_and(|v| v == "1"),
             house_ledger,
             mcp_views: var("MOE_MCP_VIEWS").map(PathBuf::from),

@@ -1,0 +1,45 @@
+# Demo: Balance report: starting capital
+# branch claude/project-thread-bdt5ji @ 81d67d1
+
+$ target/debug/moe balance --matches 200 --maps data/maps/us.json,data/maps/brazil.json --pool baseline
+# Balance report
+
+200 matches on 2 map(s), mean length 36.6 seasons.
+
+## How matches end
+
+| Path | Share | Flag |
+|---|---|---|
+| Ascendancy | 40.5% | DOMINANT |
+| Renown | 9.5% |  |
+| Score | 50.0% |  |
+| Dominion | 0.0% | nearly unreachable |
+| Prosperity | 0.0% | nearly unreachable |
+| Concord | 0.0% | nearly unreachable |
+
+## Seats
+
+Fair win rate with 4 blocs is 25%.
+
+| Seat | Matches | Wins | Mean place | Mean score | Flag |
+... (13 lines trimmed) ...
+
+| Capital | Starts | Win rate | Flag |
+|---|---|---|---|
+| Pernambuco | 100 | 96.0% | start decides |
+| New Jersey | 100 | 81.0% | start decides |
+| Georgia | 100 | 19.0% |  |
+| Minas Gerais | 72 | 5.6% | start loses |
+| California | 100 | 0.0% | start loses |
+| Illinois | 100 | 0.0% | start loses |
+| Paraná | 100 | 0.0% | start loses |
+| São Paulo | 100 | 0.0% | start loses |
+
+## Maps
+
+| Map | Matches | Mean score | Score spread | Mean length | Wars per match |
+|---|---|---|---|---|---|
+| data/maps/us.json | 100 | 48.7 | 5.5 | 33.3 | 0.00 |
+| data/maps/brazil.json | 100 | 45.0 | 12.9 | 40.0 | 0.00 |
+
+Deals accepted per match: 0.0.

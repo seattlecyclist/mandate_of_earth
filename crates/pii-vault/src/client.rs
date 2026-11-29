@@ -8,36 +8,43 @@ use mandate_types::{Error, PlayerId, Result};
 use serde_json::{json, Value};
 use zeroize::Zeroizing;
 
+use crate::tls::{addr_ok, Http, TlsFiles};
+
 /// HTTP client for the pii-vault service.
 pub struct HttpVault {
     base: String,
     token: Zeroizing<String>,
-    agent: ureq::Agent,
+    http: Http,
 }
 
 impl HttpVault {
     /// `base` like `http://pii-vault:8080`; `token` is this caller's bearer token.
-    /// Only loopback or internal container names are accepted (plain HTTP until mTLS).
+    /// Plain HTTP only to loopback or internal container names.
     pub fn new(base: &str, token: &str) -> Result<Self> {
+        Self::with_tls(base, token, None)
+    }
+
+    /// As [`HttpVault::new`], but with mTLS: `base` must be `https://` and the
+    /// service must present a certificate from the private CA.
+    pub fn with_tls(base: &str, token: &str, tls: Option<&TlsFiles>) -> Result<Self> {
         let base = base.trim_end_matches('/').to_string();
-        if !crate::openbao::plain_http_ok(&base) {
-            return Err(Error::Invalid("pii-vault address must be internal".into()));
+        if !addr_ok(&base, tls.is_some()) {
+            return Err(Error::Invalid(
+                "pii-vault address must be internal, or https with mTLS".into(),
+            ));
         }
         if token.len() < 32 {
             return Err(Error::Invalid("pii-vault token too short".into()));
         }
-        let agent = ureq::AgentBuilder::new()
-            .timeout(Duration::from_secs(5))
-            .redirects(0)
-            .build();
+        let http = Http::new(Duration::from_secs(5), tls).map_err(Error::Invalid)?;
         Ok(Self {
             base,
             token: Zeroizing::new(token.to_string()),
-            agent,
+            http,
         })
     }
 
-    /// From `PII_VAULT_URL` and `PII_VAULT_TOKEN_FILE`.
+    /// From `PII_VAULT_URL`, `PII_VAULT_TOKEN_FILE` and, when set, the `MOE_TLS_*` files.
     pub fn from_env() -> Result<Self> {
         let url = std::env::var("PII_VAULT_URL")
             .map_err(|_| Error::Internal("PII_VAULT_URL unset".into()))?;
@@ -47,35 +54,33 @@ impl HttpVault {
             std::fs::read_to_string(path)
                 .map_err(|_| Error::Internal("PII_VAULT_TOKEN_FILE unreadable".into()))?,
         );
-        Self::new(&url, token.trim())
+        let tls = TlsFiles::from_env().map_err(Error::Internal)?;
+        Self::with_tls(&url, token.trim(), tls.as_ref())
     }
 
     fn call(&self, path: &str, body: Value) -> Result<Value> {
         let auth = Zeroizing::new(format!("Bearer {}", self.token.as_str()));
-        match self
-            .agent
-            .post(&format!("{}{path}", self.base))
-            .set("Authorization", &auth)
-            .send_json(body)
-        {
-            Ok(r) => r
-                .into_json()
-                .map_err(|_| Error::Internal("vault reply".into())),
-            Err(ureq::Error::Status(code, r)) => {
-                let msg = r
-                    .into_json::<Value>()
-                    .ok()
-                    .and_then(|v| v["error"].as_str().map(String::from));
-                let msg = msg.unwrap_or_else(|| format!("status {code}"));
-                Err(match code {
-                    400 => Error::Invalid(msg),
-                    401 | 403 => Error::Forbidden(msg),
-                    404 => Error::NotFound(msg),
-                    _ => Error::Internal("vault unavailable".into()),
-                })
-            }
-            Err(ureq::Error::Transport(_)) => Err(Error::Internal("vault unreachable".into())),
+        let (code, v) = self
+            .http
+            .post(
+                &format!("{}{path}", self.base),
+                &[("Authorization", auth.as_str())],
+                &body,
+            )
+            .map_err(|_| Error::Internal("vault unreachable".into()))?;
+        if (200..300).contains(&code) {
+            return Ok(v);
         }
+        let msg = v["error"]
+            .as_str()
+            .map(String::from)
+            .unwrap_or_else(|| format!("status {code}"));
+        Err(match code {
+            400 => Error::Invalid(msg),
+            401 | 403 => Error::Forbidden(msg),
+            404 => Error::NotFound(msg),
+            _ => Error::Internal("vault unavailable".into()),
+        })
     }
 }
 

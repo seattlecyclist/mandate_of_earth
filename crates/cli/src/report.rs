@@ -56,6 +56,25 @@ pub fn render(rows: &[Row], maps: &[String]) -> String {
         }
     }
 
+    // How long matches last, and how often one aggressor routs the field early.
+    let mut len: Vec<u32> = rows.iter().map(|r| r.seasons).collect();
+    len.sort_unstable();
+    let q = |p: usize| {
+        len.get((len.len().saturating_sub(1)) * p / 100)
+            .copied()
+            .unwrap_or(0)
+    };
+    let early = |max: u32| {
+        rows.iter()
+            .filter(|r| r.path == "Dominion" && r.seasons <= max)
+            .count()
+    };
+    let _ = writeln!(
+        o,
+        "\nMatch length (seasons): 10th percentile {}, median {}, 90th percentile {}. Dominion wins by season 12: {:.1}% of matches; by season 20: {:.1}%.\n",
+        q(10), q(50), q(90), pct(early(12), n), pct(early(20), n)
+    );
+
     // Seats: appearances, wins, mean placing and score.
     let mut seats: BTreeMap<&str, (usize, usize, f64, f64)> = BTreeMap::new();
     for r in rows {
@@ -104,6 +123,34 @@ pub fn render(rows: &[Row], maps: &[String]) -> String {
             ""
         };
         let _ = writeln!(o, "| {k} | {rate:.1}% | {mp:.2} | {flag} |");
+    }
+
+    // Does where a bloc starts decide it? Win rate by starting capital, best first (30+ starts).
+    let mut caps: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
+    for b in rows.iter().flat_map(|r| &r.blocs) {
+        let e = caps.entry(&b.capital).or_default();
+        e.0 += 1;
+        e.1 += (b.place == 1) as usize;
+    }
+    let mut ranked: Vec<_> = caps
+        .into_iter()
+        .filter(|(_, (n, _))| *n >= 30)
+        .map(|(c, (n, w))| (c, n, pct(w, n)))
+        .collect();
+    ranked.sort_by(|a, b| b.2.total_cmp(&a.2));
+    let _ = writeln!(
+        o,
+        "\n## Starting capital\n\n| Capital | Starts | Win rate | Flag |\n|---|---|---|---|"
+    );
+    for (c, n, r) in ranked.iter().take(12) {
+        let flag = if *r > fair * LOPSIDED {
+            "start decides"
+        } else if *r < fair / LOPSIDED {
+            "start loses"
+        } else {
+            ""
+        };
+        let _ = writeln!(o, "| {c} | {n} | {r:.1}% | {flag} |");
     }
 
     // Are scores comparable between maps?

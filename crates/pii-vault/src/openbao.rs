@@ -11,6 +11,7 @@ use base64::Engine;
 use serde_json::{json, Value};
 use zeroize::Zeroizing;
 
+use crate::tls::{addr_ok, Http, TlsFiles};
 use crate::{BlindIndex, DataKey, KeyService, VaultError, WrappedKey};
 
 /// Connection settings. Load the token from the server environment or a file
@@ -32,6 +33,8 @@ pub struct OpenBaoConfig {
     pub token: Zeroizing<String>,
     /// Per-request timeout.
     pub timeout: Duration,
+    /// mTLS material; `None` means plain HTTP on the internal network.
+    pub tls: Option<TlsFiles>,
 }
 
 impl OpenBaoConfig {
@@ -49,7 +52,9 @@ impl OpenBaoConfig {
                 .to_string(),
             _ => return Err(VaultError::KeyService("OPENBAO_TOKEN unset".into())),
         };
-        Ok(Self::new(addr, token))
+        let mut cfg = Self::new(addr, token);
+        cfg.tls = TlsFiles::from_env().map_err(VaultError::KeyService)?;
+        Ok(cfg)
     }
 
     /// Settings with default mount (`transit`) and key names
@@ -63,6 +68,7 @@ impl OpenBaoConfig {
             hmac_key_version: 1,
             token: Zeroizing::new(token.into()),
             timeout: Duration::from_secs(5),
+            tls: None,
         }
     }
 }
@@ -70,16 +76,17 @@ impl OpenBaoConfig {
 /// OpenBao transit client.
 pub struct OpenBaoKeyService {
     cfg: OpenBaoConfig,
-    agent: ureq::Agent,
+    http: Http,
 }
 
 impl OpenBaoKeyService {
-    /// Build a client. Only loopback or an internal container name is
-    /// accepted, because traffic is plain HTTP until mTLS lands.
+    /// Build a client. With `cfg.tls` set the address must be `https://` and
+    /// OpenBao must present a certificate from the private CA; without it, only
+    /// plain HTTP to loopback or an internal container name is accepted.
     pub fn new(cfg: OpenBaoConfig) -> Result<Self, VaultError> {
-        if !plain_http_ok(&cfg.addr) {
+        if !addr_ok(&cfg.addr, cfg.tls.is_some()) {
             return Err(VaultError::KeyService(
-                "OpenBao address must be internal".into(),
+                "OpenBao address must be internal, or https with mTLS".into(),
             ));
         }
         for name in [&cfg.mount, &cfg.kek_key, &cfg.hmac_key] {
@@ -91,11 +98,8 @@ impl OpenBaoKeyService {
                 return Err(VaultError::KeyService("bad mount or key name".into()));
             }
         }
-        let agent = ureq::AgentBuilder::new()
-            .timeout(cfg.timeout)
-            .redirects(0)
-            .build();
-        Ok(Self { cfg, agent })
+        let http = Http::new(cfg.timeout, cfg.tls.as_ref()).map_err(VaultError::KeyService)?;
+        Ok(Self { cfg, http })
     }
 
     /// Renew this service's periodic token. Call it daily; the token lapses
@@ -110,19 +114,14 @@ impl OpenBaoKeyService {
 
     fn post(&self, path: &str, body: Value) -> Result<Value, VaultError> {
         let url = format!("{}/v1/{path}", self.cfg.addr);
-        let resp = self
-            .agent
-            .post(&url)
-            .set("X-Vault-Token", &self.cfg.token)
-            .send_json(body)
-            // The error text names the status only; never the token or payload.
-            .map_err(|e| match e {
-                ureq::Error::Status(code, _) => VaultError::KeyService(format!("status {code}")),
-                ureq::Error::Transport(_) => VaultError::KeyService("unreachable".into()),
-            })?;
-        let mut v: Value = resp
-            .into_json()
-            .map_err(|_| VaultError::KeyService("bad json".into()))?;
+        // Errors name the status only; never the token or payload.
+        let (code, mut v) = self
+            .http
+            .post(&url, &[("X-Vault-Token", self.cfg.token.as_str())], &body)
+            .map_err(|_| VaultError::KeyService("unreachable".into()))?;
+        if !(200..300).contains(&code) {
+            return Err(VaultError::KeyService(format!("status {code}")));
+        }
         Ok(v.get_mut("data").map(Value::take).unwrap_or(Value::Null))
     }
 }

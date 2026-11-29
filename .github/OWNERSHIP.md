@@ -22,3 +22,4 @@ Each folder is edited by one workstream's thread only. Need something in another
 | O | `ws:cli` | `crates/cli`, `balance/` | Sonnet 5.5 (Haiku 5.5 for bulk sim runs) |
 | P | `ws:feedback` | `crates/feedback`, `triage/` | Sonnet 5.5 (Haiku 5.5 for labelling) |
 | Q | `ws:seo` | `web/seo/`, `web/site/play/`, `web/site/guides/`, `web/site/agents/`, `web/site/seo/`, `web/site/.well-known/`, `web/site/llms.txt`, `web/site/llms-full.txt`, `web/site/robots.txt`, `web/site/sitemap.xml`, `web/site/js/analytics.js` | Sonnet 5.5 |
+| R | `ws:evals` | `crates/evals`, `evals/` | Sonnet 5.5 (Opus 5.5 for eval design) |
