@@ -1,0 +1,32 @@
+# Demo: Board on phones: pinch zoom, shorter map, whole-country start
+# branch claude/project-thread-xoou3f @ f0692ad
+
+$ cat /tmp/claude-0/work/board-touch/checks.txt
+[before] /board/ iPhone15 viewport 393x659: cam.scale=0.176 fitScale=0.08 (ratio 2.20), map height=461px, #trk top=539px
+[after] /board/ iPhone15 viewport 393x659: cam.scale=0.08 fitScale=0.08 (ratio 1.00), map height=369px, #trk top=447px
+[pinch out /board/] fingers 80px->240px apart: cam.scale 0.08 -> 0.24 (x3.00), page visualViewport.scale 1 -> 1, selectedState null -> null, selectedCity null -> null
+[vertical pinch in /board/] 120px->60px: cam.scale 0.24 -> 0.12 (x0.50), vv 1, selectedState null
+[one-finger drag /board/] view changed: true; scale 0.12; selectedState null
+[tap /board/] selectedState=CO-DENVER selectedCity=null (tap still selects)
+[swipe up on season track below map /board/] window.scrollY 0 -> 235
+[embed] element over the iframe low point (y=489): DIV#moe-consent.
+[embed] iframe box 0,239 393x420; #map touch-action=pan-y
+[embed horizontal pinch out] cam.scale 0.08 -> 0.24 (x3.00), landing visualViewport.scale 1, scrollY 278 -> 278, selectedState null, pointercancels 0
+[embed vertical pinch in] 80px->50px: cam.scale 0.24 -> 0.15 (x0.63), landing scrollY 278, landing vv 1, pointercancels 0
+[embed one-finger swipe up on map] landing scrollY 278 -> 513; map scale 0.15 -> 0.15; selectedState null
+
+Notes:
+- before = origin/main 14335e9 served on :8742, after = branch mob-board-touch on :8741; iPhone 15 Playwright profile, Chromium headless; touch via CDP Input.dispatchTouchEvent; camera read via a test-only route that appends window.__cam=cam to board.js (not in the repo).
+- A first embed vertical-pinch run showed no zoom: the second finger (y=489) landed on the landing page's fixed #moe-consent banner, not the iframe. Test point moved up; not a code issue.
+- checks-pointer-only-variant.txt: same suite with the touchstart/touchmove preventDefault lines removed. Headless Chromium pinches fine under pan-y with pointer events alone (0 pointercancels); the 2-touch preventDefault guard is kept for real iOS/Android where the browser may claim a two-finger vertical move as a page pan.
+- node --check web/site/board/board.js: OK
+
+
+$ node --check web/site/board/board.js && echo board.js OK
+board.js OK
+
+
+$ git diff --stat origin/main -- web/site
+ web/site/board/board.js   | 23 +++++++++++++++++++----
+ web/site/board/index.html |  2 +-
+ 2 files changed, 20 insertions(+), 5 deletions(-)
