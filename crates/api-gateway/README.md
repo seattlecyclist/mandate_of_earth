@@ -28,6 +28,7 @@ Not yet built: real mailer, Postgres store.
 | `GATEWAY_ALLOWED_ORIGINS` | Comma list of origins allowed to write (default the site) |
 | `GATEWAY_RP_ID` | WebAuthn relying-party id (default `mandateofearth.com`) |
 | `GATEWAY_CLIENT_IP_HEADER` | Header the trusted proxy sets to the real client IP; leave unset to use the socket address |
+| `GATEWAY_BEHIND_CLOUDFLARE` | `1` when Cloudflare sits in front of the proxy. If `GATEWAY_CLIENT_IP_HEADER` (e.g. `x-forwarded-for`) holds a Cloudflare address, the visitor is `CF-Connecting-IP`; otherwise that header is ignored so it cannot be forged. Off by default |
 | `GATEWAY_BIND` | Listen address (default `0.0.0.0:8080`) |
 
 Two async workers, at most 8 blocking threads. Stops cleanly on SIGTERM.

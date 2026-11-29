@@ -4,6 +4,7 @@
 //! trusted `Origin`, secrets are stored only as hashes, and responses never reveal whether an email has an account.
 
 mod authz;
+pub mod cloudflare;
 pub mod mailer;
 pub mod oauth;
 mod passkey;
@@ -64,6 +65,9 @@ pub struct Config {
     pub allowed_origins: Vec<String>,
     /// Header carrying the real client IP behind a trusted proxy (e.g. `cf-connecting-ip`). Unset: use the socket.
     pub client_ip_header: Option<String>,
+    /// Behind Cloudflare and then a proxy that sets `client_ip_header`: when that header holds a Cloudflare
+    /// address, the visitor is in `CF-Connecting-IP`; otherwise `CF-Connecting-IP` is ignored (it could be forged).
+    pub behind_cloudflare: bool,
     /// Login token lifetime in seconds.
     pub token_ttl: u64,
     /// Session lifetime in seconds.
@@ -85,6 +89,7 @@ impl Default for Config {
         Self {
             allowed_origins: vec!["https://mandateofearth.com".into()],
             client_ip_header: None,
+            behind_cloudflare: false,
             token_ttl: 15 * 60,
             session_ttl: 7 * 24 * 3600,
             ip_per_minute: 120,
@@ -341,6 +346,14 @@ fn client_ip(cfg: &Config, h: &HeaderMap, ci: Option<&ConnectInfo<SocketAddr>>) 
         .and_then(|n| h.get(n))
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.trim().parse::<IpAddr>().ok());
+    let from_header = match from_header {
+        Some(hop) if cfg.behind_cloudflare && cloudflare::is_cloudflare(hop) => h
+            .get("cf-connecting-ip")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.trim().parse::<IpAddr>().ok())
+            .or(Some(hop)),
+        other => other,
+    };
     let ip = from_header
         .or(ci.map(|c| c.0.ip()))
         .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED));
@@ -357,7 +370,46 @@ fn prefix(ip: IpAddr) -> IpAddr {
 
 #[cfg(test)]
 mod prefix_tests {
-    use super::prefix;
+    use super::{client_ip, prefix, Config};
+    use axum::http::HeaderMap;
+    use std::net::IpAddr;
+
+    fn ip(cf: bool, xff: &str, cfip: Option<&str>) -> IpAddr {
+        let cfg = Config {
+            client_ip_header: Some("x-forwarded-for".into()),
+            behind_cloudflare: cf,
+            ..Config::default()
+        };
+        let mut h = HeaderMap::new();
+        h.insert("x-forwarded-for", xff.parse().unwrap());
+        if let Some(c) = cfip {
+            h.insert("cf-connecting-ip", c.parse().unwrap());
+        }
+        client_ip(&cfg, &h, None)
+    }
+
+    #[test]
+    fn cf_connecting_ip_is_trusted_only_when_the_hop_is_cloudflare() {
+        let want = |s: &str| s.parse::<IpAddr>().unwrap();
+        // Hop is Cloudflare: the visitor is in CF-Connecting-IP.
+        assert_eq!(
+            ip(true, "172.69.1.1", Some("203.0.113.7")),
+            want("203.0.113.7")
+        );
+        // Hop is not Cloudflare: a forged CF-Connecting-IP is ignored.
+        assert_eq!(
+            ip(true, "198.51.100.4", Some("203.0.113.7")),
+            want("198.51.100.4")
+        );
+        // Switch off: never read it.
+        assert_eq!(
+            ip(false, "172.69.1.1", Some("203.0.113.7")),
+            want("172.69.1.1")
+        );
+        // Cloudflare hop with a missing or garbage visitor header falls back to the hop.
+        assert_eq!(ip(true, "172.69.1.1", None), want("172.69.1.1"));
+        assert_eq!(ip(true, "172.69.1.1", Some("nope")), want("172.69.1.1"));
+    }
 
     #[test]
     fn ipv6_collapses_to_its_64_and_mapped_v4_stays_v4() {
