@@ -122,3 +122,4 @@ footer a{text-decoration-color:var(--rule2)}
 .gs-read:hover{background:rgba(185,138,46,.14)}.gs-read:focus-visible{outline:2px solid var(--brass2);outline-offset:2px}
 .gs-box a{color:var(--brass2);text-decoration:underline;text-underline-offset:3px}
 #gs-ok{display:block;min-height:18px;margin-top:10px}
+.bar .lob{color:var(--ink);text-decoration:none;white-space:nowrap}.bar .lob:hover{color:var(--brass2)}@media (max-width:700px){.bar .lob{display:none}}
