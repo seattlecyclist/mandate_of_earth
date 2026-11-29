@@ -179,6 +179,8 @@ async function poll() {
     const d = resultData(r);
     if (d?.status === "ended" || d?.ended) return ended(d.ended && typeof d.ended === "object" ? d.ended : d);
     if (!resultError(r) && d?.situation) { showMoment(d); status(""); return; }
+    // No moment open: the phone's line is closed too, so the two panels never disagree.
+    ui.phone?.update(null);
     if (ui.moment) { $("#what").textContent = "Waiting for the next moment"; ui.secs = 0; ring(); }
     else { $("#what").textContent = "Between moments"; $("#title").textContent = `${COUNTRY[ui.matchId.split("-")[0]] || "Match"} · ${ui.matchId}`; }
     await spectate();
