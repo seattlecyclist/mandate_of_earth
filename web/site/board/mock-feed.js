@@ -10,5 +10,5 @@ export async function mockFeed(id, cursor) {
   if (cursor > 0) data.regions.forEach((r, k) => { if (data.frames[f][k] !== data.frames[f - 1][k]) events.push({ TerritoryChanged: [id, r, seat(data.frames[f][k])] }); });
   const ended = f >= data.frames.length - 1 && data.over;
   if (ended) events.push({ MatchEnded: id });
-  return { state: { id, season: f, seasons: 40, seats: data.seats, owners, ended, outcome: ended ? { winner: seat(data.outcome.winner), path: data.outcome.path } : null }, events, cursor: f + 1 };
+  return { state: { id, season: f, seasons: 40, seats: data.seats, owners, ended, winner: ended ? seat(data.outcome.winner) : null, path: ended ? data.outcome.path : null }, events, cursor: f + 1 };
 }

@@ -30,6 +30,6 @@ The header, mandate card and timeline still show the sample story; only the map,
 ## Watching a live match (`/board/?match=<id>`)
 `board/?match=<match_id>` follows a live server match: `board/live-source.js` polls the public spectate feed `GET /v1/matches/{id}/spectate?cursor=N`
 (no auth, read-only; the MCP gateway thread adds it to the api-gateway) every 3 seconds and redraws the map, the bloc chips, the dispatches and the season track.
-Response: `{state:{id,season,seasons?,seats:[[seat,kind]],owners:[[territory,seat|null]],ended?,outcome?}, events:[...], cursor}`; seats are colours, territories are map region ids (`us-ca`).
+Response: `{state:{id,season,seasons,seats:[[seat,kind]],owners:[[territory,seat|null]],ended,winner,path}, events:[...], cursor}`; seats are colours, territories are map region ids (`us-ca`).
 `Statement` text is untrusted and is only ever rendered as text. A match that has not started shows "waiting"; an unknown id shows "no such match"; when `ended` the polling stops and the board keeps the final map.
 The site host must proxy `/v1/*` to the api-gateway. Try it without a server: `/board/?match=demo&feed=mock` plays a short war from `board/mock/spectate-us.json` (regenerate with `node web/site/tools/make-mock-feed.mjs`).
