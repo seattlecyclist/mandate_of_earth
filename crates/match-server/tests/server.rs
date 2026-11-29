@@ -215,6 +215,15 @@ async fn empty_rooms_are_skipped_and_ended_matches_are_evicted() {
             let n = ev.len() as u64;
             assert_eq!(srv.events_since(id, n - 1).unwrap().len(), 1);
             assert!(srv.events_since(id, u64::MAX).unwrap().is_empty());
+            // Season by season for the replay board, ending on the final state.
+            let h = srv.history(id).unwrap();
+            assert!(!h.is_empty() && h.len() as u32 == st.season.0);
+            assert_eq!(h.last().unwrap(), &st);
+            assert!(h
+                .iter()
+                .enumerate()
+                .all(|(i, s)| s.season.0 == i as u32 + 1));
+            assert!(h[..h.len() - 1].iter().all(|s| !s.ended));
         }
     }
     let nobody = MatchId::new("us-nope");

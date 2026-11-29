@@ -20,7 +20,7 @@ use mandate_types::{
     World,
 };
 
-use crate::actor::{spawn, Pace, Setup};
+use crate::actor::{season_states, spawn, Pace, Setup};
 use crate::house::House;
 use crate::live::Handle;
 use crate::log::{influence, season_owners, verify_replay, Record, SignedLog, Signer};
@@ -89,7 +89,7 @@ struct Inner {
 const OWNERS_CACHED: usize = 64;
 
 /// Evicted matches whose public archives stay cached.
-const ARCHIVES_CACHED: usize = 32;
+const ARCHIVES_CACHED: usize = 16;
 
 /// What spectators see of an ended match, kept after it leaves memory: the
 /// final state and the public events (never the owner-only Red Phone ones).
@@ -99,6 +99,9 @@ pub struct Archive {
     pub state: MatchState,
     /// Public events, in order.
     pub events: Vec<Event>,
+    /// The public state after each season (index 0 is after season 1).
+    #[serde(default)]
+    pub history: Vec<MatchState>,
 }
 
 impl Archive {
@@ -111,6 +114,7 @@ impl Archive {
                 .into_iter()
                 .filter(|e| !matches!(e, Event::DraftReady(..) | Event::CommanderPicked(..)))
                 .collect(),
+            history: Vec::new(),
         }
     }
 }
@@ -330,9 +334,11 @@ impl MatchServer {
             }
             todo
         };
-        for (id, log, links, archive) in todo {
+        for (id, log, links, mut archive) in todo {
             let me = self.clone();
             tokio::task::spawn_blocking(move || {
+                // Best effort: without it the board shows the final map only.
+                archive.history = me.season_states(&log).unwrap_or_default();
                 let public = serde_json::to_string(&archive).unwrap_or_default();
                 let saved = me.0.store.save(&id, &log).and_then(|()| {
                     match me.0.store.save_public(&id, &public) {
@@ -386,6 +392,23 @@ impl MatchServer {
             .get(id)
             .cloned()
             .ok_or_else(|| Error::NotFound("match".into()))
+    }
+
+    /// Rebuild an ended match's per-season public states from its signed log,
+    /// one replay at a time.
+    fn season_states(&self, log: &str) -> Result<Vec<MatchState>> {
+        let signed: SignedLog =
+            serde_json::from_str(log).map_err(|e| Error::Invalid(format!("stored log: {e}")))?;
+        let record: Record = serde_json::from_str(&signed.body)
+            .map_err(|e| Error::Invalid(format!("stored log: {e}")))?;
+        let map = self
+            .0
+            .maps
+            .get(&record.country)
+            .cloned()
+            .ok_or_else(|| Error::NotFound(format!("map {}", record.country)))?;
+        let _one = lock(&self.0.replaying);
+        season_states(&record, map, self.0.tuning.clone())
     }
 
     /// An evicted match's public archive, from the cache or the store.
@@ -477,6 +500,9 @@ impl MatchService for MatchServer {
     }
     fn directive(&self, id: &MatchId, seat: &SeatId, text: &str) -> Result<()> {
         self.handle(id)?.directive(seat, text)
+    }
+    fn history(&self, id: &MatchId) -> Result<Vec<MatchState>> {
+        Ok(self.archived(id)?.history.clone())
     }
     fn replay(&self, id: &MatchId) -> Result<String> {
         match self.handle(id) {
