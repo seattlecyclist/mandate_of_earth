@@ -51,6 +51,21 @@ export const SCENARIOS = {
     args: { country: "us", civilization: "Tidewater", charter: { brief: "Hold the Atlantic seaboard.", pledges: ["keep_every_pact"], risk: 3, victory: "dominion" } },
     tools: { join_room: () => ok({ ticket: { match_id: "us-4471", seat: "red", starts_at: Math.floor(Date.now() / 1000) + 600 } }), get_moment: () => fail("no moment is open for your seat") },
   },
+  rules: {
+    view: "rules",
+    ask: "How do I win this game?",
+    agent: "Here are the current rules.",
+    tool: "get_rules",
+    args: {},
+  },
+  lobby: {
+    view: "lobby",
+    ask: "What rooms can we play?",
+    agent: "Here are the next live rooms.",
+    tool: "list_countries",
+    args: {},
+    tools: { list_countries: () => { const t = Math.floor(Date.now() / 1000); return ok({ rooms: [{ match_id: "us-4472", country: "us", starts_at: t + 1260, seats: 4, players: 2 }, { match_id: "brazil-912", country: "brazil", starts_at: t + 4980, seats: 4, players: 0 }] }); } },
+  },
   "charter editor": {
     view: "editor",
     ask: "Write us a charter for the United States. I want to win on the economy, but don't start wars.",

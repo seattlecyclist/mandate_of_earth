@@ -6,6 +6,8 @@ the agent calls the tool. MCP Apps spec: ext-apps `2026-01-26`.
 
 | View | Opened by | What the player sees |
 |---|---|---|
+| `lobby` | `list_countries` | The next room for each country: start time with a countdown, seats players hold. Join asks the agent, in the conversation, to take a seat. |
+| `rules` | `get_rules` | The versioned rules, readable, with a section index. Ask sends a question about a section to the agent. |
 | `editor` | `save_charter` | The charter the agent drafted, editable: brief, victory path, risk, pledges. Saving checks it with the game and tells the agent. |
 | `match-live` | `join_room`, `get_moment`, `submit_moment`, `answer_offers` | The real map (EarthCiv renderer and data from `web/site/board`) with who holds each state, states taken, fronts and armies; standings; the moment your agent is deciding: offers, rivals' words, recent events; then your agent's plan or replies the moment it sends them, with its reason. After `join_room` it shows the seat and start time. It refreshes itself with `get_moment`. |
 
