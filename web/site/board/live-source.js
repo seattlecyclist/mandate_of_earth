@@ -17,6 +17,16 @@ export async function realFeed(id, cursor) {
   return body;
 }
 
+// Region display names and populations ("us-ky-covington" -> "Covington, KY", 1.7M), from board/data/us/regions.json.
+let REGIONS = null;
+async function regionInfo() {
+  if (REGIONS) return REGIONS;
+  try { REGIONS = new Map((await fetch(new URL("./data/us/regions.json", import.meta.url)).then((r) => r.json())).map((r) => [r.id, r])); }
+  catch { REGIONS = new Map(); }
+  return REGIONS;
+}
+const people = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(Math.round(n || 0)));
+
 export function liveMatch({ id, feed = realFeed, every = 3000, base, seat: watchSeat = null }) {
   const BLOCS = [], STATE_BLOC = {}, TAKEN = {}, DISPATCHES = [], FRONTS = [];
   const META = { kind: "live", id, series: [[], [], [], []], wars: [], season: 0, seasons: 40, over: false, outcome: null, lead: 0, status: "waiting", startsAt: null, missing: false };
@@ -43,7 +53,7 @@ export function liveMatch({ id, feed = realFeed, every = 3000, base, seat: watch
       else if (k === "TerritoryChanged") {
         const [, terr, seat] = v, to = seat == null ? -1 : idx(seat), from = owners.has(terr) ? owners.get(terr) : -1;
         owners.set(terr, to);
-        if (!first && to >= 0 && to !== from) line(META.season || season, to, `${esc(BLOCS[to].name)} ${from >= 0 ? "took" : "claimed"} ${esc(abbr(terr))}${from >= 0 ? ` from ${esc(BLOCS[from].name)}` : ""}.`);
+        if (!first && to >= 0 && to !== from) { const r = REGIONS?.get(terr); line(META.season || season, to, `${esc(BLOCS[to].name)} ${from >= 0 ? "takes" : "claims"} ${esc(r?.name ?? abbr(terr))}${from >= 0 ? ` from ${esc(BLOCS[from].name)}` : ""}${r?.population ? ` · ${people(r.population)} people` : ""}.`); }
       } else if (k === "Statement") { const s = idx(v[1]); if (s >= 0) DISPATCHES.unshift({ s: `S${META.season} · ${BLOCS[s].short}`, h: `<b>${esc(v[2])}</b>` }); DISPATCHES.length = Math.min(DISPATCHES.length, 8); }
       else if (k === "MatchEnded") META.over = true;
     }
@@ -53,10 +63,12 @@ export function liveMatch({ id, feed = realFeed, every = 3000, base, seat: watch
     const count = BLOCS.map(() => 0); let total = 0;
     for (const [t, s] of owners) { if (s >= 0) { STATE_BLOC[abbr(t)] = s; count[s]++; total++; } }
     BLOCS.forEach((b, i) => { b.score = total ? (count[i] / total) * 100 : 0; });
-    const top = count.indexOf(Math.max(...count)); META.lead = top < 0 ? 0 : top;
+    const top = count.indexOf(Math.max(...count)); META.lead = top < 0 ? 0 : top; META.landLead = META.lead;
+    const first1 = (META.blocs ?? []).find((b) => b.place === 1); if (first1 && idx(first1.seat) >= 0) META.lead = idx(first1.seat);
     if (META.season > 0 && total) BLOCS.forEach((b, i) => { const row = META.series[i]; row[Math.max(0, META.season - 1)] = b.score; for (let j = 0; j < row.length; j++) if (row[j] == null) row[j] = row[j - 1] ?? b.score; });
   }
   async function poll() {
+    await regionInfo();
     let res = null;
     try { res = await feed(id, cursor); } catch { res = null; }
     if (!res) return;
@@ -64,7 +76,7 @@ export function liveMatch({ id, feed = realFeed, every = 3000, base, seat: watch
     if (res.missing) { notify(); return; }
     const st = res.state;
     if (st && JSON.stringify(st.seats) !== seatSig) setSeats(st.seats);
-    if (st) { META.season = Number(st.season) || META.season; META.seasons = Number(st.seasons) || META.seasons; }
+    if (st) { META.season = Number(st.season) || META.season; META.seasons = Number(st.seasons) || META.seasons; META.blocs = Array.isArray(st.blocs) ? st.blocs : null; }
     applyEvents(res.events ?? [], META.season); // against the previous owners, so a change reads as "took X from Y"
     if (st) { // the snapshot is authoritative: reconcile anything the events missed
       const seen = new Set();

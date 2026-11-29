@@ -24,6 +24,7 @@ fn handle() -> (Handle, Moment) {
         ended: false,
         winner: None,
         path: None,
+        blocs: vec![],
     };
     let h = Handle::new(
         state,

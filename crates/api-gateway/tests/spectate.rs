@@ -27,6 +27,7 @@ impl MatchService for Fake {
                 ended: true,
                 winner: Some(SeatId::new("red")),
                 path: Some("dominion".into()),
+                blocs: vec![],
             }),
             _ => Err(Error::NotFound("not started".into())),
         }
