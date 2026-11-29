@@ -1,0 +1,53 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Lower Renown and Prosperity bars</title><style>:root{color-scheme:light dark;--bg:#faf9f5;--fg:#1f1e1d;--card:#fff;--line:#e8e6dc;--ok:#2f7d4f;--bad:#b3392b}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1918;--fg:#ece9e0;--card:#262523;--line:#3a3835;--ok:#6fcf97;--bad:#ff8a78}}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}main{max-width:880px;margin:auto}
+h1{font-size:22px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0}
+h2{font-size:14px;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.n{opacity:.6}code{font:13px ui-monospace,monospace}
+pre{margin:0;overflow-x:auto;font:12.5px/1.45 ui-monospace,monospace}.ok{color:var(--ok)}.bad{color:var(--bad)}</style>
+<main><h1>Lower Renown and Prosperity bars</h1><p>branch <code>claude/project-thread-m48ty5</code> @ <code>cc073f5</code></p><section><h2><span class="n">1/2</span> <code>grep -A5 balance data/maps/poland.json</code><b class=ok>ok</b></h2><pre>  &quot;balance&quot;: {
+    &quot;dominion&quot;: 0.667,
+    &quot;ascendancy&quot;: 1.06,
+    &quot;renown&quot;: 0.9,
+    &quot;prosperity&quot;: 0.83
+  }</pre></section><section><h2><span class="n">2/2</span> <code>./target/release/moe balance --matches 150 --seed 9800000 --maps data/maps/poland.json</code><b class=ok>ok</b></h2><pre># Balance report
+
+150 matches on 1 map(s), mean length 34.5 seasons.
+
+## How matches end
+
+| Path | Share | Flag |
+|---|---|---|
+| Ascendancy | 12.0% |  |
+| Concord | 20.0% |  |
+| Dominion | 6.7% |  |
+| Prosperity | 4.0% |  |
+| Renown | 24.7% |  |
+| Score | 32.7% |  |
+
+Match length (seasons): 10th percentile 26, median 38, 90th percentile 40. Dominion wins by season 12: 0.0% of matches; by season 20: 0.0%.
+
+
+## Seats
+
+... (15 lines trimmed) ...
+| 2 | 24.0% | 2.45 |  |
+| 3 | 22.7% | 2.45 |  |
+| 4 | 26.7% | 2.53 |  |
+
+## Starting capital
+
+| Capital | Starts | Win rate | Flag |
+|---|---|---|---|
+| Kraków | 150 | 28.0% |  |
+| Warszawa | 150 | 26.7% |  |
+| Wrocław | 150 | 26.7% |  |
+| Poznań | 100 | 21.0% |  |
+
+## Maps
+
+| Map | Matches | Mean score | Score spread | Mean length | Wars per match | Regions taken per match | Matches where nothing moves |
+|---|---|---|---|---|---|---|---|
+| data/maps/poland.json | 150 | 45.4 | 10.6 | 34.5 | 3.72 | 49.1 | 3% |
+
+Deals accepted per match: 33.4.</pre></section></main>

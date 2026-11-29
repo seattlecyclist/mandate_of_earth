@@ -1,0 +1,54 @@
+# Demo: Lower Renown and Prosperity bars
+# branch claude/project-thread-m48ty5 @ cc073f5
+
+$ grep -A5 balance data/maps/poland.json
+  "balance": {
+    "dominion": 0.667,
+    "ascendancy": 1.06,
+    "renown": 0.9,
+    "prosperity": 0.83
+  }
+
+
+$ ./target/release/moe balance --matches 150 --seed 9800000 --maps data/maps/poland.json
+# Balance report
+
+150 matches on 1 map(s), mean length 34.5 seasons.
+
+## How matches end
+
+| Path | Share | Flag |
+|---|---|---|
+| Ascendancy | 12.0% |  |
+| Concord | 20.0% |  |
+| Dominion | 6.7% |  |
+| Prosperity | 4.0% |  |
+| Renown | 24.7% |  |
+| Score | 32.7% |  |
+
+Match length (seasons): 10th percentile 26, median 38, 90th percentile 40. Dominion wins by season 12: 0.0% of matches; by season 20: 0.0%.
+
+
+## Seats
+
+... (15 lines trimmed) ...
+| 2 | 24.0% | 2.45 |  |
+| 3 | 22.7% | 2.45 |  |
+| 4 | 26.7% | 2.53 |  |
+
+## Starting capital
+
+| Capital | Starts | Win rate | Flag |
+|---|---|---|---|
+| Kraków | 150 | 28.0% |  |
+| Warszawa | 150 | 26.7% |  |
+| Wrocław | 150 | 26.7% |  |
+| Poznań | 100 | 21.0% |  |
+
+## Maps
+
+| Map | Matches | Mean score | Score spread | Mean length | Wars per match | Regions taken per match | Matches where nothing moves |
+|---|---|---|---|---|---|---|---|
+| data/maps/poland.json | 150 | 45.4 | 10.6 | 34.5 | 3.72 | 49.1 | 3% |
+
+Deals accepted per match: 33.4.
