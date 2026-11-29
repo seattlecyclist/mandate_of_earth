@@ -24,6 +24,7 @@ struct Phone {
     answers: Mutex<Vec<String>>,
     commands: Mutex<Vec<Command>>,
     late: Mutex<bool>,
+    watched: Mutex<u32>,
 }
 
 impl MatchService for Phone {
@@ -50,6 +51,7 @@ impl MatchService for Phone {
         };
         let mut v = MomentView::new(moment, r#"{"context":{},"digest":{}}"#.into());
         v.draft = self.drafts.lock().unwrap().last().cloned();
+        v.draft_at_ms = v.draft.as_ref().map(|_| NOW_MS - 2_000);
         v.commander = self.commands.lock().unwrap().last().map(|c| Commander {
             pick: match c {
                 Command::Pick(i) => Some(*i),
@@ -67,6 +69,10 @@ impl MatchService for Phone {
         v.deadline_ms = NOW_MS + 18_000;
         Ok(Some(v))
     }
+    fn watching(&self, _: &MatchId, _: &SeatId) -> Result<()> {
+        *self.watched.lock().unwrap() += 1;
+        Ok(())
+    }
     fn draft(&self, _: &MatchId, _: &SeatId, _: &Moment, d: &Draft) -> Result<()> {
         self.drafts.lock().unwrap().push(d.clone());
         Ok(())
@@ -77,6 +83,9 @@ impl MatchService for Phone {
         }
         if *self.late.lock().unwrap() {
             return Err(Error::Invalid("too_late".into()));
+        }
+        if id.0 == "us-nodraft" && matches!(c, Command::Pick(_)) {
+            return Err(Error::Invalid("no_draft".into()));
         }
         if matches!(c, Command::Pick(i) if *i >= 3) {
             return Err(Error::Invalid("no_such_option".into()));
@@ -188,8 +197,15 @@ async fn the_board_shows_the_phone_and_the_agent_reads_the_order() {
         .contains("/board/?match=us-1"));
     assert_eq!(m["now"], NOW_MS / 1000);
     assert_eq!(m["phone"]["draft"], Value::Null);
-    assert_eq!(m["phone"]["pick_until"], NOW_MS / 1000 + 8);
+    assert_eq!(
+        m["phone"]["pick_until"],
+        Value::Null,
+        "no pick clock before the draft"
+    );
+    assert_eq!(m["phone"]["draft_at_ms"], Value::Null);
     assert_eq!(m["phone"]["deadline"], NOW_MS / 1000 + 18);
+    assert_eq!(m["phone"]["draft_due_in"], 18);
+    assert_eq!(*svc.watched.lock().unwrap(), 0);
     assert!(m.get("commander").is_none());
 
     // The board polls; from then on the agent is asked for options.
@@ -199,6 +215,11 @@ async fn the_board_shows_the_phone_and_the_agent_reads_the_order() {
         json!({"match_id": "us-1", "from_board": true}),
     )
     .await;
+    assert_eq!(
+        *svc.watched.lock().unwrap(),
+        1,
+        "a board poll marks the seat watched"
+    );
     let m = body(&call(&c, "get_moment", json!({"match_id": "us-1"})).await);
     assert_eq!(m["options_wanted"], true);
     assert!(
@@ -239,8 +260,13 @@ async fn the_board_shows_the_phone_and_the_agent_reads_the_order() {
         .as_str()
         .unwrap()
         .starts_with("Make blue pay"));
-    // Opened 12 s before now (the cutoff is 8 s away, two thirds in), order made 12 s in.
-    assert_eq!(ph["order"]["at"], NOW_MS / 1000);
+    assert_eq!(ph["order"]["at_secs"], 12);
+    assert_eq!(ph["draft_at_ms"], NOW_MS - 2_000);
+    assert_eq!(
+        ph["pick_until"],
+        NOW_MS / 1000 + 8,
+        "the pick clock runs once cards exist"
+    );
     let order = m["commander"]["order"].as_str().unwrap();
     assert!(
         order.starts_with("<untrusted from=\"commander\">"),
@@ -300,6 +326,11 @@ async fn the_call_is_refused_with_a_code_the_board_can_read() {
             .await
         ),
         "bad_command"
+    );
+    assert_eq!(
+        code(call(&c, "command", json!({"match_id": "us-nodraft", "pick": 0})).await),
+        "no_draft",
+        "a pick before the cards"
     );
     *svc.late.lock().unwrap() = true;
     assert_eq!(

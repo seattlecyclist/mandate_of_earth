@@ -4,7 +4,13 @@
 import { Camera } from "./js/camera.js";
 import { prepareWorld, applyLens } from "./js/world.js";
 import { drawStatic, drawOverlay, OCEAN_BG } from "./js/render/map.js";
-import { drawBanners } from "./js/render/banners.js";
+import { drawBanners, clearBannerSprites } from "./js/render/banners.js";
+import { clearSprites } from "./js/render/art/sprites.js";
+import { clearCitySprites } from "./js/render/art/city.js";
+import { clearIconCache } from "./js/icons.js";
+import { createReactions } from "./js/reactions/reactions.js";
+import { deriveReactions, closest } from "./js/reactions/derive.js";
+import { geoFromBoard } from "./js/reactions/geo.js";
 
 const $ = (id) => document.getElementById(id);
 const DATA = new URL("./data/us/", import.meta.url);
@@ -32,7 +38,7 @@ const { BLOCS, STATE_BLOC, TAKEN, FRONTS, DISPATCHES, META } = MATCH;
 // header chips + dispatches
 $("chips").innerHTML = BLOCS.map((b) => `<span class="chip${b.you ? " you" : ""}"><i style="background:${b.color}"></i>${b.short} <b>${b.score.toFixed(1)}</b></span>`).join("");
 function renderDispatches() {
-  $("p-disp").innerHTML = DISPATCHES.map((d) => `<div class="disp${d.you ? " you" : ""}"><div class="s">${d.s}</div>${d.h}${d.q ? `<q>${d.q}</q>` : ""}</div>`).join("");
+  $("p-disp").innerHTML = DISPATCHES.map((d, i) => `<div class="disp${d.you ? " you" : ""}${d.ev ? " tap" : ""}"${d.ev ? ` data-i="${i}" role="button" tabindex="0" title="Show this on the map"` : ""}><div class="s">${d.s}${d.ev ? ' <span class="play">▶ REPLAY</span>' : ""}</div>${d.h}${d.q ? `<q>${d.q}</q>` : ""}</div>`).join("");
 }
 renderDispatches();
 
@@ -55,7 +61,8 @@ const hexFill = (cellsOfBloc) => { const p = new Path2D(); for (const i of cells
 let blocEdges, blocInset, allEdges, insetPaths, blocCells, takenCells, fillPaths, takenPath;
 // Derive every bloc layer from STATE_BLOC and TAKEN; a live match calls this again each time the feed changes.
 function buildBlocs() {
-  for (let i = 0; i < n; i++) { const o = world.owner[i]; cellBloc[i] = o >= 0 ? (keyed(STATE_BLOC, abbrOf[o]) ?? -1) : -1; }
+  const held = heldByAbbr();
+  for (let i = 0; i < n; i++) { const o = world.owner[i]; cellBloc[i] = o >= 0 ? (held.get(abbrOf[o]) ?? keyed(STATE_BLOC, abbrOf[o]) ?? -1) : -1; }
   blocEdges = BLOCS.map(() => []); blocInset = BLOCS.map(() => []);
 for (let i = 0; i < n; i++) {
   const b = cellBloc[i]; if (b < 0) continue;
@@ -76,10 +83,19 @@ takenCells = [];
 for (let i = 0; i < n; i++) { const b = cellBloc[i]; if (b < 0) continue; blocCells[b].push(i); if (keyed(TAKEN, abbrOf[world.owner[i]]) != null) takenCells.push(i); }
 fillPaths = blocCells.map(hexFill);
 takenPath = hexFill(takenCells);
+geo?.invalidate();
+}
+// Map Reactions (live matches): regions an animation is about to take keep their old owner until it does.
+let geo = null, reactions = null;
+const regionKey = (id) => String(id).replace(/^[a-z]+-/, "").toUpperCase();
+function heldByAbbr() {
+  const out = new Map(); if (!reactions) return out;
+  for (const [region, seat] of reactions.held()) { const b = BLOCS.findIndex((x) => x.seat === seat); out.set(regionKey(region), b); }
+  return out;
 }
 buildBlocs();
 
-const ui = { territory: true, fronts: true, resources: false };
+const ui = { territory: true, fronts: true, resources: false, director: true };
 const blocLayer = {
   id: "mandate-blocs", z: 55,
   visible: () => ui.territory,
@@ -124,7 +140,7 @@ function renderStatic() {
 // Inside a page, the wheel scrolls the page until the viewer clicks the map once.
 let engaged = window.self === window.top;
 let touched = false, introDone = false, introTimer = 0;
-const touch = () => { touched = true; };
+const touch = () => { touched = true; lastTouch = performance.now(); };
 function opening(ms) {
   home(false);
   if (ms < 0) return;
@@ -202,7 +218,8 @@ function frame(now) {
   const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60; last = now;
   const moving = cam.step(dt);
   draw(moving, now);
-  if (moving || (!reduced && ui.fronts && visible)) request();
+  if (reactions) direct(now);
+  if (moving || (!reduced && ui.fronts && visible) || reactions?.busy()) request();
 }
 function draw(moving, now) {
   if (cam.w <= 1) return;
@@ -224,6 +241,19 @@ function draw(moving, now) {
   state.bannerBounds = { x0: 0, x1: cam.w, y0: 40, y1: cam.h - 56 };
   hits = drawBanners(ctx, cam, w, state, nation.yields, nation);
   if (ui.fronts) drawArmies();
+  if (reactions) {
+    reactions.draw(ctx, now, { matrix: [s, 0, 0, s, cam.w / 2 - cam.x * s, cam.h / 2 - cam.y * s], pixelRatio: dpr, width: cam.w, height: cam.h });
+    const [ox, oy] = reactions.shake(now); canvas.style.transform = ox || oy ? `translate(${ox.toFixed(1)}px,${oy.toFixed(1)}px)` : "";
+  }
+}
+// The director camera: follows each beat's story, then returns to the whole country. A viewer who pans or zooms takes
+// the camera for 10 seconds; the DIRECTOR button turns it off.
+let lastTouch = -1e9, directed = null, wentHome = true;
+function direct(now) {
+  if (!ui.director || now - lastTouch < 10000) return;
+  const f = reactions.focus();
+  if (f && f !== directed) { directed = f; wentHome = false; cam.flyTo(f.x, f.y, cam.clampScale(cam.fitScale * f.zoom), 900); }
+  else if (!f && !wentHome && reactions.idleFor(now) > 1800) { wentHome = true; directed = null; home(true); }
 }
 
 // ---------------- input ----------------
@@ -249,7 +279,7 @@ canvas.addEventListener("wheel", (e) => { if (!engaged && !e.ctrlKey && !e.metaK
 canvas.addEventListener("dblclick", (e) => { const r = canvas.getBoundingClientRect(); cam.zoomBy(e.clientX - r.left, e.clientY - r.top, 2); request(); });
 $("zin").onclick = () => { touch(); cam.zoomBy(cam.w / 2, cam.h / 2, 1.6); request(); };
 $("zout").onclick = () => { touch(); cam.zoomBy(cam.w / 2, cam.h / 2, 1 / 1.6); request(); };
-$("zhome").onclick = () => { touch(); state.selectedState = null; home(true); request(); };
+$("zhome").onclick = () => { touch(); state.selectedState = null; home(true); repaintAll(); };
 document.querySelectorAll(".lenses button").forEach((b) => b.addEventListener("click", () => {
   const k = b.dataset.lens; ui[k] = !ui[k]; b.setAttribute("aria-pressed", String(ui[k])); request();
 }));
@@ -395,13 +425,24 @@ if (META && META.kind !== "live") {
 }
 
 // ---------------- live server match (?match=<id>) ----------------
+// Race to victory: every seat's closest path, so a rival about to win is visible before it does.
+const PATHN = { dominion: "Dominion", ascendancy: "Ascendancy", renown: "Renown", prosperity: "Prosperity", concord: "Concord" };
+function raceBoard() {
+  let el = $("race");
+  if (!el) { el = document.createElement("div"); el.id = "race"; document.querySelector(".mandate").after(el); }
+  const rows = (META.blocs ?? []).filter((b) => b.alive !== false).map((b) => ({ b, c: closest(b), k: BLOCS.findIndex((x) => x.seat === b.seat) })).filter((r) => r.c && r.k >= 0).sort((x, y) => y.c.value - x.c.value);
+  el.hidden = !rows.length;
+  el.innerHTML = `<div class="h">RACE TO VICTORY</div>` + rows.map(({ b, c, k }) => { const v = Math.round(c.value * 100), hot = v >= 80;
+    return `<div class="rrow${hot ? " hot" : ""}${BLOCS[k].you ? " you" : ""}"><span class="rn"><i style="background:${BLOCS[k].color}"></i>${esc(BLOCS[k].short)}</span><span class="rp">${PATHN[c.path] ?? c.path}</span><span class="rb"><u style="width:${v}%;background:${hot ? "#f0503b" : BLOCS[k].color}"></u></span><b>${v}%</b></div>`; }).join("") + `<p class="note">Each seat's closest victory path. Red means one more push wins it.</p>`;
+}
 function livePanels() {
   const lead = BLOCS[META.lead], seasons = META.seasons || 40, mine = BLOCS.find((x) => x.you);
   const title = META.missing ? "No such match" : META.status === "ended" ? "Match over" : META.status === "waiting" ? "Waiting to start" : "Live match";
   document.querySelector(".meta").textContent = `${META.status === "live" ? "LIVE" : META.status === "ended" ? "ENDED" : "MATCH"} · ${esc(META.id)} · UNITED STATES${META.season ? ` · SEASON ${META.season}/${seasons}` : ""}`;
   document.querySelector(".sheet").textContent = `UNITED STATES · ${META.status === "live" ? "LIVE MATCH" : META.status === "ended" ? "MATCH ENDED" : "WAITING"}`;
   const when = META.startsAt ? new Date(META.startsAt * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
-  document.querySelector(".mandate").innerHTML = `<div class="t">${title}</div><p>${META.missing ? "The server does not know this match id." : META.status === "waiting" ? `The match starts${when ? " at " + when : " soon"}. This page follows it as soon as it begins.` : META.status === "ended" ? "The match is over. A replay will be available." : (META.blocs ? `${esc(lead?.name ?? "")} leads on score${META.landLead !== META.lead && BLOCS[META.landLead] ? `; ${esc(BLOCS[META.landLead].name)} holds the most land` : " and holds the most land"}. The map updates every season.` : `${esc(lead?.name ?? "")} holds the most land. The map updates every season.`)}</p>${mine ? `<p><b>You are watching ${esc(mine.name)}</b> (${esc(mine.seat)}), outlined in the header.</p>` : ""}`;
+  document.querySelector(".mandate").innerHTML = `<div class="t">${title}</div><p>${META.missing ? "The server does not know this match id." : META.status === "waiting" ? `The match starts${when ? " at " + when : " soon"}. This page follows it as soon as it begins.` : META.status === "ended" ? (META.replay ? "Replayed season by season with every map reaction." : `The match is over. <a class="replay" href="?match=${encodeURIComponent(META.id)}&replay=1${mine ? "&seat=" + encodeURIComponent(mine.seat) : ""}">Replay it season by season</a>.`) : (META.blocs ? `${esc(lead?.name ?? "")} leads on score${META.landLead !== META.lead && BLOCS[META.landLead] ? `; ${esc(BLOCS[META.landLead].name)} holds the most land` : " and holds the most land"}. The map updates every season.` : `${esc(lead?.name ?? "")} holds the most land. The map updates every season.`)}</p>${mine ? `<p><b>You are watching ${esc(mine.name)}</b> (${esc(mine.seat)}), outlined in the header.</p>` : ""}`;
+  raceBoard();
   const chips = $("chips"); chips.innerHTML = (META.status === "live" || META.status === "ended" ? BLOCS : []).map((b) => `<span class="chip${b.you ? " you" : ""}"${b.you ? " title=\"The bloc you came to watch\"" : ""}><i style="background:${b.color}"></i>${b.short}${b.you ? ' <span class="yt">YOU</span>' : ""} <b>${b.score.toFixed(1)}</b></span>`).join("");
   document.documentElement.classList.add("ready");
 }
@@ -412,7 +453,93 @@ if (META && META.kind === "live") {
   document.querySelector(".left > .note").textContent = "Territory share per bloc. The terrain, borders and cities are real data.";
   document.querySelector(".track .h2 span").textContent = "SEASONS · TERRITORY SHARE BY BLOC";
   livePanels();
+  await startReactions();
   MATCH.onChange(() => { tickClock(); buildBlocs(); livePanels(); renderDispatches(); drawTrack(); refresh(); });
+}
+
+// ---------------- Map Reactions ----------------
+async function startReactions() {
+  const regions = await fetch(new URL("regions.json", DATA)).then((r) => r.json()).catch(() => []);
+  geo = geoFromBoard({ world, grid, regions, seatOfCell: (i) => BLOCS[cellBloc[i]]?.seat ?? null, seatInfo: (seat) => BLOCS.find((b) => b.seat === seat) });
+  const capitalOf = (seat) => (META.blocs ?? []).find((b) => b.seat === seat)?.capital ?? null;
+  reactions = createReactions({ geo, capital: capitalOf, reducedMotion: reduced, onCommit: () => { buildBlocs(); refresh(); }, request });
+  reactions.setSeats(() => BLOCS.filter((b) => (META.blocs ?? []).find((x) => x.seat === b.seat)?.alive !== false).map((b) => b.seat));
+  MATCH.onPoll((prev, next, events) => {
+    const list = deriveReactions(prev, next, events);
+    if (!list.length) return;
+    reactions.pushAll(list);
+    for (const e of list) attachDispatch(e);
+  });
+  // Dispatches: a tap replays that moment on the map.
+  $("p-disp").addEventListener("click", (e) => { const el = e.target.closest(".disp[data-i]"); if (el) replayDispatch(+el.dataset.i); });
+  $("p-disp").addEventListener("keydown", (e) => { if (e.key !== "Enter" && e.key !== " ") return; const el = e.target.closest(".disp[data-i]"); if (el) { e.preventDefault(); replayDispatch(+el.dataset.i); } });
+  const lenses = document.querySelector(".lenses"), b = document.createElement("button");
+  b.type = "button"; b.dataset.lens = "director"; b.setAttribute("aria-pressed", "true"); b.textContent = "DIRECTOR"; b.title = "The camera follows each event, then returns to the whole country";
+  b.addEventListener("click", () => { ui.director = !ui.director; b.setAttribute("aria-pressed", String(ui.director)); if (!ui.director) { directed = null; wentHome = true; } });
+  lenses.appendChild(b);
+  if (new URLSearchParams(location.search).get("gallery") === "1") gallery();
+}
+function replayDispatch(i) {
+  const d = DISPATCHES[i]; if (!d?.ev) return;
+  lastTouch = -1e9; directed = null; reactions.replay(d.ev); request();
+}
+const fmtP = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(Math.round(n || 0)));
+const OFFERS = { peace: "peace", ceasefire: "a ceasefire", border_truce: "a border truce", fund_coalition: "a fund coalition", alliance: "an alliance", corridor_pact: "a corridor pact", aid_transfer: "aid", tribute: "tribute" };
+// Captures and statements already have a dispatch line (live-source.js): give it the reaction. Everything else gets one.
+let lastShockSeason = -1;
+function attachDispatch(e) {
+  if (e.kind === "offer" && !e.accepted && !["alliance", "peace", "tribute"].includes(e.offer)) return;
+  if (e.kind === "shock") { if (e.season === lastShockSeason) return; lastShockSeason = e.season; }
+  const bi = (seat) => BLOCS.findIndex((b) => b.seat === seat), nm = (seat) => esc(BLOCS[bi(seat)]?.name ?? seat), rn = (r) => esc(geo.regionName(r));
+  if (e.kind === "capture") { const d = DISPATCHES.find((x) => x.region === e.region && !x.ev); if (d) d.ev = e; return; }
+  if (e.kind === "statement") { const d = DISPATCHES.find((x) => x.statement === e.seat && !x.ev); if (d) d.ev = e; return; }
+  const text = {
+    season: () => null,
+    capital: () => `${nm(e.seat)} takes ${nm(e.other)}'s capital, ${rn(e.region)} · ${fmtP(geo.population(e.region))} people.`,
+    eliminated: () => `${nm(e.seat)} is out of the match.`,
+    war: () => e.broke ? `${nm(e.seat)} breaks its pact and goes to war with ${nm(e.other)}.` : `${nm(e.seat)} declares war on ${nm(e.other)}.`,
+    peace: () => `${nm(e.seat)} and ${nm(e.other)} agree ${OFFERS[e.offer] ?? "peace"}.`,
+    offer: () => `${nm(e.seat)} offers ${nm(e.other)} ${OFFERS[e.offer] ?? "a deal"}${e.accepted == null ? "." : e.accepted ? ": accepted." : ": declined."}`,
+    shock: () => `${({ storm: "A storm", flood: "A flood", quake: "An earthquake", fire: "Wildfire", drought: "Drought" })[e.hazard] ?? "A hazard"} hits ${rn(e.region)}${e.avoided > 0.05 ? `; defences stopped ${Math.round(e.avoided * 100)}% of the damage` : " with no defences built"}.`,
+    threat: () => `Warning: ${nm(e.seat)} is ${Math.round(e.value * 100)}% of the way to a ${PATHN[e.path] ?? e.path} victory.`,
+    overtaken: () => `${nm(e.seat)} overtakes ${nm(e.other)} for the lead.`,
+    stage: () => `${nm(e.seat)} reaches Frontier stage ${e.stage} of ${e.of ?? 5}.`,
+    renown: () => `People are moving to ${nm(e.seat)}: Renown ${Math.round((e.permille ?? 0) / 10)}% of the way to victory.`,
+    prosperity: () => `${nm(e.seat)} holds the prosperity line: ${e.streak} of ${e.need} seasons.`,
+    victory: () => null, moment: () => null,
+  }[e.kind]?.();
+  if (!text) { if (e.kind === "victory") { const d = DISPATCHES.find((x) => x.final); if (d) d.ev = e; } return; }
+  MATCH.dispatch({ s: `S${e.season} · ${BLOCS[bi(e.seat)]?.short ?? "MATCH"}`, h: `<b>${text}</b>`, ev: e, kind: e.kind });
+}
+// &gallery=1: every reaction in turn on the current board, for demos and design review.
+function gallery() {
+  MATCH.stop();
+  const seats = BLOCS.map((b) => b.seat), A = seats[0], B = seats[1] ?? seats[0], C = seats[2] ?? A;
+  const regionOf = (seat, k = 0) => geo.biggest(seat, k + 1)[k];
+  const border = () => { for (const a of seats) for (const b of seats) if (a !== b && geo.border(a, b).length) return [a, b]; return [A, B]; };
+  const [p, q] = border(), target = geo.regionsOf(q).sort((x, y) => { const c = geo.centroid(geo.regionsOf(p)[0] ?? x); return Math.hypot(...geo.centroid(x).map((v, i) => v - c[i])) - Math.hypot(...geo.centroid(y).map((v, i) => v - c[i])); })[0];
+  const from = geo.regionsOf(p).sort((x, y) => Math.hypot(...geo.centroid(x).map((v, i) => v - geo.centroid(target)[i])) - Math.hypot(...geo.centroid(y).map((v, i) => v - geo.centroid(target)[i])))[0];
+  const S = META.season || 12;
+  const list = [
+    { kind: "season", season: S, changed: [{ region: target, seat: p, other: q }, { region: regionOf(C, 2), seat: A, other: C }] },
+    { kind: "capture", season: S, seat: p, other: q, region: target, via: from },
+    { kind: "capital", season: S, seat: p, other: q, region: (META.blocs ?? []).find((b) => b.seat === q)?.capital ?? regionOf(q) },
+    { kind: "eliminated", season: S, seat: C, last: regionOf(C) },
+    { kind: "war", season: S, seat: p, other: q },
+    { kind: "peace", season: S, seat: p, other: q, offer: "ceasefire" },
+    { kind: "offer", season: S, seat: A, other: C, offer: "alliance", accepted: false },
+    { kind: "statement", season: S, seat: B, text: "Our border is quiet. Let it stay that way, and nobody needs to march." },
+    { kind: "shock", season: S, region: regionOf(A, 1), hazard: "storm", avoided: 0.3 },
+    { kind: "overtaken", season: S, seat: B, other: A, scores: [31, 30] },
+    { kind: "threat", season: S, seat: C, path: "renown", value: 0.9 },
+    { kind: "stage", season: S, seat: C, stage: 3, of: 5 },
+    { kind: "renown", season: S, seat: A, permille: 760 },
+    { kind: "prosperity", season: S, seat: B, streak: 2, need: 3 },
+    { kind: "moment", season: S, seat: A, secs: 90 },
+    { kind: "victory", season: S, seat: A, path: "prosperity" },
+  ];
+  let k = 0; const next = () => { if (k >= list.length) return; const e = list[k++]; attachDispatch(e); renderDispatches(); lastTouch = -1e9; reactions.replay(e); setTimeout(next, e.kind === "victory" ? 7000 : 5600); };
+  setTimeout(next, 1500);
 }
 
 // ---------------- start ----------------
@@ -420,7 +547,13 @@ let visible = true;
 // Browsers may drop the memory of an off-screen canvas while the map is scrolled out of view or the tab is hidden.
 // Rebuild the cached terrain layer whenever the map comes back, so it never shows overlays on a blank sea.
 const refresh = () => { cache.vp = null; request(); };
-document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+// Browsers can also throw away the art sprites (land, cities, banners) under memory pressure, which left a finished
+// match showing only water after the reset button. Repaint every cached bitmap from scratch when the page comes
+// back, when a canvas context is restored, and on reset.
+function repaintAll() { clearSprites(); clearCitySprites(); clearBannerSprites(); clearIconCache(); refresh(); drawTrack(); }
+document.addEventListener("visibilitychange", () => { if (!document.hidden) repaintAll(); });
+canvas.addEventListener("contextrestored", repaintAll);
+cache.cv.addEventListener?.("contextrestored", repaintAll);
 if ("IntersectionObserver" in window) new IntersectionObserver((es) => { const was = visible; visible = es[0].isIntersecting; if (visible) { if (!was) refresh(); request(); startIntro(); } }).observe(canvas);
 new ResizeObserver(() => { resize(); drawTrack(); }).observe(canvas);
 $("loading").remove();

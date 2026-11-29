@@ -151,6 +151,7 @@ impl Settings {
             rp_id: var("GATEWAY_RP_ID").unwrap_or(defaults.rp_id.clone()),
             client_ip_header: var("GATEWAY_CLIENT_IP_HEADER"),
             behind_cloudflare: var("GATEWAY_BEHIND_CLOUDFLARE").is_some_and(|v| v == "1"),
+            site_url: site.clone(),
             ..defaults
         };
         let mail = match secret("MAIL_API_KEY_FILE")? {

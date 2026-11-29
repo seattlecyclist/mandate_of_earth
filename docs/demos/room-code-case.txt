@@ -1,0 +1,7 @@
+# Demo: Room codes upper-cased
+# branch claude/project-thread-308pkv @ a91c0b9
+
+$ grep -n "toUpperCase" web/site/js/rooms.js web/site/js/room.js
+web/site/js/rooms.js:42:    return get("/v1/r/" + encodeURIComponent(code.toUpperCase())); // codes are upper case; mail apps sometimes change case
+web/site/js/room.js:15:  const joinLine = `Join Mandate of Earth private room ${code.toUpperCase()}`;
+web/site/js/room.js:61:else { load(); api.watch(`/v1/r/${encodeURIComponent(code.toUpperCase())}/events`, load, 4000); setInterval(() => room && started && draw(), 1000); }

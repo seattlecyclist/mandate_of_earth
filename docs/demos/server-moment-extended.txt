@@ -1,0 +1,15 @@
+# Demo: Integration: moment logs follow Red Phone v2
+# branch claude/project-thread-r76ze1 @ 32f1c81
+
+$ cargo test -q -p mandate-server --lib watch -- --nocapture 2>&1 | grep -E "info moment|test result"
+info moment event=extended match=m-ext seat=red deadline_s=95 left_s=95.0.
+info moment event=closed match=m-ext seat=red kind=player round=propose source=commander after_s=0.0
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in <t>
+
+
+$ cargo test -q -p mandate-server --test watch 2>&1 | grep "test result"
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ grep -n "commander\|extended" deploy/RUNBOOK.md | cut -c1-200
+35:- **Logs**: moe-server writes one `info http ...` line per request and one `info mcp ...` line per MCP call, with the tool, match, seat, outcome and duration. `info moment ...` lines show each play

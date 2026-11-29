@@ -106,6 +106,16 @@ aside{min-height:0;overflow:auto;background:var(--panel);padding:16px;display:fl
 /* a live match (?match=): never flash the sample story while the first poll loads */
 .live:not(.ready) .left>*,.live:not(.ready) .meta,.live:not(.ready) #chips,.live:not(.ready) #p-disp,.live:not(.ready) .track canvas{visibility:hidden}
 .live .chip.you{border-color:#f1ece0;box-shadow:0 0 0 1px #f1ece0,inset 0 -3px 0 var(--gold)}
+.disp.tap{cursor:pointer}.disp.tap:hover,.disp.tap:focus-visible{outline:1px solid var(--gold);outline-offset:4px}
+.disp .play{float:right;font:600 9.5px var(--f-mono);letter-spacing:.12em;color:var(--gold);opacity:.75}
+.mandate a.replay{color:#7a3b10;font-weight:600}
+#map{transition:none}
+#race{margin-top:14px}#race .h{margin-bottom:8px}
+.rrow{display:grid;grid-template-columns:minmax(0,1fr) 78px 64px 38px;gap:6px;align-items:center;font:500 10.5px var(--f-mono);padding:4px 0;color:var(--ink)}
+.rrow .rn{display:flex;gap:6px;align-items:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.rrow .rn i{width:9px;height:9px;flex:none}
+.rrow .rp{color:var(--dim);letter-spacing:.06em}.rrow .rb{height:6px;background:rgba(127,150,135,.18)}.rrow .rb u{display:block;height:100%}
+.rrow b{text-align:right;font-weight:600}.rrow.hot{color:#ffb4a6}.rrow.hot b{color:#f0503b;animation:hot 1.2s ease-in-out infinite}.rrow.you .rn{text-decoration:underline;text-underline-offset:3px}
+@keyframes hot{50%{opacity:.45}}
 .chip .yt{font:700 9px var(--f-mono);letter-spacing:.14em;background:#f1ece0;color:#17241c;padding:1px 4px}
 html.embed,.embed body{height:100%}
 .embed .sheet,.embed header,.embed .left,.embed .right,.embed .track{display:none}

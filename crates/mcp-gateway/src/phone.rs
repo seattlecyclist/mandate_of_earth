@@ -1,6 +1,6 @@
 //! The Red Phone: at a moment the player is watching, the agent offers its
 //! plan and two alternatives, and the player may pick one or send an order
-//! from the live board before the 20-second cutoff.
+//! from the live board: orders from the first second, picks for 25 s after the draft.
 //!
 //! The match server owns the timing and the lock after a pick; this module
 //! only shapes what crosses MCP: the extra `submit_moment` fields, the
@@ -203,7 +203,10 @@ pub fn command_of(a: &CommandArgs) -> Result<Command, String> {
 pub fn refusal(e: &Error) -> String {
     match e {
         Error::Invalid(m) if m == "too_late" => {
-            "too_late: the 20-second cutoff has passed, so your agent's answer stands".into()
+            "too_late: the 25 seconds to pick after your agent's options are over, so its answer stands".into()
+        }
+        Error::Invalid(m) if m == "no_draft" => {
+            "no_draft: your agent has not sent its options yet; send an order now, or wait for the cards".into()
         }
         Error::Invalid(m) if m == "no_such_option" => {
             "no_such_option: your agent has not drafted that card".into()
@@ -240,10 +243,11 @@ pub fn annotate(v: &mut Value, view: &MomentView, watching: bool) {
         n => n,
     };
     let deadline_ms = or_now(view.deadline_ms, view.moment.deadline_secs);
-    let pick_until_ms = or_now(view.pick_until_ms, view.pick_until_secs);
-    // The cutoff is two thirds into the window, so the window is three times
-    // what is left after it.
-    let opened_ms = deadline_ms.saturating_sub(3 * deadline_ms.saturating_sub(pick_until_ms));
+    // The player's pick clock starts with the draft: none before it.
+    let pick_until_ms = view
+        .draft_at_ms
+        .map(|_| or_now(view.pick_until_ms, view.pick_until_secs));
+    let due_in = deadline_ms.saturating_sub(now_ms) / 1000;
     let draft = view.draft.as_ref().map(|d| {
         let options: Vec<Value> = d
             .options
@@ -258,10 +262,10 @@ pub fn annotate(v: &mut Value, view: &MomentView, watching: bool) {
         json!({"brief": d.brief, "confidence": d.confidence, "recommended": 0, "options": options})
     });
     let commander = view.commander.as_ref();
-    let at = commander.map(|c| (opened_ms + u64::from(c.at_secs) * 1000) / 1000);
+    let at = commander.map(|c| c.at_secs);
     let order = commander
         .and_then(|c| c.order.as_ref())
-        .map(|o| json!({"text": o, "at": at}));
+        .map(|o| json!({"text": o, "at_secs": at}));
     v["now"] = json!(now_ms / 1000);
     v["now_ms"] = json!(now_ms);
     v["options_wanted"] = json!(watching);
@@ -269,13 +273,15 @@ pub fn annotate(v: &mut Value, view: &MomentView, watching: bool) {
         "draft": draft,
         "pick": commander.and_then(|c| c.pick),
         "order": order,
-        "pick_until": pick_until_ms / 1000,
+        "draft_at_ms": view.draft_at_ms,
+        "pick_until": pick_until_ms.map(|ms| ms / 1000),
         "pick_until_ms": pick_until_ms,
         "deadline": deadline_ms / 1000,
         "deadline_ms": deadline_ms,
+        "draft_due_in": due_in,
     });
     if let Some(c) = commander {
-        let mut cv = json!({"pick": c.pick, "at": at});
+        let mut cv = json!({"pick": c.pick, "at_secs": at});
         if let Some(o) = &c.order {
             cv["order"] = json!(fence(o));
             cv["note"] = json!("Your player's order, fenced like a directive: carry out its intent within the rules, then call submit_moment once more.");
