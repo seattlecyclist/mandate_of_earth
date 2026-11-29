@@ -469,3 +469,102 @@ async fn friends_play_a_private_room_and_it_shows_live_then_in_results() {
     assert!(held > 0);
     assert!(s.live_matches().unwrap().iter().all(|m| m.match_id != id));
 }
+
+/// The owner coaching view: only the seat's player gets a token; it opens
+/// that seat's private view and nothing else; directives reach the agent.
+#[tokio::test(start_paused = true)]
+async fn the_owner_link_opens_its_own_seat_only_and_carries_directives() {
+    let s = server(Config::default());
+    s.tick(1_000);
+    let (ana, bo) = (PlayerId::new("ana"), PlayerId::new("bo"));
+    // Before the room starts the link already works.
+    let room = s.join(&bo, &req()).unwrap();
+    let rt = s.owner_token(&room.match_id, &bo).unwrap().unwrap();
+    let v: serde_json::Value =
+        serde_json::from_str(&s.owner_view(&room.match_id, &rt).unwrap()).unwrap();
+    assert_eq!(v["charter"]["brief"], "Hold the coast.");
+    assert_eq!(v["starts_at"], room.starts_at);
+    assert!(matches!(
+        s.owner_directive(&room.match_id, &rt, "hold"),
+        Err(Error::Invalid(_))
+    ));
+
+    let pledged = JoinRequest {
+        pledges: vec!["keep_every_pact".into()],
+        ..req()
+    };
+    let t = s.play_now(&ana, &pledged).unwrap();
+    assert_eq!(
+        s.pledges(&t.match_id, &t.seat).unwrap(),
+        vec![("keep_every_pact".to_string(), true)]
+    );
+    let tok = s.owner_token(&t.match_id, &ana).unwrap().unwrap();
+    assert!(tok.starts_with('o') && tok.len() == 49);
+    assert_eq!(s.owner_token(&t.match_id, &ana).unwrap().unwrap(), tok);
+    assert_eq!(s.owner_token(&t.match_id, &bo).unwrap(), None);
+    let forbidden = |r: mandate_types::Result<String>| matches!(r, Err(Error::Forbidden(_)));
+    // Wrong match, wrong seat, tampered, junk: all the same refusal.
+    assert!(forbidden(s.owner_view(&room.match_id, &tok)));
+    assert!(forbidden(s.owner_view(&t.match_id, &rt)));
+    let mut bad = tok.clone();
+    bad.replace_range(48.., if tok.ends_with('0') { "1" } else { "0" });
+    assert!(forbidden(s.owner_view(&t.match_id, &bad)));
+    assert!(forbidden(s.owner_view(&t.match_id, "")));
+    assert!(forbidden(s.owner_view(&MatchId::new("nope"), &tok)));
+
+    let view = |s: &MatchServer| -> serde_json::Value {
+        serde_json::from_str(&s.owner_view(&t.match_id, &tok).unwrap()).unwrap()
+    };
+    let v = view(&s);
+    assert_eq!(v["seat"], t.seat.0);
+    assert_eq!(v["charter"]["brief"], "Hold the coast.");
+    assert_eq!(v["charter"]["risk"], 3);
+    assert!(v["policy"]["weights"]["care"].is_number());
+    assert!(v["charter"]["victory"]["path"].is_string());
+    assert_eq!(v["pledges"][0]["pledge"], "keep_every_pact");
+    assert_eq!(v["pledges"][0]["kept"], true);
+
+    // Answer the first moment with a private reason, after an owner order.
+    let mut answered = false;
+    for _ in 0..200 {
+        if let Ok(Some(m)) = s.moment(&t.match_id, &t.seat) {
+            s.owner_directive(&t.match_id, &tok, "Defend the capital")
+                .unwrap();
+            let v = view(&s);
+            assert_eq!(v["moment"]["open"], true);
+            assert_eq!(v["directive"]["text"], "Defend the capital");
+            assert_eq!(v["directive"]["state"], "pending");
+            let mv = s.moment(&t.match_id, &t.seat).unwrap().unwrap();
+            assert_eq!(
+                mv.commander.and_then(|c| c.order).as_deref(),
+                Some("Defend the capital")
+            );
+            s.answer(
+                &t.match_id,
+                &t.seat,
+                &m.moment,
+                r#"{"policy":{"weights":{"care":1}},"statement":"Calm.","reason":"Shore up the coast first."}"#,
+            )
+            .unwrap();
+            answered = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert!(answered);
+    for _ in 0..200 {
+        if view(&s)["reason"] == "Shore up the coast first." {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let v = view(&s);
+    assert_eq!(v["reason"], "Shore up the coast first.");
+    assert_eq!(v["directive"]["state"], "read");
+    // The public feed never carries the reason.
+    let public = serde_json::to_string(&s.events_since(&t.match_id, 0).unwrap()).unwrap();
+    assert!(!public.contains("Shore up"));
+    assert!(!serde_json::to_string(&s.state(&t.match_id).unwrap())
+        .unwrap()
+        .contains("Shore up"));
+}

@@ -22,6 +22,7 @@ use tokio::sync::Notify;
 use tokio::time::Instant;
 
 use crate::actor::Pace;
+use crate::owner::{best_path, Note, OwnerSeat, MAX_NOTES};
 
 /// Largest answer accepted, in bytes.
 pub const MAX_ANSWER_BYTES: usize = 16 * 1024;
@@ -316,6 +317,9 @@ pub struct Live {
     pub directives: BTreeMap<SeatId, String>,
     /// When each seat's player last had the live view open.
     pub watched: BTreeMap<SeatId, Instant>,
+    /// Each player seat's owner coaching data. Private: only
+    /// [`Handle::owner_view`] serves it.
+    pub owner: BTreeMap<SeatId, OwnerSeat>,
     /// The signed log as JSON, once the match has ended.
     pub log: Option<String>,
     /// Each player seat's per-match pseudonym and stable player key, once the
@@ -361,6 +365,7 @@ impl Handle {
                 players,
                 directives: BTreeMap::new(),
                 watched: BTreeMap::new(),
+                owner: BTreeMap::new(),
                 log: None,
                 links: Vec::new(),
                 moved: false,
@@ -637,6 +642,108 @@ impl Handle {
         }
         l.directives
             .insert(seat.clone(), clean(text, MAX_DIRECTIVE));
+        Ok(())
+    }
+
+    /// The owner coaching view of a player seat, as JSON; `None` for a seat
+    /// no player holds. Private: charter, policy and the agent's reason.
+    pub fn owner_view(&self, seat: &SeatId) -> Option<String> {
+        let l = self.lock();
+        let o = l.owner.get(seat)?;
+        let mut charter = o.charter.clone();
+        if let Some(c) = charter.as_object_mut() {
+            c.insert("victory".into(), best_path(&l.state, seat));
+        }
+        let open = l.open.get(seat);
+        let moment = serde_json::json!({
+            "season": l.state.season.0 + 1,
+            "open": open.is_some(),
+            "deadline_ms": open.map(Open::deadline_ms),
+        });
+        let directive = o.note.as_ref().map(|n| {
+            // An order waits until the agent answers after it; a directive
+            // until the seat's next moment opens.
+            let waiting = if n.order {
+                open.is_some_and(|w| {
+                    !w.after_order
+                        && w.commander.as_ref().and_then(|c| c.order.as_ref()) == Some(&n.text)
+                })
+            } else {
+                l.directives.get(seat) == Some(&n.text)
+            };
+            serde_json::json!({
+                "text": n.text,
+                "season": n.season + 1,
+                "state": if waiting { "pending" } else { "read" },
+            })
+        });
+        let v = serde_json::json!({
+            "seat": seat.0,
+            "ended": l.state.ended,
+            "charter": charter,
+            "policy": o.policy,
+            "reason": o.reason,
+            "moment": moment,
+            "alerts": o.alerts,
+            "pledges": o.pledges.iter().map(|(k, kept)| serde_json::json!({"pledge": k, "kept": kept})).collect::<Vec<_>>(),
+            "directive": directive,
+        });
+        Some(v.to_string())
+    }
+
+    /// A player seat's pledges by key and whether each is kept so far (final
+    /// once the match ends); `None` for a seat no player holds. Private.
+    pub fn pledges(&self, seat: &SeatId) -> Option<Vec<(String, bool)>> {
+        self.lock().owner.get(seat).map(|o| o.pledges.clone())
+    }
+
+    /// The owner's one-line directive: an order on the seat's open moment
+    /// (the Red Phone path and its limits), else a directive for its next.
+    pub fn owner_directive(&self, seat: &SeatId, text: &str) -> Result<()> {
+        {
+            let l = self.lock();
+            let o = l
+                .owner
+                .get(seat)
+                .ok_or_else(|| Error::Forbidden("not a player seat".into()))?;
+            if o.notes >= MAX_NOTES {
+                return Err(Error::Limit("too_many_directives".into()));
+            }
+        }
+        let open = self.lock().open.contains_key(seat);
+        let order = open
+            && match self.command(seat, &Command::Order(text.to_string())) {
+                Ok(()) => true,
+                // The window closed meanwhile: it goes to the next moment.
+                Err(Error::NotFound(_)) | Err(Error::Invalid(_))
+                    if !self.lock().open.contains_key(seat) =>
+                {
+                    false
+                }
+                Err(e) => return Err(e),
+            };
+        if !order {
+            self.directive(seat, text)?;
+        }
+        let mut l = self.lock();
+        let season = l.state.season.0;
+        let text = match order {
+            true => l
+                .open
+                .get(seat)
+                .and_then(|o| o.commander.as_ref())
+                .and_then(|c| c.order.clone()),
+            false => l.directives.get(seat).cloned(),
+        }
+        .unwrap_or_default();
+        if let Some(o) = l.owner.get_mut(seat) {
+            o.notes += 1;
+            o.note = Some(Note {
+                text,
+                season,
+                order,
+            });
+        }
         Ok(())
     }
 

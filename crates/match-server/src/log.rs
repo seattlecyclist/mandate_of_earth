@@ -229,6 +229,14 @@ impl Signer {
         format!("k{}", hex(&self.key.sign(msg.as_bytes()).to_bytes()[..8]))
     }
 
+    /// A player seat's owner token for one match (see [`crate::owner`]): "o"
+    /// and 48 hex digits of a signature under its own domain. Deterministic,
+    /// so it needs no storage, and unforgeable without the key.
+    pub fn owner_token(&self, m: &MatchId, seat: &mandate_types::SeatId) -> String {
+        let msg = format!("moe-owner\0{}\0{}", m.0, seat.0);
+        format!("o{}", hex(&self.key.sign(msg.as_bytes()).to_bytes()[..24]))
+    }
+
     /// Sign a running match's snapshot under its own domain, so a snapshot
     /// signature never passes as a match log's.
     pub fn sign_live(&self, body: String) -> SignedLog {

@@ -15,6 +15,7 @@ pub mod durable;
 pub mod house;
 pub mod live;
 pub mod log;
+pub mod owner;
 pub mod rooms;
 pub mod server;
 pub mod store;
