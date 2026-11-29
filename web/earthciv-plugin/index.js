@@ -28,7 +28,7 @@ export async function install(app) {
   const cellsByRegion = bundle.map.regions.map((r) => (bundle.meta?.hexes?.[r.id] || []).map(hexCell(cols)));
 
   injectCss();
-  let hard = false, lensSerial = 0, engine = null, snap = null, panel = null, timer = 0, lens = null, mine = 0, picked = "builder";
+  let hard = false, lensSerial = 0, engine = null, snap = null, panel = null, timer = 0, lens = null, mine = 0, picked = "fortress";
   const log = []; // last notable events, newest first
   const who = (i) => (i === mine ? "You" : `House ${i}`);
 
