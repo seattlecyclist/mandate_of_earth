@@ -12,7 +12,8 @@ setRegionNames(stateName);
 const POLL_MS = 5000, RING_POLL_MS = 2000;
 const COUNTRY = { us: "United States", brazil: "Brazil" };
 const abbr = (id) => id.replace(/^us-/, "").toUpperCase();
-const ui = { matchId: null, me: null, first: null, moment: null, secs: 0, decision: null, owners: {}, preview: null, phone: null };
+const ui = { matchId: null, me: null, first: null, moment: null, secs: 0, decision: null, owners: {}, preview: null, phone: null, cursor: 0, over: false };
+const PATH = { dominion: "military conquest", ascendancy: "science", renown: "culture", prosperity: "the economy", concord: "diplomacy" };
 
 const map = board($("#map"), { onHover: (ab, x, y) => {
   const tip = $("#tip");
@@ -82,7 +83,7 @@ function showMoment(m) {
   $("#kicker").textContent = `Mandate of Earth · Live match · ${m.match_id}`;
   $("#title").textContent = `${country} · Season ${d.season ?? m.season} of 40`;
   $("#chips").innerHTML = (d.standings || []).slice().sort((a, b) => a.rank - b.rank).map((s) =>
-    `<span class="chip${s.seat === c.me ? " you" : ""}">#${s.rank} ${seatChip(s.seat, s.seat === c.me ? "you" : s.seat)} · score<b>${(s.score_permille / 10).toFixed(0)}</b> · ${s.regions} states</span>`).join("");
+    `<span class="chip${s.seat === c.me ? " you" : ""}">#${s.rank} ${seatChip(s.seat, s.seat === c.me ? "you" : s.seat)} · score<b>${(s.score_permille / 10).toFixed(0)}</b> · ${s.regions} regions</span>`).join("");
   $("#when").textContent = `Season ${d.season ?? m.season} · ${d.why || "scheduled"}`;
   if (ui.decision && ui.decision.season == null) ui.decision.season = m.season;
   const decided = ui.decision?.season === m.season;
@@ -113,22 +114,74 @@ function waiting(t) {
   status("House agents fill any empty seats when the room starts. This view updates when your first moment opens.");
 }
 
+/**
+ * The match is over: who won and how, the final standings, and the way to the replay. Reads get_moment's
+ * ended payload ({status: "ended", winner, path, season, standings, watch_url}) or the spectate state.
+ */
+function ended(e) {
+  if (ui.over) return;
+  ui.over = true;
+  ui.phone?.update(null);
+  document.body.classList.add("over");
+  const seatOf = (x) => (typeof x === "number" ? e.seats?.[x]?.[0] ?? e.seats?.[x] : x);
+  const winner = seatOf(e.winner), you = winner && winner === ui.me;
+  const country = COUNTRY[String(ui.matchId).split("-")[0]] || "Match";
+  $("#kicker").textContent = `Mandate of Earth · Match over · ${ui.matchId}`;
+  $("#title").textContent = winner ? `${country} · ${you ? "You won" : `${winner[0].toUpperCase()}${winner.slice(1)} won`}${e.path ? ` by ${PATH[e.path] || e.path}` : " on score"}${e.season ? ` · season ${e.season}` : ""}` : `${country} · The match is over`;
+  $("#when").textContent = "Final";
+  $("#what").textContent = you ? "Your mandate is granted" : "The match is over";
+  $("#ring").style.visibility = "hidden";
+  // Standings come sorted (by regions held) and may carry no place of their own.
+  const rows = (e.standings || []).map((s, i) => ({ ...s, place: s.place ?? s.rank ?? i + 1 })).sort((a, b) => a.place - b.place).map((s) => {
+    const seat = seatOf(s.seat ?? s.bloc);
+    return `<tr><td>#${s.place}</td><td>${seatChip(seat, seat === ui.me ? "you" : seat)}</td><td>${s.score_permille != null ? (s.score_permille / 10).toFixed(0) : s.score ?? ""}</td><td>${s.regions ?? ""}</td></tr>`;
+  }).join("");
+  $("#decision").innerHTML = (rows ? `<h3>Final standings</h3><table class="states"><thead><tr><th></th><th>Seat</th><th>Score</th><th>Regions</th></tr></thead><tbody>${rows}</tbody></table>` : "")
+    + `<p class="row"><button class="primary" id="see-replay">See the replay</button></p>`;
+  $("#see-replay").onclick = (ev) => { ev.target.disabled = true; app?.message(`Show me the replay of match ${ui.matchId}.`).catch(() => { ev.target.disabled = false; }); };
+  if (e.watch_url || e.replay_url) $("#decision").insertAdjacentHTML("beforeend", `<p class="k">Replay on the web: <a href="#" id="open-replay">${esc((e.replay_url || e.watch_url).replace(/^https:\/\//, ""))}</a></p>`);
+  $("#open-replay")?.addEventListener("click", (ev) => { ev.preventDefault(); app?.openLink(e.replay_url || e.watch_url).catch(() => {}); });
+  $("#situation").innerHTML = `<h3>How it ended</h3><p>${winner ? `${you ? "You" : esc(winner[0].toUpperCase() + winner.slice(1))} took the mandate${e.path ? ` by ${esc(PATH[e.path] || e.path)}` : " on score"}${e.season ? ` in season ${esc(String(e.season))}` : ""}.` : "The match is over."} Every decision, statement and private reason is in the replay.</p>`;
+  if (!Object.keys(ui.owners).length && app) spectate().catch(() => {}); // the final map, if the feed still has it
+  status("Final. This board has stopped updating.");
+}
+
+/** Who holds what from the public spectate feed, for when no moment is open; it also says when the match ends. */
+async function spectate() {
+  const r = await app.call("spectate", { match_id: ui.matchId, cursor: ui.cursor });
+  const d = resultData(r);
+  if (resultError(r) || !d) return;
+  if (Number.isFinite(d.cursor)) ui.cursor = d.cursor;
+  const st = d.state;
+  if (!st) return;
+  if (Array.isArray(st.owners)) {
+    ui.owners = Object.fromEntries(st.owners.map(([t, seat]) => [abbr(t), seat]));
+    ui.first ??= { ...ui.owners };
+    if (ui.moment) drawMap(); else map.set({ owners: ui.owners, me: ui.me, taken: [] });
+  }
+  if (st.ended) ended({ ...st, seats: st.seats });
+}
+
 let app = null;
 // Older boards in the chat freeze once a newer one appears; offscreen boards don't poll.
 let onScreen = true;
 if (window.IntersectionObserver) new IntersectionObserver((es) => { onScreen = es.some((e) => e.isIntersecting); }).observe(document.body);
 const elect = supersession("match-live", () => {
   ui.phone?.stop(); ui.phone?.update(null);
-  document.body.classList.add("superseded");
+  document.body.classList.add("superseded"); // collapses to a one-line strip
+  map.release();
   status("A newer board is open further down this chat. This one has stopped updating.");
 });
 async function poll() {
-  if (!app || !ui.matchId || document.hidden || !onScreen || elect.superseded()) return;
+  if (!app || !ui.matchId || ui.over || document.hidden || !onScreen || elect.superseded()) return;
   try {
     const r = await app.call("get_moment", { match_id: ui.matchId, from_board: true });
     const d = resultData(r);
-    if (!resultError(r) && d?.situation) { showMoment(d); status(""); }
-    else if (ui.moment) { $("#what").textContent = "Waiting for the next moment"; ui.secs = 0; ring(); }
+    if (d?.status === "ended" || d?.ended) return ended(d.ended && typeof d.ended === "object" ? d.ended : d);
+    if (!resultError(r) && d?.situation) { showMoment(d); status(""); return; }
+    if (ui.moment) { $("#what").textContent = "Waiting for the next moment"; ui.secs = 0; ring(); }
+    else { $("#what").textContent = "Between moments"; $("#title").textContent = `${COUNTRY[ui.matchId.split("-")[0]] || "Match"} · ${ui.matchId}`; }
+    await spectate();
   } catch { status("Can't reach the game right now. Trying again.", "bad"); }
 }
 setInterval(() => { if (ui.secs > 0) { ui.secs -= 1; ring(); } }, 1000);
@@ -147,7 +200,8 @@ app = await connect({ name: "mandate-match-live", version: "1" }, {
     const err = resultError(r);
     if (err) { status(err, "bad"); return; }
     const d = resultData(r);
-    if (d?.situation) showMoment(d);
+    if (d?.status === "ended" || d?.ended) { if (d.match_id) ui.matchId = d.match_id; ended(d.ended && typeof d.ended === "object" ? d.ended : d); }
+    else if (d?.situation) showMoment(d);
     else if (d?.ticket) waiting(d.ticket);
     else if (d?.accepted) { status("The game accepted your agent's answer.", "ok"); poll(); }
   },
@@ -158,4 +212,5 @@ if (!(app.hostContext().availableDisplayModes || ["fullscreen"]).includes("fulls
 big.onclick = () => app.fullscreen().catch(() => {});
 ui.phone = redPhone({ preview: (policy) => { ui.preview = policy; drawMap(); }, call: (n, a) => app.call(n, a) });
 if (ui.moment) ui.phone.update(ui.moment);
+if (ui.over && !Object.keys(ui.owners).length) spectate().catch(() => {}); // ended before the bridge was up
 poll();
