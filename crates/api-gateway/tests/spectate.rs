@@ -21,7 +21,11 @@ impl MatchService for Fake {
             "us-2" => Ok(MatchState {
                 id: id.clone(),
                 season: Season(40),
-                seats: vec![(SeatId::new("red"), SeatKind::PlayerMcp)],
+                seats: vec![(
+                    SeatId::new("red"),
+                    SeatKind::PlayerMcp,
+                    Some("Cascadia".into()),
+                )],
                 owners: vec![(TerritoryId::new("us-ca"), Some(SeatId::new("red")))],
                 seasons: 40,
                 ended: true,
@@ -97,6 +101,7 @@ async fn anyone_can_follow_a_match_without_signing_in() {
     assert_eq!(v["state"]["path"], "dominion");
     assert_eq!(v["state"]["seasons"], 40);
     assert_eq!(v["state"]["owners"][0][0], "us-ca");
+    assert_eq!(v["state"]["seats"][0][2], "Cascadia", "the seat's civ name");
     assert_eq!(
         v["events"][1]["Statement"][2], "<b>hi</b>",
         "text passes through as data"

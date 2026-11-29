@@ -45,8 +45,8 @@ impl MatchService for Game {
             id: id.clone(),
             season: Season(3),
             seats: vec![
-                (SeatId::new("red"), mandate_types::SeatKind::PlayerMcp),
-                (SeatId::new("blue"), mandate_types::SeatKind::House),
+                (SeatId::new("red"), mandate_types::SeatKind::PlayerMcp, None),
+                (SeatId::new("blue"), mandate_types::SeatKind::House, None),
             ],
             owners: vec![
                 (
@@ -126,6 +126,12 @@ fn bloc(seat: &str, place: u8, progress: [u16; 5]) -> mandate_types::PublicBloc 
         renown: 10,
         alive: true,
         at_war: vec![],
+        kind: mandate_types::SeatKind::House,
+        agent: None,
+        persona: None,
+        capital_name: String::new(),
+        regions: 0,
+        land_pct: 0,
     }
 }
 

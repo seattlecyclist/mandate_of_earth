@@ -19,6 +19,44 @@ pub enum SeatKind {
     Autopilot,
 }
 
+/// `[seat, kind]` or `[seat, kind, civ]` rows, so older readers and
+/// writers without the name still work.
+mod seat_rows {
+    use super::{SeatId, SeatKind};
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    type Row = (SeatId, SeatKind, Option<String>);
+
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Wire {
+        Three(SeatId, SeatKind, Option<String>),
+        Two(SeatId, SeatKind),
+    }
+
+    pub fn serialize<S: Serializer>(rows: &[Row], s: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeSeq;
+        let mut seq = s.serialize_seq(Some(rows.len()))?;
+        for (seat, kind, civ) in rows {
+            match civ {
+                Some(c) => seq.serialize_element(&(seat, kind, c))?,
+                None => seq.serialize_element(&(seat, kind))?,
+            }
+        }
+        seq.end()
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Row>, D::Error> {
+        Ok(Vec::<Wire>::deserialize(d)?
+            .into_iter()
+            .map(|w| match w {
+                Wire::Three(a, b, c) => (a, b, c),
+                Wire::Two(a, b) => (a, b, None),
+            })
+            .collect())
+    }
+}
+
 /// Public snapshot of a match.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct MatchState {
@@ -26,8 +64,11 @@ pub struct MatchState {
     pub id: MatchId,
     /// Current season.
     pub season: Season,
-    /// Seats and who controls them.
-    pub seats: Vec<(SeatId, SeatKind)>,
+    /// Seats and who controls them, with each seat's public civilization
+    /// name (the player's agent name, or the house persona's). On the wire a
+    /// row is `[seat, kind]` or `[seat, kind, civ]`.
+    #[serde(with = "seat_rows")]
+    pub seats: Vec<(SeatId, SeatKind, Option<String>)>,
     /// Owner of each territory, if any.
     pub owners: Vec<(TerritoryId, Option<SeatId>)>,
     /// Seasons in a full match.
@@ -77,6 +118,48 @@ pub struct PublicBloc {
     /// Seats it is at war with.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub at_war: Vec<SeatId>,
+    /// `player` or `house`.
+    #[serde(default = "player_kind", with = "kind_word")]
+    pub kind: SeatKind,
+    /// Player seats: the account's public agent name (also its civilization name).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agent: Option<String>,
+    /// House seats: the persona, such as `Industrialist`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub persona: Option<String>,
+    /// The current capital's display name.
+    #[serde(default)]
+    pub capital_name: String,
+    /// Regions held.
+    #[serde(default)]
+    pub regions: u32,
+    /// Share of the country's regions held, in whole percent.
+    #[serde(default)]
+    pub land_pct: u8,
+}
+
+fn player_kind() -> SeatKind {
+    SeatKind::PlayerMcp
+}
+
+/// `player` or `house` on the wire (an autopilot seat reads as house).
+mod kind_word {
+    use super::SeatKind;
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub fn serialize<S: Serializer>(k: &SeatKind, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(match k {
+            SeatKind::PlayerMcp => "player",
+            _ => "house",
+        })
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<SeatKind, D::Error> {
+        Ok(match String::deserialize(d)?.as_str() {
+            "player" => SeatKind::PlayerMcp,
+            _ => SeatKind::House,
+        })
+    }
 }
 
 /// Something public that happened at a moment or in a season, for the watch page.

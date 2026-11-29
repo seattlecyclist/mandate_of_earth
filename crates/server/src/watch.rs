@@ -114,7 +114,12 @@ impl Watcher {
 fn start(matches: &MatchServer, id: &MatchId) -> Watch {
     let kinds: HashMap<String, SeatKind> = matches
         .state(id)
-        .map(|s| s.seats.into_iter().map(|(seat, k)| (seat.0, k)).collect())
+        .map(|s| {
+            s.seats
+                .into_iter()
+                .map(|(seat, k, _)| (seat.0, k))
+                .collect()
+        })
         .unwrap_or_default();
     let mut seats: Vec<String> = kinds
         .iter()
