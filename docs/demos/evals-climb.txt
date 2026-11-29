@@ -1,0 +1,22 @@
+# Demo: Hill-climbing the rules toward a more fun, balanced game
+# branch claude/project-thread-5u8vh1 @ b517148
+
+$ target/release/moe-eval climb --matches 120 --rounds 2 --knobs dominion_share,assault_margin,stage_cost,prosperity_gain
+## Rules proposals from the fun hill-climb
+
+19 tunings evaluated. Held-out seeds: base 0.563, best 0.800.
+
+| Tuning | Objective | Fun | Penalty | Wars | Lead changes | Comebacks | Agency |
+|---|---|---|---|---|---|---|---|
+| current rules | 0.359 | 0.804 | 0.444 | 100% | 2.8 | 68% | 61% |
+| best: `dominion_share` 0.150 → 0.172, `assault_margin` 1.200 → 1.020 | 0.601 | 0.826 | 0.225 | 100% | 3.0 | 59% | 63% |
+| `assault_margin` 1.200 → 1.020 | 0.522 | 0.814 | 0.292 | 100% | 2.9 | 64% | 63% |
+| `dominion_share` 0.150 → 0.172 | 0.445 | 0.826 | 0.381 | 100% | 2.9 | 68% | 63% |
+| `stage_cost` 0.400 → 0.460 | 0.402 | 0.802 | 0.400 | 100% | 2.8 | 68% | 63% |
+| `prosperity_gain` 0.100 → 0.115 | 0.372 | 0.806 | 0.433 | 100% | 2.8 | 68% | 62% |
+
+Flags under the current rules: Dominion ends 45% of matches (want 4 to 35%); opportunist wins 58% of 90 (fair 25%); player wins 3% of 30 (fair 25%)
+
+
+$ cargo test -q -p mandate-evals --test climb 2>&1 | grep result
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
