@@ -4,6 +4,7 @@
 //! [`server::MoeServer`] is the handler. It is transport-agnostic: the
 //! `mandate-mcp` binary serves it over Streamable HTTP or stdio.
 
+pub mod apps;
 pub mod auth;
 pub mod events;
 pub mod feedback;

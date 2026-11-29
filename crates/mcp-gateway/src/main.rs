@@ -11,6 +11,8 @@
 //!   `MOE_MCP_STATE_KEY_FILE` holds the 32+ byte key that seals consent state,
 //!   the same on every instance. Without `MOE_OAUTH_JWKS` the server refuses
 //!   to start unless `MOE_MCP_DEV=1`, which also binds only to loopback.
+//!   `MOE_MCP_VIEWS` names the directory holding the built MCP App views
+//!   (`lobby.html`, `match-live.html`, ...); tools link only to views found.
 //! - `mandate-mcp --stdio` serves one session on stdin and stdout, for local
 //!   testing with an MCP inspector or Claude desktop's local config.
 
@@ -43,6 +45,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .with_allowed_hosts(hosts)
         .with_max_request_body_bytes(MAX_BODY);
     let mut server = MoeServer::new();
+    if let Ok(dir) = std::env::var("MOE_MCP_VIEWS") {
+        server = server.with_views(mandate_mcp_gateway::apps::Views::load(dir.as_ref())?);
+    }
     if let Ok(path) = std::env::var("MOE_MCP_STATE_KEY_FILE") {
         server = server.with_state_key(std::fs::read(path)?.trim_ascii())?;
     }
