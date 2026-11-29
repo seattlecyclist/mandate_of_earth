@@ -1,7 +1,7 @@
 //! `moe-server`: run the game. Configured only by environment variables and
 //! secret files; see the crate README for the list.
 
-use mandate_server::{build, mail, obs, router, Settings};
+use mandate_server::{build, mail, obs, router, watch, Settings};
 
 fn run() -> Result<(), String> {
     let s = Settings::from_env()?;
@@ -15,7 +15,7 @@ fn run() -> Result<(), String> {
         .build()
         .map_err(|e| e.to_string())?;
     rt.block_on(async {
-        tokio::spawn(game.matches.clone().run());
+        tokio::spawn(watch::run(game.matches.clone()));
         let listener = tokio::net::TcpListener::bind(&s.listen)
             .await
             .map_err(|e| format!("bind {}: {e}", s.listen))?;

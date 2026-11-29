@@ -10,6 +10,7 @@
 pub mod mail;
 pub mod obs;
 pub mod settings;
+pub mod watch;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -77,13 +78,25 @@ fn house(s: &Settings) -> Result<(Arc<dyn House>, Option<OperatorServer>), Strin
         eprintln!("moe-server: no house model key; house seats play scripted");
         return Ok((Arc::new(ScriptedHouse), None));
     };
-    let proxy = HouseProxy::from_env(mandate_house_proxy::Config::default(), ledger)
-        .map_err(|e| format!("house proxy: {e}"))?;
+    let proxy = house_proxy(ledger).map_err(|e| format!("house proxy: {e}"))?;
     let op = match OperatorConfig::from_env()? {
         Some(cfg) => Some(operator::serve(proxy.clone(), cfg).map_err(|e| e.to_string())?),
         None => None,
     };
-    Ok((Arc::new(ProxyHouse(proxy)), op))
+    let logged = watch::LoggedHouse(Arc::new(ProxyHouse(proxy)));
+    Ok((Arc::new(logged), op))
+}
+
+/// [`HouseProxy::from_env`] with a metered backend, so `house` lines carry token counts.
+fn house_proxy(ledger: &std::path::Path) -> Result<HouseProxy, String> {
+    use mandate_house_proxy::{anthropic::AnthropicBackend, https::HttpsTransport, prod, ApiKey};
+    let key = ApiKey::from_env(prod::KEY_VAR).map_err(|e| e.to_string())?;
+    let backend = watch::Metered(Arc::new(AnthropicBackend::new(HttpsTransport::new(key))));
+    let mut p = HouseProxy::new(mandate_house_proxy::Config::default(), Arc::new(backend));
+    if let Some(snap) = prod::load_snapshot(ledger).map_err(|e| e.to_string())? {
+        p = p.restore(snap);
+    }
+    Ok(p.persist_to(ledger.to_path_buf()))
 }
 
 /// Build the game from settings. Blocking: call before starting the runtime.

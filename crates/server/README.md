@@ -41,6 +41,10 @@ One `logfmt` line on stderr per event, starting `info <kind>`:
 - `info http method= path= status= ms= bytes=`: every request except `/healthz`. `/mcp` requests that pass the token check get an `mcp` line instead. `path` never has the query string, and `bytes` is `stream` when the size is unknown.
 - `info mcp method= tool= match= seat= status= outcome= ms= bytes=`: every MCP request. `outcome` is `ok`, `tool_error` (the tool answered `isError`), `rpc_error` or `refused`. `seat` is the caller's seat in `match`. `ms` runs until the last byte is sent.
 
+- `info match event=start|season|end match= ...`: `start` lists `seats=red:player,blue:house,...`. `end` is read from the signed match log: `winner`, `path`, `season`, `moments=<seat>:<source><count>/...` (sources as in the log: `player`, `model`, `scripted`, `failed`, `deadline`), house `personas`, `house_usd` and `build`.
+- `info moment event=open|closed match= seat= round= ...`: a player seat's moment. `open` gives the `season` and `deadline_s`. `closed` gives `source=player` with `after_s` (seconds from open to the answer) or `source=deadline` (no answer before the window closed). These lines are written live, about a quarter second after the event.
+- `info house match= seat= persona= outcome= ms= usd= in= out= cache_read= cache_write=`: one line per house model call. `outcome` is `model`, or `scripted:<reason>` when a fund cap, the kill switch or a backend error sent the seat to its scripted persona. The token counts come from the model's reported usage.
+
 Lines never carry tokens, emails, client addresses, tool arguments other than `match_id`, or player text.
 
 ## End-to-end test
