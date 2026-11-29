@@ -15,9 +15,9 @@ use mandate_engine::{Map, Tuning};
 use mandate_social_gateway::invite::SeatAllocator;
 use mandate_types::services::{MatchService, WorldStore};
 use mandate_types::{
-    Command, CountryShares, Draft, Era, Error, Event, JoinRequest, MatchId, MatchInfluence,
-    MatchState, Moment, MomentView, PlayerId, Result, RoomInfo, SeasonOwners, SeatId, Ticket,
-    World,
+    Command, CountryShares, Draft, Era, Error, Event, JoinRequest, LiveMatch, MatchId,
+    MatchInfluence, MatchState, Moment, MomentView, PlayerId, PrivateRoom, RecentMatch, Result,
+    RoomInfo, RoomView, SeasonOwners, SeatFill, SeatId, SeatInfo, Ticket, World,
 };
 
 use crate::actor::{resume, season_states, spawn, Pace, Setup};
@@ -25,7 +25,7 @@ use crate::durable::Journal;
 use crate::house::House;
 use crate::live::Handle;
 use crate::log::{influence, season_owners, verify_replay, Record, SignedLog, Signer};
-use crate::rooms::{Lobby, Occupant, RoomConfig};
+use crate::rooms::{lineup, Lobby, Occupant, RoomConfig};
 use crate::store::{LogStore, MemoryStore};
 
 /// Server limits and timings.
@@ -78,6 +78,9 @@ struct Inner {
     /// Per-season owners of recently replayed matches, newest last. An ended
     /// match's log never changes, so each is replayed once while cached.
     owners: Mutex<VecDeque<(MatchId, Arc<Vec<SeasonOwners>>)>>,
+    /// Each match in memory's public seats (names, personas) and end time,
+    /// for the lobby's live board and results wire.
+    shown: Mutex<BTreeMap<MatchId, Shown>>,
     /// Public archives of recently watched evicted matches, newest last.
     archives: Mutex<VecDeque<(MatchId, Arc<Archive>)>>,
     /// Held while replaying, so replays use at most one core.
@@ -86,6 +89,13 @@ struct Inner {
     world: Option<Arc<dyn WorldStore + Send + Sync>>,
     /// Where running matches' snapshots go, so they survive a restart.
     journal: Option<Journal>,
+}
+
+/// A match's public seats and, once its log is stored, when it ended.
+struct Shown {
+    country: String,
+    seats: Vec<SeatInfo>,
+    ended_at: Option<u64>,
 }
 
 /// Matches whose per-season owners stay cached.
@@ -176,6 +186,7 @@ impl MatchServer {
             store: Arc::new(MemoryStore::default()),
             owners: Mutex::new(VecDeque::new()),
             archives: Mutex::new(VecDeque::new()),
+            shown: Mutex::new(BTreeMap::new()),
             replaying: Mutex::new(()),
             world: None,
             journal: None,
@@ -299,6 +310,11 @@ impl MatchServer {
                 continue;
             };
             let id = st.id.clone();
+            let shown = Shown {
+                country: st.country.clone(),
+                seats: lineup(&st),
+                ended_at: None,
+            };
             let setup = Setup {
                 started: st,
                 map,
@@ -310,6 +326,7 @@ impl MatchServer {
             };
             if let Ok(h) = spawn(setup) {
                 lock(&s.matches).insert(id.clone(), h);
+                lock(&s.shown).insert(id.clone(), shown);
                 out.push(id);
             }
         }
@@ -424,6 +441,9 @@ impl MatchServer {
         if !done {
             return;
         }
+        if let Some(x) = lock(&s.shown).get_mut(&id) {
+            x.ended_at = Some(now());
+        }
         // The log is stored: the running snapshot is no longer needed.
         if let Some(j) = &s.journal {
             j.remove(&id);
@@ -432,6 +452,7 @@ impl MatchServer {
         while ended.len() > s.cfg.keep_ended {
             if let Some(old) = ended.pop_front() {
                 matches.remove(&old);
+                lock(&s.shown).remove(&old);
             }
         }
     }
@@ -466,6 +487,58 @@ impl MatchServer {
             .ok_or_else(|| Error::NotFound(format!("map {}", record.country)))?;
         let _one = lock(&self.0.replaying);
         season_states(&record, map, self.0.tuning.clone())
+    }
+
+    /// Fill in each named seat's emblem from the world store, if there is one.
+    /// Best effort: an outage leaves emblems out.
+    fn emblems(&self, seats: &mut [SeatInfo]) {
+        let Some(world) = &self.0.world else { return };
+        let names: Vec<String> = seats.iter().filter_map(|s| s.agent_name.clone()).collect();
+        if names.is_empty() {
+            return;
+        }
+        let Ok(looks) = world.looks(&names) else {
+            return;
+        };
+        for s in seats.iter_mut().filter(|s| s.kind == SeatFill::Player) {
+            if let Some(l) = s.agent_name.as_ref().and_then(|n| looks.get(n)) {
+                s.emblem = Some(l.emblem.clone()).filter(|e| !e.is_empty());
+            }
+        }
+    }
+
+    fn with_emblems(&self, mut v: RoomView) -> RoomView {
+        self.emblems(&mut v.seats);
+        v
+    }
+
+    /// A match's public seats with the regions each holds now.
+    fn seats_now(&self, h: &Handle, base: &[SeatInfo]) -> (MatchState, Vec<SeatInfo>) {
+        let st = h.state();
+        let mut seats = base.to_vec();
+        for s in &mut seats {
+            let n = st
+                .owners
+                .iter()
+                .filter(|(_, o)| o.as_ref().is_some_and(|o| o.0 == s.colour))
+                .count();
+            s.regions = Some(n as u32);
+        }
+        self.emblems(&mut seats);
+        (st, seats)
+    }
+
+    /// A player's join request with their saved agent name when it names none.
+    fn named(&self, player: &PlayerId, req: &JoinRequest) -> Result<JoinRequest> {
+        if !req.civ.trim().is_empty() {
+            return Ok(req.clone());
+        }
+        let saved = match &self.0.world {
+            Some(w) => w.civ_of(player)?,
+            None => None,
+        };
+        let civ = saved.ok_or_else(|| Error::Invalid("civilization name is empty".into()))?;
+        Ok(JoinRequest { civ, ..req.clone() })
     }
 
     /// An evicted match's public archive, from the cache or the store.
@@ -535,6 +608,84 @@ impl MatchService for MatchServer {
     }
     fn play_now(&self, player: &PlayerId, req: &JoinRequest) -> Result<Ticket> {
         self.start_now(player, req)
+    }
+    fn room_views(&self) -> Result<Vec<RoomView>> {
+        let v = lock(&self.0.lobby).room_views();
+        Ok(v.into_iter().map(|v| self.with_emblems(v)).collect())
+    }
+    fn live_matches(&self) -> Result<Vec<LiveMatch>> {
+        let live: Vec<(MatchId, Handle)> = lock(&self.0.matches)
+            .iter()
+            .filter(|(_, h)| running(h))
+            .map(|(id, h)| (id.clone(), h.clone()))
+            .collect();
+        let mut out = Vec::new();
+        for (id, h) in live {
+            let Some((country, base)) = lock(&self.0.shown)
+                .get(&id)
+                .map(|x| (x.country.clone(), x.seats.clone()))
+            else {
+                continue;
+            };
+            let (st, seats) = self.seats_now(&h, &base);
+            out.push(LiveMatch {
+                match_id: id,
+                country,
+                season: st.season.0,
+                seats,
+            });
+        }
+        Ok(out)
+    }
+    fn recent_matches(&self, limit: usize) -> Result<Vec<RecentMatch>> {
+        let ids: Vec<MatchId> = lock(&self.0.ended)
+            .iter()
+            .rev()
+            .take(limit.min(100))
+            .cloned()
+            .collect();
+        let mut out = Vec::new();
+        for id in ids {
+            let Ok(h) = self.handle(&id) else { continue };
+            let Some((country, base, ended_at)) = lock(&self.0.shown)
+                .get(&id)
+                .map(|x| (x.country.clone(), x.seats.clone(), x.ended_at.unwrap_or(0)))
+            else {
+                continue;
+            };
+            let (st, seats) = self.seats_now(&h, &base);
+            out.push(RecentMatch {
+                match_id: id,
+                country,
+                ended_at,
+                winner_colour: st.winner.map(|w| w.0),
+                path: st.path,
+                season: st.season.0,
+                seats,
+            });
+        }
+        Ok(out)
+    }
+    fn create_private(&self, player: &PlayerId, req: &JoinRequest) -> Result<PrivateRoom> {
+        let req = self.named(player, req)?;
+        let mut pr = lock(&self.0.lobby).create_private(player, &req, os_seed)?;
+        self.emblems(&mut pr.view.seats);
+        Ok(pr)
+    }
+    fn join_code(&self, player: &PlayerId, code: &str, req: &JoinRequest) -> Result<Ticket> {
+        let req = self.named(player, req)?;
+        lock(&self.0.lobby).join_code(player, code, &req)
+    }
+    fn start_private(&self, player: &PlayerId) -> Result<()> {
+        lock(&self.0.lobby).start_private(player)?;
+        // Start it now rather than on the next tick.
+        let now = lock(&self.0.lobby).now();
+        self.tick(now);
+        Ok(())
+    }
+    fn private_view(&self, code: &str) -> Result<RoomView> {
+        let v = lock(&self.0.lobby).private_view(code)?;
+        Ok(self.with_emblems(v))
     }
     fn seat_of(&self, id: &MatchId, player: &PlayerId) -> Result<Option<SeatId>> {
         match self.handle(id) {

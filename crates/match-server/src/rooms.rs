@@ -5,15 +5,21 @@
 //! personas fill every empty seat. A room nobody joins starts on the fixed
 //! interval (the server runs those only when house-only rooms are allowed).
 //! "Play now" makes a private room for one player that starts at once.
+//! A private room is never listed: friends join it by its code, the host
+//! starts it (or it starts when full), and it closes unstarted after
+//! `private_wait_secs`.
 //!
 //! Pure and clock-free: the caller passes `now` (unix seconds) and a seed.
 //! Every player text is cleaned and capped here before it is stored.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 
 use mandate_agents::clean;
 use mandate_agents::persona::Persona;
-use mandate_types::{Error, JoinRequest, MatchId, PlayerId, Result, RoomInfo, SeatId, Ticket};
+use mandate_types::{
+    Error, JoinRequest, MatchId, PlayerId, PrivateRoom, Result, RoomInfo, RoomKind, RoomState,
+    RoomView, SeatFill, SeatId, SeatInfo, Ticket,
+};
 
 use crate::bridge::{bloc, seat};
 
@@ -27,6 +33,16 @@ pub const MAX_PLEDGES: usize = 3;
 pub const MAX_PLEDGE: usize = 40;
 /// Most upcoming rooms one player may hold seats in, so nobody hoards seats.
 pub const MAX_ROOMS_PER_PLAYER: usize = 2;
+/// Characters in a private room code.
+pub const CODE_LEN: usize = 10;
+/// Room code alphabet: digits and capitals without look-alikes (0 O 1 I L),
+/// 31 symbols, so a code holds about 50 bits.
+pub const CODE_ALPHABET: &[u8] = b"23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+/// Longest mandate line shown in a room seat, in characters.
+pub const MAX_MANDATE_LINE: usize = 80;
+/// Private room codes remembered after their room starts or closes, so the
+/// invite page can say which.
+pub const MAX_PAST_CODES: usize = 1_000;
 
 /// Room settings.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -39,6 +55,8 @@ pub struct RoomConfig {
     pub join_wait_secs: u64,
     /// Seats per match.
     pub seats: u8,
+    /// Seconds a private room waits for its host to start it before closing.
+    pub private_wait_secs: u64,
 }
 
 impl Default for RoomConfig {
@@ -48,6 +66,7 @@ impl Default for RoomConfig {
             interval_secs: 1_800,
             join_wait_secs: 60,
             seats: 4,
+            private_wait_secs: 1_800,
         }
     }
 }
@@ -89,13 +108,53 @@ pub struct Started {
     pub seats: Vec<Occupant>,
 }
 
+/// How a room fills and starts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Kind {
+    /// Listed; starts a minute after its first join, or when full.
+    Public,
+    /// Play now: one player, starts at once, never offered to others.
+    Instant,
+    /// Never listed; joined by `code`; started by `host` or when full; closes
+    /// unstarted at `closes_at`.
+    Private {
+        /// The player who opened it.
+        host: PlayerId,
+        /// The invite code.
+        code: String,
+        /// When it closes if not started.
+        closes_at: u64,
+        /// The host pressed Start.
+        started: bool,
+    },
+}
+
+/// One upcoming room. Public so the server can persist the lobby.
 #[derive(Debug, Clone)]
-struct Room {
-    country: String,
-    starts_at: u64,
-    seats: Vec<Option<(PlayerId, Option<Charter>)>>,
-    /// A play-now room: one player, starts at once, never offered to others.
-    instant: bool,
+pub struct Room {
+    /// Country map id.
+    pub country: String,
+    /// When it starts; for an unstarted private room, when it closes.
+    pub starts_at: u64,
+    /// Seats in bloc order.
+    pub seats: Vec<Option<(PlayerId, Option<Charter>)>>,
+    /// How it fills and starts.
+    pub kind: Kind,
+}
+
+impl Room {
+    fn private_code(&self) -> Option<&str> {
+        match &self.kind {
+            Kind::Private { code, .. } => Some(code),
+            _ => None,
+        }
+    }
+    fn host(&self) -> Option<&PlayerId> {
+        match &self.kind {
+            Kind::Private { host, .. } => Some(host),
+            _ => None,
+        }
+    }
 }
 
 /// Every room not yet started.
@@ -107,6 +166,17 @@ pub struct Lobby {
     now: u64,
     /// Makes room ids unique within a second.
     seq: u64,
+    /// Private rooms that started or closed, newest last, by code.
+    past: VecDeque<(String, RoomView)>,
+}
+
+/// Codes are case-insensitive and may be pasted with spaces.
+fn norm_code(code: &str) -> String {
+    code.chars()
+        .filter(|c| !c.is_whitespace())
+        .take(CODE_LEN + 1)
+        .collect::<String>()
+        .to_ascii_uppercase()
 }
 
 fn charter_of(req: &JoinRequest) -> Charter {
@@ -133,6 +203,7 @@ impl Lobby {
             rooms: BTreeMap::new(),
             now: 0,
             seq: 0,
+            past: VecDeque::new(),
         }
     }
 
@@ -157,6 +228,25 @@ impl Lobby {
     /// the OS RNG in production).
     pub fn tick(&mut self, now: u64, mut seed: impl FnMut() -> u64) -> Vec<Started> {
         self.now = self.now.max(now);
+        // Private rooms nobody started close, freeing their codes.
+        let closing: Vec<MatchId> = self
+            .rooms
+            .iter()
+            .filter(|(_, r)| match r.kind {
+                Kind::Private {
+                    started, closes_at, ..
+                } => !started && now >= closes_at && r.seats.iter().any(Option::is_none),
+                _ => false,
+            })
+            .map(|(id, _)| id.clone())
+            .collect();
+        for id in closing {
+            let mut v = self.view(&id, &self.rooms[&id]);
+            v.state = RoomState::Closed;
+            v.starts_at = None;
+            self.remember(&self.rooms[&id].clone(), v);
+            self.rooms.remove(&id);
+        }
         let due: Vec<MatchId> = self
             .rooms
             .iter()
@@ -165,6 +255,14 @@ impl Lobby {
             .collect();
         let mut out = Vec::new();
         for id in due {
+            if self.rooms[&id].private_code().is_some() {
+                let mut v = self.view(&id, &self.rooms[&id]);
+                v.state = RoomState::Started;
+                v.starts_at = Some(now);
+                v.closes_at = None;
+                v.match_id = Some(id.clone());
+                self.remember(&self.rooms[&id].clone(), v);
+            }
             let r = self.rooms.remove(&id).expect("listed");
             let seed = seed();
             let mut house = Persona::ALL.iter().cycle().skip((seed % 5) as usize);
@@ -186,7 +284,11 @@ impl Lobby {
         }
         let start = self.slot_start(now);
         for c in self.cfg.countries.clone() {
-            if self.rooms.values().any(|r| r.country == c && !r.instant) {
+            if self
+                .rooms
+                .values()
+                .any(|r| r.country == c && r.kind == Kind::Public)
+            {
                 continue;
             }
             let id = self.new_id(&c);
@@ -196,7 +298,7 @@ impl Lobby {
                     country: c,
                     starts_at: start,
                     seats: vec![None; self.cfg.seats as usize],
-                    instant: false,
+                    kind: Kind::Public,
                 },
             );
         }
@@ -230,7 +332,7 @@ impl Lobby {
                 country: req.country.clone(),
                 starts_at: self.now,
                 seats,
-                instant: true,
+                kind: Kind::Instant,
             },
         );
         Ok(Ticket {
@@ -240,13 +342,13 @@ impl Lobby {
         })
     }
 
-    /// Rooms open for joining, soonest first.
+    /// Public rooms open for joining, soonest first.
     pub fn rooms(&self) -> Vec<RoomInfo> {
         let soon = self.now + self.cfg.join_wait_secs;
         let mut v: Vec<RoomInfo> = self
             .rooms
             .iter()
-            .filter(|(_, r)| !r.instant)
+            .filter(|(_, r)| r.kind == Kind::Public)
             .map(|(id, r)| {
                 let players = r.seats.iter().filter(|s| s.is_some()).count() as u8;
                 RoomInfo {
@@ -264,6 +366,239 @@ impl Lobby {
             .collect();
         v.sort_by_key(|r| r.starts_at);
         v
+    }
+
+    /// Public rooms with their seats, soonest first. Never private ones.
+    pub fn room_views(&self) -> Vec<RoomView> {
+        let mut v: Vec<RoomView> = self
+            .rooms
+            .iter()
+            .filter(|(_, r)| r.kind == Kind::Public)
+            .map(|(id, r)| self.view(id, r))
+            .collect();
+        v.sort_by_key(|r| r.starts_at.unwrap_or(u64::MAX));
+        v
+    }
+
+    fn remember(&mut self, r: &Room, v: RoomView) {
+        if let Some(code) = r.private_code() {
+            if self.past.len() >= MAX_PAST_CODES {
+                self.past.pop_front();
+            }
+            self.past.push_back((code.to_owned(), v));
+        }
+    }
+
+    /// The public view of a waiting room: who sits where, by agent name.
+    /// Emblems are left for the server to fill in.
+    fn view(&self, id: &MatchId, r: &Room) -> RoomView {
+        let seats: Vec<SeatInfo> = r
+            .seats
+            .iter()
+            .enumerate()
+            .map(|(i, s)| {
+                let c = s.as_ref().and_then(|(_, c)| c.as_ref());
+                SeatInfo {
+                    colour: seat(i).0,
+                    kind: if s.is_some() {
+                        SeatFill::Player
+                    } else {
+                        SeatFill::Open
+                    },
+                    agent_name: c.map(|c| c.civ.clone()),
+                    emblem: None,
+                    mandate_line: c
+                        .map(|c| clean(&c.charter, MAX_MANDATE_LINE))
+                        .filter(|l| !l.is_empty()),
+                    regions: None,
+                }
+            })
+            .collect();
+        let anyone = r.seats.iter().any(Option::is_some);
+        match &r.kind {
+            Kind::Private {
+                host,
+                closes_at,
+                started,
+                ..
+            } => RoomView {
+                room: id.clone(),
+                country: r.country.clone(),
+                kind: RoomKind::Private,
+                state: if *started {
+                    RoomState::Starting
+                } else {
+                    RoomState::Waiting
+                },
+                starts_at: started.then_some(r.starts_at),
+                closes_at: Some(*closes_at),
+                match_id: None,
+                host_name: r
+                    .seats
+                    .iter()
+                    .flatten()
+                    .find(|(p, _)| p == host)
+                    .and_then(|(_, c)| c.as_ref().map(|c| c.civ.clone())),
+                seats,
+            },
+            _ => RoomView {
+                room: id.clone(),
+                country: r.country.clone(),
+                kind: RoomKind::Public,
+                state: if anyone {
+                    RoomState::Starting
+                } else {
+                    RoomState::Waiting
+                },
+                starts_at: anyone.then_some(r.starts_at),
+                closes_at: None,
+                match_id: None,
+                host_name: None,
+                seats,
+            },
+        }
+    }
+
+    /// Open a private room hosted by `host`, seated as asked. `rand` draws
+    /// the code (the OS RNG in production).
+    pub fn create_private(
+        &mut self,
+        host: &PlayerId,
+        req: &JoinRequest,
+        mut rand: impl FnMut() -> u64,
+    ) -> Result<PrivateRoom> {
+        if !self.cfg.countries.contains(&req.country) {
+            return Err(Error::NotFound("country".into()));
+        }
+        let c = charter_of(req);
+        if c.civ.is_empty() {
+            return Err(Error::Invalid("civilization name is empty".into()));
+        }
+        if self.rooms.values().any(|r| r.host() == Some(host)) {
+            return Err(Error::Limit("one_open_room".into()));
+        }
+        if self.held_by(host).len() >= MAX_ROOMS_PER_PLAYER {
+            return Err(Error::Limit("seats in too many upcoming rooms".into()));
+        }
+        let code = loop {
+            let code: String = (0..CODE_LEN)
+                .map(|_| CODE_ALPHABET[(rand() % CODE_ALPHABET.len() as u64) as usize] as char)
+                .collect();
+            if !self.rooms.values().any(|r| r.private_code() == Some(&code)) {
+                break code;
+            }
+        };
+        let id = self.new_id(&req.country);
+        let n = self.cfg.seats.max(1) as usize;
+        let i = req.seat.as_ref().and_then(|w| bloc(w, n)).unwrap_or(0);
+        let mut seats = vec![None; n];
+        seats[i] = Some((host.clone(), Some(c)));
+        let closes_at = self.now + self.cfg.private_wait_secs;
+        self.rooms.insert(
+            id.clone(),
+            Room {
+                country: req.country.clone(),
+                starts_at: closes_at,
+                seats,
+                kind: Kind::Private {
+                    host: host.clone(),
+                    code: code.clone(),
+                    closes_at,
+                    started: false,
+                },
+            },
+        );
+        let view = self.view(&id, &self.rooms[&id]);
+        Ok(PrivateRoom {
+            ticket: Ticket {
+                match_id: id,
+                seat: seat(i),
+                starts_at: closes_at,
+            },
+            code,
+            view,
+        })
+    }
+
+    fn by_code(&self, code: &str) -> Result<(&MatchId, &Room)> {
+        let code = norm_code(code);
+        self.rooms
+            .iter()
+            .find(|(_, r)| {
+                matches!(&r.kind, Kind::Private { code: c, started: false, closes_at, .. }
+                    if *c == code && self.now < *closes_at)
+            })
+            .ok_or_else(|| {
+                if self.past.iter().any(|(c, _)| *c == code) {
+                    Error::NotFound("closed".into())
+                } else {
+                    Error::NotFound("unknown".into())
+                }
+            })
+    }
+
+    /// The private room with this code: open, or recently started or closed.
+    pub fn private_view(&self, code: &str) -> Result<RoomView> {
+        let norm = norm_code(code);
+        if let Some((id, r)) = self
+            .rooms
+            .iter()
+            .find(|(_, r)| r.private_code() == Some(norm.as_str()))
+        {
+            return Ok(self.view(id, r));
+        }
+        self.past
+            .iter()
+            .rev()
+            .find(|(c, _)| *c == norm)
+            .map(|(_, v)| v.clone())
+            .ok_or_else(|| Error::NotFound("unknown".into()))
+    }
+
+    /// Take a seat in the private room with this code, or update the
+    /// charter of the seat already held there.
+    pub fn join_code(
+        &mut self,
+        player: &PlayerId,
+        code: &str,
+        req: &JoinRequest,
+    ) -> Result<Ticket> {
+        let c = charter_of(req);
+        if c.civ.is_empty() {
+            return Err(Error::Invalid("civilization name is empty".into()));
+        }
+        let id = self.by_code(code)?.0.clone();
+        let seat = self.take(&id, player, Some(c), req.seat.as_ref())?;
+        let r = self.rooms.get_mut(&id).expect("taken");
+        Ok(Ticket {
+            match_id: id.clone(),
+            seat,
+            starts_at: r.starts_at,
+        })
+    }
+
+    /// The host starts their private room on the next tick.
+    pub fn start_private(&mut self, host: &PlayerId) -> Result<Ticket> {
+        let now = self.now;
+        let (id, r) = self
+            .rooms
+            .iter_mut()
+            .find(|(_, r)| r.host() == Some(host))
+            .ok_or_else(|| Error::Forbidden("only the host can start a private room".into()))?;
+        if let Kind::Private { started, .. } = &mut r.kind {
+            *started = true;
+        }
+        r.starts_at = now;
+        let i = r
+            .seats
+            .iter()
+            .position(|s| s.as_ref().is_some_and(|(p, _)| p == host))
+            .unwrap_or(0);
+        Ok(Ticket {
+            match_id: id.clone(),
+            seat: seat(i),
+            starts_at: now,
+        })
     }
 
     fn held_by(&self, player: &PlayerId) -> Vec<(&MatchId, usize)> {
@@ -300,7 +635,7 @@ impl Lobby {
         let r = self
             .rooms
             .get_mut(room)
-            .filter(|r| !r.instant)
+            .filter(|r| r.kind != Kind::Instant)
             .ok_or_else(|| Error::NotFound("room".into()))?;
         let i = want
             .and_then(|w| bloc(w, r.seats.len()))
@@ -309,7 +644,9 @@ impl Lobby {
             .ok_or_else(|| Error::Limit("room is full".into()))?;
         r.seats[i] = Some((player.clone(), c));
         // The first seat taken starts the countdown; later ones never delay it.
-        r.starts_at = r.starts_at.min(soon);
+        if r.kind == Kind::Public {
+            r.starts_at = r.starts_at.min(soon);
+        }
         Ok(seat(i))
     }
 
@@ -326,7 +663,7 @@ impl Lobby {
         let mut ids: Vec<(u64, MatchId)> = self
             .rooms
             .iter()
-            .filter(|(_, r)| r.country == req.country && !r.instant)
+            .filter(|(_, r)| r.country == req.country && r.kind == Kind::Public)
             .map(|(id, r)| (r.starts_at, id.clone()))
             .collect();
         ids.sort();
@@ -373,4 +710,33 @@ impl Lobby {
             .find(|(id, _)| *id == room)
             .map(|(_, i)| seat(i))
     }
+}
+
+/// The public seats of a room that just started: player agents by name and
+/// house agents by persona. Emblems and regions are filled in by the server.
+pub fn lineup(st: &Started) -> Vec<SeatInfo> {
+    st.seats
+        .iter()
+        .enumerate()
+        .map(|(i, o)| {
+            let (kind, name, line) = match o {
+                Occupant::Player(_, c) => (
+                    SeatFill::Player,
+                    c.as_ref().map(|c| c.civ.clone()),
+                    c.as_ref()
+                        .map(|c| clean(&c.charter, MAX_MANDATE_LINE))
+                        .filter(|l| !l.is_empty()),
+                ),
+                Occupant::House(p) => (SeatFill::House, Some(p.name().to_owned()), None),
+            };
+            SeatInfo {
+                colour: seat(i).0,
+                kind,
+                agent_name: name,
+                emblem: None,
+                mandate_line: line,
+                regions: None,
+            }
+        })
+        .collect()
 }

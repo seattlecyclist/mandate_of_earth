@@ -25,6 +25,7 @@ const REFUSED = {
 export function redPhone({ preview, call }) {
   const el = $("#phone");
   let m = null, p = null, skew = 0, hover = null, pending = false, note = "", timer = 0, shown = "";
+  let seen = null; // when this board first saw the current draft and order
 
   const now = () => Date.now() / 1000 + skew;
   const left = (t) => (t == null ? 0 : Math.max(0, t - now()));
@@ -88,7 +89,7 @@ export function redPhone({ preview, call }) {
   el.innerHTML = `
     <div class="ringbar"><div class="dial"></div><div class="grow"><div class="k brass" id="ph-h"></div><p class="brief" id="ph-sub"></p></div></div>
     <div class="opts" id="ph-opts"></div>
-    <form class="order"><input type="text" name="order" maxlength="${ORDER_MAX}" autocomplete="off" placeholder="Give an order, e.g. hold Illinois at all costs" aria-label="Write an order (${ORDER_MAX} characters)"><button type="submit">Send order</button></form>
+    <form class="order"><input type="text" name="order" maxlength="${ORDER_MAX}" autocomplete="off" placeholder="Give an order, e.g. hold Illinois at all costs" aria-label="Write an order (${ORDER_MAX} characters)"><button type="button" class="send">Send order</button></form>
     <p class="status" role="status" id="ph-note"></p>`;
   const form = el.querySelector("form");
 
@@ -142,11 +143,15 @@ export function redPhone({ preview, call }) {
   el.addEventListener("pointerleave", () => { hover = null; draw(); });
   el.addEventListener("focusin", (e) => { const b = e.target.closest(".opt[data-i]"); if (b) { hover = +b.dataset.i; draw(); } });
   el.addEventListener("click", (e) => { const b = e.target.closest(".opt[data-i]"); if (b && !b.disabled) command({ pick: +b.dataset.i }, { pick: +b.dataset.i, order: null }); });
-  el.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const text = e.target.order.value.trim().slice(0, ORDER_MAX);
-    if (text) command({ order: text }, { order: { text, at: now() }, pick: null });
-  });
+  // Sent from the button and from Enter, never through form submission: a host frame without
+  // allow-forms drops the submit event entirely.
+  const send = () => {
+    const text = form.order.value.trim().slice(0, ORDER_MAX);
+    if (text && !form.order.disabled) command({ order: text }, { order: { text, at: now() }, pick: null });
+  };
+  el.addEventListener("click", (e) => { if (e.target.closest("button.send")) send(); });
+  el.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.name === "order" && !e.isComposing) { e.preventDefault(); send(); } });
+  el.addEventListener("submit", (e) => e.preventDefault());
 
   // Tick the dial and the counters; a change of state (options arrive, the line closes) re-renders.
   timer = setInterval(() => {
@@ -158,6 +163,26 @@ export function redPhone({ preview, call }) {
     $("#ph-sub").innerHTML = headline()[1];
   }, 250);
 
+  // The board times the order and the redraft itself. The server's draft_at marks only the first draft and
+  // its order time is seconds into the window (or on another clock), so neither can tell us whether the
+  // agent has answered the order. A draft that changes after the order is the agent's redraft.
+  function infer(next, same) {
+    const t = now(), first = !same || !seen;
+    if (first) seen = { sig: null, at: null, order: null, orderAt: null };
+    if (next.order && next.order.text !== seen.order) {
+      seen.order = next.order.text;
+      seen.orderAt = same && p?.order?.text === next.order.text && p.order.at != null ? p.order.at : t;
+    }
+    const sig = next.draft ? JSON.stringify([next.draft.brief, next.draft.options.map((o) => o.label)]) : null;
+    if (sig !== seen.sig) {
+      // On first sight with an order already in, assume the agent has not answered it yet.
+      seen.at = !sig ? null : first && next.order ? seen.orderAt - 1 : seen.sig == null && next.draft_at != null ? next.draft_at : t;
+      seen.sig = sig;
+    }
+    next.draft_at = seen.at;
+    if (next.order) next.order = { ...next.order, at: seen.orderAt };
+  }
+
   return {
     /** A get_moment result: show the phone while the seat's propose window is open, hide it otherwise. */
     update(moment) {
@@ -168,6 +193,7 @@ export function redPhone({ preview, call }) {
       m = moment;
       if (!next) { const had = !!p; p = null; render(); if (had) preview(null); return; }
       if (next.opened_at == null) next.opened_at = same ? p.opened_at : now(); // counted from when we first saw it
+      infer(next, same);
       // Keep an optimistic pick or order until the server confirms or refuses it.
       p = same && pending ? { ...next, pick: p.pick, order: p.order } : { ...next };
       if (!same) { note = ""; hover = null; }
