@@ -89,11 +89,11 @@ pub struct Tuning {
     pub renown_ratio: Fx,
     /// Renown can't win before this season.
     pub renown_from: u32,
-    /// Share of the map's output needed for Prosperity.
-    pub prosperity_share: Fx,
+    /// Prosperity: points of the map's output share a bloc must gain over its starting share.
+    pub prosperity_gain: Fx,
     /// Seasons in a row at that share.
     pub prosperity_seasons: u8,
-    /// Share of regions needed for Dominion.
+    /// Dominion: share of the regions a bloc did not start with that it must take.
     pub dominion_share: Fx,
     /// Season whose end holds the Assembly vote.
     pub assembly_season: u32,
@@ -147,9 +147,9 @@ impl Default for Tuning {
             renown_residents: Fx::ratio(1, 10),
             renown_ratio: Fx::int(3),
             renown_from: 10,
-            prosperity_share: Fx::ratio(1, 2),
+            prosperity_gain: Fx::ratio(10, 100),
             prosperity_seasons: 3,
-            dominion_share: Fx::ratio(5, 10),
+            dominion_share: Fx::ratio(15, 100),
             assembly_season: 30,
         }
     }

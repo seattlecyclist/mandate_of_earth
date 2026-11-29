@@ -157,6 +157,13 @@ impl Match {
         &self.state
     }
 
+    /// A name for a bloc that fits the country: its home capital region's name, such
+    /// as "California" or "São Paulo". Fixed for the match, even if the capital falls.
+    pub fn bloc_name(&self, b: usize) -> &str {
+        let home = self.state.blocs[b].home_capital as usize;
+        &self.map.regions[home].name
+    }
+
     /// The map.
     pub fn map(&self) -> &Map {
         &self.map
