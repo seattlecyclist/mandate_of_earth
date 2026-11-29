@@ -1,0 +1,8 @@
+# Demo: Engine replay on the republished wasm
+# branch claude/project-thread-308pkv @ 875b7b3
+
+$ node /tmp/claude-0/sim.mjs 2>&1 | grep -v "^\[" 
+4471 start [ 14, 13, 10, 11 ] end [ 8, 13, 10, 17 ] assaults 6 over true {"path":"dominion","season":6,"winner":3}
+1 start [ 10, 11, 13, 14 ] end [ 4, 11, 13, 20 ] assaults 6 over true {"path":"dominion","season":9,"winner":3}
+2 start [ 14, 13, 10, 11 ] end [ 8, 13, 10, 17 ] assaults 6 over true {"path":"dominion","season":6,"winner":3}
+3 start [ 10, 11, 13, 14 ] end [ 4, 11, 13, 20 ] assaults 6 over true {"path":"dominion","season":9,"winner":3}
