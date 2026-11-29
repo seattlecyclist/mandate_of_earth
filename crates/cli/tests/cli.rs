@@ -69,6 +69,7 @@ fn balance_report_is_deterministic_and_covers_every_section() {
         "## Seats",
         "## Starting position",
         "## Maps",
+        "Regions taken per match",
     ] {
         assert!(one.contains(h), "missing {h}");
     }
@@ -114,6 +115,7 @@ fn pick_ranks_matches_and_its_log_verifies() {
     let out = cmd::pick(&a).unwrap();
     assert_eq!(out, cmd::pick(&a).unwrap());
     assert_eq!(out.lines().count(), 4, "{out}");
+    assert!(out.contains("capital-hits"), "{out}");
     assert!(cmd::verify(&args(&[p, "--map", "grid:10x8:7"]))
         .unwrap()
         .starts_with("ok:"));

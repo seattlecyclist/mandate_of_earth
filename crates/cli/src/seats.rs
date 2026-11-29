@@ -3,7 +3,7 @@
 use crate::persona;
 use crate::Res;
 use mandate_agents::persona::Persona;
-use mandate_engine::{Match, MomentInput, Policy};
+use mandate_engine::{Match, MomentInput, Policy, SeasonEvent};
 
 /// A scripted seat.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70,11 +70,15 @@ impl Seat {
 
 /// Play a whole match: each due moment is played by its seat, then the next season runs.
 pub fn play(m: &mut Match, seats: &[Seat]) -> Res<()> {
-    play_with(m, seats, |_| {})
+    play_with(m, seats, |_, _| {})
 }
 
-/// Like [`play`], calling `after` once after every season.
-pub fn play_with(m: &mut Match, seats: &[Seat], mut after: impl FnMut(&Match)) -> Res<()> {
+/// Like [`play`], calling `after` once after every season with that season's events.
+pub fn play_with(
+    m: &mut Match,
+    seats: &[Seat],
+    mut after: impl FnMut(&Match, &[SeasonEvent]),
+) -> Res<()> {
     loop {
         let due: Vec<u8> = m.moments_due().iter().map(|(b, _)| *b).collect();
         for &b in &due {
@@ -83,9 +87,9 @@ pub fn play_with(m: &mut Match, seats: &[Seat], mut after: impl FnMut(&Match)) -
         for (b, seat) in seats.iter().enumerate() {
             seat.respond(m, b)?;
         }
-        if m.step().is_err() {
-            return Ok(());
+        match m.step() {
+            Ok(ev) => after(m, &ev),
+            Err(_) => return Ok(()),
         }
-        after(m);
     }
 }

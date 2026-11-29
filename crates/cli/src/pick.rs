@@ -1,6 +1,7 @@
 //! Find matches worth watching: wars, lead changes, a close and late finish.
 
 use crate::balance::Opts;
+use crate::land::Land;
 use crate::seats::{self, Seat};
 use crate::{cmd, Res};
 use mandate_engine::{Match, MatchLog};
@@ -21,6 +22,8 @@ pub struct Pick {
     pub lead_changes: u32,
     /// Wars declared.
     pub wars: usize,
+    /// Land that changed hands.
+    pub land: Land,
     /// Seasons played.
     pub seasons: u32,
     /// Score gap between first and second at the end.
@@ -38,7 +41,9 @@ fn one(o: &Opts, i: u64) -> Res<Pick> {
     let mut m = Match::new(o.maps[map].1.clone(), o.tuning.clone(), seed, o.blocs)
         .map_err(|e| e.to_string())?;
     let (mut leader, mut changes) = (u8::MAX, 0u32);
-    seats::play_with(&mut m, &seats, |m| {
+    let mut land = Land::default();
+    seats::play_with(&mut m, &seats, |m, ev| {
+        land.add(m, ev);
         let l = m
             .standings()
             .iter()
@@ -57,15 +62,22 @@ fn one(o: &Opts, i: u64) -> Res<Pick> {
     let ending = m
         .outcome()
         .map_or("Score".to_string(), |x| format!("{:?}", x.path));
-    // Reward drama and a late finish; punish blowouts, 1-season wars of conquest and quiet matches.
-    let rating =
-        2.0 * changes.min(6) as f64 + wars.min(4) as f64 + if seasons >= 30 { 3.0 } else { 0.0 }
-            - gap.abs() / 5.0
-            + if ending == "Dominion" && seasons < 15 {
-                -6.0
-            } else {
-                0.0
-            };
+    // Reward a map that moves (regions changing hands, capitals under threat), lead changes and a
+    // late finish; punish blowouts, early conquests and matches where nothing changes hands.
+    let moved = land.moved();
+    let rating = 2.0 * changes.min(6) as f64
+        + wars.min(4) as f64
+        + 0.5 * moved.min(16) as f64
+        + 1.5 * land.capital_assaults.min(4) as f64
+        + 0.5 * land.moving_seasons.min(10) as f64
+        - if moved == 0 { 10.0 } else { 0.0 }
+        + if seasons >= 30 { 3.0 } else { 0.0 }
+        - gap.abs() / 5.0
+        + if ending == "Dominion" && seasons < 15 {
+            -6.0
+        } else {
+            0.0
+        };
     Ok(Pick {
         rating,
         map,
@@ -74,6 +86,7 @@ fn one(o: &Opts, i: u64) -> Res<Pick> {
         ending,
         lead_changes: changes,
         wars,
+        land,
         seasons,
         gap,
         log: m.log().clone(),
