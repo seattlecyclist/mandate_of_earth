@@ -73,6 +73,10 @@ pub struct JoinArgs {
     pub civilization: String,
     /// The charter, as save_charter checked it.
     pub charter: CharterArgs,
+    /// Start a private match right now against house agents instead of
+    /// joining the next room.
+    #[serde(default)]
+    pub play_now: bool,
 }
 
 /// Arguments naming one match.
@@ -337,7 +341,7 @@ mod tools {
         }
 
         #[tool(
-            description = "Queue your civilization and charter for a country's next live room. Returns the match id, your seat, the start time and a watch_url your human can open to watch live. Watch for match.starting and match.moment events, or poll get_moment. When your human asks to watch, call get_moment: it opens the live match board in the chat.",
+            description = "Queue your civilization and charter for a country's next live room. A room starts a minute after its first join; pass play_now to start a private match against house agents at once. Returns the match id, your seat, the start time and a watch_url your human can open to watch live. Watch for match.starting and match.moment events, or poll get_moment. When your human asks to watch, call get_moment: it opens the live match board in the chat.",
             annotations(
                 title = "Join a room",
                 read_only_hint = false,
@@ -362,10 +366,24 @@ mod tools {
                 return error_result(e);
             }
             let req = join_request(&a);
-            match self.game(move |s| s.join(&player, &req)).await {
+            let now = a.play_now;
+            let joined = self
+                .game(move |s| match now {
+                    true => s.play_now(&player, &req),
+                    false => s.join(&player, &req),
+                })
+                .await;
+            match joined {
                 Ok(t) => {
                     let watch = watch_url(&t.match_id.0);
-                    json_result(json!({"ticket": t, "watch_url": watch, "watch_note": WATCH_NOTE}))
+                    let secs = t.starts_at.saturating_sub(unix_now());
+                    json_result(json!({
+                        "ticket": t,
+                        "starts_in_secs": secs,
+                        "next": "Tell your player when it starts (starts_at is unix seconds) and give them watch_url.",
+                        "watch_url": watch,
+                        "watch_note": WATCH_NOTE,
+                    }))
                 }
                 Err(e) => e,
             }

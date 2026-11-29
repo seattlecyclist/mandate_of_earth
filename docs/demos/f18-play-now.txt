@@ -1,0 +1,6 @@
+# Demo: join_room can play now
+# branch claude/project-thread-227x4d @ 9aad3c6
+
+$ cargo test -p mandate-mcp-gateway --test game play_now 2>&1 | grep -E '^test '
+test play_now_starts_a_match_at_once_and_passes_limits_through ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in <t>
