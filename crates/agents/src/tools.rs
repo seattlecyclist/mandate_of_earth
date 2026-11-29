@@ -179,6 +179,10 @@ pub fn policy_schema() -> Value {
                     "lift_embargo": {
                         "type": "array", "items": { "type": "string" }, "maxItems": MAX_WAR_ENTRIES,
                         "description": "Rivals whose embargo you lift."
+                    },
+                    "lobby": {
+                        "type": "array", "items": { "type": "string" }, "maxItems": MAX_WAR_ENTRIES,
+                        "description": "Rivals to lobby for their Assembly vote now (before season 30): your banked influence is split evenly between them."
                     }
                 }
             }

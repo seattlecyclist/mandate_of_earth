@@ -13,7 +13,7 @@ use mandate_agents::moment::{
     ValidPropose, ValidRespond,
 };
 use mandate_engine::{
-    diplomacy, Map, Match, MomentInput, Offer, OfferInput, Policy, PolicyInput, SeasonEvent,
+    diplomacy, Fx, Map, Match, MomentInput, Offer, OfferInput, Policy, PolicyInput, SeasonEvent,
 };
 use mandate_types::{Hazard, SeatId, Sector, TerritoryId};
 
@@ -294,6 +294,19 @@ pub fn apply_propose_ev(
         for input in changes {
             if let Ok(e) = m.apply(b, input) {
                 ev.extend(e);
+            }
+        }
+        let voters: Vec<usize> = pol.war.lobby.iter().filter_map(|s| bloc(s, n)).collect();
+        if !voters.is_empty() {
+            let each = m.state().blocs[b].influence / Fx::int(voters.len() as i64);
+            for v in voters {
+                let input = MomentInput::Lobby {
+                    voter: v as u8,
+                    spend: each,
+                };
+                if let Ok(e) = m.apply(b, input) {
+                    ev.extend(e);
+                }
             }
         }
     }

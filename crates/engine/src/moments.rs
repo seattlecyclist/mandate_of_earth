@@ -213,6 +213,23 @@ mod tests {
         assert_eq!(s.capital_alerts, vec![(0, true)], "taken");
     }
 
+    /// Bloc 0 stands for the Assembly with pacts with blocs 1 and 2, who back it.
+    fn concord_ready(s: &mut State) {
+        let n = s.blocs.len();
+        for o in [1, 2] {
+            s.pact_seasons[o] = u16::MAX;
+            s.pact_seasons[o * n] = u16::MAX;
+            s.pacts.push(crate::diplomacy::Pact {
+                id: o as u32,
+                kind: crate::diplomacy::PactKind::Truce,
+                a: 0,
+                b: o as u8,
+                until: 99,
+                share: Fx::ZERO,
+            });
+        }
+    }
+
     fn step(t: &Tuning, s: &mut State) {
         threats(t, s);
         plan(s, &[], &[], &[]);
@@ -250,12 +267,12 @@ mod tests {
         step(&t, &mut s);
         assert_eq!(s.threats, vec![(1, Path::Prosperity)]);
         let (mut s, t) = state();
-        s.pact_seasons.iter_mut().for_each(|p| *p = u16::MAX);
+        concord_ready(&mut s);
         s.season = t.assembly_season - 1;
         step(&t, &mut s);
         assert!(s.threats.iter().any(|(_, p)| *p == Path::Concord));
         let (mut s, t) = state();
-        s.pact_seasons.iter_mut().for_each(|p| *p = u16::MAX);
+        concord_ready(&mut s);
         s.season = t.assembly_season;
         step(&t, &mut s);
         assert!(

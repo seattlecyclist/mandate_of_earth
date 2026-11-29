@@ -90,15 +90,23 @@ pub fn path_notes(m: &Match, b: usize) -> Vec<String> {
                     } else {
                         parts.push("the vote has passed".into());
                     }
-                    let mut x = format!(
-                        "lasting pacts with {} of {} rivals",
-                        d.have.to_f64().round(),
-                        d.need.to_f64().round()
-                    );
+                    let mut x = format!("lasting pacts with {} of {} rivals", d.pacts.0, d.pacts.1);
                     if !d.missing.is_empty() {
                         x += &format!(" (missing {})", names(&d.missing));
                     }
                     parts.push(x);
+                    if d.stands {
+                        parts.push(format!(
+                            "standing: would get {} of the Assembly, needs over 60%",
+                            pct(d.have)
+                        ));
+                    } else {
+                        parts.push("not standing: needs lasting pacts with half its rivals".into());
+                    }
+                    parts.push(format!(
+                        "influence {:.0} to lobby with",
+                        d.influence.to_f64()
+                    ));
                 }
                 Path::Score => {}
             }
@@ -173,6 +181,11 @@ pub fn describe(m: &Match, events: &[SeasonEvent]) -> Vec<String> {
                 s(*to)
             )),
             SeasonEvent::PactBroken { bloc, .. } => Some(format!("{} broke a pact", s(*bloc))),
+            SeasonEvent::Lobbied { bloc, voter } => Some(format!(
+                "{} lobbied {} for its Assembly vote",
+                s(*bloc),
+                s(*voter)
+            )),
             SeasonEvent::Embargo { bloc, target, on } => Some(format!(
                 "{} {} an embargo on {}",
                 s(*bloc),

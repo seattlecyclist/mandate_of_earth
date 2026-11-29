@@ -53,6 +53,13 @@ pub enum MomentInput {
         /// Start or lift.
         on: bool,
     },
+    /// Spend banked Assembly influence lobbying another bloc's vote, before the vote.
+    Lobby {
+        /// The voter to lobby.
+        voter: u8,
+        /// Influence to spend (capped at what the bloc holds).
+        spend: Fx,
+    },
     /// Leave a pact early (counts as broken).
     LeavePact {
         /// Pact id.
@@ -353,6 +360,24 @@ fn apply_input(
                     target: *target,
                 });
                 diplomacy::defenders_join(s, bloc, &joined, &mut ev);
+            }
+        }
+        MomentInput::Lobby { voter, spend } => {
+            let n = s.blocs.len();
+            let v = *voter as usize;
+            let spend = (*spend).clamp(Fx::ZERO, s.blocs[bloc].influence);
+            if v < n
+                && v != bloc
+                && s.blocs[v].alive
+                && spend.is_pos()
+                && s.season < t.assembly_season
+            {
+                s.blocs[bloc].influence -= spend;
+                s.sway[v * n + bloc] += spend;
+                ev.push(SeasonEvent::Lobbied {
+                    bloc: bloc as u8,
+                    voter: *voter,
+                });
             }
         }
         MomentInput::Embargo { target, on } => {

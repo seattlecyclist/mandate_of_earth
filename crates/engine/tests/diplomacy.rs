@@ -528,3 +528,41 @@ fn old_offer_json_still_reads() {
         serde_json::from_str(r#"{"kept":2,"broken":1}"#).unwrap();
     assert_eq!((r.kept, r.honoured, r.betrayals), (2, 0, 0));
 }
+
+#[test]
+fn lobbying_spends_banked_influence_on_a_voter() {
+    let (_, mut m) = setup();
+    for _ in 0..3 {
+        m.step().unwrap();
+    }
+    let banked = m.state().blocs[0].influence;
+    assert!(banked.is_pos(), "trust alone earns influence");
+    let ev = m
+        .apply(
+            0,
+            MomentInput::Lobby {
+                voter: 2,
+                spend: mandate_engine::Fx::int(1000),
+            },
+        )
+        .unwrap();
+    assert!(ev.contains(&SeasonEvent::Lobbied { bloc: 0, voter: 2 }));
+    let n = m.state().blocs.len();
+    assert_eq!(
+        m.state().blocs[0].influence,
+        mandate_engine::Fx::ZERO,
+        "capped at what it holds"
+    );
+    assert_eq!(m.state().sway[2 * n], banked);
+    // Lobbying yourself does nothing.
+    let ev = m
+        .apply(
+            1,
+            MomentInput::Lobby {
+                voter: 1,
+                spend: mandate_engine::Fx::ONE,
+            },
+        )
+        .unwrap();
+    assert!(ev.is_empty());
+}

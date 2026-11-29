@@ -191,6 +191,7 @@ pub fn accrue(map: &Map, t: &Tuning, s: &mut State, migrants_before: &[Fx]) {
         }
     }
     record_pacts(s);
+    earn_influence(s);
     // Prosperity is growing your own economy: only land held from the start counts, and
     // its people must be at least as well off as they started. Conquest is Dominion's path.
     for b in 0..n {
@@ -215,23 +216,45 @@ pub fn prosperity_now(s: &State, b: usize) -> (Fx, bool) {
     )
 }
 
-/// Population-weighted Assembly vote. Candidates have held a pact with every surviving
-/// rival for [`CONCORD_HELD`] of the last [`CONCORD_WINDOW`] seasons.
-/// Each bloc votes for itself if it is a candidate, else for the candidate it has most
-/// goodwill toward. Returns the winner if it carries a majority of population.
-pub fn assembly(s: &State) -> Option<usize> {
+/// Influence a bloc earns each season: one per rival it holds a pact with, plus
+/// its trust over 50 (0 to 2). Banked for lobbying the Assembly.
+pub fn earn_influence(s: &mut State) {
+    let n = s.blocs.len();
+    for b in 0..n {
+        if !s.blocs[b].alive {
+            continue;
+        }
+        let pacts = (0..n)
+            .filter(|&o| o != b && s.pact_seasons[b * n + o] & 1 != 0)
+            .count() as i64;
+        let trust = Fx::int(crate::diplomacy::trust(s, b) as i64) / Fx::int(50);
+        s.blocs[b].influence += Fx::int(pacts) + trust;
+    }
+}
+
+/// Whether bloc `c` stands for the Assembly: it has held a lasting pact
+/// ([`lasting_pact`]) with at least half of its surviving rivals.
+pub fn stands(s: &State, c: usize) -> bool {
+    let n = s.blocs.len();
+    if !s.blocs[c].alive {
+        return false;
+    }
+    let rivals: Vec<usize> = (0..n).filter(|&o| o != c && s.blocs[o].alive).collect();
+    let pacts = rivals.iter().filter(|&&o| lasting_pact(s, c, o)).count();
+    !rivals.is_empty() && pacts * 2 >= rivals.len()
+}
+
+/// How the Assembly would vote now: each living bloc casts its population. A
+/// candidate ([`stands`]) votes for itself; any other bloc votes for the candidate
+/// it is not at war with that has its most support, where support is goodwill
+/// (2 per pact held with it, plus its kept pacts, minus 3 per broken one) plus the
+/// influence that candidate spent lobbying it; no support, no vote.
+/// Returns votes per bloc and the total population.
+pub fn assembly_tally(s: &State) -> (Vec<Fx>, Fx) {
     let n = s.blocs.len();
     let alive: Vec<usize> = (0..n).filter(|&b| s.blocs[b].alive).collect();
-    let pact = |a: usize, b: usize| lasting_pact(s, a, b);
-    let candidates: Vec<usize> = alive
-        .iter()
-        .copied()
-        .filter(|&c| alive.iter().all(|&o| o == c || pact(c, o)))
-        .collect();
-    if candidates.is_empty() {
-        return None;
-    }
-    let goodwill = |voter: usize, c: usize| -> i64 {
+    let candidates: Vec<usize> = alive.iter().copied().filter(|&c| stands(s, c)).collect();
+    let support = |voter: usize, c: usize| -> Fx {
         let pacts = s
             .pacts
             .iter()
@@ -241,7 +264,7 @@ pub fn assembly(s: &State) -> Option<usize> {
             })
             .count() as i64;
         let r = s.blocs[c].record;
-        2 * pacts + r.kept as i64 - 3 * r.broken as i64 - if s.at_war(voter, c) { 5 } else { 0 }
+        Fx::int(2 * pacts + r.kept as i64 - 3 * r.broken as i64) + s.sway[voter * n + c]
     };
     let mut votes = vec![Fx::ZERO; n];
     let mut total = Fx::ZERO;
@@ -254,16 +277,26 @@ pub fn assembly(s: &State) -> Option<usize> {
             candidates
                 .iter()
                 .copied()
-                .filter(|&c| goodwill(v, c) > 0)
-                .max_by_key(|&c| (goodwill(v, c), std::cmp::Reverse(c)))
+                .filter(|&c| !s.at_war(v, c) && support(v, c).is_pos())
+                .max_by_key(|&c| (support(v, c), std::cmp::Reverse(c)))
         };
         if let Some(c) = choice {
             votes[c] += w;
         }
     }
-    candidates
-        .into_iter()
-        .find(|&c| votes[c] * Fx::int(2) > total)
+    (votes, total)
+}
+
+/// Share of the map's population the Assembly winner must carry.
+pub fn assembly_majority() -> Fx {
+    Fx::ratio(60, 100)
+}
+
+/// The Assembly vote: the candidate carrying [`assembly_majority`] of population, if any.
+pub fn assembly(s: &State) -> Option<usize> {
+    let (votes, total) = assembly_tally(s);
+    let need = total * assembly_majority();
+    (0..s.blocs.len()).find(|&c| stands(s, c) && votes[c] > need)
 }
 
 /// Check every path, in a fixed order, for a winner at the end of this season.
@@ -351,7 +384,20 @@ pub fn progress(t: &Tuning, s: &State, b: usize) -> [Fx; 5] {
     let pacted = (0..n)
         .filter(|&o| o != b && s.blocs[o].alive && lasting_pact(s, b, o))
         .count() as i64;
-    let concord = Fx::int(pacted) / Fx::int(alive_rivals.max(1));
+    // Concord: a candidate's share of a majority if the vote were held now; before it
+    // stands, half of the way there is its lasting pacts toward half of its rivals.
+    let concord = if stands(s, b) {
+        let (votes, total) = assembly_tally(s);
+        let need = total * assembly_majority();
+        if votes[b] > need {
+            Fx::ONE
+        } else {
+            (votes[b] / need.max(Fx(1))).min(Fx::ratio(99, 100))
+        }
+    } else {
+        let half = (alive_rivals + 1) / 2;
+        Fx::ratio(1, 2) * (Fx::int(pacted) / Fx::int(half.max(1))).min(Fx::ONE)
+    };
     [dominion, ascend, renown, prosper, concord].map(|x| x.clamp(Fx::ZERO, Fx::ONE))
 }
 
@@ -379,6 +425,12 @@ pub struct Diagnosis {
     pub content: bool,
     /// Prosperity: seasons of the streak so far, and seasons needed.
     pub streak: (u8, u8),
+    /// Concord: stands for the Assembly, and its banked influence.
+    pub stands: bool,
+    /// Concord: influence banked for lobbying.
+    pub influence: Fx,
+    /// Concord: lasting pacts held, out of surviving rivals.
+    pub pacts: (u8, u8),
 }
 
 /// [`Diagnosis`] for every path of a bloc, in [`Path`] order (Score excluded).
@@ -395,6 +447,9 @@ pub fn diagnose(t: &Tuning, s: &State, b: usize) -> [Diagnosis; 5] {
         missing: Vec::new(),
         content: true,
         streak: (0, 0),
+        stands: false,
+        influence: Fx::ZERO,
+        pacts: (0, 0),
     };
     let mut dom = base(
         Path::Dominion,
@@ -445,13 +500,17 @@ pub fn diagnose(t: &Tuning, s: &State, b: usize) -> [Diagnosis; 5] {
         .filter(|&o| !lasting_pact(s, b, o))
         .map(|o| o as u8)
         .collect();
+    let (votes, total) = assembly_tally(s);
     let mut con = base(
         Path::Concord,
         4,
         t.assembly_season,
-        Fx::int((rivals.len() - lacking.len()) as i64),
-        Fx::int(rivals.len() as i64),
+        votes[b] / total.max(Fx(1)),
+        assembly_majority(),
     );
+    con.stands = stands(s, b);
+    con.influence = bl.influence;
+    con.pacts = ((rivals.len() - lacking.len()) as u8, rivals.len() as u8);
     con.missing = lacking;
     [dom, asc, ren, pro, con]
 }
@@ -609,7 +668,7 @@ mod tests {
     }
 
     #[test]
-    fn concord_needs_pacts_with_everyone_and_a_majority() {
+    fn concord_is_an_assembly_vote_that_lobbying_can_swing() {
         let (_, mut s, t) = state();
         s.season = t.assembly_season;
         let pact = |id, a, b| Pact {
@@ -620,24 +679,58 @@ mod tests {
             until: 99,
             share: Fx::ZERO,
         };
-        s.pacts = vec![pact(1, 0, 1), pact(2, 0, 2)];
+        s.pacts = vec![pact(1, 0, 1)];
         for _ in 0..CONCORD_WINDOW {
             record_pacts(&mut s);
         }
-        assert_eq!(check(&t, &s), None, "no pact with bloc 3");
-        // A pact signed just before the vote is not enough.
-        s.pacts.push(pact(3, 0, 3));
+        assert!(
+            !stands(&s, 0),
+            "a lasting pact with 1 of 3 rivals is not enough to stand"
+        );
+        assert_eq!(check(&t, &s), None);
+        let before = progress(&t, &s, 0)[4];
+        assert!(before > Fx::ZERO, "progress shows the pacts it has");
+        // A pact signed just before the vote is not lasting yet.
+        s.pacts.push(pact(2, 0, 2));
         record_pacts(&mut s);
-        assert_eq!(check(&t, &s), None, "pact with bloc 3 is too new");
+        assert!(!stands(&s, 0));
         for _ in 1..CONCORD_HELD {
             record_pacts(&mut s);
         }
-        // Bloc 0 is the only candidate; the others hold pacts with it, so they vote for it.
+        // Lasting pacts with half its rivals: bloc 0 stands, and blocs 1 and 2, which hold
+        // pacts with it, vote for it.
+        assert!(stands(&s, 0) && !stands(&s, 1));
         assert_eq!(
             check(&t, &s).map(|o| (o.winner, o.path)),
             Some((0, Path::Concord))
         );
+        // If both pacts lapse on the eve of the vote, bloc 0 still stands but has no
+        // support: no snap to zero, but no majority either, until it lobbies.
+        s.pacts.clear();
+        assert_eq!(check(&t, &s), None);
+        assert!(progress(&t, &s, 0)[4] > Fx::ZERO);
+        let n = s.blocs.len();
+        s.sway[n] = Fx::int(3);
+        s.sway[2 * n] = Fx::int(3);
+        assert_eq!(
+            check(&t, &s).map(|o| o.winner),
+            Some(0),
+            "lobbying wins the votes back"
+        );
         s.season = t.assembly_season + 1;
         assert_eq!(check(&t, &s), None, "the vote is only held once");
+    }
+
+    #[test]
+    fn influence_comes_from_pacts_and_trust() {
+        let (_, mut s, _) = state();
+        let n = s.blocs.len();
+        s.pact_seasons[1] = 1;
+        s.pact_seasons[2] = 1;
+        earn_influence(&mut s);
+        // Two pacts plus trust 50 / 50.
+        assert_eq!(s.blocs[0].influence, Fx::int(3));
+        assert_eq!(s.blocs[3].influence, Fx::ONE);
+        let _ = n;
     }
 }

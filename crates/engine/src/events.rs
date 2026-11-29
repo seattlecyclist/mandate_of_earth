@@ -71,6 +71,8 @@ pub enum SeasonEvent {
     Payment { from: u8, to: u8, amount: Fx },
     /// A bloc started or lifted an embargo.
     Embargo { bloc: u8, target: u8, on: bool },
+    /// A bloc spent influence lobbying another bloc's Assembly vote.
+    Lobbied { bloc: u8, voter: u8 },
     /// A region changed hands by treaty.
     Ceded { region: u16, from: u8, to: u8 },
     /// A hazard hit.

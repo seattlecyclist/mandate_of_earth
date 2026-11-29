@@ -191,6 +191,10 @@ pub struct WarPlan {
     /// Rivals whose embargo you lift now.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub lift_embargo: Vec<SeatId>,
+    /// Rivals to lobby for their Assembly vote now: your banked influence is split
+    /// evenly between them (only before the vote).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lobby: Vec<SeatId>,
 }
 
 /// The policy the deterministic executor follows until the next moment.
