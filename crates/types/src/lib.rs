@@ -18,7 +18,7 @@ pub use feedback::{
     FeedbackStatus, FeedbackUpdate,
 };
 pub use ids::{FeedbackId, MatchId, PlayerId, SeatId, TerritoryId};
-pub use map::{Hazard, HubKind, LinkData, MapData, RegionData, Sector, HAZARDS, SECTORS};
+pub use map::{CutData, Hazard, HubKind, LinkData, MapData, RegionData, Sector, HAZARDS, SECTORS};
 pub use match_state::{
     Event, JoinRequest, MatchState, Moment, MomentKind, MomentView, Offer, RoomInfo, Season,
     SeasonOwners, SeatKind, Ticket,

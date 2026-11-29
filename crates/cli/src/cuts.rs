@@ -1,0 +1,244 @@
+//! `moe cuts`: search for starting cuts of a real map where every bloc has about the
+//! same chance to win, and store the most even few in the map file. Matches with
+//! that many blocs then play on one of them (picked by seed) instead of cutting the
+//! map at match start. Rerun whenever the balance rules change.
+
+use crate::balance::{self, Opts};
+use crate::seats::Seat;
+use crate::Res;
+use mandate_engine::blocs::{hops, partition, partition_around};
+use mandate_engine::{Map, Tuning};
+use mandate_types::{CutData, MapData};
+use std::sync::Arc;
+
+/// What to search.
+pub struct Search {
+    /// The map as stored (its existing cuts are ignored and replaced).
+    pub data: MapData,
+    /// Blocs per match.
+    pub blocs: usize,
+    /// Random cuts to try, besides the ones the engine makes by itself.
+    pub candidates: usize,
+    /// Matches per cut in the first round; finalists play four times as many more.
+    pub matches: u64,
+    /// Cuts to keep.
+    pub keep: usize,
+    /// Seat pool, rotated through the blocs.
+    pub pool: Vec<Seat>,
+    /// Constants under test.
+    pub tuning: Arc<Tuning>,
+    /// Seed for picking candidate centres.
+    pub seed: u64,
+}
+
+/// One scored cut.
+pub struct Scored {
+    /// Owning bloc of every region.
+    pub owner: Vec<u8>,
+    /// Win rate of each bloc.
+    pub wins: Vec<f64>,
+    /// Capital region name of each bloc.
+    pub names: Vec<String>,
+    /// Matches played on it.
+    pub played: u64,
+}
+
+impl Scored {
+    /// Highest minus lowest win rate.
+    pub fn spread(&self) -> f64 {
+        let max = self.wins.iter().copied().fold(0.0, f64::max);
+        let min = self.wins.iter().copied().fold(1.0, f64::min);
+        max - min
+    }
+}
+
+/// splitmix64: a small deterministic generator for picking centres.
+fn next(state: &mut u64) -> u64 {
+    *state = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    let mut z = *state;
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^ (z >> 31)
+}
+
+/// Candidate cuts: the engine's own cuts for a few seeds, then cuts grown around
+/// random centres drawn from the most populous regions, at least two hops apart.
+fn candidates(map: &Map, s: &Search) -> Vec<Vec<u8>> {
+    let mut out: Vec<Vec<u8>> = Vec::new();
+    let push = |o: Vec<u8>, out: &mut Vec<Vec<u8>>| {
+        let used = o.iter().copied().max().map_or(0, |m| m as usize + 1);
+        if used == s.blocs && !out.contains(&o) {
+            out.push(o);
+        }
+    };
+    for seed in 0..8 {
+        push(partition(map, seed, s.blocs), &mut out);
+    }
+    let mut by_pop: Vec<u16> = (0..map.len() as u16).collect();
+    by_pop.sort_by_key(|&i| (std::cmp::Reverse(map.regions[i as usize].population), i));
+    let top = &by_pop[..map.len().min(s.blocs * 8)];
+    let dist: Vec<Vec<u16>> = top.iter().map(|&c| hops(map, c)).collect();
+    let mut rng = s.seed ^ 0x6375_7473;
+    let mut tries = 0;
+    while out.len() < s.candidates + 8 && tries < s.candidates * 50 {
+        tries += 1;
+        let mut pick: Vec<usize> = Vec::new();
+        for _ in 0..s.blocs * 20 {
+            let k = (next(&mut rng) % top.len() as u64) as usize;
+            if pick.iter().all(|&p| dist[p][top[k] as usize] >= 2) {
+                pick.push(k);
+            }
+            if pick.len() == s.blocs {
+                break;
+            }
+        }
+        if pick.len() == s.blocs {
+            let centres: Vec<u16> = pick.iter().map(|&k| top[k]).collect();
+            push(partition_around(map, &centres), &mut out);
+        }
+    }
+    out
+}
+
+fn score(map: &Map, owner: &[u8], s: &Search, matches: u64, seed0: u64) -> Res<Scored> {
+    let mut m = map.clone();
+    m.cuts = vec![owner.to_vec()];
+    let rows = balance::simulate(&Opts {
+        maps: vec![(String::new(), Arc::new(m))],
+        pool: s.pool.clone(),
+        blocs: s.blocs,
+        matches,
+        seed0,
+        tuning: s.tuning.clone(),
+    })?;
+    let mut wins = vec![0.0; s.blocs];
+    for r in &rows {
+        for (b, x) in r.blocs.iter().enumerate() {
+            if x.place == 1 {
+                wins[b] += 1.0 / rows.len() as f64;
+            }
+        }
+    }
+    let names = rows
+        .first()
+        .map(|r| r.blocs.iter().map(|x| x.capital.clone()).collect())
+        .unwrap_or_default();
+    Ok(Scored {
+        owner: owner.to_vec(),
+        wins,
+        names,
+        played: matches,
+    })
+}
+
+/// Score every candidate, play the closest ones again for longer, keep the most even.
+pub fn search(s: &Search) -> Res<Vec<Scored>> {
+    let mut data = s.data.clone();
+    data.cuts.clear();
+    let map = Map::load(&data).map_err(|e| e.to_string())?;
+    let mut scored = candidates(&map, s)
+        .iter()
+        .map(|o| score(&map, o, s, s.matches, 1))
+        .collect::<Res<Vec<_>>>()?;
+    let by_spread = |v: &mut Vec<Scored>| v.sort_by(|a, b| a.spread().total_cmp(&b.spread()));
+    by_spread(&mut scored);
+    scored.truncate(s.keep * 3);
+    for c in &mut scored {
+        // Fresh seeds, then pool with the first round.
+        let more = score(&map, &c.owner, s, s.matches * 4, 1_000_001)?;
+        let total = (c.played + more.played) as f64;
+        for b in 0..s.blocs {
+            c.wins[b] = (c.wins[b] * c.played as f64 + more.wins[b] * more.played as f64) / total;
+        }
+        c.played += more.played;
+    }
+    by_spread(&mut scored);
+    scored.truncate(s.keep);
+    Ok(scored)
+}
+
+/// The kept cuts as map data, by region id.
+pub fn to_data(data: &MapData, kept: &[Scored], blocs: usize) -> Vec<CutData> {
+    kept.iter()
+        .map(|c| CutData {
+            blocs: (0..blocs as u8)
+                .map(|b| {
+                    data.regions
+                        .iter()
+                        .zip(&c.owner)
+                        .filter(|(_, &o)| o == b)
+                        .map(|(r, _)| r.id.clone())
+                        .collect()
+                })
+                .collect(),
+            spread: (c.spread() * 1000.0).round() / 1000.0,
+        })
+        .collect()
+}
+
+/// A short table of the kept cuts.
+pub fn render(kept: &[Scored]) -> String {
+    let mut out = String::from(
+        "| Cut | Matches | Win spread | Blocs (capital: win rate) |\n|---|---|---|---|\n",
+    );
+    for (i, c) in kept.iter().enumerate() {
+        let blocs: Vec<String> = c
+            .names
+            .iter()
+            .zip(&c.wins)
+            .map(|(n, w)| format!("{n} {:.0}%", w * 100.0))
+            .collect();
+        out += &format!(
+            "| {} | {} | {:.0} pts | {} |\n",
+            i + 1,
+            c.played,
+            c.spread() * 100.0,
+            blocs.join(", ")
+        );
+    }
+    out
+}
+
+/// The map file's text with its `cuts` replaced, leaving every other byte as it was
+/// (re-serializing the whole map would perturb the last digit of some numbers).
+pub fn splice(text: &str, cuts: &[CutData]) -> Res<String> {
+    let body = match text.find("\n  \"cuts\": ") {
+        Some(i) => text[..i].trim_end().trim_end_matches(','),
+        None => text
+            .trim_end()
+            .strip_suffix('}')
+            .ok_or("map file does not end with }")?
+            .trim_end(),
+    };
+    if cuts.is_empty() {
+        return Ok(format!("{body}\n}}\n"));
+    }
+    let json = serde_json::to_string_pretty(cuts).map_err(|e| e.to_string())?;
+    Ok(format!(
+        "{body},\n  \"cuts\": {}\n}}\n",
+        json.replace('\n', "\n  ")
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn splice_replaces_only_the_cuts() {
+        let text = "{\n  \"id\": \"x\",\n  \"links\": [\n    1.0000000000000002\n  ]\n}\n";
+        let cut = CutData {
+            blocs: vec![vec![], vec![]],
+            spread: 0.05,
+        };
+        let one = splice(text, std::slice::from_ref(&cut)).unwrap();
+        assert!(one.starts_with(
+            "{\n  \"id\": \"x\",\n  \"links\": [\n    1.0000000000000002\n  ],\n  \"cuts\": ["
+        ));
+        assert!(serde_json::from_str::<serde_json::Value>(&one).is_ok());
+        // Writing again replaces the cuts rather than adding a second key; no cuts restores the text.
+        let two = splice(&one, &[cut.clone(), cut]).unwrap();
+        assert_eq!(two.matches("\"cuts\"").count(), 1);
+        assert_eq!(splice(&two, &[]).unwrap(), text);
+    }
+}

@@ -35,6 +35,20 @@ deploy/scripts/moe-kamal deploy --skip-push --version <sha>   # the image is bui
 - **Checks**: `deploy/kamal/game/smoke.sh` rehearses the whole layout locally, and CI runs it on every image it builds. The nightly `e2e` job plays a full match through `/mcp` on Postgres, OpenBao and pii-vault (`crates/server/e2e/run.sh`).
 - Every deploy of a new service needs Mike's own go in the Kamal deploy thread.
 
+## Starting cuts on the real maps
+
+Each country map stores five vetted, even-strength cuts for 4-bloc matches (`cuts` in `data/maps/<map>.json`; Mike's choice, 2026-11-29). A match picks one of them by its seed. For other bloc counts the engine cuts the map itself. **Regenerate the cuts after any balance rule change, and after the adapter rebuilds a map.** A changed cut changes the map hash, so it also needs a site republish and the board replay re-recorded:
+
+```
+cargo build --release -p mandate-cli
+for m in us brazil; do target/release/moe cuts --map data/maps/$m.json --candidates 800 --matches 150 --keep 5 --write 1; done
+target/release/moe balance --matches 1000 --seed 5000000 --maps data/maps/us.json    # check on fresh seeds: "Starting capital"
+web/site/tools/publish.sh all
+target/release/moe run --map data/maps/us.json --seed 473 --seats connector,opportunist,scholar,industrialist --log web/site/replays/us-seed473.json
+```
+
+`moe cuts` tries the engine's own cuts plus cuts grown around random populous centres. It scores each cut by scripted house-persona matches and plays the closest ones again for longer. It keeps the cuts with the smallest gap between the best and worst bloc's win rate. It takes about a minute per map.
+
 ## Legacy: Docker Compose (not used)
 
 The Compose, Caddy and firewall steps below predate the Kamal decision and are not used on the shared server. They are kept only for reference.
