@@ -1,0 +1,7 @@
+Brazil heritage: every Brazilian wonder is a UNESCO World Heritage listing (rule world_heritage, kind landmark|natural). Only kind natural counted as a Park hub, so 18 of the 26 sites gave no Park hub (Renown: +4 per park).
+
+$ build_maps.sh -> Brazil Park hub regions 8 -> 15 (US unchanged: its landmarks are NHLs, rule landmark)
+$ moe balance --maps data/maps/brazil.json --matches 80   Renown share  0.0% -> 1.2%  (Dominion 15.0% -> 13.8%; other paths unchanged)
+
+$ cargo test -p mandate-adapter
+test result: ok. 15 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
