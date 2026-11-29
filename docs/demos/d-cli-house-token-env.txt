@@ -1,0 +1,6 @@
+# Demo: moe house reads MOE_OPERATOR_TOKEN (terminal transcript)
+$ cargo test -p mandate-cli --test house
+test bad_usage_and_missing_token_are_messages ... ok
+test token_from_the_environment_when_no_file_is_given ... ok
+test status_and_kill_use_the_token_and_never_print_it ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s

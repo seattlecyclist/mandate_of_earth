@@ -167,7 +167,7 @@ pub fn balance(a: &Args) -> Res<String> {
     Ok(report::render(&rows, &names))
 }
 
-/// `moe house status|kill on|off [--url U] [--token-file F]` (token file default `$MOE_OPERATOR_TOKEN_FILE`).
+/// `moe house status|kill on|off [--url U] [--token-file F]` (token file default `$MOE_OPERATOR_TOKEN_FILE`, else the token from `$MOE_OPERATOR_TOKEN`).
 pub fn house(a: &Args) -> Res<String> {
     let t = crate::house::Target {
         url: a
@@ -178,8 +178,7 @@ pub fn house(a: &Args) -> Res<String> {
         token_file: a
             .get("token-file")
             .map(String::from)
-            .or_else(|| std::env::var("MOE_OPERATOR_TOKEN_FILE").ok())
-            .ok_or("--token-file or MOE_OPERATOR_TOKEN_FILE is required")?,
+            .or_else(|| std::env::var("MOE_OPERATOR_TOKEN_FILE").ok()),
     };
     match a.pos.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         ["status"] => crate::house::status(&t),
