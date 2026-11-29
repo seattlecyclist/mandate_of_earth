@@ -79,7 +79,12 @@ pub async fn events(
         .clone()
         .ok_or(ApiError(StatusCode::NOT_FOUND, "not_found", None))?;
     let id = MatchId::new(id);
-    match matches.events_since(&id, start) {
+    // An ended match is read from the log store (blocking Postgres): never on an async worker.
+    let first = {
+        let (m, id) = (matches.clone(), id.clone());
+        crate::blocking(move || m.events_since(&id, start).map(|_| ())).await?
+    };
+    match first {
         Ok(_) => {}
         Err(Error::NotFound(_)) => return Err(ApiError(StatusCode::NOT_FOUND, "not_found", None)),
         Err(_) => return Err(ApiError(StatusCode::BAD_GATEWAY, "upstream", None)),
@@ -118,9 +123,10 @@ fn stream_events(
             tokio::time::sleep(poll).await;
         }
         c.ticks += 1;
-        let batch = match m.events_since(&c.id, c.next) {
-            Ok(b) => b,
-            Err(_) => return None,
+        let (mm, id, next) = (m.clone(), c.id.clone(), c.next);
+        let batch = match crate::blocking(move || mm.events_since(&id, next)).await {
+            Ok(Ok(b)) => b,
+            _ => return None,
         };
         let mut out = Vec::new();
         for ev in batch.into_iter().take(100) {

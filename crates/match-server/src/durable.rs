@@ -121,7 +121,7 @@ const SCHEMA: &str = "CREATE TABLE IF NOT EXISTS match_live (
 
 /// Postgres store: one row per running match, parameterised queries only.
 pub struct PgLive {
-    client: Mutex<Client>,
+    client: Arc<Mutex<Client>>,
 }
 
 impl std::fmt::Debug for PgLive {
@@ -144,7 +144,16 @@ impl PgLive {
         let mut client = Client::connect(url, NoTls).map_err(db)?;
         client.batch_execute(SCHEMA).map_err(db)?;
         Ok(PgLive {
-            client: Mutex::new(client),
+            client: Arc::new(Mutex::new(client)),
+        })
+    }
+
+    /// Share the log store's connection (and create the table if needed),
+    /// so a deploy overlap of two processes stays inside the role's limit.
+    pub fn sharing(logs: &crate::store::PgStore) -> Result<PgLive> {
+        lock(&logs.client).batch_execute(SCHEMA).map_err(db)?;
+        Ok(PgLive {
+            client: logs.client.clone(),
         })
     }
 }

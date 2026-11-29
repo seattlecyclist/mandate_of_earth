@@ -27,7 +27,13 @@ async fn own(url: String, game: &Game, matches: MatchServer) {
     if let Err(e) = game.reload_ledger() {
         eprintln!("moe-server: house ledger reload: {e}");
     }
-    match matches.resume() {
+    // A failed resume must never stop the server ticking rooms: log it loudly
+    // and carry on (its snapshots stay in the store).
+    let m = matches.clone();
+    match tokio::spawn(async move { m.resume().await })
+        .await
+        .unwrap_or_else(|e| Err(mandate_types::Error::Internal(format!("panicked: {e}"))))
+    {
         Ok((ids, refused)) => {
             for id in &ids {
                 obs::line("match", &[("event", &"resume"), ("match", &id.0)]);
@@ -41,7 +47,10 @@ async fn own(url: String, game: &Game, matches: MatchServer) {
                 ],
             );
         }
-        Err(e) => eprintln!("moe-server: resume: {e}"),
+        Err(e) => {
+            eprintln!("moe-server: resume FAILED, running matches not carried over: {e}");
+            obs::line("handover", &[("event", &"owner"), ("resume", &"failed")]);
+        }
     }
     let ticker = tokio::spawn(watch::run(matches.clone()));
     let mut asked = owner.requested();

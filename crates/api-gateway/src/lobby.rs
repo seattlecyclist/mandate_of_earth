@@ -151,7 +151,7 @@ pub(crate) async fn rooms(
     Extension(ClientIp(ip)): Extension<ClientIp>,
 ) -> Result<Json<Value>, ApiError> {
     lobby_limit(&st, ip)?;
-    Ok(Json(rooms_now(&st)?))
+    Ok(Json(blocking(move || rooms_now(&st)).await??))
 }
 
 /// `GET /v1/matches/live`.
@@ -161,9 +161,12 @@ pub(crate) async fn live(
 ) -> Result<Json<Value>, ApiError> {
     lobby_limit(&st, ip)?;
     let m = matches(&st)?;
-    let v = cached(&st.lobby.live, || {
-        Ok(serde_json::to_value(m.live_matches()?).unwrap_or(Value::Null))
+    let v = blocking(move || {
+        cached(&st.lobby.live, || {
+            Ok(serde_json::to_value(m.live_matches()?).unwrap_or(Value::Null))
+        })
     })
+    .await?
     .map_err(fail)?;
     Ok(Json(v))
 }
@@ -175,20 +178,23 @@ pub(crate) async fn recent(
 ) -> Result<Json<Value>, ApiError> {
     lobby_limit(&st, ip)?;
     let m = matches(&st)?;
-    let v = cached(&st.lobby.recent, || {
-        let list: Vec<Value> = m
-            .recent_matches(20)?
-            .iter()
-            .map(|r| {
-                let mut o = serde_json::to_value(r).unwrap_or(Value::Null);
-                if let Some(t) = o.get("ended_at").and_then(Value::as_u64) {
-                    o["ended_at"] = json!(ms(t));
-                }
-                o
-            })
-            .collect();
-        Ok(Value::Array(list))
+    let v = blocking(move || {
+        cached(&st.lobby.recent, || {
+            let list: Vec<Value> = m
+                .recent_matches(20)?
+                .iter()
+                .map(|r| {
+                    let mut o = serde_json::to_value(r).unwrap_or(Value::Null);
+                    if let Some(t) = o.get("ended_at").and_then(Value::as_u64) {
+                        o["ended_at"] = json!(ms(t));
+                    }
+                    o
+                })
+                .collect();
+            Ok(Value::Array(list))
+        })
     })
+    .await?
     .map_err(fail)?;
     Ok(Json(v))
 }
@@ -220,7 +226,11 @@ fn snapshots(
                 if i > 0 {
                     tokio::time::sleep(poll).await;
                 }
-                let got = (read.lock().unwrap_or_else(|e| e.into_inner()))();
+                // The service may reach a blocking store (Postgres), which
+                // must never run on an async worker.
+                let got = blocking(move || (read.lock().unwrap_or_else(|e| e.into_inner()))())
+                    .await
+                    .and_then(|r| r);
                 let msg = match got {
                     Ok(v) => {
                         let mut cmp = v.clone();
@@ -278,7 +288,9 @@ pub(crate) async fn room_by_code(
         return Err(ApiError(StatusCode::NOT_FOUND, "unknown", None));
     }
     let m = matches(&st)?;
-    let v = m.private_view(&code).map_err(fail)?;
+    let v = blocking(move || m.private_view(&code))
+        .await?
+        .map_err(fail)?;
     Ok(Json(room_json(&v, st.now())))
 }
 
@@ -293,7 +305,12 @@ pub(crate) async fn room_events(
         return Err(ApiError(StatusCode::NOT_FOUND, "unknown", None));
     }
     let m = matches(&st)?;
-    let first = m.private_view(&code).map_err(fail)?;
+    let first = {
+        let (m, code) = (m.clone(), code.clone());
+        blocking(move || m.private_view(&code))
+            .await?
+            .map_err(fail)?
+    };
     let slot = Slot::take(&st, ip).ok_or(ApiError(
         StatusCode::TOO_MANY_REQUESTS,
         "too_many_streams",

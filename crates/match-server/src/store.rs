@@ -8,7 +8,7 @@
 //! and holds no player id.
 
 use std::collections::BTreeMap;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use mandate_types::{Error, MatchId, Result};
 use postgres::{Client, NoTls};
@@ -125,7 +125,7 @@ CREATE TABLE IF NOT EXISTS match_public (
 
 /// Postgres store: one row per match, parameterised queries only.
 pub struct PgStore {
-    client: Mutex<Client>,
+    pub(crate) client: Arc<Mutex<Client>>,
 }
 
 impl std::fmt::Debug for PgStore {
@@ -148,7 +148,7 @@ impl PgStore {
         let mut client = Client::connect(url, NoTls).map_err(db)?;
         client.batch_execute(SCHEMA).map_err(db)?;
         Ok(PgStore {
-            client: Mutex::new(client),
+            client: Arc::new(Mutex::new(client)),
         })
     }
 
