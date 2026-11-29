@@ -1,0 +1,20 @@
+# Rusher (eval-only aggressive agent) vs three house seats, 142-region US map, new Dominion rules; fair share is 25%
+# main before this change: mean rusher win 37.5%
+rusher,industrialist,steward,connector rusher=23.9% dominion=63.7%
+rusher,opportunist,scholar,steward rusher=33.1% dominion=85.1%
+rusher,scholar,connector,industrialist rusher=19.5% dominion=63.4%
+rusher,opportunist,connector,scholar rusher=31.5% dominion=66.5%
+rusher,industrialist,steward,scholar rusher=22.4% dominion=72.5%
+MEAN rusher win: 26.08%
+# house-only, 1000 matches, 5 personas rotating: how matches end, then seat win rates
+| Ascendancy | 13.0% |  |
+| Concord | 23.2% |  |
+| Dominion | 42.6% | DOMINANT |
+| Prosperity | 6.5% |  |
+| Renown | 5.6% |  |
+| Score | 9.1% |  |
+| connector | 800 | 37.0% | 2.11 | 28.4 |  |
+| industrialist | 800 | 25.6% | 2.42 | 29.4 |  |
+| opportunist | 800 | 11.4% | 3.06 | 18.1 | too weak |
+| scholar | 800 | 30.1% | 2.38 | 23.9 |  |
+| steward | 800 | 20.9% | 2.53 | 24.3 |  |

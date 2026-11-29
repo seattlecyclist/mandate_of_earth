@@ -24,8 +24,16 @@ const CAPITAL_GARRISON: u32 = 4;
 /// From this season, a seat holding at least `IDLE_FORCES` in one region with no war on puts them to use.
 const IDLE_SEASON: u32 = 10;
 const IDLE_FORCES: u32 = 6;
+/// Military weight and number of rich regions held while at war.
+const WAR_MILITARY: f64 = 0.6;
+const HELD_IN_WAR: usize = 3;
 /// Most fronts a persona opens at once.
 const FRONTS: usize = 2;
+/// Maps with fewer regions per bloc than this are too small to watch for conquest.
+const MIN_FAIR_REGIONS: u32 = 6;
+/// A rival holding at least CONQUEROR_NUM/CONQUEROR_DEN of its fair share of regions is a Dominion threat.
+const CONQUEROR_NUM: u32 = 13;
+const CONQUEROR_DEN: u32 = 10;
 /// From this season the houses may turn on a runaway leader: one whose nearest rival is at most
 /// `RUNAWAY_PERMILLE` thousandths of their score.
 const RUNAWAY_SEASON: u32 = 12;
@@ -60,6 +68,9 @@ impl<'a> View<'a> {
 
     /// The leader, when they are clearly ahead of second place and this persona turns on leaders.
     fn runaway(&self, persona: Persona) -> Option<SeatId> {
+        if let Some(conqueror) = self.conqueror() {
+            return Some(conqueror);
+        }
         if self.d.season < RUNAWAY_SEASON || persona == Persona::Scholar {
             return None;
         }
@@ -69,6 +80,22 @@ impl<'a> View<'a> {
             && second.score_permille <= RUNAWAY_PERMILLE
             && self.ctx.rivals.contains(&first.seat))
         .then(|| first.seat.clone())
+    }
+
+    /// A rival holding well over its fair share of the map's regions: Dominion is closing in.
+    fn conqueror(&self) -> Option<SeatId> {
+        let alive = self.ctx.rivals.len() as u32 + 1;
+        let fair = self.ctx.regions.len() as u32 / alive;
+        if fair < MIN_FAIR_REGIONS {
+            return None;
+        }
+        self.d
+            .standings
+            .iter()
+            .filter(|s| self.ctx.rivals.contains(&s.seat))
+            .filter(|s| s.regions * CONQUEROR_DEN >= fair * CONQUEROR_NUM)
+            .max_by_key(|s| (s.regions, std::cmp::Reverse(s.seat.clone())))
+            .map(|s| s.seat.clone())
     }
 
     fn broken(&self, seat: &SeatId) -> u32 {
@@ -486,10 +513,18 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
 
     // Defensive war plan for everyone but the Opportunist, who has its own.
     if let (Some(e), true) = (enemy, persona != Persona::Opportunist) {
-        policy.weights.military = policy.weights.military.max(0.3);
+        policy.weights.military = policy.weights.military.max(WAR_MILITARY);
+        // Garrison and hold my richest regions, not just the capital: Dominion counts land by output.
+        for r in d.mine.iter().filter(|r| ctx.holds(&r.id)).take(HELD_IN_WAR) {
+            if !policy.war.hold.contains(&r.id) {
+                policy.war.hold.push(r.id.clone());
+            }
+        }
         if let Some(c) = &capital {
             policy.war.raise.push(c.clone());
-            policy.war.hold.push(c.clone());
+            if !policy.war.hold.contains(c) {
+                policy.war.hold.push(c.clone());
+            }
             // Counter-attack where the enemy's garrison is weaker than ours.
             if let Some(r) = v
                 .soft_border_of(e)
