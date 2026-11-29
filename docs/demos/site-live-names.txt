@@ -1,0 +1,5 @@
+# Demo: Live board: civ names, watched bloc, waiting line cleared
+# branch claude/project-thread-308pkv @ 74fc831
+
+$ node --check web/site/board/live-source.js && echo ok
+ok
