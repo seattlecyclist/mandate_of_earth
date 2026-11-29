@@ -18,6 +18,8 @@ use crate::HouseProxy;
 
 /// Env var naming the operator token file (mode 0600).
 pub const TOKEN_FILE_VAR: &str = "MOE_OPERATOR_TOKEN_FILE";
+/// Env var holding the token itself, for deployments that cannot mount a file (Kamal secrets).
+pub const TOKEN_VAR: &str = "MOE_OPERATOR_TOKEN";
 /// Env var for the listen address.
 pub const ADDR_VAR: &str = "MOE_OPERATOR_ADDR";
 /// Default listen address: loopback only.
@@ -62,7 +64,15 @@ impl OperatorConfig {
             }
         }
         let raw = std::fs::read_to_string(token_file).map_err(|_| "cannot read token file")?;
-        let token = raw.trim().as_bytes().to_vec();
+        Self::with_token(addr, &raw)
+    }
+
+    /// Build from a token value. Same address and length rules as [`OperatorConfig::new`].
+    pub fn with_token(addr: SocketAddr, token: &str) -> Result<Self, String> {
+        if !is_internal(addr.ip()) {
+            return Err("operator address must be loopback or private".into());
+        }
+        let token = token.trim().as_bytes().to_vec();
         if token.len() < MIN_TOKEN {
             return Err(format!("token must be at least {MIN_TOKEN} characters"));
         }
@@ -71,14 +81,18 @@ impl OperatorConfig {
 
     /// Read settings from the environment. `Ok(None)` when the operator surface is not enabled.
     pub fn from_env() -> Result<Option<Self>, String> {
-        let Ok(file) = std::env::var(TOKEN_FILE_VAR) else {
+        let (file, value) = (std::env::var(TOKEN_FILE_VAR), std::env::var(TOKEN_VAR));
+        if file.is_err() && value.is_err() {
             return Ok(None);
-        };
+        }
         let addr = std::env::var(ADDR_VAR).unwrap_or_else(|_| DEFAULT_ADDR.into());
         let addr = addr
             .parse()
             .map_err(|_| format!("{ADDR_VAR} is not a socket address"))?;
-        Self::new(addr, Path::new(&file)).map(Some)
+        match file {
+            Ok(f) => Self::new(addr, Path::new(&f)).map(Some),
+            Err(_) => Self::with_token(addr, &value.unwrap_or_default()).map(Some),
+        }
     }
 }
 
