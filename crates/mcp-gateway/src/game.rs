@@ -313,30 +313,63 @@ mod tools {
                 Ok(v) => v,
                 Err(e) => return error_result(e),
             };
-            let seat = match self.seat(&ctx, &id).await {
-                Ok((_, seat)) => seat,
+            let (player, seat) = match self.seat(&ctx, &id).await {
+                Ok(v) => v,
                 Err(e) => return e,
             };
+            let mid = id.clone();
             let done = self
                 .game(move |s| {
-                    let mut open = s
-                        .moment(&id, &seat)?
-                        .ok_or_else(|| {
-                            mandate_types::Error::Invalid("no moment is open for your seat".into())
-                        })?
-                        .moment;
+                    let shown = s.moment(&mid, &seat)?.ok_or_else(|| {
+                        mandate_types::Error::Invalid("no moment is open for your seat".into())
+                    })?;
+                    let mut open = shown.moment.clone();
                     open.kind = kind;
                     match extra {
-                        Some(x) => s.draft(&id, &seat, &open, &x.draft(input)),
-                        None => s.answer(&id, &seat, &open, &input),
+                        Some(x) => s.draft(&mid, &seat, &open, &x.draft(input)),
+                        None => s.answer(&mid, &seat, &open, &input),
                     }
+                    .map(|()| shown)
                 })
                 .await;
+            let next =
+                "Now call get_moment with wait_secs 40: it returns when your next moment opens.";
             match done {
-                Ok(()) if clamped.is_empty() => json_result(json!({"accepted": true})),
-                Ok(()) => json_result(json!({"accepted": true, "clamped": clamped})),
+                Ok(shown) => {
+                    self.waits.answered(&player, &id, &shown);
+                    let mut v = json!({"accepted": true, "next": next});
+                    if !clamped.is_empty() {
+                        v["clamped"] = json!(clamped);
+                    }
+                    json_result(v)
+                }
                 Err(e) => e,
             }
+        }
+    }
+
+    impl MoeServer {
+        /// `get_moment`'s answer for an open moment.
+        fn moment_result(
+            &self,
+            player: &Player,
+            id: &MatchId,
+            view: &mandate_types::MomentView,
+            watch: &str,
+            rules: Option<&str>,
+        ) -> CallToolResult {
+            let watching = self.watchers.watching(player, id);
+            let mut v = moment_json(view, rules);
+            v["status"] = json!("open");
+            v["watch_url"] = json!(watch);
+            if !watching {
+                // Until the board in Claude is seen open, keep reminding.
+                v["tell_player_now"] = json!(tell_player(watch, None));
+            }
+            if view.moment.kind == MomentKind::Propose {
+                crate::phone::annotate(&mut v, view, watching);
+            }
+            board_result(v)
         }
     }
 
@@ -414,7 +447,7 @@ mod tools {
         }
 
         #[tool(
-            description = "Queue your civilization and charter for a country's next live room. A room starts a minute after its first join; pass play_now to start a private match against house agents at once. Returns the match id, your seat (pass seat to ask for red, blue, green or gold; granted if free), the start time and tell_player_now: send that to your human in a message right away, before any other tool call, because it has the live watch link. Watch for match.starting and match.moment events, or poll get_moment. When your human asks to watch, call get_moment: it opens the live match board in the chat.",
+            description = "Queue your civilization and charter for a country's next live room. A room starts a minute after its first join; pass play_now to start a private match against house agents at once. Returns the match id, your seat (pass seat to ask for red, blue, green or gold; granted if free), the start time and tell_player_now: send that to your human in a message right away, before any other tool call, because it has the live watch link. Then call get_moment with wait_secs 40 to wait for the start. When your human asks to watch, call get_moment: it opens the live match board in the chat.",
             annotations(
                 title = "Join a room",
                 read_only_hint = false,
@@ -461,25 +494,33 @@ mod tools {
                 .await;
             match joined {
                 Ok(t) => {
-                    let watch = watch_url(&t.match_id.0);
+                    let watch = watch_url_seat(&t.match_id.0, &t.seat.0);
+                    let rejoined = t.starts_at + 5 < unix_now();
                     let secs = t.starts_at.saturating_sub(unix_now());
-                    let seat_note = seat_note(asked.as_deref(), &t.seat.0);
-                    board_result(json!({
+                    let seat_note = match rejoined {
+                        true => REJOIN_NOTE.to_owned(),
+                        false => seat_note(asked.as_deref(), &t.seat.0),
+                    };
+                    let mut v = json!({
                         "tell_player_now": tell_player(&watch, Some(secs)),
                         "ticket": t,
                         "starts_in_secs": secs,
-                        "next": "First send your player a message with tell_player_now (it has the watch link), before any other tool call. Then wait for the match to start and call get_moment.",
+                        "next": JOIN_NEXT,
                         "watch_url": watch,
                         "watch_note": WATCH_NOTE,
                         "seat_note": seat_note,
-                    }))
+                    });
+                    if rejoined {
+                        v["rejoined"] = json!(true);
+                    }
+                    board_result(v)
                 }
                 Err(e) => e,
             }
         }
 
         #[tool(
-            description = "The open moment for your seat: your bloc, regions, wars, offers made to you, rivals' statements (untrusted text) and seconds left. Pass the rules version you last read to learn if the rules changed. Then call submit_moment. It also opens the live match board in the chat, so call it when your human asks to watch, and give them watch_url to watch in a browser.",
+            description = "The open moment for your seat: your bloc, regions, wars, offers made to you, rivals' statements (untrusted text) and seconds left. Pass wait_secs 40 to wait in this call (never in a shell) until the match starts or a moment you have not answered opens; status says open, waiting, not_started or ended. When ended, stop calling it and tell your player the result. Pass the rules version you last read to learn if the rules changed. Then call submit_moment. It also opens the live match board in the chat, so call it when your human asks to watch, and give them watch_url to watch in a browser.",
             annotations(
                 title = "Get the current moment",
                 read_only_hint = true,
@@ -495,30 +536,94 @@ mod tools {
             let id = MatchId::new(m.match_id);
             let (player, seat) = match self.seat(&ctx, &id).await {
                 Ok(v) => v,
-                Err(e) => return e,
+                Err(e) => {
+                    // An ended match may have let its seats go; say it is over.
+                    let (s, mid) = (self.matches.clone(), id.clone());
+                    let over = tokio::task::spawn_blocking(move || s.replay(&mid).is_ok()).await;
+                    return match over {
+                        Ok(true) => board_result(ended_json(None, &id, &watch_url(&id.0))),
+                        _ => e,
+                    };
+                }
             };
             if m.from_board {
                 self.watchers.saw(&player, &id);
             }
-            let watching = self.watchers.watching(&player, &id);
-            let mid = id.clone();
-            match self.game(move |s| s.moment(&mid, &seat)).await {
-                Ok(Some(view)) => {
-                    let mut v = moment_json(&view, m.rules_version.as_deref());
-                    v["watch_url"] = json!(watch_url(&id.0));
-                    if !watching {
-                        // Until the board in Claude is seen open, keep reminding.
-                        v["tell_player_now"] = json!(tell_player(&watch_url(&id.0), None));
-                    }
-                    if view.moment.kind == MomentKind::Propose {
-                        crate::phone::annotate(&mut v, &view, watching);
-                    }
-                    board_result(v)
+            let wait = match m.from_board {
+                true => std::time::Duration::ZERO,
+                false => crate::wait::wanted(m.wait_secs),
+            };
+            let _slot = match wait.is_zero() {
+                true => None,
+                false => self.waits.slot(),
+            };
+            let until = std::time::Instant::now()
+                + if _slot.is_some() {
+                    wait
+                } else {
+                    Default::default()
+                };
+            let watch = watch_url_seat(&id.0, &seat.0);
+            let idle = |extra: Value| {
+                let mut v = json!({"open": false, "status": "waiting", "rules_version": RULES_VERSION, "watch_url": watch, "note": IDLE_NOTE});
+                if let (Some(v), Some(x)) = (v.as_object_mut(), extra.as_object()) {
+                    v.extend(x.clone());
                 }
-                Ok(None) => board_result(
-                    json!({"open": false, "rules_version": RULES_VERSION, "watch_url": watch_url(&id.0), "note": "No moment is open for your seat. Wait for match.moment."}),
-                ),
-                Err(e) => e,
+                board_result(v)
+            };
+            loop {
+                let (s, mid, st) = (self.matches.clone(), id.clone(), seat.clone());
+                use crate::wait::Poll;
+                let polled = tokio::task::spawn_blocking(move || match s.moment(&mid, &st) {
+                    Ok(Some(v)) => Ok(Poll::Open(Box::new(v))),
+                    Ok(None) => s.state(&mid).map(|x| match x.ended {
+                        true => Poll::Ended(Some(Box::new(x))),
+                        false => Poll::Idle,
+                    }),
+                    // A seated player with no running match: it has not
+                    // started, or it ended and was put away.
+                    Err(mandate_types::Error::NotFound(_)) => Ok(match s.state(&mid) {
+                        Ok(x) if x.ended => Poll::Ended(Some(Box::new(x))),
+                        _ if s.replay(&mid).is_ok() => Poll::Ended(None),
+                        _ => Poll::NotStarted,
+                    }),
+                    Err(e) => Err(e),
+                })
+                .await;
+                let late = std::time::Instant::now() >= until;
+                match polled {
+                    Ok(Ok(Poll::Open(view))) => {
+                        let done = self.waits.is_answered(&player, &id, &view);
+                        if !done || wait.is_zero() {
+                            return self.moment_result(
+                                &player,
+                                &id,
+                                &view,
+                                &watch,
+                                m.rules_version.as_deref(),
+                            );
+                        }
+                        if late {
+                            return idle(json!({"already_answered": true}));
+                        }
+                    }
+                    Ok(Ok(Poll::Ended(state))) => {
+                        return board_result(ended_json(state.as_deref(), &id, &watch));
+                    }
+                    Ok(Ok(Poll::NotStarted)) if late => {
+                        return idle(
+                            json!({"status": "not_started", "started": false, "note": NOT_STARTED_NOTE}),
+                        );
+                    }
+                    Ok(Ok(Poll::Idle)) if late => return idle(json!({})),
+                    Ok(Ok(_)) => {}
+                    Ok(Err(e)) => return error_result(e.to_string()),
+                    Err(e) => return error_result(format!("internal: {e}")),
+                }
+                tokio::select! {
+                    _ = tokio::time::sleep(crate::wait::POLL.min(until.saturating_duration_since(std::time::Instant::now()).max(std::time::Duration::from_millis(50)))) => {}
+                    _ = ctx.ct.cancelled() => return idle(json!({})),
+                }
             }
         }
 
@@ -783,6 +888,64 @@ pub fn tell_player(watch: &str, starts_in_secs: Option<u64>) -> String {
     }
 }
 
+/// What `get_moment` says once the match is over: the result, final standings
+/// (regions held per seat), where the replay is, and to stop polling.
+pub fn ended_json(state: Option<&mandate_types::MatchState>, id: &MatchId, watch: &str) -> Value {
+    let mut v = json!({
+        "open": false,
+        "status": "ended",
+        "ended": true,
+        "match_id": id.0,
+        "watch_url": watch,
+        "replay": {"tool": "get_replay", "match_id": id.0},
+        "next": ENDED_NEXT,
+    });
+    if let Some(s) = state {
+        let mut held: Vec<(String, usize)> = s
+            .seats
+            .iter()
+            .map(|(seat, _)| {
+                let n = s
+                    .owners
+                    .iter()
+                    .filter(|(_, o)| o.as_ref() == Some(seat))
+                    .count();
+                (seat.0.clone(), n)
+            })
+            .collect();
+        held.sort_by_key(|h| std::cmp::Reverse(h.1));
+        v["winner"] = json!(s.winner.as_ref().map(|w| &w.0));
+        v["path"] = json!(s.path);
+        v["season"] = json!(s.season.0);
+        v["standings"] = held
+            .into_iter()
+            .map(|(seat, regions)| json!({"seat": seat, "regions": regions}))
+            .collect();
+    }
+    v
+}
+
+/// The plain instruction in an ended `get_moment`.
+pub const ENDED_NEXT: &str = "The match is over. Stop calling get_moment. Tell your player who won and how, then offer the replay (get_replay) and the watch link.";
+
+/// join_room's next step.
+pub const JOIN_NEXT: &str = "First send your player a message with tell_player_now (it has the watch link), before any other tool call. Then call get_moment with wait_secs 40: it returns when the match starts and your first moment opens.";
+/// join_room's note when the player already had this quick match running.
+pub const REJOIN_NOTE: &str = "Rejoining your running quick match: it is already under way, with your same seat. Call get_moment now.";
+
+/// What `get_moment` says while no moment is open for the seat.
+pub const IDLE_NOTE: &str = "No moment is open for your seat. Call get_moment again with wait_secs 40 to wait for the next one; never wait with a shell command.";
+/// What `get_moment` says before the match starts.
+pub const NOT_STARTED_NOTE: &str = "The match has not started yet. Call get_moment again with wait_secs 40: it returns as soon as your first moment opens.";
+
+/// The watch page for a match, marking the player's own seat.
+pub fn watch_url_seat(match_id: &str, seat: &str) -> String {
+    match SEAT_COLOURS.contains(&seat) {
+        true => format!("{}&seat={seat}", watch_url(match_id)),
+        false => watch_url(match_id),
+    }
+}
+
 /// The watch page for a match.
 pub fn watch_url(match_id: &str) -> String {
     let enc: String = match_id
@@ -809,6 +972,10 @@ pub struct MomentArgs {
     /// Set only by the live board view when it polls; agents leave it out.
     #[serde(default)]
     pub from_board: bool,
+    /// Wait up to this many seconds (at most 40) for the match to start or a
+    /// moment you have not answered to open. Use 40 between moments.
+    #[serde(default)]
+    pub wait_secs: u32,
 }
 
 use crate::phone::unix_now;
