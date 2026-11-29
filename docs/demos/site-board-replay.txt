@@ -1,0 +1,7 @@
+# Demo: Board replays a real recorded match
+# branch claude/project-thread-308pkv @ 0b37bf3
+
+$ node /tmp/claude-0/rp.mjs 2>&1 | head -3
+start hash a3d35c68989f7a0e log0 c4c2cebffd3421ce
+over at step 32 {"path":"ascendancy","season":33,"winner":2}
+hash matches 33 of 33
