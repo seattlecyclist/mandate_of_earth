@@ -14,7 +14,7 @@ use std::sync::Arc;
 
 use ed25519_dalek::{Signature, Signer as _, SigningKey, VerifyingKey};
 use mandate_engine::{replay, replay_each, Map, MatchLog, Outcome, Standing, State, Tuning};
-use mandate_types::{Error, MatchId, Result, SeasonOwners, SeatId, SeatKind};
+use mandate_types::{Error, MatchId, Result, SeasonOwners, SeatId, SeatKind, Share};
 use serde::{Deserialize, Serialize};
 
 /// Largest signed log accepted for verification, in bytes.
@@ -34,6 +34,9 @@ pub struct SeatRecord {
     /// or followed across matches.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<String>,
+    /// Public civilization name the seat played as (cleaned; untrusted text).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub civ: Option<String>,
 }
 
 /// How one seat's moment was decided.
@@ -255,4 +258,36 @@ pub fn season_owners(r: &Record, map: Arc<Map>, tuning: Arc<Tuning>) -> Result<V
         out.push(SeasonOwners { season, owners });
     })?;
     Ok(out)
+}
+
+/// Influence each seated civilization won: its share of the country's
+/// population in the regions it held at the end, in thousandths. Seats
+/// without a civilization name are left out.
+pub fn influence(r: &Record, end: &State) -> Vec<Share> {
+    let mut held = vec![0f64; r.seats.len()];
+    for g in &end.regions {
+        if let Some(h) = held.get_mut(g.owner as usize) {
+            *h += g.population.to_f64().max(0.0);
+        }
+    }
+    let total: f64 = held.iter().sum();
+    let mut out: Vec<Share> = Vec::new();
+    for (seat, h) in r.seats.iter().zip(held) {
+        let Some(civ) = seat.civ.clone() else {
+            continue;
+        };
+        let p = if total > 0.0 {
+            (h / total * 1000.0).round() as u32
+        } else {
+            0
+        };
+        match out.iter_mut().find(|s| s.civ == civ) {
+            Some(s) => s.share_permille += p,
+            None => out.push(Share {
+                civ,
+                share_permille: p,
+            }),
+        }
+    }
+    out
 }

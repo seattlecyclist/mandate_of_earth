@@ -493,6 +493,10 @@ impl Actor {
                     Occupant::Player(p, _) => Some(self.setup.signer.pseudonym(&st.id, &p.0)),
                     Occupant::House(_) => None,
                 },
+                civ: match &st.seats[b] {
+                    Occupant::Player(_, c) => c.as_ref().map(|c| c.civ.clone()),
+                    Occupant::House(p) => Some(p.name().into()),
+                },
             })
             .collect();
         let record = Record {

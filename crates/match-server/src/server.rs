@@ -12,16 +12,16 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use mandate_engine::{Map, Tuning};
 use mandate_social_gateway::invite::SeatAllocator;
-use mandate_types::services::MatchService;
+use mandate_types::services::{MatchService, WorldStore};
 use mandate_types::{
-    CountryShares, Era, Error, Event, JoinRequest, MatchId, MatchState, Moment, MomentView,
-    PlayerId, Result, RoomInfo, SeasonOwners, SeatId, Ticket, World,
+    CountryShares, Era, Error, Event, JoinRequest, MatchId, MatchInfluence, MatchState, Moment,
+    MomentView, PlayerId, Result, RoomInfo, SeasonOwners, SeatId, Ticket, World,
 };
 
 use crate::actor::{spawn, Pace, Setup};
 use crate::house::House;
 use crate::live::Handle;
-use crate::log::{season_owners, Record, SignedLog, Signer};
+use crate::log::{influence, season_owners, verify_replay, Record, SignedLog, Signer};
 use crate::rooms::{Lobby, Occupant, RoomConfig};
 use crate::store::{LogStore, MemoryStore};
 
@@ -77,6 +77,8 @@ struct Inner {
     owners: Mutex<VecDeque<(MatchId, Arc<Vec<SeasonOwners>>)>>,
     /// Held while replaying, so replays use at most one core.
     replaying: Mutex<()>,
+    /// Where each ended match's influence goes, if anywhere.
+    world: Option<Arc<dyn WorldStore + Send + Sync>>,
 }
 
 /// Matches whose per-season owners stay cached.
@@ -129,7 +131,49 @@ impl MatchServer {
             store: Arc::new(MemoryStore::default()),
             owners: Mutex::new(VecDeque::new()),
             replaying: Mutex::new(()),
+            world: None,
         }))
+    }
+
+    /// Record each ended match's influence in `world` once its log is saved.
+    /// Call before the server is cloned or ticked.
+    pub fn with_world(mut self, world: Arc<dyn WorldStore + Send + Sync>) -> MatchServer {
+        if let Some(inner) = Arc::get_mut(&mut self.0) {
+            inner.world = Some(world);
+        }
+        self
+    }
+
+    /// Replay a saved log and record its influence (idempotent per match).
+    fn record_world(&self, log: &str) -> Result<()> {
+        let Some(world) = &self.0.world else {
+            return Ok(());
+        };
+        let signed: SignedLog =
+            serde_json::from_str(log).map_err(|e| Error::Invalid(format!("stored log: {e}")))?;
+        let body: Record = serde_json::from_str(&signed.body)
+            .map_err(|e| Error::Invalid(format!("stored log: {e}")))?;
+        let map = self
+            .0
+            .maps
+            .get(&body.country)
+            .cloned()
+            .ok_or_else(|| Error::NotFound(format!("map {}", body.country)))?;
+        let tuning = body
+            .tuning
+            .clone()
+            .map(Arc::new)
+            .unwrap_or(self.0.tuning.clone());
+        let (r, end) = {
+            let _one = lock(&self.0.replaying);
+            verify_replay(&signed, &self.0.signer.verifying_key(), map, tuning)?
+        };
+        world.record_match(&MatchInfluence {
+            era: Era::at(r.started_at).id,
+            influence: influence(&r, &end),
+            country: r.country,
+            match_id: r.match_id,
+        })
     }
 
     /// Keep ended matches' signed logs in `store` (Postgres in production).
@@ -238,9 +282,11 @@ impl MatchServer {
             let me = self.clone();
             tokio::task::spawn_blocking(move || {
                 let done = match me.0.store.save(&id, &log) {
-                    // The private link is best effort: evals only, never replays.
                     Ok(()) => {
+                        // Both best effort: the private link is for evals only, and a
+                        // world store outage must not hold up retiring.
                         let _ = me.0.store.link(&id, &links);
+                        let _ = me.record_world(&log);
                         true
                     }
                     Err(Error::Limit(_)) => true,

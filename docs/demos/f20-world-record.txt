@@ -1,0 +1,11 @@
+# Demo: Ended matches record their influence
+# branch claude/project-thread-227x4d @ 4be9768
+
+$ cargo test -p mandate-match-server --test server influence 2>&1 | grep -E '^test '
+test an_ended_match_records_its_influence_once_its_log_is_saved ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in <t>
+
+
+$ cargo test -p mandate-match-server --test log influence 2>&1 | grep -E '^test '
+test influence_is_each_civs_share_of_the_population_it_ends_with ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in <t>
