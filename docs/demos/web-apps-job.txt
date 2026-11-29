@@ -1,5 +1,5 @@
 # Demo: web-apps job
-# branch claude/pipeline-web-job @ a447605
+# branch claude/pipeline-web-job @ 2025f2e
 
 $ scripts/web-test.sh
 web/mcp-apps has no package.json yet: nothing to test
