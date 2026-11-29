@@ -26,7 +26,8 @@ document.querySelectorAll("svg[data-seal]").forEach(seal);
 
 // ---------------- the match (sample data behind match-source.js) ----------------
 import { loadMatch } from "./match-source.js";
-const { BLOCS, STATE_BLOC, TAKEN, FRONTS, DISPATCHES, META } = await loadMatch();
+const MATCH = await loadMatch();
+const { BLOCS, STATE_BLOC, TAKEN, FRONTS, DISPATCHES, META } = MATCH;
 
 // header chips + dispatches
 $("chips").innerHTML = BLOCS.map((b) => `<span class="chip${b.you ? " you" : ""}"><i style="background:${b.color}"></i>${b.short} <b>${b.score.toFixed(1)}</b></span>`).join("");
@@ -43,12 +44,17 @@ const { grid } = w;
 const n = grid.size;
 const abbrOf = world.states.map((s) => s.abbr);
 const cellBloc = new Int8Array(n).fill(-1);
-for (let i = 0; i < n; i++) { const o = world.owner[i]; if (o >= 0) cellBloc[i] = STATE_BLOC[abbrOf[o]] ?? -1; }
 const cityById = new Map(cities.map((c) => [c.id, c]));
 
 // bloc border segments (outer edge + inset copy), like the engine's own state bands
-const blocEdges = BLOCS.map(() => []), blocInset = BLOCS.map(() => []);
 const INSET = 0.2;
+const segPath = (arr) => { const p = new Path2D(); for (let k = 0; k < arr.length; k += 4) { p.moveTo(arr[k], arr[k + 1]); p.lineTo(arr[k + 2], arr[k + 3]); } return p; };
+const hexFill = (cellsOfBloc) => { const p = new Path2D(); for (const i of cellsOfBloc) { const x = grid.cx(i), y = grid.cy(i); p.moveTo(x + grid.corners[0][0], y + grid.corners[0][1]); for (let k = 1; k < 6; k++) p.lineTo(x + grid.corners[k][0], y + grid.corners[k][1]); p.closePath(); } return p; };
+let blocEdges, blocInset, allEdges, insetPaths, blocCells, takenCells, fillPaths, takenPath;
+// Derive every bloc layer from STATE_BLOC and TAKEN; a live match calls this again each time the feed changes.
+function buildBlocs() {
+  for (let i = 0; i < n; i++) { const o = world.owner[i]; cellBloc[i] = o >= 0 ? (STATE_BLOC[abbrOf[o]] ?? -1) : -1; }
+  blocEdges = BLOCS.map(() => []); blocInset = BLOCS.map(() => []);
 for (let i = 0; i < n; i++) {
   const b = cellBloc[i]; if (b < 0) continue;
   const cx = grid.cx(i), cy = grid.cy(i);
@@ -61,15 +67,15 @@ for (let i = 0; i < n; i++) {
     if (landOther) blocInset[b].push(cx + ax * (1 - INSET), cy + ay * (1 - INSET), cx + bx * (1 - INSET), cy + by * (1 - INSET));
   }
 }
-const segPath = (arr) => { const p = new Path2D(); for (let k = 0; k < arr.length; k += 4) { p.moveTo(arr[k], arr[k + 1]); p.lineTo(arr[k + 2], arr[k + 3]); } return p; };
-const allEdges = segPath(blocEdges.flat());
-const insetPaths = blocInset.map(segPath);
-const hexFill = (cellsOfBloc) => { const p = new Path2D(); for (const i of cellsOfBloc) { const x = grid.cx(i), y = grid.cy(i); p.moveTo(x + grid.corners[0][0], y + grid.corners[0][1]); for (let k = 1; k < 6; k++) p.lineTo(x + grid.corners[k][0], y + grid.corners[k][1]); p.closePath(); } return p; };
-const blocCells = BLOCS.map(() => []);
-const takenCells = [];
+allEdges = segPath(blocEdges.flat());
+insetPaths = blocInset.map(segPath);
+blocCells = BLOCS.map(() => []);
+takenCells = [];
 for (let i = 0; i < n; i++) { const b = cellBloc[i]; if (b < 0) continue; blocCells[b].push(i); if (TAKEN[abbrOf[world.owner[i]]] != null) takenCells.push(i); }
-const fillPaths = blocCells.map(hexFill);
-const takenPath = hexFill(takenCells);
+fillPaths = blocCells.map(hexFill);
+takenPath = hexFill(takenCells);
+}
+buildBlocs();
 
 const ui = { territory: true, fronts: true, resources: false };
 const blocLayer = {
@@ -343,9 +349,10 @@ function drawTrack() {
   cv.width = Math.max(1, r.width * k); cv.height = Math.max(1, r.height * k);
   const c = cv.getContext("2d"); c.setTransform(k, 0, 0, k, 0, 0);
   const W = r.width, H = r.height, ink = getComputedStyle(document.documentElement).getPropertyValue("--dim").trim() || "#93a898";
-  const x0 = 4, x1 = W - 14, sx = (s) => x0 + (x1 - x0) * (s - 1) / 39, y0 = H - 14, yt = 4;
-  const all = SERIES.flatMap((d) => d.slice(META ? 4 : 0)), mid = (Math.min(...all) + Math.max(...all)) / 2, half = Math.max((Math.max(...all) - Math.min(...all)) / 2 + 1, META ? 5 : 0), lo = mid - half, hi = mid + half, sy = (v) => y0 - (y0 - yt) * (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo);
-  const N = SERIES[0].length;
+  const x0 = 4, x1 = W - 14, sx = (s) => x0 + (x1 - x0) * (s - 1) / ((META?.seasons || 40) - 1), y0 = H - 14, yt = 4;
+  if (!SERIES[0]?.length) return;
+  const all = SERIES.flatMap((d) => d.slice(META && META.kind !== "live" ? 4 : 0)), mid = (Math.min(...all) + Math.max(...all)) / 2, half = Math.max((Math.max(...all) - Math.min(...all)) / 2 + 1, META ? 5 : 0), lo = mid - half, hi = mid + half, sy = (v) => y0 - (y0 - yt) * (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo);
+  const N = Math.max(1, SERIES[0]?.length ?? 1);
   c.fillStyle = "rgba(127,150,135,.08)"; c.fillRect(sx(N), yt, x1 - sx(N), y0 - yt);
   c.strokeStyle = ink; c.globalAlpha = .5; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y0); c.stroke(); c.globalAlpha = 1;
   c.font = '500 9px "IBM Plex Mono",monospace'; c.fillStyle = ink; [1, 10, 20, 30, 40].forEach((s) => c.fillText(String(s), sx(s) - 3, H - 2));
@@ -357,7 +364,7 @@ function drawTrack() {
 }
 
 // ---------------- recorded match: spectator panels ----------------
-if (META) {
+if (META && META.kind !== "live") {
   const lead = BLOCS[META.lead], names = ["DOMINION", "ASCENDANCY", "RENOWN", "PROSPERITY", "CONCORD"];
   const order = [3, 0, 2, 1, 4], esc2 = esc;
   document.querySelector(".meta").textContent = `RECORDED MATCH · SEED ${META.seed} · UNITED STATES · SEASON ${META.season}`;
@@ -369,6 +376,26 @@ if (META) {
   order.forEach((p, i) => { const v = Math.round(Math.min(1, META.progress[p]) * 100), r = rows[i]; r.firstElementChild.textContent = names[p]; r.querySelector("u").style.width = v + "%"; r.lastElementChild.textContent = v + "%"; });
   rows.forEach((r) => r.classList.remove("lead")); [...rows].reduce((a, r) => (parseInt(r.lastElementChild.textContent) > parseInt(a.lastElementChild.textContent) ? r : a)).classList.add("lead");
   document.querySelector(".left > .note").textContent = "A recording of a real match. Terrain, borders and cities are real data.";
+}
+
+// ---------------- live server match (?match=<id>) ----------------
+function livePanels() {
+  const lead = BLOCS[META.lead], seasons = META.seasons || 40;
+  const title = META.missing ? "No such match" : META.status === "ended" ? "Match over" : META.status === "waiting" ? "Waiting to start" : "Live match";
+  document.querySelector(".meta").textContent = `${META.status === "live" ? "LIVE" : META.status === "ended" ? "ENDED" : "MATCH"} · ${esc(META.id)} · UNITED STATES${META.season ? ` · SEASON ${META.season}/${seasons}` : ""}`;
+  document.querySelector(".sheet").textContent = `UNITED STATES · ${META.status === "live" ? "LIVE MATCH" : META.status === "ended" ? "MATCH ENDED" : "WAITING"}`;
+  const when = META.startsAt ? new Date(META.startsAt * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+  document.querySelector(".mandate").innerHTML = `<div class="t">${title}</div><p>${META.missing ? "The server does not know this match id." : META.status === "waiting" ? `The match starts${when ? " at " + when : " soon"}. This page follows it as soon as it begins.` : META.status === "ended" ? "The match is over. A replay will be available." : `${esc(lead?.name ?? "")} holds the most land. The map updates every season.`}</p>`;
+  const chips = $("chips"); chips.innerHTML = (META.status === "live" || META.status === "ended" ? BLOCS : []).map((b) => `<span class="chip"><i style="background:${b.color}"></i>${b.short} <b>${b.score.toFixed(1)}</b></span>`).join("");
+}
+if (META && META.kind === "live") {
+  document.querySelector(".left .h").textContent = "WATCHING";
+  document.querySelector(".moment").style.display = "none";
+  const hs = document.querySelectorAll(".left .h"); hs[hs.length - 1].style.display = "none"; document.querySelector(".vp").style.display = "none";
+  document.querySelector(".left > .note").textContent = "Territory share per bloc. The terrain, borders and cities are real data.";
+  document.querySelector(".track .h2 span").textContent = "SEASONS · TERRITORY SHARE BY BLOC";
+  livePanels();
+  MATCH.onChange(() => { buildBlocs(); livePanels(); renderDispatches(); drawTrack(); refresh(); });
 }
 
 // ---------------- start ----------------
