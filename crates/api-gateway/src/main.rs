@@ -30,6 +30,7 @@ fn run() -> Result<(), String> {
         cfg.rp_id = r;
     }
     cfg.client_ip_header = var("GATEWAY_CLIENT_IP_HEADER").ok();
+    cfg.site_url = var("GATEWAY_SITE_URL").unwrap_or(cfg.site_url);
     cfg.behind_cloudflare = var("GATEWAY_BEHIND_CLOUDFLARE").is_ok_and(|v| v == "1");
     let site = var("GATEWAY_SITE_URL").unwrap_or_else(|_| "https://mandateofearth.com".into());
     let bind = var("GATEWAY_BIND").unwrap_or_else(|_| "0.0.0.0:8080".into());
