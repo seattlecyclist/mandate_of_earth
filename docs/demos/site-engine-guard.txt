@@ -1,10 +1,28 @@
 # Demo: Engine guard on a reproducible build
-# branch claude/project-thread-308pkv @ eb2b768
+# branch claude/project-thread-308pkv @ 40a8be4
 
 $ BASE= web/site/tools/check-engine.sh
-   Compiling mandate-types v0.0.0 (/home/user/mandate_of_earth/crates/types)
-   Compiling mandate-engine v0.0.0 (/home/user/mandate_of_earth/crates/engine)
-   Compiling mandate-engine-wasm v0.0.0 (/home/user/mandate_of_earth/crates/engine-wasm)
     Finished `release` profile [optimized] target(s) in <t>
 web/site/engine/mandate_engine.wasm is stale: run web/site/tools/publish.sh engine and commit it
+fresh c4d9a75e319b76d7 563934 bytes; committed af87c9f1400403ca 563908 bytes
+1497,1551d1496
+< 8"	 
+< jA8j!
+< A0j)
+< j"	 
+< jA"A
+< A k"
+< A j$
+< A~jA
+< A j 
+< A jA
+< jA$j 
+< A jA$j
+< jA0j 
+< A jA0j
+< jA<j 
+< A jA<j
+< A jA
+<  !	 
+< A jA
 [exit 1]
