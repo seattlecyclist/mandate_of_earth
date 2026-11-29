@@ -1,0 +1,5 @@
+# Demo: path_notes in get_moment's race
+# branch claude/project-thread-227x4d @ fb1f09c
+
+$ cargo test -q -p mandate-mcp-gateway --test wait the_moment_shows_the_race 2>&1 | grep "test result"
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in <t>

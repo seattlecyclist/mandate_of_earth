@@ -124,7 +124,7 @@ fn bloc(seat: &str, place: u8, progress: [u16; 5]) -> mandate_types::PublicBloc 
         capital: mandate_types::TerritoryId::new("x"),
         home_capital: mandate_types::TerritoryId::new("x"),
         progress,
-        path_notes: vec![],
+        path_notes: vec![format!("prosperity: {seat} streak 0 of 3")],
         stages: 2,
         prosperity_streak: 0,
         renown: 10,
@@ -276,6 +276,7 @@ async fn the_moment_shows_the_race_and_warns_of_a_rival_close_to_winning() {
         (json!("prosperity"), json!(0.6))
     );
     assert_eq!(race[1]["progress_by_path"]["renown"], 0.905);
+    assert_eq!(race[0]["path_notes"][0], "prosperity: red streak 0 of 3");
     let threat = v["threat"].as_str().unwrap();
     assert!(
         threat.starts_with("gold (gold capital) is 91% of the way to Renown"),

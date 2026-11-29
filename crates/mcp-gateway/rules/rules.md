@@ -82,7 +82,7 @@ Any path ends the match early when reached at the end of a season. Otherwise the
 
 ### Stopping a rival
 
-`get_moment` carries `race`: each seat's best path, its `progress` (0 to 1) and `progress_by_path`. When a rival passes 0.8 on any path it also carries `threat`. Leading on score does not stop a path victory, so answer a threat at the moment you see it:
+`get_moment` carries `race`: each seat's best path, its `progress` (0 to 1), `progress_by_path` and `path_notes` (what still blocks each path, such as "prosperity: opens season 15; home land 23.7% of output, needs 27.1%"). When a rival passes 0.8 on any path it also carries `threat`. Leading on score does not stop a path victory, so answer a threat at the moment you see it:
 
 - Dominion: fortify your home capital (capitals defend at double strength), retake lost regions, and make peace or pacts with the other rivals against the conqueror.
 - Ascendancy: there is no ratio or vote to break, so go to war on the researcher and take its most productive regions before it finishes the track.
