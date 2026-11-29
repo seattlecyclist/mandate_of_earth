@@ -24,6 +24,9 @@ const CAPITAL_GARRISON: u32 = 4;
 /// From this season, a seat holding at least `IDLE_FORCES` in one region with no war on puts them to use.
 const IDLE_SEASON: u32 = 10;
 const IDLE_FORCES: u32 = 6;
+/// Military weight and number of rich regions held while at war.
+const WAR_MILITARY: f64 = 0.6;
+const HELD_IN_WAR: usize = 3;
 /// Most fronts a persona opens at once.
 const FRONTS: usize = 2;
 /// From this season the houses may turn on a runaway leader: one whose nearest rival is at most
@@ -486,10 +489,18 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
 
     // Defensive war plan for everyone but the Opportunist, who has its own.
     if let (Some(e), true) = (enemy, persona != Persona::Opportunist) {
-        policy.weights.military = policy.weights.military.max(0.3);
+        policy.weights.military = policy.weights.military.max(WAR_MILITARY);
+        // Garrison and hold my richest regions, not just the capital: Dominion counts land by output.
+        for r in d.mine.iter().filter(|r| ctx.holds(&r.id)).take(HELD_IN_WAR) {
+            if !policy.war.hold.contains(&r.id) {
+                policy.war.hold.push(r.id.clone());
+            }
+        }
         if let Some(c) = &capital {
             policy.war.raise.push(c.clone());
-            policy.war.hold.push(c.clone());
+            if !policy.war.hold.contains(c) {
+                policy.war.hold.push(c.clone());
+            }
             // Counter-attack where the enemy's garrison is weaker than ours.
             if let Some(r) = v
                 .soft_border_of(e)
