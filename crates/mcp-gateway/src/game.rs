@@ -640,11 +640,19 @@ mod tools {
             if id.is_empty() || id.len() > 128 {
                 return error_result("match_id must be 1 to 128 characters");
             }
-            json_result(json!({
+            let mid = MatchId::new(id.clone());
+            let ended = self.game(move |s| Ok(s.replay(&mid).is_ok())).await;
+            let mut v = json!({
                 "match_id": id,
                 "watch_url": watch_url(&id),
                 "note": WATCH_NOTE,
-            }))
+            });
+            if ended == Ok(true) {
+                v["ended"] = json!(true);
+                v["replay_url"] = json!(replay_url(&id));
+                v["note"] = json!(REPLAY_NOTE);
+            }
+            json_result(v)
         }
 
         #[tool(
@@ -812,11 +820,12 @@ mod tools {
         }
 
         #[tool(
-            description = "A finished match by its match id: the signed log of every season and seat decision with its summary, and who held each region after every season.",
+            description = "A finished match by its match id: the signed log of every season and seat decision with its summary, who held each region after every season, and the replay_url where a human watches it play season by season.",
             annotations(title = "Get a replay", read_only_hint = true, open_world_hint = false)
         )]
         async fn get_replay(&self, Parameters(m): Parameters<MatchArgs>) -> CallToolResult {
             let id = MatchId::new(m.match_id);
+            let mid = id.0.clone();
             // The text block is the signed log; structuredContent adds who held
             // each region after every season, for views that can't run the engine.
             let got = self
@@ -824,7 +833,11 @@ mod tools {
                 .await;
             match got {
                 Ok((log, seasons)) => {
-                    let mut r = CallToolResult::success(vec![rmcp::model::ContentBlock::text(log)]);
+                    let watch = format!("{REPLAY_NOTE} {}", replay_url(&mid));
+                    let mut r = CallToolResult::success(vec![
+                        rmcp::model::ContentBlock::text(log),
+                        rmcp::model::ContentBlock::text(watch),
+                    ]);
                     if !seasons.is_empty() {
                         r.structured_content = Some(serde_json::json!({ "seasons": seasons }));
                     }
@@ -898,6 +911,7 @@ pub fn ended_json(state: Option<&mandate_types::MatchState>, id: &MatchId, watch
         "match_id": id.0,
         "watch_url": watch,
         "replay": {"tool": "get_replay", "match_id": id.0},
+        "replay_url": replay_url(&id.0),
         "next": ENDED_NEXT,
     });
     if let Some(s) = state {
@@ -926,7 +940,7 @@ pub fn ended_json(state: Option<&mandate_types::MatchState>, id: &MatchId, watch
 }
 
 /// The plain instruction in an ended `get_moment`.
-pub const ENDED_NEXT: &str = "The match is over. Stop calling get_moment. Tell your player who won and how, then offer the replay (get_replay) and the watch link.";
+pub const ENDED_NEXT: &str = "The match is over. Stop calling get_moment. Tell your player who won and how, then give them replay_url: it plays the match season by season.";
 
 /// join_room's next step.
 pub const JOIN_NEXT: &str = "First send your player a message with tell_player_now (it has the watch link), before any other tool call. Then call get_moment with wait_secs 40: it returns when the match starts and your first moment opens.";
@@ -937,6 +951,14 @@ pub const REJOIN_NOTE: &str = "Rejoining your running quick match: it is already
 pub const IDLE_NOTE: &str = "No moment is open for your seat. Call get_moment again with wait_secs 40 to wait for the next one; never wait with a shell command.";
 /// What `get_moment` says before the match starts.
 pub const NOT_STARTED_NOTE: &str = "The match has not started yet. Call get_moment again with wait_secs 40: it returns as soon as your first moment opens.";
+
+/// What to tell a human about an ended match's replay.
+pub const REPLAY_NOTE: &str = "The match is over. This replay plays it season by season, with a play button and a season scrubber; no sign-in needed:";
+
+/// The page that replays an ended match season by season.
+pub fn replay_url(match_id: &str) -> String {
+    format!("{}&replay=1", watch_url(match_id))
+}
 
 /// The watch page for a match, marking the player's own seat.
 pub fn watch_url_seat(match_id: &str, seat: &str) -> String {

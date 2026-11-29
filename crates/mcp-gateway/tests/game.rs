@@ -355,8 +355,14 @@ async fn play_now_starts_a_match_at_once_and_passes_limits_through() {
         v["watch_url"],
         "https://mandateofearth.com/board/?match=us-now&seat=red"
     );
-    assert_eq!(v["rejoined"], true, "a ticket that started long ago is a rejoin");
-    assert!(v["seat_note"].as_str().unwrap().contains("Rejoining your running quick match"));
+    assert_eq!(
+        v["rejoined"], true,
+        "a ticket that started long ago is a rejoin"
+    );
+    assert!(v["seat_note"]
+        .as_str()
+        .unwrap()
+        .contains("Rejoining your running quick match"));
     let c = ended_as("busy").await;
     let r = call(&c, "join_room", join).await;
     assert_eq!(r.is_error, Some(true));
