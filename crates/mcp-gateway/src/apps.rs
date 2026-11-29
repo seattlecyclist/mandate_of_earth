@@ -25,7 +25,7 @@ pub const MAX_VIEW: u64 = 2 * 1024 * 1024;
 
 /// Each view, its title and the tools that open it.
 pub const VIEWS: [(&str, &str, &[&str]); 6] = [
-    ("lobby", "Lobby", &["list_countries"]),
+    ("lobby", "Lobby", &["list_countries", "create_private_room"]),
     ("editor", "Charter editor", &["save_charter"]),
     (
         "match-live",

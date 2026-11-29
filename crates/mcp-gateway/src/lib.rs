@@ -15,6 +15,7 @@ pub mod onboarding;
 pub mod phone;
 pub mod race;
 pub mod replay;
+pub mod rooms;
 pub mod server;
 pub mod social;
 pub mod wait;

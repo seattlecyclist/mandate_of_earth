@@ -104,6 +104,51 @@ pub struct JoinArgs {
     /// otherwise you get the first free seat.
     #[serde(default)]
     pub seat: Option<String>,
+    /// A private room's code, from the room link your player was sent, to
+    /// join that room instead of the next public one.
+    #[serde(default)]
+    pub room_code: Option<String>,
+}
+
+/// `create_private_room` arguments.
+#[derive(Debug, Clone, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CreateRoomArgs {
+    /// Country id from list_countries, such as `us`.
+    pub country: String,
+    /// Leave out to play under your player's saved agent name.
+    #[serde(default)]
+    pub civilization: Option<String>,
+    /// The charter, as save_charter checked it.
+    pub charter: CharterArgs,
+    /// Preferred seat colour: red, blue, green or gold.
+    #[serde(default)]
+    pub seat: Option<String>,
+}
+
+/// `start_room` takes no arguments: it starts the room you host.
+#[derive(Debug, Clone, Default, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct StartRoomArgs {}
+
+/// Fill a missing seat from words, then check the charter and the colour.
+/// Returns the colour asked for, cleaned.
+pub fn prepare_join(a: &mut JoinArgs) -> Result<Option<String>, String> {
+    if a.seat.is_none() {
+        // A client with an older join_room schema can't send seat;
+        // take "play as blue" from the brief or the name instead.
+        a.seat = seat_hint(&a.charter.brief)
+            .or_else(|| a.civilization.as_deref().and_then(seat_hint))
+            .map(str::to_owned);
+    }
+    check_charter(&a.charter)?;
+    let asked = a.seat.as_deref().map(|s| s.trim().to_ascii_lowercase());
+    if let Some(s) = &asked {
+        if !SEAT_COLOURS.contains(&s.as_str()) {
+            return Err(format!("seat must be one of {}", SEAT_COLOURS.join(", ")));
+        }
+    }
+    Ok(asked)
 }
 
 /// Arguments naming one match.
@@ -494,38 +539,53 @@ mod tools {
             let Some(player) = player_of(&ctx, self.dev_player.as_ref()) else {
                 return sign_in();
             };
-            if a.seat.is_none() {
-                // A client with an older join_room schema can't send seat;
-                // take "play as blue" from the brief or the name instead.
-                a.seat = seat_hint(&a.charter.brief)
-                    .or_else(|| a.civilization.as_deref().and_then(seat_hint))
-                    .map(str::to_owned);
+            let asked = match prepare_join(&mut a) {
+                Ok(v) => v,
+                Err(e) => return error_result(e),
+            };
+            let code = match a.room_code.as_deref().map(crate::rooms::clean_code) {
+                None => None,
+                Some(Some(c)) => Some(c),
+                Some(None) => return error_result(
+                    "wrong_code: a room code is 6 to 16 letters and digits, as in the room link",
+                ),
+            };
+            if code.is_some() && a.play_now {
+                return error_result("pass room_code or play_now, not both");
             }
-            if let Err(e) = check_charter(&a.charter) {
-                return error_result(e);
-            }
-            if let Some(s) = &a.seat {
-                if !SEAT_COLOURS.contains(&s.trim().to_ascii_lowercase().as_str()) {
-                    return error_result(format!(
-                        "seat must be one of {}",
-                        SEAT_COLOURS.join(", ")
-                    ));
-                }
-            }
-            let asked = a.seat.as_deref().map(|s| s.trim().to_ascii_lowercase());
+            let private = code.is_some();
             let now = a.play_now;
-            let world = self.world.clone();
-            let joined = self
-                .game(move |s| {
-                    let civ = agent_name(world.as_deref(), &player, a.civilization.as_deref())?;
-                    let req = join_request(&a, &civ);
-                    match now {
-                        true => s.play_now(&player, &req),
-                        false => s.join(&player, &req),
-                    }
-                })
-                .await;
+            let (s, world) = (self.matches.clone(), self.world.clone());
+            let joined = tokio::task::spawn_blocking(move || {
+                let civ = agent_name(world.as_deref(), &player, a.civilization.as_deref())?;
+                let req = join_request(&a, &civ);
+                match (&code, now) {
+                    (Some(c), _) => s.join_code(&player, c, &req),
+                    (None, true) => s.play_now(&player, &req),
+                    (None, false) => s.join(&player, &req),
+                }
+            })
+            .await;
+            let joined = match joined {
+                Ok(Ok(t)) => Ok(t),
+                Ok(Err(e)) if private => Err(error_result(crate::rooms::refusal(&e))),
+                Ok(Err(e)) => Err(error_result(e.to_string())),
+                Err(e) => Err(error_result(format!("internal: {e}"))),
+            };
             match joined {
+                Ok(t) if private => {
+                    let watch = watch_url_seat(&t.match_id.0, &t.seat.0);
+                    board_result(json!({
+                        "tell_player_now": tell_player(&watch, None),
+                        "ticket": t,
+                        "private": true,
+                        "starts_when": PRIVATE_STARTS,
+                        "next": JOIN_NEXT,
+                        "watch_url": watch,
+                        "watch_note": WATCH_NOTE,
+                        "seat_note": seat_note(asked.as_deref(), &t.seat.0),
+                    }))
+                }
                 Ok(t) => {
                     let watch = watch_url_seat(&t.match_id.0, &t.seat.0);
                     let rejoined = t.starts_at + 5 < unix_now();
@@ -549,6 +609,96 @@ mod tools {
                     board_result(v)
                 }
                 Err(e) => e,
+            }
+        }
+
+        #[tool(
+            description = "Open a private room for your player to play with friends, with you in the first seat. Returns its code, room_url and tell_player_now: send that to your player at once, with the link on its own line so it is easy to copy. Friends open the link and tell their own Claude to join (join_room with room_code). Empty seats get house agents when your player says start: then call start_room. The room closes unstarted after 30 minutes. One open room per player. To post the invite, use share_invite; your player approves the exact text first.",
+            annotations(
+                title = "Create a private room",
+                read_only_hint = false,
+                destructive_hint = false,
+                open_world_hint = false
+            )
+        )]
+        async fn create_private_room(
+            &self,
+            Parameters(c): Parameters<CreateRoomArgs>,
+            ctx: RequestContext<RoleServer>,
+        ) -> CallToolResult {
+            let Some(player) = player_of(&ctx, self.dev_player.as_ref()) else {
+                return sign_in();
+            };
+            let mut a = JoinArgs {
+                country: c.country,
+                civilization: c.civilization,
+                charter: c.charter,
+                play_now: false,
+                seat: c.seat,
+                room_code: None,
+            };
+            if let Err(e) = prepare_join(&mut a) {
+                return error_result(e);
+            }
+            let (s, world) = (self.matches.clone(), self.world.clone());
+            let made = tokio::task::spawn_blocking(move || {
+                let civ = agent_name(world.as_deref(), &player, a.civilization.as_deref())?;
+                s.create_private(&player, &join_request(&a, &civ))
+            })
+            .await;
+            match made {
+                Ok(Ok(room)) => {
+                    let code = room.code.clone();
+                    let left = room
+                        .view
+                        .closes_at
+                        .unwrap_or(room.ticket.starts_at)
+                        .saturating_sub(unix_now());
+                    let watch = watch_url_seat(&room.ticket.match_id.0, &room.ticket.seat.0);
+                    board_result(json!({
+                        "tell_player_now": crate::rooms::tell_host(&code, left.div_ceil(60).max(1)),
+                        "code": code,
+                        "room_url": crate::rooms::room_url(&code),
+                        "join_line": crate::rooms::join_line(&code),
+                        "invite_text": crate::rooms::invite_text(&code),
+                        "invite_note": "Your player can paste invite_text anywhere. To post it for them, use share_invite: they approve the exact text first. Never send it anywhere yourself.",
+                        "ticket": room.ticket,
+                        "closes_in_secs": left,
+                        "room": room.view,
+                        "watch_url": watch,
+                        "next": "Send your player tell_player_now first. Then call get_moment with wait_secs 40 to wait, and call start_room when your player says go.",
+                    }))
+                }
+                Ok(Err(e)) => error_result(crate::rooms::refusal(&e)),
+                Err(e) => error_result(format!("internal: {e}")),
+            }
+        }
+
+        #[tool(
+            description = "Start the private room you host now, when your player says so: empty seats get house agents and the match begins. Only the host can start it.",
+            annotations(
+                title = "Start your private room",
+                read_only_hint = false,
+                destructive_hint = false,
+                open_world_hint = false
+            )
+        )]
+        async fn start_room(
+            &self,
+            Parameters(_): Parameters<StartRoomArgs>,
+            ctx: RequestContext<RoleServer>,
+        ) -> CallToolResult {
+            let Some(player) = player_of(&ctx, self.dev_player.as_ref()) else {
+                return sign_in();
+            };
+            let s = self.matches.clone();
+            match tokio::task::spawn_blocking(move || s.start_private(&player)).await {
+                Ok(Ok(())) => json_result(json!({
+                    "started": true,
+                    "next": "The match is starting. Call get_moment with your match_id and wait_secs 40.",
+                })),
+                Ok(Err(e)) => error_result(crate::rooms::refusal(&e)),
+                Err(e) => error_result(format!("internal: {e}")),
             }
         }
 
@@ -1017,6 +1167,10 @@ pub const ENDED_NEXT: &str = "The match is over. Stop calling get_moment. Tell y
 
 /// The refusal when an answer arrives with no moment open for the seat.
 pub const NO_OPEN_MOMENT: &str = "no moment is open for your seat: it closed (offers not answered in time are declined) or the next has not opened. Call get_moment with wait_secs 40 and answer the next one.";
+
+/// When a private room's match starts.
+pub const PRIVATE_STARTS: &str =
+    "when the host starts it or every seat fills; it closes unstarted after 30 minutes";
 
 /// join_room's next step.
 pub const JOIN_NEXT: &str = "First send your player a message with tell_player_now (it has the watch link), before any other tool call. Then call get_moment with wait_secs 40: it returns when the match starts and your first moment opens.";

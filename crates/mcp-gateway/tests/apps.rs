@@ -92,7 +92,13 @@ fn views_load_from_a_directory() {
     let v = Views::load(&dir).unwrap();
     assert_eq!(
         v.links(),
-        vec![("list_countries", versioned_uri("lobby", "<p>lobby</p>"))]
+        vec![
+            ("list_countries", versioned_uri("lobby", "<p>lobby</p>")),
+            (
+                "create_private_room",
+                versioned_uri("lobby", "<p>lobby</p>")
+            )
+        ]
     );
     std::fs::remove_dir_all(&dir).unwrap();
     assert!(
