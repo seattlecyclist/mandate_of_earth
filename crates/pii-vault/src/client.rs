@@ -155,9 +155,47 @@ mod tests {
                 MemoryStore::default(),
             );
             let c = Callers::parse(&format!("api:{API}\nsocial:{SOCIAL}")).unwrap();
-            serve_on(l, &v, &c).unwrap();
+            serve_on(l, &v, &c, None).unwrap();
         });
         base
+    }
+
+    /// Real server over mTLS with a throwaway CA.
+    fn tls_server(ca: &crate::tls::testpki::Ca) -> String {
+        let cfg = ca.leaf("pii-vault").server_config().unwrap();
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("https://localhost:{}", l.local_addr().unwrap().port());
+        std::thread::spawn(move || {
+            let v = Vault::new(
+                LocalKeyService::ephemeral().unwrap(),
+                MemoryStore::default(),
+            );
+            let c = Callers::parse(&format!("api:{API}\nsocial:{SOCIAL}")).unwrap();
+            serve_on(l, &v, &c, Some(cfg)).unwrap();
+        });
+        base
+    }
+
+    #[test]
+    fn round_trip_over_mutual_tls() {
+        let ca = crate::tls::testpki::Ca::new();
+        let base = tls_server(&ca);
+        let api = HttpVault::with_tls(&base, API, Some(&ca.leaf("api-gateway"))).unwrap();
+        let p = PlayerId::new("p1");
+        api.store_email(&p, "a@x.com").unwrap();
+        assert_eq!(api.email_of(&p).unwrap().as_deref(), Some("a@x.com"));
+        // A client whose cert comes from another CA cannot even connect.
+        let intruder =
+            HttpVault::with_tls(&base, API, Some(&crate::tls::testpki::Ca::new().leaf("x")))
+                .unwrap();
+        assert_eq!(
+            intruder.email_of(&p),
+            Err(Error::Internal("vault unreachable".into()))
+        );
+        // Plain HTTP to the TLS port fails too.
+        assert!(
+            HttpVault::with_tls(&base.replace("https", "http"), API, Some(&ca.leaf("y"))).is_err()
+        );
     }
 
     #[test]

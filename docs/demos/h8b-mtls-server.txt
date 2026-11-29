@@ -1,0 +1,26 @@
+# H8b pii-vault serves over mutual TLS (terminal transcript, 2026-11-29)
+# branch claude/project-thread-4ru8c4 @ 051f27c
+# With MOE_TLS_* set the vault listens over TLS 1.3 and requires a client cert from the private CA.
+# tiny_http is replaced by a small httparse-based handler (one request per connection, header/body limits).
+
+$ cargo test -p mandate-pii-vault tls:: server:: client:: -- --test-threads=1
+test client::tests::errors_map_to_shared_types ... ok
+test client::tests::full_round_trip_over_http ... ok
+test client::tests::refuses_external_addresses_and_short_tokens ... ok
+test client::tests::round_trip_over_mutual_tls ... ok
+test server::tests::api_role_runs_the_email_lifecycle ... ok
+test server::tests::bad_input_is_rejected ... ok
+test server::tests::caller_tokens_parse_and_match ... ok
+test server::tests::roles_are_enforced ... ok
+test server::tests::wire_level_limits ... ok
+test tls::tests::client_from_another_ca_is_refused ... ok
+test tls::tests::mutual_tls_with_the_private_ca ... ok
+test tls::tests::server_from_another_ca_is_refused ... ok
+test tls::tests::tls_requires_https_and_redacts_debug ... ok
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 30 filtered out; finished in 0.04s
+
+$ cargo test -p mandate-pii-vault   # whole crate
+test result: ok. 43 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+$ ls -l target/release/mandate-pii-vault | awk "{print \$5}"   # release binary bytes, footprint stays small
+5380368

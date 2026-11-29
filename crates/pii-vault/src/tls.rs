@@ -155,3 +155,120 @@ pub(crate) fn addr_ok(addr: &str, tls: bool) -> bool {
     }
     crate::openbao::plain_http_ok(addr)
 }
+
+#[cfg(test)]
+pub(crate) mod testpki {
+    //! A throwaway CA and leaf certificates for tests.
+    use super::TlsFiles;
+    use rcgen::{BasicConstraints, CertificateParams, IsCa, KeyPair};
+
+    pub struct Ca {
+        cert: rcgen::Certificate,
+        key: KeyPair,
+    }
+
+    impl Ca {
+        pub fn new() -> Self {
+            let mut p = CertificateParams::new(Vec::<String>::new()).unwrap();
+            p.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
+            let key = KeyPair::generate().unwrap();
+            Self {
+                cert: p.self_signed(&key).unwrap(),
+                key,
+            }
+        }
+
+        /// A leaf for `name` (also valid for 127.0.0.1 and localhost), signed by this CA.
+        pub fn leaf(&self, name: &str) -> TlsFiles {
+            let p =
+                CertificateParams::new(vec![name.into(), "localhost".into(), "127.0.0.1".into()])
+                    .unwrap();
+            let key = KeyPair::generate().unwrap();
+            let cert = p.signed_by(&key, &self.cert, &self.key).unwrap();
+            TlsFiles {
+                ca: self.cert.pem().into_bytes(),
+                cert: cert.pem().into_bytes(),
+                key: key.serialize_pem().into_bytes(),
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::testpki::Ca;
+    use super::*;
+    use std::io::{BufRead, BufReader, Write};
+    use std::net::TcpListener;
+
+    /// One-shot-per-connection HTTPS server requiring client certs; echoes "ok".
+    fn https_server(files: TlsFiles) -> String {
+        let cfg = files.server_config().unwrap();
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("https://localhost:{}", l.local_addr().unwrap().port());
+        std::thread::spawn(move || {
+            for s in l.incoming().flatten() {
+                let cfg = cfg.clone();
+                std::thread::spawn(move || {
+                    let conn = rustls::ServerConnection::new(cfg).unwrap();
+                    let mut tls = rustls::StreamOwned::new(conn, s);
+                    let mut r = BufReader::new(&mut tls);
+                    let mut line = String::new();
+                    while r.read_line(&mut line).is_ok_and(|n| n > 2) {
+                        line.clear();
+                    }
+                    let body = r#"{"ok":true}"#;
+                    let _ = write!(
+                        tls,
+                        "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                        body.len()
+                    );
+                    tls.conn.send_close_notify();
+                    let _ = tls.flush();
+                });
+            }
+        });
+        url
+    }
+
+    fn get(url: &str, files: &TlsFiles) -> Result<(u16, Value), Unreachable> {
+        Http::new(Duration::from_secs(5), Some(files))
+            .unwrap()
+            .post(url, &[], &serde_json::json!({}))
+    }
+
+    #[test]
+    fn mutual_tls_with_the_private_ca() {
+        let ca = Ca::new();
+        let url = https_server(ca.leaf("pii-vault"));
+        let (code, v) = get(&url, &ca.leaf("api-gateway")).ok().unwrap();
+        assert_eq!((code, v["ok"].as_bool()), (200, Some(true)));
+    }
+
+    #[test]
+    fn client_from_another_ca_is_refused() {
+        let url = https_server(Ca::new().leaf("pii-vault"));
+        assert!(get(&url, &Ca::new().leaf("intruder")).is_err());
+    }
+
+    #[test]
+    fn server_from_another_ca_is_refused() {
+        let ours = Ca::new();
+        let url = https_server(Ca::new().leaf("pii-vault"));
+        // Our client cert is fine, but the server's cert is not from our CA.
+        assert!(get(&url, &ours.leaf("api-gateway")).is_err());
+    }
+
+    #[test]
+    fn tls_requires_https_and_redacts_debug() {
+        assert!(!addr_ok("http://pii-vault:8080", true));
+        assert!(!addr_ok("https://user@pii-vault:8443", true));
+        assert!(addr_ok("https://pii-vault:8443", true));
+        let f = Ca::new().leaf("x");
+        assert_eq!(format!("{f:?}"), "TlsFiles(<redacted>)");
+        assert!(
+            get("http://127.0.0.1:9", &f).is_err(),
+            "https_only agent refuses http"
+        );
+    }
+}

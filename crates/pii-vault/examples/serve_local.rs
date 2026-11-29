@@ -15,5 +15,5 @@ fn main() {
         MemoryStore::default(),
     );
     eprintln!("dev pii-vault on 127.0.0.1:18080 (api token = 32 x 'a', social = 32 x 's')");
-    server::serve("127.0.0.1:18080", &vault, &callers).unwrap();
+    server::serve("127.0.0.1:18080", &vault, &callers, None).unwrap();
 }
