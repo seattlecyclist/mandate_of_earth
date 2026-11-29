@@ -12,7 +12,9 @@ use mandate_agents::moment::{
     AidWhen, BidStyle, IncomingOffer, MomentContext, TributeDirection, ValidOffer, ValidPolicy,
     ValidPropose, ValidRespond,
 };
-use mandate_engine::{diplomacy, Map, Match, MomentInput, Offer, OfferInput, Policy, PolicyInput};
+use mandate_engine::{
+    diplomacy, Map, Match, MomentInput, Offer, OfferInput, Policy, PolicyInput, SeasonEvent,
+};
 use mandate_types::{Hazard, SeatId, Sector, TerritoryId};
 
 /// Seat names by bloc index. A match has at most eight blocs.
@@ -208,17 +210,30 @@ fn offer_input(o: &ValidOffer, blocs: usize) -> Option<OfferInput> {
 /// Apply a seat's validated propose output: policy, war declarations, then
 /// offers. Returns the engine offer ids it made. Illegal parts are skipped.
 pub fn apply_propose(m: &mut Match, b: usize, p: &ValidPropose) -> Vec<u32> {
+    apply_propose_ev(m, b, p, &mut Vec::new())
+}
+
+/// [`apply_propose`], also collecting the engine events it caused (war
+/// declarations and offers) into `ev`.
+pub fn apply_propose_ev(
+    m: &mut Match,
+    b: usize,
+    p: &ValidPropose,
+    ev: &mut Vec<SeasonEvent>,
+) -> Vec<u32> {
     let n = m.state().blocs.len();
     if let Some(pol) = &p.policy {
         let policy = Policy::from_input(&policy_input(pol), m.map());
         let _ = m.apply(b, MomentInput::Policy { policy });
         for target in pol.war.declare_war_on.iter().filter_map(|s| bloc(s, n)) {
-            let _ = m.apply(
+            if let Ok(e) = m.apply(
                 b,
                 MomentInput::DeclareWar {
                     target: target as u8,
                 },
-            );
+            ) {
+                ev.extend(e);
+            }
         }
     }
     let mut made = Vec::new();
@@ -228,6 +243,14 @@ pub fn apply_propose(m: &mut Match, b: usize, p: &ValidPropose) -> Vec<u32> {
         };
         if to != b && diplomacy::validate(m.map(), m.state(), b, to, &input).is_some() {
             if let Ok(id) = m.offer(b, to, &input) {
+                if let Some(p) = m.state().pending.iter().find(|p| p.id == id) {
+                    ev.push(SeasonEvent::OfferMade {
+                        id,
+                        from: p.from,
+                        to: p.to,
+                        offer: p.offer.clone(),
+                    });
+                }
                 made.push(id);
             }
         }
@@ -238,6 +261,12 @@ pub fn apply_propose(m: &mut Match, b: usize, p: &ValidPropose) -> Vec<u32> {
 /// Apply a seat's validated answers to offers addressed to it. Answers name
 /// offers by [`offer_id`]; unknown ids are skipped, and so are offers to other seats.
 pub fn apply_respond(m: &mut Match, b: usize, r: &ValidRespond) {
+    apply_respond_ev(m, b, r, &mut Vec::new());
+}
+
+/// [`apply_respond`], also collecting the engine events it caused (answers,
+/// payments, ceded regions) into `ev`.
+pub fn apply_respond_ev(m: &mut Match, b: usize, r: &ValidRespond, ev: &mut Vec<SeasonEvent>) {
     for a in &r.answers {
         let Some(id) = a
             .offer_id
@@ -251,13 +280,15 @@ pub fn apply_respond(m: &mut Match, b: usize, r: &ValidRespond) {
             .iter()
             .any(|p| p.id == id && p.to as usize == b)
         {
-            let _ = m.apply(
+            if let Ok(e) = m.apply(
                 b,
                 MomentInput::Answer {
                     offer: id,
                     accept: a.accept,
                 },
-            );
+            ) {
+                ev.extend(e);
+            }
         }
     }
 }

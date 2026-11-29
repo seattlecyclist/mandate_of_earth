@@ -42,6 +42,116 @@ pub struct MatchState {
     /// How it was won once ended: a victory path such as `dominion`, or `score`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,
+    /// Public standing of each seat, in seat order: what the watch page needs to show
+    /// research, renown, prosperity and the lead changing hands.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub blocs: Vec<PublicBloc>,
+}
+
+/// One seat's public standing. Integers only, so the snapshot stays comparable.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct PublicBloc {
+    /// The seat.
+    pub seat: SeatId,
+    /// The bloc's name: its home capital region's name, fixed for the match.
+    pub name: String,
+    /// 1-based placing.
+    pub place: u8,
+    /// Score, rounded.
+    pub score: i64,
+    /// Current capital region.
+    pub capital: TerritoryId,
+    /// The capital it started with (Dominion counts these).
+    pub home_capital: TerritoryId,
+    /// Progress toward each victory path in permille: dominion, ascendancy, renown,
+    /// prosperity, concord.
+    pub progress: [u16; 5],
+    /// Frontier research stages completed, 0 to 5.
+    pub stages: u8,
+    /// Seasons running at the Prosperity threshold.
+    pub prosperity_streak: u8,
+    /// Renown, rounded.
+    pub renown: i64,
+    /// Still holds land.
+    pub alive: bool,
+    /// Seats it is at war with.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub at_war: Vec<SeatId>,
+}
+
+/// Something public that happened at a moment or in a season, for the watch page.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Happening {
+    /// War declared.
+    War {
+        /// Declared by.
+        by: SeatId,
+        /// Against.
+        on: SeatId,
+    },
+    /// An offer was made. `kind` is the offer's snake_case name, such as `peace`.
+    Offer {
+        /// Offer id, as `Answer` names it.
+        id: u32,
+        /// Proposer.
+        from: SeatId,
+        /// Recipient.
+        to: SeatId,
+        /// Kind of offer.
+        kind: String,
+    },
+    /// An offer was answered.
+    Answer {
+        /// The offer.
+        id: u32,
+        /// Proposer.
+        from: SeatId,
+        /// Recipient, who answered.
+        to: SeatId,
+        /// Kind of offer.
+        kind: String,
+        /// Accepted and its terms applied.
+        accepted: bool,
+    },
+    /// A seat left a pact early.
+    PactBroken {
+        /// Who left.
+        by: SeatId,
+        /// The other party.
+        with: SeatId,
+        /// Kind of pact.
+        kind: String,
+    },
+    /// A region changed hands by treaty.
+    Ceded {
+        /// The region.
+        territory: TerritoryId,
+        /// Gave it up.
+        from: SeatId,
+        /// Received it.
+        to: SeatId,
+    },
+    /// A hazard hit a region.
+    Shock {
+        /// The region.
+        territory: TerritoryId,
+        /// Hazard, snake_case: storm, flood, quake, fire, drought.
+        hazard: String,
+        /// Share of the possible loss the region's defences avoided, permille.
+        avoided_permille: u16,
+    },
+    /// An attack on a region, won or lost.
+    Assault {
+        /// Attacker.
+        by: SeatId,
+        /// Region it attacked from.
+        from: TerritoryId,
+        /// Region attacked.
+        to: TerritoryId,
+        /// The region fell.
+        won: bool,
+    },
 }
 
 /// Kinds of decision moment where an agent is consulted.
@@ -113,6 +223,9 @@ pub enum Event {
     /// Red Phone: the seat's player picked an option or sent an order. Seat
     /// owner only: never show it to other seats or spectators.
     CommanderPicked(MatchId, SeatId, Command),
+    /// Something public happened in this season: a war, an offer and its answer, a
+    /// broken pact, a ceded region, a hazard or an attack.
+    Happened(MatchId, Season, Happening),
 }
 
 /// Most options in a Red Phone draft: the agent's plan and two alternatives.

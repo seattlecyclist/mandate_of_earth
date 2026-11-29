@@ -22,6 +22,7 @@ impl MatchService for MockMatch {
             ended: false,
             winner: None,
             path: None,
+            blocs: vec![],
         })
     }
     fn answer(&self, id: &MatchId, seat: &SeatId, moment: &Moment, _: &str) -> Result<()> {
