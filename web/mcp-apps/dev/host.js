@@ -60,7 +60,7 @@ async function play(sc) {
       // Strict like a host on the official SDK: these are the spec's required params.
       if (!p?.appInfo?.name || !p.appCapabilities || !p.protocolVersion) throw new Error("Invalid params for ui/initialize: appInfo, appCapabilities and protocolVersion are required");
       return { protocolVersion: "2026-01-26", hostInfo: { name: "moe-dev-host", version: "1" }, hostCapabilities: { serverTools: {}, openLinks: {} },
-      hostContext: { theme: "light", displayMode: "inline", containerDimensions: { maxHeight: 2000 }, locale: "en-US", toolInfo: { tool: { name: sc.tool } } } };
+      hostContext: { theme: "light", displayMode: "inline", containerDimensions: { maxHeight: 2000 }, locale: "en-US", safeAreaInsets: { top: 0, bottom: 0, left: +(new URLSearchParams(location.search).get("safe") || 0), right: +(new URLSearchParams(location.search).get("safe") || 0) }, toolInfo: { tool: { name: sc.tool } } } };
     },
     "tools/call": (p) => callTool(sc, p.name, p.arguments),
     "ui/message": (p) => { say("user", p.content.map((c) => c.text).join(" ")).classList.add("from-view"); return {}; },

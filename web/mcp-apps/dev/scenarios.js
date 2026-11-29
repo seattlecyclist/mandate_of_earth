@@ -151,7 +151,7 @@ export const SCENARIOS = {
     agent: "Here are the next live rooms.",
     tool: "list_countries",
     args: {},
-    tools: { list_countries: () => { const t = Math.floor(Date.now() / 1000); return ok({ rooms: [{ match_id: "us-4472", country: "us", starts_at: t + 1260, seats: 4, players: 2 }, { match_id: "brazil-912", country: "brazil", starts_at: t + 4980, seats: 4, players: 0 }] }); } },
+    tools: { list_countries: () => { const t = Math.floor(Date.now() / 1000); return ok({ rooms: [{ match_id: "us-4472", country: "us", starts_at: t + 1260, seats: 4, players: 2 }, { match_id: "brazil-912", country: "brazil", starts_at: t + 4980, seats: 4, players: 0 }, { match_id: "us-4473", country: "us", starts_at: t + 6300, seats: 4, players: 1 }, { match_id: "brazil-913", country: "brazil", starts_at: t + 9600, seats: 4, players: 3 }] }); } },
   },
   "charter editor": {
     view: "editor",

@@ -6,7 +6,7 @@ the agent calls the tool. MCP Apps spec: ext-apps `2026-01-26`.
 
 | View | Opened by | What the player sees |
 |---|---|---|
-| `lobby` | `list_countries` | The next room for each country: start time with a countdown, seats players hold. Join asks the agent, in the conversation, to take a seat. |
+| `lobby` | `list_countries` | An inline carousel of room cards (up to 8, same size, scroll-snap, arrow keys): country silhouette, start countdown, seats taken and open, one Join button that asks the agent, in the conversation, to take a seat. |
 | `rules` | `get_rules` | The versioned rules, readable, with a section index. Ask sends a question about a section to the agent. |
 | `replay` | `get_replay` | A finished match season by season on the map with a play button and scrubber, every seat's decisions with statements and private reasons, and the final standings. The map uses `structuredContent.seasons` (who held each region each season), which the gateway adds to `get_replay`. |
 | `world` | `get_world` | Every country in play on a world map, filled with the colour of the civilization holding it this era; the dominance board; influence shares per country, with a button that asks the agent to join that country's next room. Country outlines are Natural Earth 1:110m (public domain) from `world-atlas`, projected at build time. |
