@@ -2,9 +2,9 @@
 
 use crate::{CivLook, CountryTally, MatchInfluence};
 use crate::{
-    Error, Event, FeedbackConsent, FeedbackContext, FeedbackId, FeedbackReceipt, FeedbackReport,
-    FeedbackUpdate, JoinRequest, MatchId, MatchState, Moment, MomentView, PlayerId, Result,
-    RoomInfo, SeasonOwners, SeatId, Ticket, World,
+    Command, Draft, Error, Event, FeedbackConsent, FeedbackContext, FeedbackId, FeedbackReceipt,
+    FeedbackReport, FeedbackUpdate, JoinRequest, MatchId, MatchState, Moment, MomentView, PlayerId,
+    Result, RoomInfo, SeasonOwners, SeatId, Ticket, World,
 };
 
 /// Runs matches; implemented by `match-server`. Every method is non-blocking.
@@ -49,6 +49,21 @@ pub trait MatchService {
     fn directive(&self, id: &MatchId, seat: &SeatId, text: &str) -> Result<()> {
         let _ = (id, seat, text);
         Err(Error::NotFound("directive".into()))
+    }
+    /// Red Phone: replace the seat's propose answer with `draft.options[0]` and
+    /// keep the options for its player. Callable again until the deadline.
+    /// Errors: `Invalid("locked")` once the player picked,
+    /// `Limit("too_many_submissions")` past 8 submissions in one window.
+    fn draft(&self, id: &MatchId, seat: &SeatId, moment: &Moment, draft: &Draft) -> Result<()> {
+        let _ = (id, seat, moment, draft);
+        Err(Error::NotFound("draft".into()))
+    }
+    /// Red Phone: the player's pick or order on the seat's open moment.
+    /// Errors: `NotFound` with no open window, `Invalid("too_late")` after
+    /// two thirds of the window (20 s of 30 s), `Invalid("no_such_option")`.
+    fn command(&self, id: &MatchId, seat: &SeatId, command: &Command) -> Result<()> {
+        let _ = (id, seat, command);
+        Err(Error::NotFound("command".into()))
     }
     /// The signed match log as JSON, once the match has ended.
     fn replay(&self, id: &MatchId) -> Result<String> {

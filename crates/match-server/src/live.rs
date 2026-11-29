@@ -137,13 +137,13 @@ impl Handle {
         let l = self.lock();
         let o = l.open.get(seat).filter(|o| o.answer.is_none())?;
         let left = o.closes.saturating_duration_since(Instant::now());
-        Some(MomentView {
-            moment: Moment {
+        Some(MomentView::new(
+            Moment {
                 deadline_secs: left.as_secs() as u32,
                 ..o.moment.clone()
             },
-            context: o.view.clone(),
-        })
+            o.view.clone(),
+        ))
     }
 
     /// Accept a seat's answer to its open moment: right kind, inside the
