@@ -1,5 +1,7 @@
 // Scenarios for the test host: what the person asks, the tool the agent calls, and local answers
 // shaped like the gateway's (crates/mcp-gateway/src/game.rs) for when no gateway is running.
+import { redPhoneSim } from "./red-phone.js";
+
 const ok = (v) => ({ content: [{ type: "text", text: JSON.stringify(v) }] });
 const fail = (t) => ({ isError: true, content: [{ type: "text", text: t }] });
 const PATHS = ["dominion", "ascendancy", "renown", "prosperity", "concord"];
@@ -65,6 +67,14 @@ export const SCENARIOS = {
     tool: "get_replay",
     args: { match_id: "us-4471" },
     tools: { get_replay: () => ({ content: [{ type: "text", text: REPLAY }], structuredContent: SEASONS }) },
+  },
+  "red phone: your moment rings": {
+    view: "match-live",
+    ask: "How is our match going?",
+    agent: "Here's the live match. Your moment just opened, so I'm drafting a plan and two alternatives for you.",
+    tool: "get_moment",
+    args: { match_id: "us-4471" },
+    tools: redPhoneSim(MOMENTS, 13),
   },
   "live match: a moment": {
     view: "match-live",

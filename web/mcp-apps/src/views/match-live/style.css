@@ -5,13 +5,13 @@ h1 { font-size: 28px; margin: 2px 0 8px; }
 .chip { font: 500 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; border: 1px solid var(--rule); border-radius: 3px; padding: 6px 8px; color: var(--body); }
 .chip b { color: var(--head); margin-left: 6px; font-weight: 600; }
 .chip.you { border-color: var(--brass2); color: var(--ink); }
-.stage { position: relative; height: 420px; border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; background: #0d1a14; }
+.stage { position: relative; border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; background: #0d1a14; }
 canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
 .zoom { position: absolute; right: 10px; top: 10px; display: grid; gap: 4px; }
 .zoom button { width: 32px; height: 32px; padding: 0; font-size: 16px; background: rgba(23, 36, 28, .9); }
 .tip { position: absolute; pointer-events: none; background: rgba(12, 18, 14, .95); border: 1px solid var(--rule2); border-radius: 3px; padding: 6px 9px; font: 12px/1.4 var(--sans); color: var(--ink); }
 .moment { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; }
-@media (max-width: 640px) { .moment { grid-template-columns: 1fr; } .stage { height: 320px; } }
+@media (max-width: 640px) { .moment { grid-template-columns: 1fr; } .stage canvas { height: 320px; } }
 .moment h2 { font-size: 19px; margin-top: 2px; }
 .moment h3 { font-size: 14px; margin: 14px 0 6px; color: var(--ink); }
 .moment h3 .k { margin-left: 6px; font-size: 9.5px; }
@@ -33,3 +33,54 @@ canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: 
 .bar { display: grid; grid-template-columns: 136px 1fr 40px; gap: 8px; align-items: center; font: 12px var(--mono); color: var(--body); }
 .bar i { height: 8px; background: linear-gradient(90deg, var(--brass2) var(--v), var(--well) var(--v)); border-radius: 2px; }
 .bar b { color: var(--head); text-align: right; font-weight: 500; }
+
+/* Red Phone: when your moment opens, the board rings. The call docks beside the map, so every move a card
+   would make stays in view on the board; on a narrow frame it sits under the map. */
+.stage canvas { height: 420px; }
+.stage { transition: box-shadow .3s; }
+body.phone-on .stage { display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
+body.phone-on .stage canvas { height: 100%; min-height: 560px; }
+body.phone-on .zoom { right: 350px; }
+body.phone-on #ring { visibility: hidden; }
+body.ringing .stage { border-color: var(--brass); animation: alarm 1.1s ease-in-out infinite; }
+@keyframes alarm { 50% { box-shadow: 0 0 0 3px rgba(240, 80, 59, .35); } }
+.phone[hidden], .callout[hidden] { display: none; }
+.callout { position: absolute; left: 12px; top: 12px; max-width: 60%; padding: 8px 12px; border: 1px solid var(--brass); border-left: 3px solid var(--brass2);
+  background: rgba(13, 26, 20, .92); border-radius: 3px; font: 600 13px/1.35 var(--sans); color: var(--head); animation: drop .4s ease-out; }
+.callout .k { display: block; margin-bottom: 2px; }
+@keyframes drop { from { opacity: 0; transform: translateY(-6px); } }
+.phone { display: grid; gap: 10px; align-content: start; padding: 12px; background: var(--well); border-left: 1px solid var(--rule2); }
+.ringbar { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; border: 1px solid var(--rule2); border-left: 3px solid var(--brass);
+  background: linear-gradient(90deg, rgba(185, 138, 46, .16), transparent); border-radius: 4px; padding: 10px 12px; }
+.ringbar.live { border-left-color: var(--red); animation: buzz 1s infinite; }
+@keyframes buzz { 50% { box-shadow: 0 0 0 4px rgba(217, 178, 94, .16); } }
+.ringbar .brief { margin: 3px 0 0; color: var(--ink); font-size: 13.5px; line-height: 1.45; }
+.ringbar .brief q { color: var(--head); }
+.dial { width: 54px; height: 54px; position: relative; }
+.dial svg { width: 100%; height: 100%; }
+.dial b { position: absolute; inset: 0; display: grid; place-items: center; font: 700 23px/1 var(--display); }
+.opts { display: grid; gap: 8px; }
+.opt { position: relative; text-align: left; text-transform: none; letter-spacing: 0; display: grid; gap: 5px; align-content: start; padding: 10px 12px;
+  background: var(--panel); border: 1px solid var(--rule2); border-radius: 4px; font: 13px/1.4 var(--sans); color: var(--body); }
+.opt em { font: 600 10px/1 var(--mono); font-style: normal; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.opt.rec em { color: var(--brass2); }
+.opt b { font: 700 18px/1.05 var(--display); text-transform: uppercase; color: var(--head); padding-right: 64px; }
+.opt:hover:not(:disabled), .opt:focus-visible { border-color: var(--brass2); background: rgba(185, 138, 46, .12); }
+.opt.chosen { border-color: var(--brass2); background: rgba(185, 138, 46, .2); }
+.opts:has(.chosen) .opt:not(.chosen):not(:hover) { opacity: .5; }
+.opt:disabled { cursor: default; }
+.opt .stamp { position: absolute; top: 9px; right: 9px; font: 700 10px/1 var(--mono); font-style: normal; letter-spacing: .12em; text-transform: uppercase;
+  color: #17170f; background: var(--brass2); padding: 4px 6px; border-radius: 2px; transform: rotate(3deg); }
+.opt.ghost { min-height: 86px; border-style: dashed; background: linear-gradient(90deg, rgba(47, 74, 57, .2), rgba(47, 74, 57, .55), rgba(47, 74, 57, .2)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.order { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+.order input { padding: 8px 10px; font-size: 13px; }
+.order :disabled { opacity: .45; }
+.phone .status { margin: 0; }
+.phone .status:empty { display: none; }
+@media (max-width: 760px) {
+  body.phone-on .stage { grid-template-columns: 1fr; }
+  body.phone-on .stage canvas { min-height: 0; height: 340px; }
+  body.phone-on .zoom { right: 10px; }
+  .phone { border-left: 0; border-top: 1px solid var(--rule2); }
+}

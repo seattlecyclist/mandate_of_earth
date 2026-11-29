@@ -27,12 +27,20 @@ const byLower = new Map(world.states.map((s) => [s.name.toLowerCase(), s.name]))
 /** Engine text names places in lower case ("storm hit west virginia"); give them their proper names. */
 export const properNames = (t) => { const m = /^(.*? (?:hit|took) )(.+)$/.exec(t); const s = m && byLower.get(m[2].toLowerCase()); return (s ? m[1] + s : t).replace(/^./, (c) => c.toUpperCase()); };
 
+// Each state's extent in world units, for framing the map on the states a plan touches.
+const stateBox = new Map();
+for (let i = 0; i < n; i++) {
+  const o = world.owner[i]; if (o < 0) continue;
+  const a = abbrs[o], x = grid.cx(i), y = grid.cy(i), b = stateBox.get(a);
+  if (!b) stateBox.set(a, [x, y, x, y]); else { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); }
+}
+
 /** Draw the map into `canvas`. Returns { set(match), home() }. match: { owners: {AB: seat}, me, taken: [AB], fronts: [{from, to, seat}], forces: {AB: n} }. */
 export function board(canvas, { onHover } = {}) {
   const ctx = canvas.getContext("2d");
   const cam = new Camera(world.width, world.height);
   const state = { cities, lens: null, band: null, hoverCell: -1, selectedCity: null, selectedState: null, showResources: false, highlight: null, resourceFilter: null };
-  let match = { owners: {}, me: null, taken: [], fronts: [], forces: {} }, paths = null, sig = 0, dpr = 1, queued = false, touched = false;
+  let match = { owners: {}, me: null, taken: [], fronts: [], forces: {} }, paths = null, sig = 0, dpr = 1, queued = false, touched = false, focusBox = null;
 
   function build() {
     const seats = [...new Set(Object.values(match.owners))].filter(Boolean);
@@ -81,7 +89,9 @@ export function board(canvas, { onHover } = {}) {
     cache.vp = vp; cache.key = keyNow();
   }
   function home(animate) {
-    const M = world.margin || 200, x0 = M * 0.6, y0 = M * 0.7, x1 = world.width - M * 0.6, y1 = world.height - M * 0.5;
+    const M = world.margin || 200;
+    let [x0, y0, x1, y1] = [M * 0.6, M * 0.7, world.width - M * 0.6, world.height - M * 0.5];
+    if (focusBox) [x0, y0, x1, y1] = focusBox;
     if (animate) cam.flyTo((x0 + x1) / 2, (y0 + y1) / 2, Math.min(cam.w / (x1 - x0), cam.h / (y1 - y0)), 600); else cam.fit(x0, y0, x1, y1, 6);
     cam.minScale = cam.fitScale * 0.8; cam.maxScale = cam.fitScale * 14; request();
   }
@@ -149,5 +159,12 @@ export function board(canvas, { onHover } = {}) {
     set(m) { match = { owners: {}, taken: [], fronts: [], forces: {}, ...m }; build(); request(); },
     zoom(f) { touched = true; cam.zoomBy(cam.w / 2, cam.h / 2, f); request(); },
     home() { touched = false; home(true); },
+    /** Frame these states (the whole map when empty), unless the person has moved the map themselves. */
+    focus(list) {
+      const boxes = (list || []).map((a) => stateBox.get(a)).filter(Boolean), pad = grid.R * 3;
+      const next = boxes.length ? [Math.min(...boxes.map((b) => b[0])) - pad, Math.min(...boxes.map((b) => b[1])) - pad, Math.max(...boxes.map((b) => b[2])) + pad, Math.max(...boxes.map((b) => b[3])) + pad] : null;
+      if (String(next) === String(focusBox)) return;
+      focusBox = next; if (!touched) home(true);
+    },
   };
 }
