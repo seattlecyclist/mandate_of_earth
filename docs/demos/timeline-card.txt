@@ -1,0 +1,7 @@
+# Demo: Post-match timeline card
+# branch claude/project-thread-308pkv @ 913651b
+
+$ grep -n "summary" web/site/board/board.js | head -5
+12:import { loadSummary, renderSummary } from "./summary.js";
+555:  // Finished match: a timeline card from the end-of-match summary (quietly absent if the server has none).
+560:    renderSummary({ summary: sm, seasons: META.seasons || 40, name: (c) => BLOCS.find((b) => b.seat === c)?.name ?? c, host: document.querySelector(".left"), replayUrl: `${location.origin}${location.pathname}?match=${encodeURIComponent(META.id)}&replay=1` });
