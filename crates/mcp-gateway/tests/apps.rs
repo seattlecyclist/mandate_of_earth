@@ -27,6 +27,8 @@ async fn present_views_are_linked_and_served() {
     };
     assert_eq!(link("get_moment"), "ui://charter/match-live");
     assert_eq!(link("join_room"), "ui://charter/match-live");
+    assert_eq!(link("submit_moment"), "ui://charter/match-live");
+    assert_eq!(link("answer_offers"), "ui://charter/match-live");
     assert!(link("get_replay").is_null(), "no replay view, no link");
 
     let res = c.list_all_resources().await.unwrap();
