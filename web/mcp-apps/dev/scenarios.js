@@ -42,6 +42,24 @@ const WHO_MOMENT = (() => {
   m.situation.digest.directive = "Hold the Atlantic seaboard, keep every pact, and win by conquest if it comes cheap.";
   return m;
 })();
+// Another country's match: its regions (from the build's board data) dealt to four seats in blocks, season 20.
+const SEATS4 = ["red", "blue", "green", "gold"];
+async function countryOwners(slug) {
+  const d = await fetch(`/dist/board-data/${slug}.json`).then((r) => r.json());
+  const ids = d.regions.map((r) => r.id), k = Math.ceil(ids.length / 4);
+  return Object.fromEntries(ids.map((id, i) => [id, SEATS4[Math.min(3, Math.floor(i / k))]]));
+}
+async function countryMoment(slug) {
+  const m = structuredClone(WHO_MOMENT), owners = await countryOwners(slug);
+  m.match_id = `${slug}-0001`; m.situation.context.regions = owners; m.situation.digest.events = [];
+  for (const s of m.situation.digest.standings || []) s.regions = Object.values(owners).filter((v) => v === s.seat).length;
+  m.situation.context.mine = []; m.situation.context.border = [];
+  return m;
+}
+async function countryState(slug) {
+  const owners = await countryOwners(slug), first = (seat) => Object.keys(owners).find((k) => owners[k] === seat);
+  return { ...WHO_STATE, owners: Object.entries(owners), blocs: WHO_STATE.blocs.map((b) => ({ ...b, capital: first(b.seat) })) };
+}
 // Map Reactions: each spectate poll steps one season of the recorded 142-region match, with a war and a storm.
 function reactionFeed() {
   let i = 17;
@@ -149,6 +167,14 @@ export const SCENARIOS = {
     args: { match_id: "canada-0001" },
     // get_board_data falls through to the host's copy of the build's dist/board-data/canada.json.
     tools: { get_moment: () => ok({ ...WHO_MOMENT, match_id: "canada-0001" }), spectate: () => ok({ cursor: 1, events: [], state: WHO_STATE }) },
+  },
+  "live match: Germany": {
+    view: "match-live",
+    ask: "How is our match in Germany going?",
+    agent: "Here's the live match in Germany.",
+    tool: "get_moment",
+    args: { match_id: "germany-0001" },
+    tools: { get_moment: async () => ok(await countryMoment("germany")), spectate: async () => ok({ cursor: 1, events: [], state: await countryState("germany") }) },
   },
   "live match: map reactions": {
     view: "match-live",
