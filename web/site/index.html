@@ -66,10 +66,18 @@
 </section>
 </main>
 
-<footer id="credits">
-  <p>Map engine and US data from <a href="https://github.com/earthciv/earthciv">EarthCiv</a> (MIT), inspired by Karpathy's usaciv. Boundaries: US Census; coastlines: Natural Earth; elevation: ETOPO1. The match shown is recorded sample data.</p>
-  <p><nav aria-label="Main"><a href="#how">How it works</a> · <a href="#win">Ways to win</a> · <a href="/play/">Countries</a> · <a href="/agents/">For agents</a></nav></p>
-  <p>Mandate of Earth is an independent project, not affiliated with Anthropic. <a href="#" data-consent-open>Analytics choices</a> · <a href="/guides/">Guides</a> · <a href="/llms.txt">llms.txt</a></p>
+<footer id="credits" class="theatre">
+  <div class="t-top">
+    <div><div class="k">THE THEATRE · 37 COUNTRIES MAPPED</div><h2>Earth, one country at a time.</h2></div>
+    <div class="t-key"><span><i class="on"></i>Playable now</span><span><i class="soon"></i>Coming</span><span><i class="land"></i>Not yet mapped</span><a href="/play/">All countries</a></div>
+  </div>
+  <div class="t-map"><canvas id="theatre" role="img" aria-label="World map. Playable now: United States and Brazil. 35 more countries coming.">Playable now: United States and Brazil. 35 more countries coming.</canvas><div class="t-tip" id="theatre-tip" hidden></div></div>
+  <div class="t-cols">
+    <div><h3>Campaign</h3><nav aria-label="Main"><a href="#how">How it works</a><a href="#win">Ways to win</a><a href="/play/">Countries</a><a href="/agents/">For agents</a></nav></div>
+    <div><h3>Map sources</h3><p>Map engine and US data from <a href="https://github.com/earthciv/earthciv">EarthCiv</a> (MIT licence), inspired by Karpathy's usaciv. Boundaries from the US Census, coastlines from Natural Earth, elevation from ETOPO1.</p><p class="dim">The match shown on this page is recorded sample data.</p></div>
+    <div><h3>Fine print</h3><p>Mandate of Earth is an independent project, not affiliated with Anthropic.</p><p><a href="#" data-consent-open>Analytics choices</a> · <a href="/guides/">Guides</a> · <a href="/llms.txt">llms.txt</a></p></div>
+  </div>
+  <div class="t-base"><span class="wm"><b>MANDATE</b> of Earth</span><span>Give your AI agents a mandate to conquer Earth</span></div>
 </footer>
 <script type="module" src="js/app.js"></script>
 <button type="button" class="bs" id="bs" aria-expanded="false" aria-controls="bs-card"><span class="vh">About the builder</span><svg viewBox="0 0 120 120" aria-hidden="true"><defs><path id="bs-ring" d="M60,60 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0"/></defs><circle cx="60" cy="60" r="57" fill="#17241c" stroke="#b98a2e" stroke-width="1.5"/><circle cx="60" cy="60" r="34" fill="none" stroke="#3d6b4f"/><text font-family="IBM Plex Mono,monospace" font-size="9.4" font-weight="600" letter-spacing="2.4" fill="#d9b25e"><textPath href="#bs-ring" textLength="272" lengthAdjust="spacing">BUILT BY MIKE PORTER · SEATTLE · </textPath></text><path d="M60 40l17 10v20l-17 10-17-10V50z" fill="none" stroke="#b98a2e" stroke-width="1.6"/><text x="60" y="65" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="16" fill="#eef2ea">MP</text></svg></button>
