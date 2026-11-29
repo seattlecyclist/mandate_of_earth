@@ -40,8 +40,10 @@ async function viewHtml(view) {
 
 async function play(sc) {
   $("#chat").replaceChildren(); $("#log").replaceChildren();
-  say("user", sc.ask);
-  const turn = say("agent", sc.agent);
+  // An entry point (Claude's Artifacts page or a sidebar pin) opens the view full screen, with no ask.
+  const fs = !!sc.entry, H = 760;
+  if (!fs) say("user", sc.ask);
+  const turn = say("agent", fs ? "Opened from the Artifacts page (global entry point), full screen" : sc.agent);
   const tool = document.createElement("div"); tool.className = "tool";
   tool.textContent = `${sc.tool}(${JSON.stringify(sc.args)})`;
   turn.append(tool);
@@ -52,6 +54,7 @@ async function play(sc) {
   frame.title = sc.view;
   const html = await viewHtml(sc.view);
   frame.srcdoc = html.replace("<head>", `<head><meta http-equiv="Content-Security-Policy" content="${CSP}">`);
+  if (fs) { frame.style.height = H + "px"; turn.style.maxWidth = "none"; }
   turn.append(frame);
   const post = (m) => { log("out", m); frame.contentWindow.postMessage({ jsonrpc: "2.0", ...m }, "*"); };
   const result = callTool(sc, sc.tool, sc.args);
@@ -60,7 +63,8 @@ async function play(sc) {
       // Strict like a host on the official SDK: these are the spec's required params.
       if (!p?.appInfo?.name || !p.appCapabilities || !p.protocolVersion) throw new Error("Invalid params for ui/initialize: appInfo, appCapabilities and protocolVersion are required");
       return { protocolVersion: "2026-01-26", hostInfo: { name: "moe-dev-host", version: "1" }, hostCapabilities: { serverTools: {}, openLinks: {} },
-      hostContext: { theme: "light", displayMode: "inline", containerDimensions: { maxHeight: 2000 }, locale: "en-US", safeAreaInsets: { top: 0, bottom: 0, left: +(new URLSearchParams(location.search).get("safe") || 0), right: +(new URLSearchParams(location.search).get("safe") || 0) }, toolInfo: { tool: { name: sc.tool } } } };
+      hostContext: { theme: "light", displayMode: fs ? "fullscreen" : "inline", availableDisplayModes: ["inline", "fullscreen"],
+        containerDimensions: fs ? { width: frame.clientWidth, height: H } : { maxHeight: 2000 }, locale: "en-US", safeAreaInsets: { top: 0, bottom: 0, left: +(new URLSearchParams(location.search).get("safe") || 0), right: +(new URLSearchParams(location.search).get("safe") || 0) }, toolInfo: { tool: { name: sc.tool } } } };
     },
     "tools/call": (p) => callTool(sc, p.name, p.arguments),
     "ui/message": (p) => { say("user", p.content.map((c) => c.text).join(" ")).classList.add("from-view"); return {}; },
@@ -71,7 +75,7 @@ async function play(sc) {
   const onMsg = async (e) => {
     if (e.source !== frame.contentWindow) return;
     const m = e.data; log("in", m);
-    if (m.method === "ui/notifications/size-changed") { frame.style.height = Math.min(m.params.height, 2000) + "px"; return; }
+    if (m.method === "ui/notifications/size-changed") { if (!fs) frame.style.height = Math.min(m.params.height, 2000) + "px"; return; }
     if (m.method === "ui/notifications/initialized") {
       post({ method: "ui/notifications/tool-input", params: { arguments: sc.args } });
       post({ method: "ui/notifications/tool-result", params: await result });

@@ -17,6 +17,7 @@ pub mod race;
 pub mod server;
 pub mod social;
 pub mod wait;
+pub mod war_room;
 pub mod webhook;
 pub mod world;
 

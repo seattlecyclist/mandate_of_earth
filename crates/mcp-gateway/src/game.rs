@@ -914,6 +914,36 @@ mod tools {
                 Err(e) => e,
             }
         }
+
+        #[tool(
+            title = "War Room",
+            description = "Open the Mandate of Earth War Room: the world map this era, your civilization's standing and the next rooms to join. Every input is optional. The world map and era are what get_world returns; rooms are what list_countries lists, soonest first, with the given country's first.",
+            annotations(title = "War Room", read_only_hint = true, open_world_hint = false)
+        )]
+        async fn open_war_room(
+            &self,
+            Parameters(a): Parameters<crate::war_room::WarRoomArgs>,
+            ctx: RequestContext<RoleServer>,
+        ) -> CallToolResult {
+            let player = player_of(&ctx, self.dev_player.as_ref());
+            let signed_in = player.is_some();
+            let world = self.world.clone();
+            let got = self
+                .game(move |s| {
+                    let w = world_view(s, world.as_deref(), player.as_ref())?;
+                    Ok((w, s.rooms().unwrap_or_default()))
+                })
+                .await;
+            match got {
+                Ok((w, rooms)) => {
+                    let v = crate::war_room::war_room(&w, rooms, a.country.as_deref(), signed_in);
+                    let mut r = json_result(v.clone());
+                    r.structured_content = Some(v);
+                    r
+                }
+                Err(e) => e,
+            }
+        }
     }
 }
 

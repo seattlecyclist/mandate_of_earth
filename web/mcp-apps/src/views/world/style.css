@@ -6,7 +6,6 @@
 #map path.held { stroke: #eef2ea; stroke-width: .8; }
 #map path.play:hover, #map path.on { stroke: var(--brass2); stroke-width: 1.6; }
 .tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--rule2); border-radius: 3px; padding: 6px 9px; font-size: 13px; max-width: 240px; }
-.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; margin-top: 10px; }
 .board { width: 100%; border-collapse: collapse; font-size: 14px; }
 .board td { padding: 6px 4px; border-bottom: 1px solid var(--rule); }
 .board td.n { font-family: var(--mono); text-align: right; color: var(--head); }
@@ -21,3 +20,27 @@
 .shares { font-size: 13px; color: var(--body); }
 .country button { justify-self: start; }
 .empty { color: var(--dim); font-size: 14px; }
+.top { display: flex; gap: 12px; align-items: flex-start; }
+.top #fs { min-height: 44px; }
+/* Inline: one column that grows with its content; wide frames put the War Room beside the map. */
+.layout { display: grid; gap: 10px; }
+.main, .side { display: grid; gap: 10px; align-content: start; min-width: 0; }
+@media (min-width: 880px) { .layout { grid-template-columns: minmax(0, 1fr) 320px; } }
+.side .panel h2 { font-size: 24px; margin: 2px 0 4px; }
+.side button, .country button { min-height: 44px; }
+.room { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+.room:last-child { border-bottom: 0; }
+.room h4 { margin: 0; font: 700 18px/1.1 var(--display); text-transform: uppercase; letter-spacing: .02em; color: var(--head); }
+.room small { font: 500 11px/1.4 var(--mono); letter-spacing: .06em; color: var(--dim); }
+/* Full screen (Claude opens entry points this way on the web): fill the container, map on top of the main
+   column, the War Room in a side column; each column scrolls on its own so the map stays in view. */
+body.fs { height: var(--fs-h, 100vh); display: flex; flex-direction: column; overflow: hidden; }
+body.fs .layout { flex: 1; min-height: 0; }
+body.fs .main, body.fs .side { min-height: 0; overflow: auto; }
+body.fs .stage { flex: none; }
+body.fs #map { max-height: calc(var(--fs-h, 100vh) * .62); }
+body.fs .status:empty { display: none; }
+@media (min-width: 880px) { body.fs .layout { grid-template-columns: minmax(0, 1fr) 360px; } }
+/* Narrow War Room (a phone, or a small window): your standing and the rooms come before the map. */
+@media (max-width: 879px) { body.war .side { order: -1; } }
+@media (max-width: 879px) { body.fs { height: auto; overflow: visible; } body.fs .main, body.fs .side { overflow: visible; } }
