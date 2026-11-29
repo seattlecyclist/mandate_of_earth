@@ -25,10 +25,10 @@
   function banner() {
     if (d.getElementById('moe-consent')) return;
     var b = d.createElement('div'); b.id = 'moe-consent'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Analytics choice');
-    b.style.cssText = 'position:fixed;left:16px;right:16px;bottom:16px;max-width:520px;margin:0 auto;z-index:50;background:var(--card,#F0EEE6);color:var(--ink,#141413);border:1px solid var(--line,#DCD7CA);border-radius:14px;padding:16px 18px;font:14px/1.5 var(--sans,system-ui);box-shadow:0 8px 30px rgba(0,0,0,.15)';
+    b.style.cssText = 'position:fixed;left:16px;right:16px;bottom:16px;max-width:520px;margin:0 auto;z-index:50;background:#17241c;color:#dfe6d8;border:1px solid #3d6b4f;padding:16px 18px;font:13px/1.6 IBM Plex Mono,ui-monospace,Menlo,monospace;box-shadow:0 8px 30px rgba(0,0,0,.45)';
     b.innerHTML = '<p style="margin:0 0 12px">We would like to count visits with Google Analytics, through Google Tag Manager, to learn which pages help. No ads, and nothing is sent unless you allow it.</p>' +
-      '<button type="button" data-v="granted" style="font:500 14px var(--sans,system-ui);padding:9px 16px;border-radius:10px;border:0;background:var(--clay,#D97757);color:#fff;cursor:pointer">Allow</button> ' +
-      '<button type="button" data-v="denied" style="font:500 14px var(--sans,system-ui);padding:9px 16px;border-radius:10px;border:1px solid var(--line,#DCD7CA);background:transparent;color:inherit;cursor:pointer">Decline</button>';
+      '<button type="button" data-v="granted" style="font:600 12px IBM Plex Mono,ui-monospace,monospace;letter-spacing:.08em;padding:10px 16px;border:0;background:#b98a2e;color:#17241c;cursor:pointer">ALLOW</button> ' +
+      '<button type="button" data-v="denied" style="font:600 12px IBM Plex Mono,ui-monospace,monospace;letter-spacing:.08em;padding:9px 16px;border:1px solid #5c7a66;background:transparent;color:#dfe6d8;cursor:pointer">DECLINE</button>';
     b.addEventListener('click', function (e) { var v = e.target.getAttribute && e.target.getAttribute('data-v'); if (v) choose(v); });
     d.body.appendChild(b);
   }

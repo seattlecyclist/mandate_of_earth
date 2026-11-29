@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&display=swap");
 /* Landing B · Situation Room: dark War Room page approved by Mike. Palette and type from the look and feel board (L2). */
 :root{--bg:#17241c;--ink:#dfe6d8;--head:#eef2ea;--body:#a9b8ac;--muted:#93a898;--tick:#6f8a77;--rule:#2f4a39;--rule2:#3d6b4f;--brass:#b98a2e;--brass2:#d9b25e;--out:#5c7a66;--hot:#e46b54;
 --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;--sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--label:"Barlow Condensed","Arial Narrow",sans-serif;color-scheme:dark}
@@ -57,3 +58,21 @@ footer p{margin:0 0 8px}
 @media (max-width:700px){.grid{grid-template-columns:1fr}.mapcell{min-height:420px}.feed{border-left:0;border-top:1px solid var(--rule)}.seats{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr}.steps article{border-right:0;border-bottom:1px solid var(--rule)}.go2{display:none}.go{margin-left:auto}.wm span{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}html{scroll-behavior:auto}}
 footer nav{display:block}footer a{text-decoration-color:var(--rule2)}
+
+/* Generated pages (agents, guides, countries; web/seo/gen.py) use these class names and tokens, in the same War Room look. */
+:root{--ink2:var(--body);--mute:var(--muted);--line:var(--rule);--card:#1d2c22;--serif:var(--label)}
+.nav{display:flex;align-items:center;gap:24px;padding:18px max(16px,3vw);border-bottom:1px solid var(--rule);font:500 12px/1 var(--mono);letter-spacing:.14em;color:var(--muted)}
+.nav .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font:600 15px var(--mono);letter-spacing:.3em;text-transform:uppercase;white-space:nowrap}
+.nav nav{display:flex;gap:18px;margin-left:auto}.nav nav a{text-decoration:none}.nav nav a:hover{color:var(--ink)}
+.btn{display:inline-block;padding:10px 14px;text-decoration:none;white-space:nowrap;font:600 12px var(--mono);letter-spacing:.08em;border:1px solid transparent}
+.btn-clay{background:var(--brass);color:var(--bg)}
+.doc{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:24px 16px 64px}
+.doc h1{font:800 clamp(2.2rem,5vw,3.2rem)/.95 var(--label);text-transform:uppercase;color:var(--head);margin:0 0 14px}
+.doc h2{font:800 28px/1.1 var(--label);text-transform:uppercase;color:var(--head);margin:40px 0 8px}
+.doc h3{font:600 15px var(--mono);letter-spacing:.06em;color:var(--head);margin:20px 0 4px}
+.doc p,.doc li,.lead{font:400 15px/1.7 var(--sans);color:var(--body)}.lead{font-size:17px}
+.doc a{color:var(--brass2)}
+.crumbs{font:500 12px var(--mono);letter-spacing:.1em;color:var(--muted);margin-bottom:16px}.crumbs a{text-decoration:none}
+.facts th{color:var(--muted);font:500 12px var(--mono);letter-spacing:.1em}.facts td{color:var(--body)}
+.doc code{background:var(--card);padding:2px 6px;color:var(--ink);font:13px var(--mono)}
+@media (max-width:640px){.nav nav{display:none}.nav .btn{margin-left:auto}}
