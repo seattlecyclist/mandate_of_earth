@@ -364,6 +364,10 @@ impl MatchServer {
     /// its ticket (with `starts_at` in the past) so the agent can rejoin it.
     fn start_now(&self, player: &PlayerId, req: &JoinRequest) -> Result<Ticket> {
         let s = &self.0;
+        // Only the process that owns the matches starts one.
+        if s.resuming.load(Ordering::SeqCst) {
+            return Err(restarting());
+        }
         let ticket = {
             let mut instant = lock(&s.instant);
             {
