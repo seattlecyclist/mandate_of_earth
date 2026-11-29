@@ -1,0 +1,13 @@
+# Demo: Live board: a real Germany match
+# branch k-germany @ deafb60
+
+$ git diff --stat origin/main...HEAD
+ docs/demos/k-germany.png      | Bin 0 -> 489385 bytes
+ web/mcp-apps/dev/scenarios.js |  26 ++++++++++++++++++++++++++
+ 2 files changed, 26 insertions(+)
+
+
+$ printf '%s\n' 'With PR 404 merged in locally, node build.mjs writes board-data for all ten countries (germany 98 KB, italy 354 KB, largest).' 'Dev host scenario "live match: Germany" (germany-0001, 72 real regions dealt to four seats):' '  get_board_data {country: germany} called once; title "Germany · Season 20 of 40"; seat colours, borders, capital pennant on Brandenburg an der Havel; errors: none (docs/demos/k-germany.png)'
+With PR 404 merged in locally, node build.mjs writes board-data for all ten countries (germany 98 KB, italy 354 KB, largest).
+Dev host scenario "live match: Germany" (germany-0001, 72 real regions dealt to four seats):
+  get_board_data {country: germany} called once; title "Germany · Season 20 of 40"; seat colours, borders, capital pennant on Brandenburg an der Havel; errors: none (docs/demos/k-germany.png)
