@@ -13,8 +13,8 @@
 use std::sync::Arc;
 
 use ed25519_dalek::{Signature, Signer as _, SigningKey, VerifyingKey};
-use mandate_engine::{replay, Map, MatchLog, Outcome, Standing, State, Tuning};
-use mandate_types::{Error, MatchId, Result, SeatId, SeatKind};
+use mandate_engine::{replay, replay_each, Map, MatchLog, Outcome, Standing, State, Tuning};
+use mandate_types::{Error, MatchId, Result, SeasonOwners, SeatId, SeatKind};
 use serde::{Deserialize, Serialize};
 
 /// Largest signed log accepted for verification, in bytes.
@@ -219,4 +219,31 @@ pub fn verify_replay(
     }
     let state = replay(map, tuning, &r.engine)?;
     Ok((r, state))
+}
+
+/// Region owners after every season, replayed natively from the record's
+/// engine log (every season hash is checked). Uses the record's own tuning
+/// when it carries one, else `tuning`.
+pub fn season_owners(r: &Record, map: Arc<Map>, tuning: Arc<Tuning>) -> Result<Vec<SeasonOwners>> {
+    if r.engine.map_id != map.id || r.seats.len() != r.engine.blocs as usize {
+        return Err(Error::Invalid(
+            "log does not match this map or seats".into(),
+        ));
+    }
+    let tuning = r.tuning.clone().map(Arc::new).unwrap_or(tuning);
+    // One entry per season the rules allow, no more.
+    if r.engine.hashes.len() > tuning.seasons as usize {
+        return Err(Error::Invalid("log has more seasons than its rules".into()));
+    }
+    let mut out = Vec::with_capacity(r.engine.hashes.len());
+    let ids: Vec<_> = map.regions.iter().map(|g| g.id.clone()).collect();
+    replay_each(map, tuning, &r.engine, |season, st| {
+        let owners = ids
+            .iter()
+            .zip(&st.regions)
+            .filter_map(|(id, g)| Some((id.clone(), r.seats.get(g.owner as usize)?.seat.clone())))
+            .collect();
+        out.push(SeasonOwners { season, owners });
+    })?;
+    Ok(out)
 }

@@ -21,7 +21,7 @@ pub use ids::{FeedbackId, MatchId, PlayerId, SeatId, TerritoryId};
 pub use map::{Hazard, HubKind, LinkData, MapData, RegionData, Sector, HAZARDS, SECTORS};
 pub use match_state::{
     Event, JoinRequest, MatchState, Moment, MomentKind, MomentView, Offer, RoomInfo, Season,
-    SeatKind, Ticket,
+    SeasonOwners, SeatKind, Ticket,
 };
 
 /// Wire protocol version shared by engine, servers and clients.

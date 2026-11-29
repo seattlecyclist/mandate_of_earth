@@ -15,13 +15,13 @@ use mandate_social_gateway::invite::SeatAllocator;
 use mandate_types::services::MatchService;
 use mandate_types::{
     Error, Event, JoinRequest, MatchId, MatchState, Moment, MomentView, PlayerId, Result, RoomInfo,
-    SeatId, Ticket,
+    SeasonOwners, SeatId, Ticket,
 };
 
 use crate::actor::{spawn, Pace, Setup};
 use crate::house::House;
 use crate::live::Handle;
-use crate::log::Signer;
+use crate::log::{season_owners, Record, SignedLog, Signer};
 use crate::rooms::{Lobby, Occupant, RoomConfig};
 use crate::store::{LogStore, MemoryStore};
 
@@ -67,7 +67,15 @@ struct Inner {
     /// Ended matches with a save in flight.
     saving: Mutex<BTreeSet<MatchId>>,
     store: Arc<dyn LogStore>,
+    /// Per-season owners of recently replayed matches, newest last. An ended
+    /// match's log never changes, so each is replayed once while cached.
+    owners: Mutex<VecDeque<(MatchId, Arc<Vec<SeasonOwners>>)>>,
+    /// Held while replaying, so replays use at most one core.
+    replaying: Mutex<()>,
 }
+
+/// Matches whose per-season owners stay cached.
+const OWNERS_CACHED: usize = 64;
 
 /// The server. Cheap to clone.
 #[derive(Clone)]
@@ -113,6 +121,8 @@ impl MatchServer {
             ended: Mutex::new(VecDeque::new()),
             saving: Mutex::new(BTreeSet::new()),
             store: Arc::new(MemoryStore::default()),
+            owners: Mutex::new(VecDeque::new()),
+            replaying: Mutex::new(()),
         }))
     }
 
@@ -269,6 +279,39 @@ impl MatchService for MatchServer {
             Ok(h) => h.replay(),
             Err(e) => self.0.store.load(id)?.ok_or(e),
         }
+    }
+    fn replay_seasons(&self, id: &MatchId) -> Result<Vec<SeasonOwners>> {
+        let cached = |id: &MatchId| {
+            lock(&self.0.owners)
+                .iter()
+                .find(|(m, _)| m == id)
+                .map(|(_, o)| o.to_vec())
+        };
+        if let Some(o) = cached(id) {
+            return Ok(o);
+        }
+        let log = self.replay(id)?;
+        let _one = lock(&self.0.replaying);
+        if let Some(o) = cached(id) {
+            return Ok(o);
+        }
+        let signed: SignedLog =
+            serde_json::from_str(&log).map_err(|e| Error::Invalid(format!("stored log: {e}")))?;
+        let record: Record = serde_json::from_str(&signed.body)
+            .map_err(|e| Error::Invalid(format!("stored log: {e}")))?;
+        let map = self
+            .0
+            .maps
+            .get(&record.country)
+            .cloned()
+            .ok_or_else(|| Error::NotFound(format!("map {}", record.country)))?;
+        let owners = Arc::new(season_owners(&record, map, self.0.tuning.clone())?);
+        let mut c = lock(&self.0.owners);
+        if c.len() >= OWNERS_CACHED {
+            c.pop_front();
+        }
+        c.push_back((id.clone(), owners.clone()));
+        Ok(owners.to_vec())
     }
 }
 

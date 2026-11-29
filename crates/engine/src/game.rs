@@ -383,6 +383,17 @@ fn apply_input(
 /// Replay a log against the map and tuning, checking the hash after every
 /// season. Returns the final state, or the first season that diverged.
 pub fn replay(map: Arc<Map>, tuning: Arc<Tuning>, log: &MatchLog) -> Result<State> {
+    replay_each(map, tuning, log, |_, _| {})
+}
+
+/// [`replay`], calling `each(season, state)` after every season's hash checks
+/// out (seasons count from 1), so a viewer can draw the match season by season.
+pub fn replay_each(
+    map: Arc<Map>,
+    tuning: Arc<Tuning>,
+    log: &MatchLog,
+    mut each: impl FnMut(u32, &State),
+) -> Result<State> {
     if log.version != LOG_VERSION {
         return Err(Error::Invalid(format!(
             "log version {} != {LOG_VERSION}",
@@ -407,6 +418,7 @@ pub fn replay(map: Arc<Map>, tuning: Arc<Tuning>, log: &MatchLog) -> Result<Stat
                 i + 1
             )));
         }
+        each(i as u32 + 1, &m.state);
     }
     if next != log.inputs.len() {
         return Err(Error::Invalid(
