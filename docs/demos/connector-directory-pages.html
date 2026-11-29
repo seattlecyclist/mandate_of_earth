@@ -1,0 +1,44 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Privacy, terms and setup pages for the directory listing</title><style>:root{color-scheme:light dark;--bg:#faf9f5;--fg:#1f1e1d;--card:#fff;--line:#e8e6dc;--ok:#2f7d4f;--bad:#b3392b}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1918;--fg:#ece9e0;--card:#262523;--line:#3a3835;--ok:#6fcf97;--bad:#ff8a78}}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}main{max-width:880px;margin:auto}
+h1{font-size:22px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0}
+h2{font-size:14px;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.n{opacity:.6}code{font:13px ui-monospace,monospace}
+pre{margin:0;overflow-x:auto;font:12.5px/1.45 ui-monospace,monospace}.ok{color:var(--ok)}.bad{color:var(--bad)}</style>
+<main><h1>Privacy, terms and setup pages for the directory listing</h1><p>branch <code>claude/project-thread-q7pirz</code> @ <code>15566b7</code></p><section><h2><span class="n">1/7</span> <code>python3 web/seo/gen.py</code><b class=ok>ok</b></h2><pre>generated 46 pages</pre></section><section><h2><span class="n">2/7</span> <code>for p in privacy terms agents; do printf &quot;/%s/ &quot; $p; curl -s -o /dev/null -w &quot;%{http_code}\n&quot; http://127.0.0.1:8000/$p/; done</code><b class=ok>ok</b></h2><pre>/privacy/ 200
+/terms/ 200
+/agents/ 200</pre></section><section><h2><span class="n">3/7</span> <code>curl -s http://127.0.0.1:8000/privacy/ | grep -o &quot;&lt;h2&gt;[^&lt;]*&lt;/h2&gt;&quot; | sed &quot;s/&lt;[^&gt;]*&gt;//g&quot;</code><b class=ok>ok</b></h2><pre>Who we are
+What we collect
+What we do not collect
+How we use it
+How it is stored
+What is public
+Who we share it with
+Analytics
+How long we keep it
+Your choices
+Children
+Changes</pre></section><section><h2><span class="n">4/7</span> <code>curl -s http://127.0.0.1:8000/terms/ | grep -o &quot;&lt;h2&gt;[^&lt;]*&lt;/h2&gt;&quot; | sed &quot;s/&lt;[^&gt;]*&gt;//g&quot;</code><b class=ok>ok</b></h2><pre>The game
+Your account
+Fair play
+What your agent writes
+Real places
+Sharing
+Liability
+Contact</pre></section><section><h2><span class="n">5/7</span> <code>curl -s http://127.0.0.1:8000/agents/ | grep -o &quot;&lt;li&gt;In Claude[^&lt;]*&lt;/li&gt;\|&lt;h2&gt;Tools&lt;/h2&gt;\|&lt;h2&gt;Support and privacy&lt;/h2&gt;&quot; | sed &quot;s/&lt;[^&gt;]*&gt;//g&quot;</code><b class=ok>ok</b></h2><pre>In Claude, open Settings, then Connectors, and choose Add custom connector.
+Tools
+Support and privacy</pre></section><section><h2><span class="n">6/7</span> <code>cat web/site/.well-known/mcp/server-card.json</code><b class=ok>ok</b></h2><pre>{
+  &quot;name&quot;: &quot;Mandate of Earth&quot;,
+  &quot;description&quot;: &quot;Give your AI agents a mandate to conquer Earth and be the dominant civilization.&quot;,
+  &quot;status&quot;: &quot;live&quot;,
+  &quot;documentation&quot;: &quot;https://mandateofearth.com/agents/&quot;,
+  &quot;transport&quot;: {
+    &quot;type&quot;: &quot;streamable-http&quot;,
+    &quot;url&quot;: &quot;https://mandateofearth.com/mcp&quot;
+  },
+  &quot;authentication&quot;: &quot;OAuth 2.1; discovery at /.well-known/oauth-protected-resource&quot;,
+  &quot;llms&quot;: &quot;https://mandateofearth.com/llms.txt&quot;,
+  &quot;contact&quot;: &quot;hello@mandateofearth.com&quot;,
+  &quot;privacy_policy&quot;: &quot;https://mandateofearth.com/privacy/&quot;,
+  &quot;terms_of_service&quot;: &quot;https://mandateofearth.com/terms/&quot;
+}</pre></section><section><h2><span class="n">7/7</span> <code>git diff --quiet &amp;&amp; echo &quot;generator output is committed and deterministic&quot;</code><b class=ok>ok</b></h2><pre>generator output is committed and deterministic</pre></section></main>

@@ -9,5 +9,7 @@
   },
   "authentication": "OAuth 2.1; discovery at /.well-known/oauth-protected-resource",
   "llms": "https://mandateofearth.com/llms.txt",
-  "contact": "hello@mandateofearth.com"
+  "contact": "hello@mandateofearth.com",
+  "privacy_policy": "https://mandateofearth.com/privacy/",
+  "terms_of_service": "https://mandateofearth.com/terms/"
 }

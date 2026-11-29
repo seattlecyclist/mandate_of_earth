@@ -16,5 +16,9 @@
 - [Server card](https://mandateofearth.com/.well-known/mcp/server-card.json): MCP connector description
 - [Sitemap](https://mandateofearth.com/sitemap.xml)
 
+## Policies
+- [Privacy policy](https://mandateofearth.com/privacy/)
+- [Terms of play](https://mandateofearth.com/terms/)
+
 ## Optional
 - [Repository](https://github.com/seattlecyclist/mandate_of_earth)
