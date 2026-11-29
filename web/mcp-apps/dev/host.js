@@ -16,6 +16,7 @@ function log(dir, m) {
   d.textContent = (dir === "in" ? "view → host  " : "host → view  ") + brief;
   $("#log").prepend(d);
 }
+const noDownloads = new URLSearchParams(location.search).has("nodownload"); // a host without ui/download-file
 const say = (who, text) => { const t = document.createElement("div"); t.className = `turn ${who}`; t.textContent = text; $("#chat").append(t); return t; };
 
 async function gateway(method, params) {
@@ -64,7 +65,7 @@ async function play(sc) {
     "ui/initialize": (p) => {
       // Strict like a host on the official SDK: these are the spec's required params.
       if (!p?.appInfo?.name || !p.appCapabilities || !p.protocolVersion) throw new Error("Invalid params for ui/initialize: appInfo, appCapabilities and protocolVersion are required");
-      return { protocolVersion: "2026-01-26", hostInfo: { name: "moe-dev-host", version: "1" }, hostCapabilities: { serverTools: {}, openLinks: {} },
+      return { protocolVersion: "2026-01-26", hostInfo: { name: "moe-dev-host", version: "1" }, hostCapabilities: { serverTools: {}, openLinks: {}, ...(noDownloads ? {} : { downloadFile: {} }) },
       hostContext: { theme: "light", displayMode: fs ? "fullscreen" : "inline", availableDisplayModes: ["inline", "fullscreen"],
         containerDimensions: fs ? { width: frame.clientWidth, height: H } : { maxHeight: 2000 }, locale: "en-US", safeAreaInsets: { top: 0, bottom: 0, left: +(new URLSearchParams(location.search).get("safe") || 0), right: +(new URLSearchParams(location.search).get("safe") || 0) }, toolInfo: { tool: { name: sc.tool } } } };
     },
@@ -85,7 +86,8 @@ async function play(sc) {
       $("#context .n").textContent = `${text.length} chars · update ${++ctxCount}`;
       return {};
     },
-    "ui/open-link": () => ({}),
+    "ui/open-link": (p) => { const t = document.createElement("div"); t.className = "tool"; t.textContent = "open-link → " + p.url; turn.append(t); console.info("open-link", p.url); return {}; },
+    "ui/download-file": (p) => downloadDialog(p),
     "ui/request-display-mode": () => ({ mode: "inline" }),
   };
   const onMsg = async (e) => {
@@ -103,6 +105,40 @@ async function play(sc) {
     try { post({ id: m.id, result: h ? await h(m.params) : {} }); } catch (err) { post({ id: m.id, error: { code: -32000, message: String(err.message) } }); }
   };
   window.onmessage = onMsg;
+}
+
+// ui/download-file as Claude does it: check the request, show a Download dialog listing the files, save them on
+// Download (the host page isn't sandboxed), and answer isError when the person cancels or a dialog is already open.
+let dialogOpen = false;
+function downloadDialog(p) {
+  const items = p?.contents;
+  const bad = !Array.isArray(items) || !items.length || items.some((c) => c.type !== "resource" || !/^file:\/\/\/[^/]+\.[a-z0-9]+$/i.test(c.resource?.uri || "")
+    || (c.resource.blob == null) === (c.resource.text == null) || (c.resource.blob != null && !/^[A-Za-z0-9+/]*={0,2}$/.test(c.resource.blob)));
+  if (bad) throw new Error("Invalid params for ui/download-file");
+  if (dialogOpen) return { isError: true };
+  dialogOpen = true;
+  const files = items.map((c) => {
+    const r = c.resource, name = r.uri.slice(8);
+    const bytes = r.blob != null ? Uint8Array.from(atob(r.blob), (ch) => ch.charCodeAt(0)) : new TextEncoder().encode(r.text);
+    return { name, type: r.mimeType || "application/octet-stream", bytes, img: r.blob != null && /^image\//.test(r.mimeType) ? `data:${r.mimeType};base64,${r.blob}` : null };
+  });
+  const d = document.createElement("dialog"); d.id = "download";
+  d.innerHTML = `<h3>${files.length > 1 ? "Download files" : "Download file"}</h3><ul>${files.map((f) => `<li>${f.img ? `<img src="${f.img}" alt="">` : ""}<b></b> <span></span></li>`).join("")}</ul>
+    <p><button id="dl-cancel">Cancel</button> <button id="dl-go">Download</button></p>`;
+  d.querySelectorAll("li").forEach((li, i) => { li.querySelector("b").textContent = files[i].name; li.querySelector("span").textContent = `${(files[i].bytes.length / 1024).toFixed(1)} KB`; });
+  document.body.append(d); d.showModal();
+  return new Promise((done) => {
+    const close = (r) => { d.close(); d.remove(); dialogOpen = false; done(r); };
+    d.querySelector("#dl-cancel").onclick = () => close({ isError: true });
+    d.addEventListener("cancel", () => close({ isError: true }));
+    d.querySelector("#dl-go").onclick = () => {
+      for (const f of files) {
+        const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([f.bytes], { type: f.type })); a.download = f.name; a.click();
+        console.info("download-file saved", f.name, f.bytes.length);
+      }
+      close({});
+    };
+  });
 }
 
 // Recorder helpers (?demo=1): act on an element inside the view, or place #mark over it to ring it.

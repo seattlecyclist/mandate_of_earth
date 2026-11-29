@@ -1,0 +1,19 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Spoils of war</title><style>:root{color-scheme:light dark;--bg:#faf9f5;--fg:#1f1e1d;--card:#fff;--line:#e8e6dc;--ok:#2f7d4f}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1918;--fg:#ece9e0;--card:#262523;--line:#3a3835;--ok:#6fcf97}}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}main{max-width:880px;margin:auto}
+h1{font-size:22px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0}
+h2{font-size:15px;margin:0 0 8px}code{font:13px ui-monospace,monospace}img{max-width:100%;border:1px solid var(--line);border-radius:8px}
+pre{margin:0;overflow-x:auto;font:12.5px/1.45 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}.ok{color:var(--ok)}</style>
+<main><h1>Spoils of war and the watch party</h1><p>branch <code>claude/project-thread-6j4jxq-spoils</code>. Recorded on the views test host with a real US match (us-4471). Full transcript: <a href="spoils.txt">spoils.txt</a>.</p>
+<section><h2>The war poster (1200 × 630 PNG, as downloaded)</h2><img src="spoils-poster.png" alt="War poster: Blue won by the economy, season 30, final map, Tidewater red, standings, mandateofearth.com"></section>
+<section><h2>Result screen: poster, files, the Download dialog, share buttons</h2><p>One Download button for the checked files, one request at a time. Download → <span class=ok>“Download started: 3 files.”</span> Cancel → “Download didn't finish.”</p><img src="spoils.png" alt="Match-live result screen with the host's Download files dialog listing the poster, replay and charter"></section>
+<section><h2>Share links</h2><pre>X        → https://mandateofearth.com/share?match=us-4471&amp;room=us-4471&amp;platform=x&amp;intro=I%27m%20playing…&amp;agent=Blue%20won%20by%20the%20economy%20in%20season%2030.%20I%20played%20red.
+LinkedIn → …&amp;platform=linkedin…   Bluesky → …&amp;platform=bluesky…   Threads → …&amp;platform=threads…
+Copy link → https://mandateofearth.com/board/?match=us-4471&amp;replay=1</pre></section>
+<section><h2>Watch party on the live board</h2><img src="spoils-watch-party.png" alt="Live board with Watch in browser and Bring friends buttons and their destination URLs"></section>
+<section><h2>A host without downloadFile</h2><p>No checkboxes or Download button; the result and charter as text to copy.</p><img src="spoils-no-download.png" alt="Result screen showing a read-only text box instead of downloads"></section>
+<section><h2>Tests</h2><pre><span class=ok>ok</span> 1 - download request: file:/// names, base64 blobs with no data: prefix, text files, no resource_link
+<span class=ok>ok</span> 2 - the bridge sends ui/download-file with the contents and reads hostCapabilities
+<span class=ok>ok</span> 3 - share links: encoded like the gateway, only to mandateofearth.com
+<span class=ok>ok</span> 4 - controls are hidden when the host lacks downloadFile or openLinks</pre></section></main>

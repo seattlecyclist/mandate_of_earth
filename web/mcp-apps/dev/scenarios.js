@@ -127,6 +127,22 @@ export const SCENARIOS = {
       get_moment: () => ok({ status: "ended", match_id: "us-4471", winner: "blue", path: "prosperity", season: 30, watch_url: "https://mandateofearth.com/board/?match=us-4471",
         standings: MOMENTS[14].situation.digest.standings.map((x) => ({ ...x, place: x.rank })) }),
       spectate: () => ok({ cursor: 1, events: [], state: { season: 30, ended: true, winner: "blue", path: "prosperity", owners: Object.entries(SEASONS.seasons[SEASONS.seasons.length - 1].owners) } }),
+      get_replay: () => ({ content: [{ type: "text", text: REPLAY }], structuredContent: SEASONS }),
+    },
+  },
+  // The board join_room opened knows the charter, so its result screen offers charter-<civ>.md too.
+  "live match: joined, then the match ends": {
+    view: "match-live",
+    ask: "Join the next United States room with that charter.",
+    agent: "Done. We have a seat in the next United States room.",
+    tool: "join_room",
+    args: { country: "us", civilization: "Tidewater", charter: { brief: "Hold the Atlantic seaboard.\nTrade with every port; fight only to defend.", pledges: ["keep_every_pact"], risk: 3, victory: "prosperity" } },
+    tools: {
+      join_room: () => ok({ ticket: { match_id: "us-4471", seat: "red", starts_at: Math.floor(Date.now() / 1000) + 2 }, watch_url: "https://mandateofearth.com/board/?match=us-4471&seat=red" }),
+      get_moment: () => ok({ status: "ended", match_id: "us-4471", winner: "blue", path: "prosperity", season: 30, watch_url: "https://mandateofearth.com/board/?match=us-4471", replay_url: "https://mandateofearth.com/board/?match=us-4471&replay=1",
+        standings: MOMENTS[14].situation.digest.standings.map((x) => ({ ...x, place: x.rank })) }),
+      spectate: () => ok({ cursor: 1, events: [], state: { season: 30, ended: true, winner: "blue", path: "prosperity", owners: Object.entries(SEASONS.seasons[SEASONS.seasons.length - 1].owners) } }),
+      get_replay: () => ({ content: [{ type: "text", text: REPLAY }], structuredContent: SEASONS }),
     },
   },
   "live match: your agent decides": {
