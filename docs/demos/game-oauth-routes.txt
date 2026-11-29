@@ -1,0 +1,30 @@
+# Demo: Integration: /oauth/consent goes to the landing page
+# branch claude/project-thread-r76ze1 @ b8b2ef0
+
+$ for p in /oauth/register /oauth/authorize /oauth/token /oauth/consent; do echo "$p $(curl -s -o /dev/null -w "%{http_code}" https://mandateofearth.com$p)"; done   # live, before the fix: consent 401 from moe-server
+/oauth/register 405
+/oauth/authorize 400
+/oauth/token 405
+/oauth/consent 401
+
+
+$ grep -n -A8 "path_prefixes" deploy/kamal/game/deploy.yml
+35:  path_prefixes:
+36-    - /v1
+37-    # Only the OAuth endpoints: /oauth/consent is a page on the landing site.
+38-    - /oauth/register
+39-    - /oauth/authorize
+40-    - /oauth/token
+41-    - /mcp
+42-    - /.well-known/oauth-authorization-server
+43-    - /.well-known/oauth-protected-resource
+
+
+$ ls web/site/oauth/consent
+consent.js
+index.html
+
+
+$ deploy/tests/check.sh
+
+deploy checks passed
