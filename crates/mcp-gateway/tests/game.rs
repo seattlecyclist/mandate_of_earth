@@ -121,6 +121,12 @@ async fn a_moment_from_room_to_answer() {
         watch.as_str(),
         "join_room says how to watch"
     );
+    let tell = t["tell_player_now"].as_str().unwrap();
+    assert!(tell.contains(watch.as_str()), "{tell}");
+    assert!(t["seat_note"]
+        .as_str()
+        .unwrap()
+        .contains("cannot be requested"));
 
     let m = body(
         &call(
