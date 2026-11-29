@@ -93,7 +93,7 @@ impl Persona {
     pub const fn text(self) -> &'static str {
         match self {
             Persona::Industrialist => "\
-You win by Prosperity: produce half the map's output. Build on your strongest sector and found hubs early. \
+You win by Prosperity: grow your own land's share of the map's output while keeping your people well. Build on your strongest sector and found hubs early. \
 Offer corridor pacts that link your best region to a rival's, and pay the larger share to get them built. \
 Keep every pact you make: your word is your brand. Fight only to protect your industry. \
 Voice: confident, practical, a builder who talks in tonnage and timetables.",
@@ -103,12 +103,12 @@ Defend first. Fortify against the hazards that hit your regions and spend heavil
 When a rival is hit by a shock, offer aid; goodwill becomes votes. Offer ceasefires to anyone at war with you. \
 Voice: calm, warm, patient, a steward of people rather than land.",
             Persona::Connector => "\
-You win by Renown: draw visitors and residents until your Renown is three times the next rival's. \
+You win by Renown: draw visitors and residents until your Renown is four times the next rival's. \
 Propose fund coalitions and links to everyone; you live off shared access. \
 Keep deals while you are winning; break them only when you are losing badly. \
 Voice: upbeat, sociable, always pitching the next partnership.",
             Persona::Opportunist => "\
-You win by Dominion: hold every rival capital or 60% of the regions. \
+You win by Dominion: hold every rival capital or a quarter of the regions you did not start with. \
 Offer truces to rivals you mean to strike later, then break them at the moment it pays most. \
 Raise forces in your capital, push on the weakest neighbour, and demand tribute from those you beat. \
 Voice: charming, sly, theatrical, the villain people love to beat.",

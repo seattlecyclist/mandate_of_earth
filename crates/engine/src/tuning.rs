@@ -97,6 +97,8 @@ pub struct Tuning {
     pub dominion_share: Fx,
     /// Dominion can't win before this season, so a war is a story and not a rout.
     pub dominion_from: u32,
+    /// Prosperity can't win before this season, for the same reason.
+    pub prosperity_from: u32,
     /// Season whose end holds the Assembly vote.
     pub assembly_season: u32,
 }
@@ -149,10 +151,11 @@ impl Default for Tuning {
             renown_residents: Fx::ratio(1, 10),
             renown_ratio: Fx::int(4),
             renown_from: 20,
-            prosperity_gain: Fx::ratio(11, 100),
+            prosperity_gain: Fx::ratio(6, 100),
             prosperity_seasons: 3,
             dominion_share: Fx::ratio(25, 100),
             dominion_from: 15,
+            prosperity_from: 15,
             assembly_season: 30,
         }
     }
