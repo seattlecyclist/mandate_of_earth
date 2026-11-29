@@ -1,0 +1,14 @@
+# H8c fix for the flaky tls::tests::mutual_tls_with_the_private_ca (terminal transcript, 2026-11-29)
+# branch claude/project-thread-4ru8c4 @ fc11764
+# The test HTTPS server answered without reading the POST body; closing with unread input sends a TCP reset
+# that can beat the response to the client under load. It now reads Content-Length bytes first.
+
+$ for j in 1..8 in parallel: run the tls tests 100 times each
+failures: 0 of 800
+
+$ cargo test -p mandate-pii-vault tls::
+test tls::tests::tls_requires_https_and_redacts_debug ... ok
+test tls::tests::client_from_another_ca_is_refused ... ok
+test tls::tests::server_from_another_ca_is_refused ... ok
+test tls::tests::mutual_tls_with_the_private_ca ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 0.00s
