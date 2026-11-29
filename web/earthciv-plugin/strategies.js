@@ -1,9 +1,9 @@
 // Strategy presets and event wording for the EarthCiv Play extension. The policies are the engine's own PolicyInput
 // (weights over the six actions: invest, link, fortify, found, care, military), so the same JSON works in the real game.
 export const PRESETS = {
+  fortress: { name: "Fortress", blurb: "Harden against shocks and look after people. The sturdiest start: about half of matches.", policy: { weights: { fortify: 0.4, care: 0.4, invest: 0.2 }, reserve: 0.3 } },
   builder: { name: "Builder", blurb: "Invest steadily, found hubs, keep the peace.", policy: { weights: { invest: 0.5, found: 0.2, link: 0.2, care: 0.1 }, sector_focus: ["making", "know"] } },
   trader: { name: "Trader", blurb: "Build corridors and trade; fund what pays.", policy: { weights: { link: 0.5, invest: 0.3, care: 0.2 }, sector_focus: ["trade"], fund_bid: "return" } },
-  fortress: { name: "Fortress", blurb: "Harden against shocks and look after people.", policy: { weights: { fortify: 0.4, care: 0.4, invest: 0.2 }, reserve: 0.3 } },
   conqueror: { name: "Conqueror", blurb: "Arm up and take what neighbours leave open.", policy: { weights: { military: 0.7, invest: 0.3 }, sector_focus: ["making"] } },
 };
 export const HOUSE_ORDER = ["builder", "fortress", "trader", "conqueror"];
