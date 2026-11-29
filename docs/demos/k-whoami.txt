@@ -1,23 +1,32 @@
 # Demo: Live view: which bloc is mine
-# branch k-whoami @ 52eab5c
+# branch k-whoami @ 3ebe93b
 
 $ git diff --stat origin/main...HEAD
- docs/demos/k-whoami.png                      | Bin 0 -> 1795764 bytes
- web/mcp-apps/dev/scenarios.js                |  24 +++++++
- web/mcp-apps/src/lib/board.js                |  42 +++++++++--
- web/mcp-apps/src/lib/whoami.js               | 103 +++++++++++++++++++++++++++
+ docs/demos/k-whoami.html                     |  24 ++++++
+ docs/demos/k-whoami.png                      | Bin 0 -> 1795755 bytes
+ docs/demos/k-whoami.txt                      |  29 +++++++
+ web/mcp-apps/dev/scenarios.js                |  24 ++++++
+ web/mcp-apps/src/lib/board.js                |  42 ++++++++--
+ web/mcp-apps/src/lib/frames.js               |   4 +-
+ web/mcp-apps/src/lib/whoami.js               | 110 +++++++++++++++++++++++++++
  web/mcp-apps/src/views/match-live/index.html |   3 +
- web/mcp-apps/src/views/match-live/main.js    |  37 ++++++++--
- web/mcp-apps/src/views/match-live/style.css  |  28 ++++++++
- web/mcp-apps/test/whoami.test.mjs            |  31 ++++++++
- 8 files changed, 256 insertions(+), 12 deletions(-)
+ web/mcp-apps/src/views/match-live/main.js    |  37 +++++++--
+ web/mcp-apps/src/views/match-live/style.css  |  28 +++++++
+ web/mcp-apps/test/frames.test.mjs            |   6 ++
+ web/mcp-apps/test/whoami.test.mjs            |  39 ++++++++++
+ 12 files changed, 333 insertions(+), 13 deletions(-)
 
 
-$ cd web/mcp-apps && node --test test/whoami.test.mjs 2>&1 | grep -E '^(ok|not ok)|^# (pass|fail)'
-ok 1 - names: agent name, else civilization, else colour; house seats say House and persona
-ok 2 - you are marked by the word YOU, never by colour alone
-ok 3 - the status line speaks in names
-# pass 3
+$ cd web/mcp-apps && node --test test/whoami.test.mjs test/frames.test.mjs 2>&1 | grep -E '^(ok|not ok)|^# (pass|fail)'
+ok 1 - season_changes rebuild the same frames as the full seasons list
+ok 2 - lost regions drop out, and seasons with no change repeat the last frame
+ok 3 - the old array and nothing at all still work
+ok 4 - trailing seasons with no change still get frames, up to the seasons played
+ok 5 - names: agent name, else civilization, else colour; house seats say House and persona
+ok 6 - the match server's shape: [seat, kind, civ] rows and blocs with agent, persona and capital_name
+ok 7 - you are marked by the word YOU, never by colour alone
+ok 8 - the status line speaks in names
+# pass 8
 # fail 0
 
 
