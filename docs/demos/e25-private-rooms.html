@@ -1,0 +1,19 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>E25: private rooms with invite codes, named room seats, live and recent matches for Muster Hall</title><style>:root{color-scheme:light dark;--bg:#faf9f5;--fg:#1f1e1d;--card:#fff;--line:#e8e6dc;--ok:#2f7d4f;--bad:#b3392b}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1918;--fg:#ece9e0;--card:#262523;--line:#3a3835;--ok:#6fcf97;--bad:#ff8a78}}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}main{max-width:880px;margin:auto}
+h1{font-size:22px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0}
+h2{font-size:14px;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.n{opacity:.6}code{font:13px ui-monospace,monospace}
+pre{margin:0;overflow-x:auto;font:12.5px/1.45 ui-monospace,monospace}.ok{color:var(--ok)}.bad{color:var(--bad)}</style>
+<main><h1>E25: private rooms with invite codes, named room seats, live and recent matches for Muster Hall</h1><p>branch <code>claude/project-thread-xd46xf</code> @ <code>e26f18e</code></p><section><h2><span class="n">1/1</span> <code>cargo test -p mandate-match-server --test rooms private</code><b class=ok>ok</b></h2><pre>
+running 4 tests
+test a_full_private_room_starts_at_once ... ok
+test an_unstarted_private_room_closes_and_frees_its_code ... ok
+test a_private_room_is_unlisted_joined_by_code_and_started_by_its_host ... ok
+test a_full_room_starts_at_once_and_play_now_is_private ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in &lt;t&gt;
+
+   Compiling mandate-match-server v0.0.0 (/home/user/mandate_of_earth/crates/match-server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in &lt;t&gt;
+     Running tests/rooms.rs (target/debug/deps/rooms-6fa5c3c49c07bbae)</pre></section></main>
