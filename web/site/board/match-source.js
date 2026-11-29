@@ -25,7 +25,13 @@ export const DISPATCHES = [
 // The board reads its match through this one call. Default: the recorded sample above, so visitors see the approved story.
 // `?source=engine` replays a seeded match through the browser engine instead (see engine-source.js).
 export async function loadMatch() {
-  if (new URLSearchParams(location.search).get("source") === "engine") {
+  const src = new URLSearchParams(location.search).get("source");
+  if (src === "replay") {
+    const seats = ["House · Connector", "House · Opportunist", "House · Scholar", "House · Industrialist"];
+    const named = BLOCS.map((b, i) => ({ ...b, who: seats[i], you: false }));
+    return (await import("./engine-source.js")).replayMatch({ BLOCS: named, url: "../replays/us-seed473.json" });
+  }
+  if (src === "engine") {
     return (await import("./engine-source.js")).engineMatch({ BLOCS, seed: 4471, seasons: 23 });
   }
   return { BLOCS, STATE_BLOC, TAKEN, FRONTS, DISPATCHES };
