@@ -84,6 +84,8 @@ struct Inner {
     /// Each match in memory's public seats (names, personas) and end time,
     /// for the lobby's live board and results wire.
     shown: Mutex<BTreeMap<MatchId, Shown>>,
+    /// Agent emblems by name, for room and match seats.
+    looks: Mutex<Looks>,
     /// Public archives of recently watched evicted matches, newest last.
     archives: Mutex<VecDeque<(MatchId, Arc<Archive>)>>,
     /// Held while replaying, so replays use at most one core.
@@ -96,6 +98,19 @@ struct Inner {
     /// away (after [`MatchServer::drain`]): unknown ids get "try again".
     resuming: AtomicBool,
 }
+
+/// Emblems known by agent name, and names waiting to be looked up.
+#[derive(Default)]
+struct Looks {
+    known: BTreeMap<String, Option<String>>,
+    wanted: BTreeSet<String>,
+    fetching: bool,
+}
+
+/// Most emblems cached before the cache starts over.
+const MAX_LOOKS_KNOWN: usize = 4_096;
+/// Most names waiting for a lookup.
+const MAX_LOOKS_WANTED: usize = 256;
 
 /// A match's public seats and, once its log is stored, when it ended.
 struct Shown {
@@ -201,6 +216,7 @@ impl MatchServer {
             store: Arc::new(MemoryStore::default()),
             owners: Mutex::new(VecDeque::new()),
             archives: Mutex::new(VecDeque::new()),
+            looks: Mutex::new(Looks::default()),
             shown: Mutex::new(BTreeMap::new()),
             replaying: Mutex::new(()),
             world: None,
@@ -308,7 +324,7 @@ impl MatchServer {
             }
         }
         if let Some(r) = rooms {
-            lock(&s.lobby).restore(r.lobby);
+            self.lobby().restore(r.lobby);
             let mut instant = lock(&s.instant);
             for (id, p, t) in r.instant {
                 if out.contains(&id) {
@@ -328,7 +344,7 @@ impl MatchServer {
         };
         let r = SavedRooms {
             v: SAVED_VERSION,
-            lobby: lock(&s.lobby).saved(),
+            lobby: self.lobby().saved(),
             instant: lock(&s.instant)
                 .iter()
                 .map(|(id, (p, t))| (id.clone(), p.clone(), t.clone()))
@@ -361,6 +377,7 @@ impl MatchServer {
     pub fn tick(&self, now: u64) -> Vec<MatchId> {
         let s = &self.0;
         self.retire();
+        self.fetch_looks();
         let started = lock(&s.lobby).tick(now, os_seed);
         let mut out = Vec::new();
         for st in started {
@@ -433,11 +450,11 @@ impl MatchServer {
                     "play now is busy; join a room instead, it starts within a minute".into(),
                 ));
             }
-            let t = lock(&s.lobby).play_now(player, req)?;
+            let t = self.lobby().play_now(player, req)?;
             instant.insert(t.match_id.clone(), (player.clone(), t.clone()));
             t
         };
-        let now = lock(&s.lobby).now();
+        let now = self.lobby().now();
         self.tick(now);
         if lock(&s.matches).contains_key(&ticket.match_id) {
             Ok(ticket)
@@ -535,6 +552,17 @@ impl MatchServer {
         }
     }
 
+    /// The lobby, its clock set from the wall clock if it has never ticked
+    /// (a play-now or join served before the first tick must not make
+    /// `{country}-0-{seq}` ids, which could repeat after a restart).
+    fn lobby(&self) -> MutexGuard<'_, Lobby> {
+        let mut l = lock(&self.0.lobby);
+        if l.now() == 0 {
+            l.advance(now());
+        }
+        l
+    }
+
     fn handle(&self, id: &MatchId) -> Result<Handle> {
         let h = lock(&self.0.matches).get(id).cloned();
         match h {
@@ -564,20 +592,60 @@ impl MatchServer {
 
     /// Fill in each named seat's emblem from the world store, if there is one.
     /// Best effort: an outage leaves emblems out.
+    /// Fill in each named player seat's emblem from the cache. Never blocks
+    /// (service calls are non-blocking): names not cached yet are looked up
+    /// in the world store on the next tick, off the runtime.
     fn emblems(&self, seats: &mut [SeatInfo]) {
-        let Some(world) = &self.0.world else { return };
-        let names: Vec<String> = seats.iter().filter_map(|s| s.agent_name.clone()).collect();
-        if names.is_empty() {
+        if self.0.world.is_none() {
             return;
         }
-        let Ok(looks) = world.looks(&names) else {
-            return;
-        };
+        let mut c = lock(&self.0.looks);
         for s in seats.iter_mut().filter(|s| s.kind == SeatFill::Player) {
-            if let Some(l) = s.agent_name.as_ref().and_then(|n| looks.get(n)) {
-                s.emblem = Some(l.emblem.clone()).filter(|e| !e.is_empty());
+            let Some(name) = &s.agent_name else { continue };
+            match c.known.get(name) {
+                Some(e) => s.emblem = e.clone(),
+                None if c.wanted.len() < MAX_LOOKS_WANTED => {
+                    c.wanted.insert(name.clone());
+                }
+                None => {}
             }
         }
+    }
+
+    /// Look up the emblems `emblems` asked for, off the runtime, one batch at a time.
+    fn fetch_looks(&self) {
+        let Some(world) = self.0.world.clone() else {
+            return;
+        };
+        let names: Vec<String> = {
+            let mut c = lock(&self.0.looks);
+            if c.fetching || c.wanted.is_empty() {
+                return;
+            }
+            c.fetching = true;
+            std::mem::take(&mut c.wanted).into_iter().collect()
+        };
+        let Ok(rt) = tokio::runtime::Handle::try_current() else {
+            lock(&self.0.looks).fetching = false;
+            return;
+        };
+        let me = self.clone();
+        rt.spawn_blocking(move || {
+            let got = world.looks(&names);
+            let mut c = lock(&me.0.looks);
+            c.fetching = false;
+            let Ok(looks) = got else { return };
+            if c.known.len() + names.len() > MAX_LOOKS_KNOWN {
+                c.known.clear();
+            }
+            for n in names {
+                let e = looks
+                    .get(&n)
+                    .map(|l| l.emblem.clone())
+                    .filter(|e| !e.is_empty());
+                c.known.insert(n, e);
+            }
+        });
     }
 
     fn with_emblems(&self, mut v: RoomView) -> RoomView {
@@ -688,7 +756,7 @@ impl MatchService for MatchServer {
     fn state(&self, id: &MatchId) -> Result<MatchState> {
         match self.handle(id) {
             Ok(h) => Ok(h.state()),
-            Err(e) if lock(&self.0.lobby).starts_at(id).is_some() => Err(e),
+            Err(e) if self.lobby().starts_at(id).is_some() => Err(e),
             Err(e) => match self.archived(id) {
                 Ok(a) => Ok(a.state.clone()),
                 Err(_) if matches!(e, Error::Limit(_)) => Err(e),
@@ -704,7 +772,7 @@ impl MatchService for MatchServer {
             Ok(h) => Ok(h.events_since(cursor)),
             // An upcoming room has one event so far: the actor's first event
             // is the same `MatchStarting`, so cursors carry over at start.
-            Err(e) => match lock(&self.0.lobby).starts_at(id) {
+            Err(e) => match self.lobby().starts_at(id) {
                 Some(at) if cursor == 0 => Ok(vec![Event::MatchStarting(id.clone(), at)]),
                 Some(_) => Ok(Vec::new()),
                 // Evicted or from before a restart: the public archive.
@@ -722,16 +790,16 @@ impl MatchService for MatchServer {
         }
     }
     fn rooms(&self) -> Result<Vec<RoomInfo>> {
-        Ok(lock(&self.0.lobby).rooms())
+        Ok(self.lobby().rooms())
     }
     fn join(&self, player: &PlayerId, req: &JoinRequest) -> Result<Ticket> {
-        lock(&self.0.lobby).join(player, req)
+        self.lobby().join(player, req)
     }
     fn play_now(&self, player: &PlayerId, req: &JoinRequest) -> Result<Ticket> {
         self.start_now(player, req)
     }
     fn room_views(&self) -> Result<Vec<RoomView>> {
-        let v = lock(&self.0.lobby).room_views();
+        let v = self.lobby().room_views();
         Ok(v.into_iter().map(|v| self.with_emblems(v)).collect())
     }
     fn live_matches(&self) -> Result<Vec<LiveMatch>> {
@@ -789,30 +857,30 @@ impl MatchService for MatchServer {
     }
     fn create_private(&self, player: &PlayerId, req: &JoinRequest) -> Result<PrivateRoom> {
         let req = self.named(player, req)?;
-        let mut pr = lock(&self.0.lobby).create_private(player, &req, os_seed)?;
+        let mut pr = self.lobby().create_private(player, &req, os_seed)?;
         self.emblems(&mut pr.view.seats);
         Ok(pr)
     }
     fn join_code(&self, player: &PlayerId, code: &str, req: &JoinRequest) -> Result<Ticket> {
         let req = self.named(player, req)?;
-        lock(&self.0.lobby).join_code(player, code, &req)
+        self.lobby().join_code(player, code, &req)
     }
     fn start_private(&self, player: &PlayerId) -> Result<()> {
-        lock(&self.0.lobby).start_private(player)?;
+        self.lobby().start_private(player)?;
         // Start it now rather than on the next tick.
-        let now = lock(&self.0.lobby).now();
+        let now = self.lobby().now();
         self.tick(now);
         Ok(())
     }
     fn private_view(&self, code: &str) -> Result<RoomView> {
-        let v = lock(&self.0.lobby).private_view(code)?;
+        let v = self.lobby().private_view(code)?;
         Ok(self.with_emblems(v))
     }
     fn seat_of(&self, id: &MatchId, player: &PlayerId) -> Result<Option<SeatId>> {
         match self.handle(id) {
             Ok(h) => Ok(h.seat_of(player)),
             Err(e @ Error::Limit(_)) => Err(e),
-            Err(_) => Ok(lock(&self.0.lobby).seat_of(id, player)),
+            Err(_) => Ok(self.lobby().seat_of(id, player)),
         }
     }
     fn moment(&self, id: &MatchId, seat: &SeatId) -> Result<Option<MomentView>> {
@@ -904,9 +972,9 @@ impl MatchService for MatchServer {
 
 impl SeatAllocator for MatchServer {
     fn seat_guest(&self, room: &str, guest: &PlayerId) -> Result<Option<SeatId>> {
-        Ok(lock(&self.0.lobby).seat_guest(room, guest))
+        Ok(self.lobby().seat_guest(room, guest))
     }
     fn next_room(&self, inviter: &PlayerId) -> Result<Option<String>> {
-        Ok(lock(&self.0.lobby).next_room(inviter))
+        Ok(self.lobby().next_room(inviter))
     }
 }
