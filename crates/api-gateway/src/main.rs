@@ -1,6 +1,6 @@
 //! Gateway server. Configured only from environment variables (see the table in README.md).
 
-use mandate_api_gateway::mailer::ResendMailer;
+use mandate_api_gateway::mailer::{PostmarkMailer, ResendMailer};
 use mandate_api_gateway::oauth::OAuth;
 use mandate_api_gateway::persist::Persister;
 use mandate_api_gateway::pg::PgBackend;
@@ -35,12 +35,18 @@ fn run() -> Result<(), String> {
     let bind = var("GATEWAY_BIND").unwrap_or_else(|_| "0.0.0.0:8080".into());
 
     let vault = HttpVault::from_env().map_err(|e| e.to_string())?;
-    let mailer = ResendMailer::new(
-        &secret_file("MAIL_API_KEY_FILE")?,
-        &var("MAIL_FROM")?,
-        &site,
-    )?;
-    let mut state = AppState::new(cfg, Arc::new(vault), Arc::new(mailer));
+    let key = secret_file("MAIL_API_KEY_FILE")?;
+    let from = var("MAIL_FROM")?;
+    let mailer: Arc<dyn mandate_api_gateway::Mailer> =
+        match var("MAIL_PROVIDER").as_deref().unwrap_or("postmark") {
+            "postmark" => {
+                let stream = var("MAIL_MESSAGE_STREAM").unwrap_or_else(|_| "outbound".into());
+                Arc::new(PostmarkMailer::new(&key, &from, &stream, &site)?)
+            }
+            "resend" => Arc::new(ResendMailer::new(&key, &from, &site)?),
+            _ => return Err("MAIL_PROVIDER must be postmark or resend".into()),
+        };
+    let mut state = AppState::new(cfg, Arc::new(vault), mailer);
     // With a database, sessions and passkeys survive restarts; without one they live in memory only.
     if std::env::var("DATABASE_URL_FILE").is_ok() {
         let mut db = PgBackend::connect(&secret_file("DATABASE_URL_FILE")?)?;

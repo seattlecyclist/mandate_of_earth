@@ -23,7 +23,9 @@ Not yet built: real mailer, Postgres store.
 | Variable | Meaning |
 |---|---|
 | `PII_VAULT_URL`, `PII_VAULT_TOKEN_FILE` | pii-vault service and this caller's token file (required) |
-| `MAIL_API_KEY_FILE`, `MAIL_FROM` | Resend API key file and sender, e.g. `Mandate of Earth <hello@mandateofearth.com>` (required) |
+| `MAIL_API_KEY_FILE`, `MAIL_FROM` | Mail API key file (Postmark server token, or Resend key) and sender, e.g. `Mandate of Earth <hello@mandateofearth.com>` (required) |
+| `MAIL_PROVIDER` | `postmark` (default) or `resend` |
+| `MAIL_MESSAGE_STREAM` | Postmark message stream; default `outbound` (transactional) |
 | `GATEWAY_SITE_URL` | Base of sign-in links (default `https://mandateofearth.com`) |
 | `GATEWAY_ALLOWED_ORIGINS` | Comma list of origins allowed to write (default the site) |
 | `GATEWAY_RP_ID` | WebAuthn relying-party id (default `mandateofearth.com`) |

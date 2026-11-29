@@ -1,4 +1,4 @@
-//! Sign-in mail over a transactional email API (Resend). Credentials come from a file, never from git.
+//! Sign-in mail over a transactional email API (Postmark or Resend). Credentials come from a file, never from git.
 
 use crate::Mailer;
 use std::time::Duration;
@@ -62,6 +62,69 @@ impl Mailer for ResendMailer {
     }
 }
 
+/// Sends sign-in links through Postmark's HTTPS API.
+pub struct PostmarkMailer {
+    token: Zeroizing<String>,
+    from: String,
+    stream: String,
+    site_url: String,
+    agent: ureq::Agent,
+}
+
+impl PostmarkMailer {
+    /// `token` is the Postmark server token; `stream` is the message stream (`outbound` is the transactional default).
+    pub fn new(token: &str, from: &str, stream: &str, site_url: &str) -> Result<Self, String> {
+        let site_url = site_url.trim_end_matches('/').to_string();
+        let bad = |s: &str| s.is_empty() || s.contains(['\r', '\n']);
+        if !site_url.starts_with("https://") || token.len() < 16 || bad(from) || bad(stream) {
+            return Err("bad mailer settings".into());
+        }
+        let agent = ureq::AgentBuilder::new()
+            .timeout(Duration::from_secs(8))
+            .redirects(0)
+            .build();
+        Ok(Self {
+            token: Zeroizing::new(token.into()),
+            from: from.into(),
+            stream: stream.into(),
+            site_url,
+            agent,
+        })
+    }
+
+    fn body(&self, to: &str, token: &str) -> serde_json::Value {
+        let link = format!("{}/signin#token={token}", self.site_url);
+        serde_json::json!({
+            "From": self.from,
+            "To": to,
+            "Subject": "Your Mandate of Earth sign-in link",
+            "TextBody": format!("Open this link to sign in. It works once and expires in 15 minutes:\n\n{link}\n\nIf you did not ask for it, ignore this email."),
+            "MessageStream": self.stream,
+            // The link carries a secret: keep Postmark from rewriting it or storing it in click tracking.
+            "TrackLinks": "None",
+            "TrackOpens": false,
+        })
+    }
+}
+
+impl Mailer for PostmarkMailer {
+    fn send_login(&self, to: &str, token: &str) {
+        let sent = self
+            .agent
+            .post("https://api.postmarkapp.com/email")
+            .set("X-Postmark-Server-Token", &self.token)
+            .set("Accept", "application/json")
+            .send_json(self.body(to, token));
+        if let Err(e) = sent {
+            let kind = match e {
+                ureq::Error::Status(c, _) => format!("status {c}"),
+                ureq::Error::Transport(t) => format!("{:?}", t.kind()),
+            };
+            eprintln!("mailer: send failed ({kind})");
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -83,5 +146,36 @@ mod tests {
         assert!(ResendMailer::new("short", "x", "https://x.com").is_err());
         assert!(ResendMailer::new(&"k".repeat(20), "x", "http://x.com").is_err());
         assert!(ResendMailer::new(&"k".repeat(20), "x\r\nBcc: e@x.com", "https://x.com").is_err());
+    }
+
+    #[test]
+    fn postmark_body_has_stream_and_no_tracking_and_settings_are_checked() {
+        let m = PostmarkMailer::new(
+            &"k".repeat(20),
+            "MoE <hello@mandateofearth.com>",
+            "outbound",
+            "https://mandateofearth.com/",
+        )
+        .unwrap();
+        let b = m.body("a@example.com", "TOK");
+        assert!(b["TextBody"]
+            .as_str()
+            .unwrap()
+            .contains("https://mandateofearth.com/signin#token=TOK"));
+        assert_eq!(
+            (
+                b["To"].as_str(),
+                b["MessageStream"].as_str(),
+                b["TrackLinks"].as_str()
+            ),
+            (Some("a@example.com"), Some("outbound"), Some("None"))
+        );
+        let ok = |from: &str, stream: &str, site: &str| {
+            PostmarkMailer::new(&"k".repeat(20), from, stream, site).is_ok()
+        };
+        assert!(!ok("x", "", "https://x.com"));
+        assert!(!ok("x", "outbound", "http://x.com"));
+        assert!(!ok("x\r\nBcc: e@x.com", "outbound", "https://x.com"));
+        assert!(PostmarkMailer::new("short", "x", "outbound", "https://x.com").is_err());
     }
 }

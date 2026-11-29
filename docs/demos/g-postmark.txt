@@ -1,0 +1,4 @@
+$ cargo test -p mandate-api-gateway --lib mailer
+test mailer::tests::postmark_body_has_stream_and_no_tracking_and_settings_are_checked ... ok
+test mailer::tests::link_uses_fragment_and_settings_are_checked ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
