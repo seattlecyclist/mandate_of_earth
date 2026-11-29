@@ -1,0 +1,18 @@
+# Demo: moe-server sends sign-in mail through Postmark
+# branch claude/project-thread-r76ze1 @ c0ec1ba
+
+$ env $(cat /tmp/claude-0/demo/env2) MAIL_API_KEY=00000000-0000-0000-0000-000000000000 MAIL_FROM=hello@mandateofearth.com MAIL_PROVIDER=carrier-pigeon target/debug/moe-server; echo exit $?
+exit 1
+moe-server: MAIL_PROVIDER must be postmark or resend
+
+
+$ setsid -f env $(cat /tmp/claude-0/demo/env2) MOE_SITE_URL=https://mandateofearth.com MAIL_API_KEY=00000000-0000-0000-0000-000000000000 MAIL_FROM=hello@mandateofearth.com target/debug/moe-server </dev/null >/tmp/claude-0/demo/log 2>&1; sleep 1; cat /tmp/claude-0/demo/log; fuser -k 58091/tcp >/dev/null 2>&1; echo stopped
+moe-server: no house model key; house seats play scripted
+moe-server listening on 127.0.0.1:58091 (countries ["us", "brazil"])
+stopped
+
+
+$ grep -n MAIL_ deploy/kamal/game/deploy.yml
+58:    MAIL_FROM: "Mandate of Earth <hello@<%= site %>>"
+59:    MAIL_PROVIDER: postmark
+70:    - MAIL_API_KEY

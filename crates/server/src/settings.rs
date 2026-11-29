@@ -36,8 +36,12 @@ pub struct Settings {
     pub mcp_state_key: Vec<u8>,
     /// Invite signing key; turns the share routes and `share_invite` on.
     pub invite_key: Option<String>,
-    /// Resend API key and sender; unset means the dev mail file (loopback only).
+    /// Mail provider key and sender; unset means the dev mail file (loopback only).
     pub mail: Option<(String, String)>,
+    /// `postmark` (default) or `resend`.
+    pub mail_provider: String,
+    /// Postmark message stream (default `outbound`).
+    pub mail_stream: String,
     /// Dev only: append sign-in tokens to this file instead of emailing them.
     pub dev_mail_file: Option<PathBuf>,
     /// Folder holding `<country>.json` maps.
@@ -161,6 +165,8 @@ impl Settings {
             mcp_state_key: state_key,
             invite_key: secret("SOCIAL_INVITE_KEY_FILE")?,
             mail,
+            mail_provider: var("MAIL_PROVIDER").unwrap_or_else(|| "postmark".into()),
+            mail_stream: var("MAIL_MESSAGE_STREAM").unwrap_or_else(|| "outbound".into()),
             dev_mail_file,
             maps_dir: var("MOE_MAPS_DIR").unwrap_or_else(|| "/app/maps".into()),
             countries: list(&var("MOE_COUNTRIES").unwrap_or_else(|| "us".into())),

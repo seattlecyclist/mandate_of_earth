@@ -56,6 +56,7 @@ env:
     MOE_MAX_LIVE: "20"
     MOE_HOUSE_LEDGER: /data/house-ledger.json
     MAIL_FROM: "Mandate of Earth <hello@<%= site %>>"
+    MAIL_PROVIDER: postmark
     PII_VAULT_URL: http://moe-game-pii-vault:8080
     # kamal-proxy replaces any client X-Forwarded-For with the peer it saw.
     GATEWAY_CLIENT_IP_HEADER: x-forwarded-for

@@ -1,10 +1,10 @@
-//! Sign-in mail: Resend in production, a local file for development.
+//! Sign-in mail: Postmark (or Resend) in production, a local file for development.
 
 use std::io::Write;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use mandate_api_gateway::mailer::ResendMailer;
+use mandate_api_gateway::mailer::{PostmarkMailer, ResendMailer};
 use mandate_api_gateway::Mailer;
 
 use crate::Settings;
@@ -29,7 +29,16 @@ impl Mailer for DevMailFile {
 /// The mailer the settings ask for.
 pub fn mailer(s: &Settings) -> Result<Arc<dyn Mailer>, String> {
     match (&s.mail, &s.dev_mail_file) {
-        (Some((key, from)), _) => Ok(Arc::new(ResendMailer::new(key, from, &s.site)?)),
+        (Some((key, from)), _) => match s.mail_provider.as_str() {
+            "postmark" => Ok(Arc::new(PostmarkMailer::new(
+                key,
+                from,
+                &s.mail_stream,
+                &s.site,
+            )?)),
+            "resend" => Ok(Arc::new(ResendMailer::new(key, from, &s.site)?)),
+            _ => Err("MAIL_PROVIDER must be postmark or resend".into()),
+        },
         (None, Some(path)) => Ok(Arc::new(DevMailFile(Mutex::new(path.clone())))),
         (None, None) => Err("no mailer configured".into()),
     }
