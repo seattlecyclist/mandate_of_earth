@@ -26,7 +26,7 @@ document.querySelectorAll("svg[data-seal]").forEach(seal);
 
 // ---------------- the match (sample data behind match-source.js) ----------------
 import { loadMatch } from "./match-source.js";
-const { BLOCS, STATE_BLOC, TAKEN, FRONTS, DISPATCHES } = await loadMatch();
+const { BLOCS, STATE_BLOC, TAKEN, FRONTS, DISPATCHES, META } = await loadMatch();
 
 // header chips + dispatches
 $("chips").innerHTML = BLOCS.map((b) => `<span class="chip${b.you ? " you" : ""}"><i style="background:${b.color}"></i>${b.short} <b>${b.score.toFixed(1)}</b></span>`).join("");
@@ -334,7 +334,7 @@ setInterval(() => {
 ring();
 
 // ---------------- season track ----------------
-const SERIES = (() => { const out = [[], [], [], []], v = [25, 25, 25, 25];
+const SERIES = META ? META.series : (() => { const out = [[], [], [], []], v = [25, 25, 25, 25];
   for (let s = 1; s <= 23; s++) { v[0] += Math.sin(s * .7) * .9 - (s > 15 ? .5 : 0); v[1] += Math.cos(s * .5) * .8 + (s > 12 ? .45 : 0); v[2] += Math.sin(s * .9 + 1) * .7 - .35; v[3] += Math.cos(s * .4 + 2) * .6 + .33;
     const t = v[0] + v[1] + v[2] + v[3]; for (let i = 0; i < 4; i++) out[i].push(v[i] / t * 100); }
   const fin = BLOCS.map((b) => b.score); for (let i = 0; i < 4; i++) { const d = fin[i] - out[i][22]; for (let s = 0; s < 23; s++) out[i][s] += d * s / 22; } return out; })();
@@ -344,15 +344,31 @@ function drawTrack() {
   const c = cv.getContext("2d"); c.setTransform(k, 0, 0, k, 0, 0);
   const W = r.width, H = r.height, ink = getComputedStyle(document.documentElement).getPropertyValue("--dim").trim() || "#93a898";
   const x0 = 4, x1 = W - 14, sx = (s) => x0 + (x1 - x0) * (s - 1) / 39, y0 = H - 14, yt = 4;
-  const all = SERIES.flat(), lo = Math.min(...all) - 1, hi = Math.max(...all) + 1, sy = (v) => y0 - (y0 - yt) * (v - lo) / (hi - lo);
-  c.fillStyle = "rgba(127,150,135,.08)"; c.fillRect(sx(23), yt, x1 - sx(23), y0 - yt);
+  const all = SERIES.flatMap((d) => d.slice(META ? 4 : 0)), mid = (Math.min(...all) + Math.max(...all)) / 2, half = Math.max((Math.max(...all) - Math.min(...all)) / 2 + 1, META ? 5 : 0), lo = mid - half, hi = mid + half, sy = (v) => y0 - (y0 - yt) * (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo);
+  const N = SERIES[0].length;
+  c.fillStyle = "rgba(127,150,135,.08)"; c.fillRect(sx(N), yt, x1 - sx(N), y0 - yt);
   c.strokeStyle = ink; c.globalAlpha = .5; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y0); c.stroke(); c.globalAlpha = 1;
   c.font = '500 9px "IBM Plex Mono",monospace'; c.fillStyle = ink; [1, 10, 20, 30, 40].forEach((s) => c.fillText(String(s), sx(s) - 3, H - 2));
-  SERIES.forEach((d, i) => { c.strokeStyle = BLOCS[i].color; c.lineWidth = BLOCS[i].you ? 2.6 : 1.6; c.beginPath(); d.forEach((v, j) => c[j ? "lineTo" : "moveTo"](sx(j + 1), sy(v))); c.stroke(); c.fillStyle = BLOCS[i].color; c.beginPath(); c.arc(sx(23), sy(d[22]), BLOCS[i].you ? 3.5 : 2.5, 0, 7); c.fill(); });
-  [1, 10, 20, 30].forEach((s, j) => { const x = sx(s), y = yt + 5; c.beginPath(); c.moveTo(x, y - 5); c.lineTo(x + 5, y); c.lineTo(x, y + 5); c.lineTo(x - 5, y); c.closePath(); if (j < 3) { c.fillStyle = "#e5533f"; c.fill(); } else { c.strokeStyle = "#e5533f"; c.stroke(); } });
-  [[14, 1], [22, 3]].forEach(([s, b]) => { const x = sx(s), y = yt + 16; c.fillStyle = BLOCS[b].color; c.beginPath(); c.moveTo(x, y - 5); c.lineTo(x + 5, y + 4); c.lineTo(x - 5, y + 4); c.closePath(); c.fill(); });
-  c.strokeStyle = ink; c.setLineDash([2, 2]); c.beginPath(); c.moveTo(sx(23), yt); c.lineTo(sx(23), y0); c.stroke(); c.setLineDash([]);
-  c.fillStyle = ink; c.fillText("NOW · S23", sx(23) + 5, yt + 30);
+  SERIES.forEach((d, i) => { c.strokeStyle = BLOCS[i].color; c.lineWidth = BLOCS[i].you ? 2.6 : 1.6; c.beginPath(); d.forEach((v, j) => c[j ? "lineTo" : "moveTo"](sx(j + 1), sy(v))); c.stroke(); c.fillStyle = BLOCS[i].color; c.beginPath(); c.arc(sx(N), sy(d[N - 1]), BLOCS[i].you ? 3.5 : 2.5, 0, 7); c.fill(); });
+  if (!META) [1, 10, 20, 30].forEach((s, j) => { const x = sx(s), y = yt + 5; c.beginPath(); c.moveTo(x, y - 5); c.lineTo(x + 5, y); c.lineTo(x, y + 5); c.lineTo(x - 5, y); c.closePath(); if (j < 3) { c.fillStyle = "#e5533f"; c.fill(); } else { c.strokeStyle = "#e5533f"; c.stroke(); } });
+  (META ? META.wars : [[14, 1], [22, 3]]).forEach(([s, b]) => { const x = sx(s), y = yt + 16; c.fillStyle = BLOCS[b].color; c.beginPath(); c.moveTo(x, y - 5); c.lineTo(x + 5, y + 4); c.lineTo(x - 5, y + 4); c.closePath(); c.fill(); });
+  c.strokeStyle = ink; c.setLineDash([2, 2]); c.beginPath(); c.moveTo(sx(N), yt); c.lineTo(sx(N), y0); c.stroke(); c.setLineDash([]);
+  c.fillStyle = ink; c.fillText(META ? (META.over ? "END · S" : "S") + META.season : "NOW · S23", sx(N) + 5, yt + 30);
+}
+
+// ---------------- recorded match: spectator panels ----------------
+if (META) {
+  const lead = BLOCS[META.lead], names = ["DOMINION", "ASCENDANCY", "RENOWN", "PROSPERITY", "CONCORD"];
+  const order = [3, 0, 2, 1, 4], esc2 = esc;
+  document.querySelector(".meta").textContent = `RECORDED MATCH · SEED ${META.seed} · UNITED STATES · SEASON ${META.season}`;
+  document.querySelector(".left .h").textContent = "RECORDED MATCH"; document.querySelector(".track .h2 span").textContent = "SEASONS 1–40 · ▲ WAR DECLARED";
+  document.querySelector(".mandate").innerHTML = `<div class="t">${esc2(lead.name)} ${META.over ? "won" : "leads"}</div><p>${META.over ? `Victory by ${esc2(META.outcome.path)} in season ${META.season}.` : `Season ${META.season}.`} Four scripted house agents played this match. Every move is replayed through the same engine the game server runs.</p>`;
+  document.querySelector(".moment").style.display = "none";
+  const hs = document.querySelectorAll(".left .h"); hs[hs.length - 1].textContent = `VICTORY PATHS · ${lead.name.toUpperCase()}`;
+  const rows = document.querySelectorAll(".vp > div");
+  order.forEach((p, i) => { const v = Math.round(Math.min(1, META.progress[p]) * 100), r = rows[i]; r.firstElementChild.textContent = names[p]; r.querySelector("u").style.width = v + "%"; r.lastElementChild.textContent = v + "%"; });
+  rows.forEach((r) => r.classList.remove("lead")); [...rows].reduce((a, r) => (parseInt(r.lastElementChild.textContent) > parseInt(a.lastElementChild.textContent) ? r : a)).classList.add("lead");
+  document.querySelector(".left > .note").textContent = "A recording of a real match. Terrain, borders and cities are real data.";
 }
 
 // ---------------- start ----------------

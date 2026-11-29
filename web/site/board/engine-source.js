@@ -58,6 +58,7 @@ export async function replayMatch({ BLOCS, url }) {
   const who = (i) => BLOCS[i]?.name ?? `Bloc ${i}`;
   const lines = [];
   let last = start, leader = null;
+  const series = BLOCS.map(() => []), wars = [];
   for (let s = 0; s < log.hashes.length && !last.over; s++) {
     for (const i of log.inputs) if (i.season === s) { try { eng.apply(i.bloc, i.input); } catch { /* an illegal input is skipped as in the server */ } }
     const r = eng.step(); last = r.snapshot;
@@ -67,7 +68,10 @@ export async function replayMatch({ BLOCS, url }) {
         : e.type === "war_declared" ? `${who(e.bloc)} declared war on ${who(e.target)}.`
         : e.type === "found" ? `${who(e.bloc)} founded a ${e.hub} hub in ${names[e.region]}.` : null;
       if (t) lines.push({ s: tag(e.bloc), h: `<b>${t}</b>` });
+      if (e.type === "war_declared") wars.push([s + 1, e.bloc]);
     }
+    const tot = last.standings.reduce((a, x) => a + x.score, 0) || 1;
+    BLOCS.forEach((_, i) => series[i].push((last.standings.find((x) => x.bloc === i).score / tot) * 100));
     const top = last.standings.find((x) => x.place === 1)?.bloc;
     if (leader !== null && top !== leader) lines.push({ s: tag(top), h: `<b>${who(top)} takes the lead.</b>` });
     leader = top;
@@ -77,5 +81,7 @@ export async function replayMatch({ BLOCS, url }) {
   const STATE_BLOC = {}, TAKEN = {};
   last.regions.forEach((r, i) => { STATE_BLOC[abbr[i]] = r.owner; if (r.owner !== start.regions[i].owner) TAKEN[abbr[i]] = start.regions[i].owner; });
   if (last.over) lines.push({ s: `S${last.season} · FINAL`, h: `<b>${who(last.outcome.winner)} wins by ${last.outcome.path}.</b>` });
-  return { BLOCS: blocs, STATE_BLOC, TAKEN, FRONTS: [], DISPATCHES: lines.slice(-6).reverse() };
+  const lead = last.over ? last.outcome.winner : last.standings.find((x) => x.place === 1).bloc;
+  const META = { seed: log.seed, season: last.season, over: last.over, outcome: last.outcome, series, wars, lead, progress: last.progress[lead] };
+  return { BLOCS: blocs, STATE_BLOC, TAKEN, FRONTS: [], DISPATCHES: lines.slice(-6).reverse(), META };
 }
