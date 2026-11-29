@@ -61,7 +61,8 @@ struct Inner {
     signer: Arc<Signer>,
     lobby: Mutex<Lobby>,
     matches: Mutex<BTreeMap<MatchId, Handle>>,
-    /// Ended matches whose logs are stored, oldest first; only these are evicted.
+    /// Ended matches whose logs are stored, in the order the saves finished;
+    /// only these are evicted, first stored first.
     ended: Mutex<VecDeque<MatchId>>,
     /// Ended matches with a save in flight.
     saving: Mutex<BTreeSet<MatchId>>,
