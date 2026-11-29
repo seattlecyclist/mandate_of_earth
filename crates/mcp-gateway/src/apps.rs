@@ -22,7 +22,11 @@ pub const MAX_VIEW: u64 = 2 * 1024 * 1024;
 pub const VIEWS: [(&str, &str, &[&str]); 6] = [
     ("lobby", "Lobby", &["list_countries"]),
     ("editor", "Charter editor", &["save_charter"]),
-    ("match-live", "Live match", &["join_room", "get_moment"]),
+    (
+        "match-live",
+        "Live match",
+        &["join_room", "get_moment", "submit_moment", "answer_offers"],
+    ),
     ("replay", "Replay", &["get_replay"]),
     ("rules", "Rules", &["get_rules"]),
     ("world", "World map", &["get_world"]),
