@@ -280,12 +280,17 @@ async fn a_replay_keeps_the_signed_log_and_adds_season_owners() {
         "s",
         "the text block is still the signed log"
     );
+    let sc = r.structured_content.clone().unwrap();
     assert_eq!(
-        r.structured_content,
-        Some(json!({"seasons": [
+        sc["seasons"],
+        json!([
             {"season": 1, "owners": {"us-al": "green", "us-ga": "blue"}},
             {"season": 2, "owners": {"us-al": "blue", "us-ga": "blue"}},
-        ]}))
+        ])
+    );
+    assert_eq!(
+        sc["season_changes"]["changes"],
+        json!([{"season": 2, "owners": {"us-al": "blue"}}])
     );
     let r = call(&c, "get_replay", json!({"match_id": "us-9"})).await;
     assert_eq!(r.is_error, Some(true));

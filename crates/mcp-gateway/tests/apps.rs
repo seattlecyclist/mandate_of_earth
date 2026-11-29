@@ -150,3 +150,62 @@ async fn new_clients_never_cache_a_view_build_and_hear_of_tool_changes() {
     let v = serde_json::to_value(&n).unwrap();
     assert_eq!(v["method"], "notifications/tools/list_changed", "{v}");
 }
+
+#[test]
+fn a_full_us_replay_map_fits_a_tool_result() {
+    use mandate_mcp_gateway::replay::seasons_payload;
+    use mandate_types::{SeasonOwners, SeatId, TerritoryId};
+    let seats = ["red", "blue", "green", "gold"];
+    let regions: Vec<String> = (0..142).map(|i| format!("us-xx-region{i:03}")).collect();
+    let mut owners = std::collections::BTreeMap::new();
+    for (i, r) in regions.iter().enumerate() {
+        owners.insert(TerritoryId::new(r.as_str()), SeatId::new(seats[i % 4]));
+    }
+    let mut seasons = vec![];
+    for s in 1..=40u32 {
+        // A few regions change hands each season.
+        for k in 0..4usize {
+            let r = &regions[(s as usize * 7 + k * 31) % 142];
+            owners.insert(
+                TerritoryId::new(r.as_str()),
+                SeatId::new(seats[(s as usize + k) % 4]),
+            );
+        }
+        seasons.push(SeasonOwners {
+            season: s,
+            owners: owners.clone(),
+        });
+    }
+    let full = serde_json::to_string(&seasons).unwrap().len();
+    assert!(full > 100_000, "the full maps are the problem: {full}");
+    let v = seasons_payload(&seasons);
+    let size = serde_json::to_string(&v).unwrap().len();
+    assert!(size < 25_000, "{size} characters");
+    assert!(
+        v.get("seasons").is_none(),
+        "full maps are dropped once large"
+    );
+    let c = &v["season_changes"];
+    assert_eq!(c["start"]["season"], 1);
+    assert_eq!(c["changes"].as_array().unwrap().len(), 39);
+    // Replaying the changes gives the last season's map.
+    let mut map: std::collections::BTreeMap<String, String> = c["start"]["owners"]
+        .as_object()
+        .unwrap()
+        .iter()
+        .map(|(k, v)| (k.clone(), v.as_str().unwrap().to_owned()))
+        .collect();
+    for ch in c["changes"].as_array().unwrap() {
+        for (k, o) in ch["owners"].as_object().unwrap() {
+            map.insert(k.clone(), o.as_str().unwrap().to_owned());
+        }
+    }
+    let last: std::collections::BTreeMap<String, String> = seasons[39]
+        .owners
+        .iter()
+        .map(|(k, v)| (k.0.clone(), v.0.clone()))
+        .collect();
+    assert_eq!(map, last);
+    // A small map still carries the full seasons.
+    assert!(seasons_payload(&seasons[..3]).get("seasons").is_some());
+}
