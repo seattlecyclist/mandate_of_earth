@@ -14,10 +14,10 @@ const FONTS = [
   ["IBM Plex Mono", 400, "IBMPlexMono-400"], ["IBM Plex Mono", 500, "IBMPlexMono-500"], ["IBM Plex Mono", 600, "IBMPlexMono-600"],
   ["IBM Plex Sans", "400 700", "IBMPlexSans-var"],
 ];
-const fontCss = FONTS.map(([f, w, file]) => {
-  const b64 = readFileSync(join(here, "fonts", file + ".woff2")).toString("base64");
-  return `@font-face{font-family:"${f}";font-weight:${w};font-style:normal;font-display:block;src:url(data:font/woff2;base64,${b64}) format("woff2")}`;
-}).join("");
+// Fonts are added from bytes with the FontFace API, not @font-face URLs: the spec's default view CSP has no
+// font-src, so a data: font URL would be blocked, while a FontFace built from an ArrayBuffer fetches nothing.
+const fontJs = `{const F=${JSON.stringify(FONTS.map(([f, w, file]) => [f, String(w), readFileSync(join(here, "fonts", file + ".woff2")).toString("base64")]))};
+for(const[f,w,b]of F){const ff=new FontFace(f,Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer,{weight:w});document.fonts.add(ff);ff.load().catch(()=>{})}}`;
 
 // `import { world, cities, nation } from "moe-data:us"`: the website board's EarthCiv data, cities trimmed
 // to the fields the renderer draws, so a map view fits the cap.
@@ -57,7 +57,7 @@ for (const v of views) {
     (existsSync(join(dir, "style.css")) ? await bundle(join(dir, "style.css"), { ".css": "css" }) : "");
   const js = await bundle(join(dir, "main.js"), { ".json": "json" });
   const html = readFileSync(join(dir, "index.html"), "utf8")
-    .replace("<!--STYLE-->", () => `<style>${fontCss}${css}</style>`)
+    .replace("<!--STYLE-->", () => `<script>${fontJs}</script><style>${css}</style>`)
     .replace("<!--SCRIPT-->", () => `<script type="module">${js.replace(/<\/script/gi, "<\\/script")}</script>`);
   const remote = html.match(/(?:src|href)\s*=\s*["']?(?:https?:)?\/\/|url\(\s*["']?(?:https?:)?\/\//i);
   const size = Buffer.byteLength(html);

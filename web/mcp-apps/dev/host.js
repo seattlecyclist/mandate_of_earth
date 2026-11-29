@@ -6,7 +6,8 @@ import { SCENARIOS } from "./scenarios.js";
 const $ = (s) => document.querySelector(s);
 const cfg = await fetch("/config.json").then((r) => r.json());
 $("#mode").textContent = cfg.gateway ? "· tools and views from the local gateway" : "· local answers";
-const CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'";
+// The CSP the MCP Apps spec (2026-01-26) tells hosts to use when a view declares no domains.
+const CSP = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data:; connect-src 'none'";
 
 function log(dir, m) {
   const d = document.createElement("div");
