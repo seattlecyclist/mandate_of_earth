@@ -1,5 +1,5 @@
 # Demo: Board replays a real recorded match
-# branch claude/project-thread-308pkv @ 0b37bf3
+# branch claude/project-thread-308pkv @ 90f65ec
 
 $ node /tmp/claude-0/rp.mjs 2>&1 | head -3
 start hash a3d35c68989f7a0e log0 c4c2cebffd3421ce
