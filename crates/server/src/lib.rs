@@ -8,6 +8,7 @@
 //! variables and secret files only (see `README.md`).
 
 pub mod admin;
+pub mod handover;
 pub mod insights;
 pub mod mail;
 pub mod obs;
@@ -60,6 +61,28 @@ pub struct Game {
     pub operator: Option<OperatorServer>,
     /// The admin console (`/v1/admin/`), off when no admin email is set.
     pub admin: Arc<admin::Console>,
+    /// The house fund and its ledger file, reloaded when this process takes
+    /// the matches over (the previous owner may have spent since startup).
+    pub ledger: Option<(HouseProxy, std::path::PathBuf)>,
+    /// Running matches are saved to Postgres and handed between processes
+    /// ([`handover`]); `None` runs them in memory only.
+    pub database_url: Option<String>,
+}
+
+impl Game {
+    /// Load the house ledger file again, into the same proxy every seat uses.
+    pub fn reload_ledger(&self) -> Result<(), String> {
+        let Some((proxy, path)) = &self.ledger else {
+            return Ok(());
+        };
+        if let Some(snap) =
+            mandate_house_proxy::prod::load_snapshot(path).map_err(|e| e.to_string())?
+        {
+            // The ledger is shared by every clone, so this reaches every seat.
+            let _ = proxy.clone().restore(snap);
+        }
+        Ok(())
+    }
 }
 
 /// Load each country's map from `dir/<country>.json` (adapter output).
@@ -155,6 +178,9 @@ pub fn build(s: &Settings, mailer: Arc<dyn Mailer>) -> Result<Game, String> {
         api = api.with_persistence(Persister::spawn(db), snapshot);
         let logs = mandate_match_server::store::PgStore::connect(url).map_err(|e| e.to_string())?;
         matches = matches.with_store(Arc::new(logs));
+        let live =
+            mandate_match_server::durable::PgLive::connect(url).map_err(|e| e.to_string())?;
+        matches = matches.with_journal(mandate_match_server::durable::Journal::new(Arc::new(live)));
         let consent = format!("{}/feedback/consent", s.site);
         let fb = mandate_feedback::PgStore::connect(url, consent).map_err(|e| e.to_string())?;
         feedback = Some(Arc::new(fb));
@@ -191,7 +217,8 @@ pub fn build(s: &Settings, mailer: Arc<dyn Mailer>) -> Result<Game, String> {
     let api = Arc::new(api);
     let mut console = admin::Console::new(api.clone(), admins);
     console.insights = insights;
-    console.house = fund;
+    console.house = fund.clone();
+    let ledger = fund.zip(s.house_ledger.clone());
     console.matches = Some(Arc::new(matches.clone()));
     Ok(Game {
         matches,
@@ -201,6 +228,8 @@ pub fn build(s: &Settings, mailer: Arc<dyn Mailer>) -> Result<Game, String> {
         auth,
         mcp_hosts: s.mcp_hosts.clone(),
         operator,
+        ledger,
+        database_url: s.database_url.clone(),
     })
 }
 

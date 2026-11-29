@@ -32,6 +32,22 @@ const REPLAY = await fetch("/dev/fixtures/us-4471-replay.json").then((r) => r.te
 // Who held each state each season, as the server would add it (replayed on the engine from that log).
 const RULES = await fetch("/dev/fixtures/rules.md").then((r) => r.text()); // a copy of crates/mcp-gateway/rules/rules.md
 const SEASONS = await fetch("/dev/fixtures/us-4471-replay-seasons-142.json").then((r) => r.json());
+// "Which bloc is mine": season 20 on the 142-region map, with the public feed's seats and blocs (persona and
+// agent names as the match server will add them).
+const OWN20 = SEASONS.seasons[19].owners, held = (seat) => Object.keys(OWN20).find((k) => OWN20[k] === seat);
+const WHO_MOMENT = (() => {
+  const m = structuredClone(MOMENTS[13]);
+  m.situation.context.regions = OWN20;
+  m.situation.digest.events = ["storm hit texas", "blue took Dallas, TX from red", "red took Rhode Island from blue"];
+  m.situation.digest.directive = "Hold the Atlantic seaboard, keep every pact, and win by conquest if it comes cheap.";
+  return m;
+})();
+const WHO_STATE = {
+  season: 20, owners: Object.entries(OWN20),
+  seats: [{ seat: "red", kind: "player", agent_name: "Tidewater" }, { seat: "blue", kind: "house", persona: "Industrialist" },
+    { seat: "green", kind: "player" }, { seat: "gold", kind: "house", persona: "Scholar" }],
+  blocs: [["red", "Atlantic League"], ["blue", "Northwind"], ["green", "Pacifica"], ["gold", "Sun Belt"]].map(([seat, name], i) => ({ seat, name, place: i + 1, score: 0, capital: held(seat) })),
+};
 
 // The shape asked of get_world (mocked until the game serves it): holders, influence shares, dominance, era.
 const WORLD = () => {
@@ -92,6 +108,14 @@ export const SCENARIOS = {
     tool: "get_moment",
     args: { match_id: "us-4471" },
     tools: { get_moment: replayMoments(13) },
+  },
+  "live match: which bloc is mine": {
+    view: "match-live",
+    ask: "How is our match going?",
+    agent: "Here's the live match. It's season 20 and I'm choosing our plan.",
+    tool: "get_moment",
+    args: { match_id: "us-4471" },
+    tools: { get_moment: () => ok(WHO_MOMENT), spectate: () => ok({ cursor: 1, events: [], state: WHO_STATE }) },
   },
   "live match: the match is over": {
     view: "match-live",

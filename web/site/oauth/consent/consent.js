@@ -8,7 +8,14 @@ const expired = "This request has expired or is not valid. Please start again fr
 
 async function show() {
   const r = await oauthRequest(blob);
-  if (r.status === 401) { box.innerHTML = "<p>Sign in first, then you can choose whether to allow this app.</p><div id='si'></div>"; return mountSignIn(document.getElementById("si"), show); }
+  if (r.status === 401) {
+    box.innerHTML = `<p><b>Sign in first.</b> You are not signed in to Mandate of Earth yet. Sign in below, and this page then asks whether to allow the connection.</p><div id="si"></div>
+      <p class="hint">We email you a sign-in link. Open it in this same browser; this page continues by itself. If the link opens somewhere else, return to Claude and choose Connect again.</p>`;
+    // Remember where to come back to if the email link opens in a new tab (same browser). Short-lived and cleared on use.
+    const keep = () => { try { localStorage.setItem("moe_next", JSON.stringify({ p: location.pathname + location.search, t: Date.now() })); } catch {} };
+    const si = document.getElementById("si"); si.addEventListener("submit", keep, true);
+    return mountSignIn(si, show);
+  }
   if (!r.ok) return fail(expired);
   const { client_name: name, redirect_host: host } = r.data;
   const named = (await me())?.agent?.name;

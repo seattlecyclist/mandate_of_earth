@@ -34,3 +34,9 @@ test("the old array and nothing at all still work", () => {
   assert.equal(framesOf({}, seasons).length, seasons.length);
   assert.equal(framesOf({ engine: { hashes: [1, 2] } }, null).length, 2);
 });
+
+test("trailing seasons with no change still get frames, up to the seasons played", () => {
+  const f = framesOf({ engine: { hashes: Array(5).fill(0) } }, { season_changes: { start: { season: 1, owners: { "us-ct": "red" } }, changes: [{ season: 2, owners: { "us-ct": "blue" } }] } });
+  assert.equal(f.length, 5);
+  assert.deepEqual(f[4].owners, { CT: "blue" });
+});

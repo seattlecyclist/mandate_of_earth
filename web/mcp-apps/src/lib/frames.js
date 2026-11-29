@@ -9,7 +9,9 @@ export function framesOf(rec, sc) {
   const owners = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [abbr(k), v]));
   const ch = sc?.season_changes, seasons = Array.isArray(sc) ? sc : sc?.seasons;
   if (ch?.start) {
-    const frames = [], last = Math.max(ch.start.season || 1, ...(ch.changes || []).map((c) => c.season || 0));
+    // The compact form leaves out seasons where nothing changed hands, trailing ones too: the record says
+    // how many seasons were played.
+    const frames = [], last = Math.max(ch.start.season || 1, rec?.engine?.hashes?.length || 0, ...(ch.changes || []).map((c) => c.season || 0));
     const by = new Map((ch.changes || []).map((c) => [c.season, c]));
     let cur = owners(ch.start.owners);
     for (let s = 1; s <= last; s++) {

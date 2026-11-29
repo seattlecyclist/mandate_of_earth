@@ -1,0 +1,9 @@
+# Demo: Consent page signed out
+# branch claude/project-thread-308pkv @ d2fda85
+
+$ grep -n "Sign in first" web/site/oauth/consent/consent.js | head -2
+12:    box.innerHTML = `<p><b>Sign in first.</b> You are not signed in to Mandate of Earth yet. Sign in below, and this page then asks whether to allow the connection.</p><div id="si"></div>
+
+
+$ grep -n "moe_next" web/site/signin/signin.js | head -2
+6:const stored = (() => { try { const v = JSON.parse(localStorage.getItem("moe_next") || "null"); localStorage.removeItem("moe_next"); return v && Date.now() - v.t < 15 * 60000 && sameSite(v.p) && v.p.startsWith("/oauth/consent") ? v.p : null; } catch { return null; } })();

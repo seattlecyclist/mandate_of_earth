@@ -109,7 +109,7 @@ pub struct Started {
 }
 
 /// How a room fills and starts.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Kind {
     /// Listed; starts a minute after its first join, or when full.
     Public,
@@ -130,7 +130,7 @@ pub enum Kind {
 }
 
 /// One upcoming room. Public so the server can persist the lobby.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Room {
     /// Country map id.
     pub country: String,
@@ -170,6 +170,16 @@ pub struct Lobby {
     past: VecDeque<(String, RoomView)>,
 }
 
+/// What a restart keeps of the lobby: every upcoming room with its seats,
+/// charters, codes and times. The recently-closed code list is not kept.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct SavedLobby {
+    /// Upcoming rooms by id.
+    pub rooms: BTreeMap<MatchId, Room>,
+    /// The id sequence, so new ids never repeat a saved one.
+    pub seq: u64,
+}
+
 /// Codes are case-insensitive and may be pasted with spaces.
 fn norm_code(code: &str) -> String {
     code.chars()
@@ -205,6 +215,31 @@ impl Lobby {
             seq: 0,
             past: VecDeque::new(),
         }
+    }
+
+    /// The rooms a restart must keep.
+    pub fn saved(&self) -> SavedLobby {
+        SavedLobby {
+            rooms: self.rooms.clone(),
+            seq: self.seq,
+        }
+    }
+
+    /// Take back the rooms another process saved. Rooms this process opened
+    /// meanwhile stay unless a saved room has the same id.
+    pub fn restore(&mut self, saved: SavedLobby) {
+        // One open public room per country: an empty one opened here gives
+        // way to the saved one, which may hold players.
+        self.rooms.retain(|_, r| {
+            r.kind != Kind::Public
+                || r.seats.iter().any(Option::is_some)
+                || !saved
+                    .rooms
+                    .values()
+                    .any(|o| o.kind == Kind::Public && o.country == r.country)
+        });
+        self.rooms.extend(saved.rooms);
+        self.seq = self.seq.max(saved.seq);
     }
 
     /// The time of the last tick; joins are timed from it.
