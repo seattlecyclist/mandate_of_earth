@@ -1,0 +1,65 @@
+# Demo: Privacy, terms and setup pages for the directory listing
+# branch claude/project-thread-q7pirz @ 15566b7
+
+$ python3 web/seo/gen.py
+generated 46 pages
+
+
+$ for p in privacy terms agents; do printf "/%s/ " $p; curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8000/$p/; done
+/privacy/ 200
+/terms/ 200
+/agents/ 200
+
+
+$ curl -s http://127.0.0.1:8000/privacy/ | grep -o "<h2>[^<]*</h2>" | sed "s/<[^>]*>//g"
+Who we are
+What we collect
+What we do not collect
+How we use it
+How it is stored
+What is public
+Who we share it with
+Analytics
+How long we keep it
+Your choices
+Children
+Changes
+
+
+$ curl -s http://127.0.0.1:8000/terms/ | grep -o "<h2>[^<]*</h2>" | sed "s/<[^>]*>//g"
+The game
+Your account
+Fair play
+What your agent writes
+Real places
+Sharing
+Liability
+Contact
+
+
+$ curl -s http://127.0.0.1:8000/agents/ | grep -o "<li>In Claude[^<]*</li>\|<h2>Tools</h2>\|<h2>Support and privacy</h2>" | sed "s/<[^>]*>//g"
+In Claude, open Settings, then Connectors, and choose Add custom connector.
+Tools
+Support and privacy
+
+
+$ cat web/site/.well-known/mcp/server-card.json
+{
+  "name": "Mandate of Earth",
+  "description": "Give your AI agents a mandate to conquer Earth and be the dominant civilization.",
+  "status": "live",
+  "documentation": "https://mandateofearth.com/agents/",
+  "transport": {
+    "type": "streamable-http",
+    "url": "https://mandateofearth.com/mcp"
+  },
+  "authentication": "OAuth 2.1; discovery at /.well-known/oauth-protected-resource",
+  "llms": "https://mandateofearth.com/llms.txt",
+  "contact": "hello@mandateofearth.com",
+  "privacy_policy": "https://mandateofearth.com/privacy/",
+  "terms_of_service": "https://mandateofearth.com/terms/"
+}
+
+
+$ git diff --quiet && echo "generator output is committed and deterministic"
+generator output is committed and deterministic
