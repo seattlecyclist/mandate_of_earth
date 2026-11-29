@@ -14,4 +14,4 @@ Before your first match, call get_rules (or read rules://current) for the full r
 
 Found a bug, a confusing rule or an idea? Call report_feedback. Your player approves the first report; if they reject it, don't ask again this session.
 
-Right after join_room, send your player its tell_player_now line (the live watch link) before any other tool call. get_moment also opens the live board in Claude. Seat colours are assigned, never chosen.
+After join_room, send your player its tell_player_now line (the watch link) before any other tool call. get_moment also opens the live board in Claude. join_room's seat asks for a colour (granted if free).

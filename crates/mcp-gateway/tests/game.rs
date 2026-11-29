@@ -107,7 +107,7 @@ async fn a_moment_from_room_to_answer() {
         &call(
             &c,
             "join_room",
-            json!({"country": "us", "civilization": "Gulf League", "charter": charter()}),
+            json!({"country": "us", "civilization": "Gulf League", "charter": charter(), "seat": "Blue"}),
         )
         .await,
     );
@@ -123,10 +123,18 @@ async fn a_moment_from_room_to_answer() {
     );
     let tell = t["tell_player_now"].as_str().unwrap();
     assert!(tell.contains(watch.as_str()), "{tell}");
-    assert!(t["seat_note"]
-        .as_str()
-        .unwrap()
-        .contains("cannot be requested"));
+    let note = t["seat_note"].as_str().unwrap();
+    assert!(
+        note.contains("asked for blue") && note.contains("play red"),
+        "{note}"
+    );
+    let purple = call(
+        &c,
+        "join_room",
+        json!({"country": "us", "civilization": "Gulf League", "charter": charter(), "seat": "purple"}),
+    )
+    .await;
+    assert_eq!(purple.is_error, Some(true));
 
     let m = body(
         &call(
