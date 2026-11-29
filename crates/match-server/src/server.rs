@@ -3,7 +3,8 @@
 //!
 //! Memory stays bounded: house-only rooms start only while fewer than
 //! `max_live` matches run, and only the newest `keep_ended`
-//! ended matches stay in memory for replays.
+//! ended matches stay in memory; every ended match's signed log is saved to
+//! the [`LogStore`], which serves replays after that.
 
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -22,6 +23,7 @@ use crate::house::House;
 use crate::live::Handle;
 use crate::log::Signer;
 use crate::rooms::{Lobby, Occupant, RoomConfig};
+use crate::store::{LogStore, MemoryStore};
 
 /// Server limits and timings.
 #[derive(Debug, Clone)]
@@ -60,6 +62,7 @@ struct Inner {
     lobby: Mutex<Lobby>,
     matches: Mutex<BTreeMap<MatchId, Handle>>,
     ended: Mutex<VecDeque<MatchId>>,
+    store: Arc<dyn LogStore>,
 }
 
 /// The server. Cheap to clone.
@@ -104,7 +107,17 @@ impl MatchServer {
             signer,
             matches: Mutex::new(BTreeMap::new()),
             ended: Mutex::new(VecDeque::new()),
+            store: Arc::new(MemoryStore::default()),
         }))
+    }
+
+    /// Keep ended matches' signed logs in `store` (Postgres in production).
+    /// Call before the server is cloned or ticked.
+    pub fn with_store(mut self, store: Arc<dyn LogStore>) -> MatchServer {
+        if let Some(inner) = Arc::get_mut(&mut self.0) {
+            inner.store = store;
+        }
+        self
     }
 
     /// Start every room whose time has come and drop the oldest ended matches.
@@ -147,8 +160,11 @@ impl MatchServer {
         let mut matches = lock(&s.matches);
         let mut ended = lock(&s.ended);
         for (id, h) in matches.iter() {
-            if h.lock().log.is_some() && !ended.contains(id) {
+            let log = h.lock().log.clone();
+            if let Some(log) = log.filter(|_| !ended.contains(id)) {
                 ended.push_back(id.clone());
+                let (store, id) = (s.store.clone(), id.clone());
+                tokio::task::spawn_blocking(move || store.save(&id, &log));
             }
         }
         while ended.len() > s.cfg.keep_ended {
@@ -203,7 +219,10 @@ impl MatchService for MatchServer {
         self.handle(id)?.directive(seat, text)
     }
     fn replay(&self, id: &MatchId) -> Result<String> {
-        self.handle(id)?.replay()
+        match self.handle(id) {
+            Ok(h) => h.replay(),
+            Err(e) => self.0.store.load(id)?.ok_or(e),
+        }
     }
 }
 

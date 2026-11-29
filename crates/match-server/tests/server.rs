@@ -117,7 +117,15 @@ async fn empty_rooms_are_skipped_and_ended_matches_are_evicted() {
     wait_end(&s, &a[0]).await;
     wait_end(&s, &b[0]).await;
     s.tick(3_601);
-    assert!(s.replay(&a[0]).is_err(), "oldest ended match evicted");
+    assert!(
+        s.state(&a[0]).is_err(),
+        "oldest ended match evicted from memory"
+    );
+    tokio::task::yield_now().await;
+    assert!(
+        s.replay(&a[0]).is_ok(),
+        "its replay is served from the log store"
+    );
     assert!(s.replay(&b[0]).is_ok());
     let capped = server(Config {
         run_empty: true,

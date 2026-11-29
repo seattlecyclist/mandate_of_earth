@@ -16,3 +16,4 @@ pub mod live;
 pub mod log;
 pub mod rooms;
 pub mod server;
+pub mod store;
