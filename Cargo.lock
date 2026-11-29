@@ -1183,6 +1183,8 @@ version = "0.0.0"
 dependencies = [
  "arbitrary",
  "mandate-adapter",
+ "mandate-engine",
+ "mandate-engine-wasm",
  "mandate-types",
  "serde",
  "serde_json",

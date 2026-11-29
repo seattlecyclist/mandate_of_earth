@@ -1,0 +1,4 @@
+set_policy	{"bloc":0,"policy":{"weights":{"military":0.8,"invest":0.2},"sector_focus":["making"]}}
+step	
+step	
+snapshot	

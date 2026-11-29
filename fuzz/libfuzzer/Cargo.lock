@@ -85,11 +85,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "mandate-engine"
+version = "0.0.0"
+dependencies = [
+ "mandate-types",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mandate-engine-wasm"
+version = "0.0.0"
+dependencies = [
+ "mandate-engine",
+ "mandate-types",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mandate-fuzz"
 version = "0.0.0"
 dependencies = [
  "arbitrary",
  "mandate-adapter",
+ "mandate-engine",
+ "mandate-engine-wasm",
  "mandate-types",
  "serde",
  "serde_json",
