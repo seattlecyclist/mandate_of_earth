@@ -1,0 +1,45 @@
+# Demo: In-Claude views on phones: 44px touch targets, 11px label floor
+# branch claude/project-thread-xoou3f @ 8dff48b
+
+$ cat /tmp/claude-0/work/mcp/transcript.txt   # Playwright iPhone 15 profile, view frame 371px, before (main) and after (this branch)
+## live match: a moment  width=371 coarse=true hOverflow=0px
+  controls<44: 4
+    button "+" 32x32
+    button "−" 32x32
+    button "⌂" 32x32
+    button "⤢" 32x32
+  text: 92 elems, <11px: 19, <12px: 25
+    11px div.k "Mandate of Earth · L"
+    10px div.k "You are playing as"
+    10.5px small. "Red"
+    11px span.k "Ask Claude"
+    9.5px div.k "GREEN · PLAYER"
+    10px div.w "Player's agent · 10 "
+    9.5px div.k "BLUE · PLAYER"
+    10px div.w "Player's agent · 16 "
+    9.5px div.k "GOLD · PLAYER"
+    10px div.w "Player's agent · 11 "
+    9.5px div.k "RED · PLAYERYOU"
+    9.5px em. "YOU"
+    11px div.k "Season 30 · schedule"
+... (373 lines trimmed) ...
+    11px td.k "Civilization"
+    11px td.k "Dominance"
+    11px td.k "Holds"
+## charter editor  width=371 coarse=true hOverflow=0px
+  controls<44: 2
+    button "Undo changes" 131x34
+    button.primary "Save charter" 131x34
+  text: 39 elems, <11px: 0, <12px: 12
+    11px div.k "Mandate of Earth · C"
+    11px label.k "The brief · drafted "
+    11px div.k "How you mean to win"
+    11px small. "Military"
+    11px small. "Science"
+    11px small. "Culture"
+    11px small. "Economy"
+    11px small. "Diplomacy"
+    11px div.k "Risk"
+    11px span.k "Cautious"
+    11px span.k "Bold"
+    11px div.k "Pledges · up to 3, t"
