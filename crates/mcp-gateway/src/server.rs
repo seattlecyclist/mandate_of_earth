@@ -40,6 +40,7 @@ pub struct MoeServer {
     pub(crate) webhooks: Arc<crate::webhook::Webhooks>,
     pub(crate) social: Option<Arc<mandate_social_gateway::SocialService>>,
     pub(crate) share_codec: Arc<rmcp::model::RequestStateCodec>,
+    views: Arc<crate::apps::Views>,
 }
 
 impl Default for MoeServer {
@@ -80,6 +81,7 @@ impl MoeServer {
             streams: Arc::default(),
             webhooks: Arc::default(),
             social: None,
+            views: Arc::default(),
             share_codec: Arc::new(
                 rmcp::model::RequestStateCodec::try_new(key).expect("32-byte key"),
             ),
@@ -89,6 +91,17 @@ impl MoeServer {
     /// Deliver webhooks through this sender (tests use a fake one).
     pub fn with_webhook_sender(mut self, sender: Arc<dyn crate::webhook::Sender>) -> Self {
         self.webhooks = Arc::new(crate::webhook::Webhooks::new(sender));
+        self
+    }
+
+    /// Serve these MCP App views and link each tool to its view.
+    pub fn with_views(mut self, views: crate::apps::Views) -> Self {
+        for (tool, view) in views.links() {
+            if let Some(route) = self.tool_router.map.get_mut(tool) {
+                route.attr.meta = Some(crate::apps::tool_meta(&view));
+            }
+        }
+        self.views = Arc::new(views);
         self
     }
 
@@ -416,7 +429,9 @@ impl ServerHandler for MoeServer {
         _request: Option<PaginatedRequestParams>,
         _context: RequestContext<RoleServer>,
     ) -> Result<ListResourcesResult, McpError> {
-        Ok(ListResourcesResult::with_all_items(vec![rules_resource()]))
+        let mut all = vec![rules_resource()];
+        all.extend(self.views.resources());
+        Ok(ListResourcesResult::with_all_items(all))
     }
 
     async fn list_resource_templates(
@@ -477,6 +492,9 @@ impl ServerHandler for MoeServer {
         request: ReadResourceRequestParams,
         context: RequestContext<RoleServer>,
     ) -> Result<ReadResourceResponse, McpError> {
+        if let Some(view) = self.views.read(&request.uri) {
+            return Ok(view.into());
+        }
         if request.uri != RULES_URI {
             return Ok(self
                 .read_match_resource(&request.uri, &context)
