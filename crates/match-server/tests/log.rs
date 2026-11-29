@@ -4,7 +4,9 @@ use std::sync::Arc;
 
 use mandate_engine::{testmap, Map, Match, Tuning};
 use mandate_match_server::bridge::seat;
-use mandate_match_server::log::{verify, verify_replay, verifying_key, Record, SeatRecord, Signer};
+use mandate_match_server::log::{
+    influence, verify, verify_replay, verifying_key, Record, SeatRecord, Signer,
+};
 use mandate_types::{MatchId, SeatKind};
 
 fn setup() -> (Arc<Map>, Arc<Tuning>, Record) {
@@ -18,6 +20,7 @@ fn setup() -> (Arc<Map>, Arc<Tuning>, Record) {
             kind: SeatKind::House,
             persona: Some("steward".into()),
             player: None,
+            civ: Some(format!("Civ {}", b % 3)),
         })
         .collect();
     let r = Record {
@@ -130,4 +133,26 @@ fn player_keys_are_stable_across_matches_and_unlike_any_pseudonym() {
         &s.pseudonym(&MatchId::new("us-1"), "player-9")[1..]
     );
     assert!(!k.contains("player"));
+}
+
+#[test]
+fn influence_is_each_civs_share_of_the_population_it_ends_with() {
+    let (map, tuning, r) = setup();
+    let s = Signer::from_seed([7; 32]);
+    let (r, end) = verify_replay(&s.sign(&r), &s.verifying_key(), map, tuning).unwrap();
+    let inf = influence(&r, &end);
+    // Seats 0 and 3 both play "Civ 0", so their shares merge.
+    assert_eq!(inf.len(), 3);
+    let total: u32 = inf.iter().map(|s| s.share_permille).sum();
+    assert!((998..=1002).contains(&total), "{total}");
+    let mut no_civ = r.clone();
+    no_civ.seats[1].civ = None;
+    assert_eq!(influence(&no_civ, &end).len(), 2);
+    assert!(
+        influence(&no_civ, &end)
+            .iter()
+            .map(|s| s.share_permille)
+            .sum::<u32>()
+            < total
+    );
 }

@@ -249,3 +249,35 @@ async fn play_now_starts_at_once_and_is_capped() {
         "a slot frees when a match ends"
     );
 }
+
+#[tokio::test(start_paused = true)]
+async fn an_ended_match_records_its_influence_once_its_log_is_saved() {
+    use mandate_types::services::WorldStore;
+    let world = Arc::new(mandate_types::mocks::MemoryWorld::default());
+    let s = server(Config {
+        run_empty: true,
+        ..Config::default()
+    })
+    .with_world(world.clone());
+    s.tick(1_000);
+    let id = s.tick(1_800).remove(0);
+    let log = wait_end(&s, &id).await;
+    let signed: SignedLog = serde_json::from_str(&log).unwrap();
+    let record: Record = serde_json::from_str(&signed.body).unwrap();
+    assert!(
+        record.seats.iter().all(|r| r.civ.is_some()),
+        "house seats play as their persona"
+    );
+    let era = mandate_types::Era::at(record.started_at).id;
+    for _ in 0..2_000 {
+        s.tick(3_601);
+        if !world.tallies(&era).unwrap().is_empty() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    let t = world.tallies(&era).unwrap();
+    assert_eq!((t.len(), t[0].matches, t[0].country.as_str()), (1, 1, "us"));
+    let total: u32 = t[0].shares.iter().map(|s| s.share_permille).sum();
+    assert!((996..=1004).contains(&total), "{total}");
+}
