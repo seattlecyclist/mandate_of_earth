@@ -1,0 +1,11 @@
+# Demo: Owner coaching view
+# branch claude/project-thread-308pkv @ 570248d
+
+$ grep -n "x-owner-token" web/site/board/owner.js | head -3
+3:// stripped from the address bar, and sent as the x-owner-token header. Nothing here is shown to other viewers.
+33:  const r = await fetch(`/v1/matches/${encodeURIComponent(id)}/${path}`, { method: body ? "POST" : "GET", credentials: "same-origin", headers: { "x-owner-token": token, ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
+
+
+$ grep -n "mountOwner" web/site/board/board.js
+11:import { mountOwner } from "./owner.js";
+552:  if (!document.documentElement.classList.contains("embed") && !META.missing) mountOwner({ id: META.id, host: document.querySelector(".left") });
