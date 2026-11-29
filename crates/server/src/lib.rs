@@ -92,6 +92,7 @@ pub fn build(s: &Settings, mailer: Arc<dyn Mailer>) -> Result<Game, String> {
     let mut cfg = Config {
         pace: s.pace,
         run_empty: s.run_empty,
+        max_live: s.max_live,
         ..Config::default()
     };
     cfg.rooms.countries = s.countries.clone();

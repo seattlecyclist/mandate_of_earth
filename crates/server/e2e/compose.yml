@@ -1,0 +1,20 @@
+# Local stack for the end-to-end test only (never production): Postgres and a
+# dev-mode OpenBao with throwaway keys, both on loopback ports.
+name: moe-e2e
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: e2e-only
+      POSTGRES_DB: moe
+    ports: ["127.0.0.1:55432:5432"]
+    tmpfs: ["/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 1s
+      retries: 30
+  openbao:
+    image: openbao/openbao:2.4.1
+    command: ["server", "-dev", "-dev-root-token-id=e2e-root-token", "-dev-listen-address=0.0.0.0:8200"]
+    cap_add: [IPC_LOCK]
+    ports: ["127.0.0.1:58200:8200"]
