@@ -18,6 +18,7 @@ mod social;
 mod spectate;
 mod sse;
 pub mod store;
+mod summary;
 pub mod token;
 pub mod validate;
 
@@ -130,6 +131,7 @@ pub struct AppState {
     matches: Option<Arc<dyn MatchService + Send + Sync>>,
     streams: sse::Streams,
     lobby: lobby::Lobby,
+    summaries: summary::Summaries,
     passkeys: passkey::Passkeys,
     oauth: Option<Arc<oauth::OAuth>>,
     codes: authz::Codes,
@@ -175,6 +177,7 @@ impl AppState {
             matches: None,
             streams: Default::default(),
             lobby: Default::default(),
+            summaries: Default::default(),
             passkeys: Default::default(),
             oauth: None,
             codes: Default::default(),
@@ -329,6 +332,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/v1/auth/passkey/finish", post(passkey::login_finish))
         .route("/v1/matches/{id}/events", get(sse::events))
         .route("/v1/matches/{id}/spectate", get(spectate::spectate))
+        .route("/v1/matches/{id}/summary", get(summary::summary))
         .route("/v1/matches/{id}/owner", get(owner::view))
         .route("/v1/matches/{id}/directive", post(owner::directive))
         .route("/v1/rooms", get(lobby::rooms))
