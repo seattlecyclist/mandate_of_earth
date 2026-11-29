@@ -9,15 +9,9 @@ if [ -n "${BASE:-}" ] && git rev-parse -q --verify "$BASE" >/dev/null &&
 fi
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 crates/engine-wasm/build.sh "$tmp" >/dev/null
-for f in mandate_engine.wasm mandate-engine.js; do
-  cmp -s "$tmp/$f" "web/site/engine/$f" || {
-    echo "web/site/engine/$f is stale: run web/site/tools/publish.sh engine and commit it" >&2
-    echo "fresh $(sha256sum < "$tmp/$f" | cut -c1-16) $(wc -c < "$tmp/$f") bytes; committed $(sha256sum < "web/site/engine/$f" | cut -c1-16) $(wc -c < "web/site/engine/$f") bytes" >&2
-    off=$(cmp "$tmp/$f" "web/site/engine/$f" | sed -n 's/.*byte \([0-9]*\),.*/\1/p' || true); off=${off:-1}
-    echo "env RUSTFLAGS=[${RUSTFLAGS:-}] ENCODED=[${CARGO_ENCODED_RUSTFLAGS:-}] HOME=$HOME CARGO_HOME=${CARGO_HOME:-} sysroot=$(rustc --print sysroot)" >&2; rustc -vV >&2
-    echo "first difference at byte $off; fresh then committed:" >&2
-    for g in "$tmp/$f" "web/site/engine/$f"; do tail -c +"$((off > 48 ? off - 48 : 1))" "$g" | head -c 112 | od -An -tx1 -v | tr -d '\n' >&2; echo >&2; done
-    exit 1; }
-done
-echo "committed engine matches a fresh build"
+cmp -s "$tmp/mandate-engine.js" web/site/engine/mandate-engine.js || { echo "web/site/engine/mandate-engine.js is stale: run web/site/tools/publish.sh engine and commit it" >&2; exit 1; }
+if cmp -s "$tmp/mandate_engine.wasm" web/site/engine/mandate_engine.wasm; then echo "committed engine is byte-identical to a fresh build"
+else # other machines may link slightly different bytes: what matters is that both play identical matches
+  node web/site/tools/compare-engines.mjs "$tmp/mandate_engine.wasm" web/site/engine/mandate_engine.wasm || { echo "web/site/engine/mandate_engine.wasm is stale: run web/site/tools/publish.sh engine and commit it" >&2; exit 1; }
+fi
 node web/site/tools/verify-replays.mjs

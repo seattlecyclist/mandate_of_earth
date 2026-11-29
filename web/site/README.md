@@ -24,5 +24,5 @@ Regenerate with `moe run --map data/maps/us.json --seed 204 --seats opportunist,
 The header, mandate card and timeline still show the sample story; only the map, scores and dispatches come from the replay.
 
 ## Keeping the engine in step
-`web/site/tools/check-engine.sh` (CI job `site-engine`, a required gate) fails a PR that changes `crates/engine` or `crates/engine-wasm` without republishing
+`web/site/tools/check-engine.sh` (CI job `site-engine`, a required gate) fails a PR that changes `crates/engine` or `crates/engine-wasm` without republishing (a fresh build must play the same matches, hash for hash; bytes may differ across machines)
 `web/site/engine` (`web/site/tools/publish.sh engine`), or that leaves a recording in `replays/` that no longer verifies. Re-record with `moe run`.
