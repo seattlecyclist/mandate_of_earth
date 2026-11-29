@@ -12,7 +12,7 @@ pub mod pg;
 pub mod ratelimit;
 mod sse;
 pub mod store;
-mod token;
+pub mod token;
 pub mod validate;
 
 use axum::body::Bytes;
@@ -165,6 +165,7 @@ impl AppState {
                 eprintln!("persist: skipped an unreadable passkey");
             }
         }
+        self.grants.restore(&snapshot.grants);
         self.persister = Some(persister);
         self
     }

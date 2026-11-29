@@ -1,7 +1,7 @@
 //! Write-behind persistence. Reads (every request checks a session) stay in memory; changes are queued to one
 //! writer thread, so no handler ever waits on the database. State is loaded once at start.
 //!
-//! What is persisted: sessions and passkey credentials. Login tokens, one-time codes and challenges live minutes
+//! What is persisted: sessions, passkey credentials, and OAuth refresh families and tokens. Login tokens, one-time codes and challenges live minutes
 //! and are not (a gateway restart just means asking for a new link). A crash can lose the last few queued writes.
 
 use std::sync::mpsc::{sync_channel, Receiver, SyncSender};
@@ -19,6 +19,14 @@ pub enum Op {
     PutCred(Vec<u8>, String, Vec<u8>, u32),
     /// A passkey's signature counter moved.
     SetCount(Vec<u8>, u32),
+    /// An OAuth grant family starts: family id, player id, client id, expiry.
+    PutFamily(String, String, String, u64),
+    /// A family is revoked (its refresh tokens go with it).
+    DelFamily(String),
+    /// A refresh token is issued: hash, family id, expiry.
+    PutRefresh([u8; 32], String, u64),
+    /// A refresh token was spent (kept so reuse is still detected after a restart).
+    UseRefresh([u8; 32]),
 }
 
 /// Where operations end up. Runs on the writer thread.

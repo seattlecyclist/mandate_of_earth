@@ -37,6 +37,7 @@ async fn sign_in_and_logout_are_queued_and_a_saved_session_is_restored() {
     let empty = Snapshot {
         sessions: vec![],
         passkeys: vec![],
+        ..Default::default()
     };
     let st = Arc::new(
         AppState::new(Config::default(), Arc::new(MockVault), outbox.clone())
@@ -90,6 +91,7 @@ async fn sign_in_and_logout_are_queued_and_a_saved_session_is_restored() {
     let snap = Snapshot {
         sessions: vec![(saved, "p_saved".into(), u64::MAX)],
         passkeys: vec![],
+        ..Default::default()
     };
     let st = AppState::new(Config::default(), Arc::new(MockVault), outbox)
         .with_persistence(Persister::spawn(Recorder::default()), snap);

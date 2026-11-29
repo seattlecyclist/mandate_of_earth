@@ -61,6 +61,7 @@ async fn rig() -> Rig {
     let empty = Snapshot {
         sessions: vec![],
         passkeys: vec![],
+        ..Default::default()
     };
     let app = router(Arc::new(
         AppState::new(Config::default(), Arc::new(MockVault), outbox.clone())
