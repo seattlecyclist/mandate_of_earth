@@ -12,13 +12,13 @@ use mandate_types::{HubKind, Sector};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Path {
-    /// Military: every rival's home capital, or half the regions (three or more blocs).
+    /// Military: every rival's home capital, or a share of the regions it did not start with.
     Dominion = 0,
     /// Science: all five Frontier stages.
     Ascendancy = 1,
     /// Culture: Renown three times the next rival's.
     Renown = 2,
-    /// Economy: half the map's output for three seasons running (three or more blocs).
+    /// Economy: grow its share of the map's output well past its start for three seasons running (three or more blocs).
     Prosperity = 3,
     /// Diplomacy: pacts with every surviving rival and the Assembly vote at season 30.
     Concord = 4,
@@ -42,9 +42,15 @@ pub struct Outcome {
 pub const CONCORD_HELD: u32 = 8;
 /// Seasons looked back over for [`CONCORD_HELD`].
 pub const CONCORD_WINDOW: u32 = 10;
-/// Dominion by share and Prosperity need at least this many blocs: with two,
-/// half the map is the starting position.
-pub const SHARE_WINS_MIN_BLOCS: usize = 3;
+/// Prosperity needs at least this many blocs: with two, half the output is the starting position.
+pub const PROSPERITY_MIN_BLOCS: usize = 3;
+
+/// Regions a bloc has taken beyond its start, as a share of the regions it did not start with.
+pub fn conquered_share(s: &State, b: usize) -> Fx {
+    let held = s.regions.iter().filter(|r| r.owner as usize == b).count() as i64;
+    let start = s.blocs[b].regions0 as i64;
+    Fx::int(held - start) / Fx::int((s.regions.len() as i64 - start).max(1))
+}
 
 /// Whether blocs `a` and `b` have held a pact long enough to count for Concord.
 pub fn lasting_pact(s: &State, a: usize, b: usize) -> bool {
@@ -122,7 +128,7 @@ pub fn accrue(map: &Map, t: &Tuning, s: &mut State, migrants_before: &[Fx]) {
     for b in 0..n {
         let share = s.bloc_output(b) / total_y.max(Fx(1));
         let bloc = &mut s.blocs[b];
-        bloc.prosperity_streak = if share >= t.prosperity_share {
+        bloc.prosperity_streak = if share >= bloc.output_share0 + t.prosperity_gain {
             bloc.prosperity_streak.saturating_add(1)
         } else {
             0
@@ -192,15 +198,11 @@ pub fn check(t: &Tuning, s: &State) -> Option<Outcome> {
             season,
         })
     };
-    let regions = s.regions.len() as i64;
     for b in (0..n).filter(|&b| s.blocs[b].alive) {
-        let held = s.regions.iter().filter(|r| r.owner as usize == b).count() as i64;
         let all_capitals = (0..n)
             .filter(|&o| o != b)
             .all(|o| s.regions[s.blocs[o].home_capital as usize].owner as usize == b);
-        let by_share =
-            n >= SHARE_WINS_MIN_BLOCS && Fx::int(held) >= t.dominion_share * Fx::int(regions);
-        if all_capitals || by_share {
+        if all_capitals || conquered_share(s, b) >= t.dominion_share {
             return won(b, Path::Dominion);
         }
     }
@@ -222,7 +224,7 @@ pub fn check(t: &Tuning, s: &State) -> Option<Outcome> {
             }
         }
     }
-    for b in (0..n).filter(|&b| n >= SHARE_WINS_MIN_BLOCS && s.blocs[b].alive) {
+    for b in (0..n).filter(|&b| n >= PROSPERITY_MIN_BLOCS && s.blocs[b].alive) {
         if s.blocs[b].prosperity_streak >= t.prosperity_seasons {
             return won(b, Path::Prosperity);
         }
@@ -238,13 +240,11 @@ pub fn check(t: &Tuning, s: &State) -> Option<Outcome> {
 /// Progress toward each path for a bloc, 0 to 1, in [`Path`] order (Score excluded). For digests and the UI.
 pub fn progress(t: &Tuning, s: &State, b: usize) -> [Fx; 5] {
     let n = s.blocs.len();
-    let regions = Fx::int(s.regions.len() as i64);
-    let held = Fx::int(s.regions.iter().filter(|r| r.owner as usize == b).count() as i64);
     let caps = (0..n)
         .filter(|&o| o != b && s.regions[s.blocs[o].home_capital as usize].owner as usize == b)
         .count() as i64;
-    let dominion =
-        (held / (t.dominion_share * regions)).max(Fx::int(caps) / Fx::int((n as i64 - 1).max(1)));
+    let dominion = (conquered_share(s, b) / t.dominion_share.max(Fx(1)))
+        .max(Fx::int(caps) / Fx::int((n as i64 - 1).max(1)));
     let next_cost = s.research_unit * t.stage_cost * Fx::int(s.blocs[b].stages as i64 + 1);
     let ascend = (Fx::int(s.blocs[b].stages as i64)
         + (s.blocs[b].research / next_cost.max(Fx(1))).min(Fx::ONE))
@@ -299,13 +299,17 @@ mod tests {
         let (_, mut s, t) = state();
         let n = s.regions.len();
         let caps: Vec<usize> = s.blocs.iter().map(|b| b.home_capital as usize).collect();
-        let mut taken = 0;
-        for i in 0..n {
-            if !caps.contains(&i) && taken * 10 < n * 6 {
-                s.regions[i].owner = 2;
-                taken += 1;
-            }
+        // Take rivals' regions (never a capital) until one short of the share, then one more.
+        let rest = n - s.blocs[2].regions0 as usize;
+        let need = (Fx::int(rest as i64) * t.dominion_share).floor() as usize + 1;
+        let rivals: Vec<usize> = (0..n)
+            .filter(|&i| !caps.contains(&i) && s.regions[i].owner != 2)
+            .collect();
+        for &i in &rivals[..need - 1] {
+            s.regions[i].owner = 2;
         }
+        assert_eq!(check(&t, &s), None, "one region short");
+        s.regions[rivals[need - 1]].owner = 2;
         assert_eq!(
             check(&t, &s).map(|o| (o.winner, o.path)),
             Some((2, Path::Dominion))
@@ -335,26 +339,16 @@ mod tests {
     }
 
     #[test]
-    fn two_blocs_cannot_win_by_their_starting_half() {
+    fn nobody_wins_by_the_starting_layout() {
+        // Two blocs each hold about half the map from the start: that is neither
+        // Dominion (nothing taken) nor Prosperity (needs three blocs).
         let map = Map::load(&testmap::grid(8, 6, 3)).unwrap();
         let owners = partition(&map, 5, 2);
         let mut s = State::new(&map, &owners, 2);
         let t = Tuning::default();
-        // Give bloc 0 well over half the regions and a full prosperity streak each.
-        let mut moved = 0;
-        for i in 0..s.regions.len() {
-            if s.regions[i].owner == 1 && i != s.blocs[1].home_capital as usize && moved < 6 {
-                s.regions[i].owner = 0;
-                moved += 1;
-            }
-        }
         s.blocs[0].prosperity_streak = t.prosperity_seasons;
         s.blocs[1].prosperity_streak = t.prosperity_seasons;
-        assert_eq!(
-            check(&t, &s),
-            None,
-            "two blocs win only by taking the capital"
-        );
+        assert_eq!(check(&t, &s), None);
     }
 
     #[test]

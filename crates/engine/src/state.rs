@@ -87,6 +87,10 @@ pub struct BlocState {
     pub fell_below: bool,
     /// Population-weighted wellbeing at the start.
     pub wellbeing0: Fx,
+    /// Regions held at the start; Dominion counts only regions taken beyond these.
+    pub regions0: u16,
+    /// Share of the map's output at the start; Prosperity is measured against it.
+    pub output_share0: Fx,
     /// Moments held so far.
     pub moments: u8,
     /// Extra moments from shocks and being overtaken.
@@ -172,6 +176,8 @@ impl State {
                     declared_war: false,
                     fell_below: false,
                     wellbeing0: Fx::ZERO,
+                    output_share0: Fx::ZERO,
+                    regions0: owners.iter().filter(|&&o| o as usize == b).count() as u16,
                     moments: 0,
                     extra_moments: 0,
                     owed_moment: false,
@@ -195,6 +201,7 @@ impl State {
         s.research_unit = total / Fx::int(n as i64);
         for b in 0..n {
             s.blocs[b].wellbeing0 = crate::score::weighted_wellbeing(&s, b);
+            s.blocs[b].output_share0 = s.bloc_output(b) / total.max(Fx(1));
         }
         // Standing forces: two units in each capital, one at each real base.
         for (i, r) in map.regions.iter().enumerate() {
@@ -330,6 +337,8 @@ impl State {
                     | (b.extra_moments as u64) << 16,
             );
             h.fx(b.wellbeing0);
+            h.u64(b.regions0 as u64);
+            h.fx(b.output_share0);
         }
         h.fx(self.research_unit);
         match self.outcome {

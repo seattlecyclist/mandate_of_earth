@@ -69,6 +69,9 @@ pub struct Map {
     pub regions: Vec<RegionInfo>,
     /// Adjacency (borders plus corridors), sorted.
     pub adj: Vec<Vec<u16>>,
+    /// Land borders only, sorted; a region with none (an island) falls back to its corridors.
+    /// Used to cut the map into compact starting blocs.
+    pub borders: Vec<Vec<u16>>,
     /// Corridors from freight data; empty maps fall back to borders.
     pub corridors: Vec<Corridor>,
     /// Hash of all of the above.
@@ -148,6 +151,11 @@ impl Map {
                 }
             }
         }
+        let mut borders = adj.clone();
+        for b in &mut borders {
+            b.sort_unstable();
+            b.dedup();
+        }
         let mut corridors = Vec::new();
         for l in &data.links {
             let (Some(&a), Some(&b)) = (index.get(l.a.0.as_str()), index.get(l.b.0.as_str()))
@@ -172,6 +180,11 @@ impl Map {
             a.sort_unstable();
             a.dedup();
         }
+        for (b, a) in borders.iter_mut().zip(&adj) {
+            if b.is_empty() {
+                b.clone_from(a);
+            }
+        }
         let trend = unit_clamp(data.trend_growth_annual / 4.0, -0.05, 0.05);
         let mut map = Map {
             id: data.id.clone(),
@@ -179,6 +192,7 @@ impl Map {
             trend,
             regions,
             adj,
+            borders,
             corridors,
             hash: 0,
         };
@@ -212,6 +226,10 @@ impl Map {
         for a in &self.adj {
             h.u64(a.len() as u64);
             a.iter().for_each(|x| h.u64(*x as u64));
+        }
+        for b in &self.borders {
+            h.u64(b.len() as u64);
+            b.iter().for_each(|x| h.u64(*x as u64));
         }
         for c in &self.corridors {
             h.u64(((c.a as u64) << 16) | c.b as u64);
