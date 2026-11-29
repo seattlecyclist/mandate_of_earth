@@ -1,0 +1,12 @@
+# Demo: Views load fonts under the MCP Apps default CSP
+# branch claude/project-thread-xkwqlq @ 26471e3
+
+$ grep -n 'const CSP' web/mcp-apps/dev/host.js
+10:const CSP = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data:; connect-src 'none'";
+
+
+$ NODE_PATH=$(npm root -g) node web/mcp-apps/dev/csp-check.cjs
+live match: a moment             fonts loaded: 6/6  errors: none
+live match: your agent decides   fonts loaded: 6/6  errors: none
+live match: joined a room        fonts loaded: 6/6  errors: none
+charter editor                   fonts loaded: 6/6  errors: none
