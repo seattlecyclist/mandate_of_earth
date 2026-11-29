@@ -96,3 +96,25 @@ fn presets_report_lists_every_preset_and_is_deterministic() {
         assert!(r.contains(p), "missing {p}");
     }
 }
+
+#[test]
+fn pick_ranks_matches_and_its_log_verifies() {
+    let log = std::env::temp_dir().join("moe-test-pick.json");
+    let p = log.to_str().unwrap();
+    let a = args(&[
+        "--maps",
+        "grid:10x8:7",
+        "--matches",
+        "12",
+        "--top",
+        "3",
+        "--log",
+        p,
+    ]);
+    let out = cmd::pick(&a).unwrap();
+    assert_eq!(out, cmd::pick(&a).unwrap());
+    assert_eq!(out.lines().count(), 4, "{out}");
+    assert!(cmd::verify(&args(&[p, "--map", "grid:10x8:7"]))
+        .unwrap()
+        .starts_with("ok:"));
+}

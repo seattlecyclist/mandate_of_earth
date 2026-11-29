@@ -1,0 +1,11 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>O6: moe pick and match length</title><style>:root{color-scheme:light dark;--bg:#faf9f5;--fg:#1f1e1d;--card:#fff;--line:#e8e6dc;--ok:#2f7d4f;--bad:#b3392b}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1918;--fg:#ece9e0;--card:#262523;--line:#3a3835;--ok:#6fcf97;--bad:#ff8a78}}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}main{max-width:880px;margin:auto}
+h1{font-size:22px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0}
+h2{font-size:14px;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.n{opacity:.6}code{font:13px ui-monospace,monospace}
+pre{margin:0;overflow-x:auto;font:12.5px/1.45 ui-monospace,monospace}.ok{color:var(--ok)}.bad{color:var(--bad)}</style>
+<main><h1>O6: moe pick and match length</h1><p>branch <code>claude/project-thread-bdt5ji</code> @ <code>bb3cd00</code></p><section><h2><span class="n">1/2</span> <code>target/debug/moe pick --maps data/maps/us.json,data/maps/brazil.json --matches 300 --top 3</code><b class=ok>ok</b></h2><pre>rating map seed seats ending seasons lead_changes wars gap
+18.9 data/maps/us.json seed 113 [connector,opportunist,scholar,industrialist] Ascendancy s33 lead-changes 8 wars 5 gap -0.7
+17.7 data/maps/us.json seed 249 [opportunist,scholar,industrialist,steward] Ascendancy s33 lead-changes 6 wars 3 gap -1.5
+17.6 data/maps/us.json seed 99 [opportunist,scholar,industrialist,steward] Ascendancy s35 lead-changes 7 wars 3 gap -2.1</pre></section><section><h2><span class="n">2/2</span> <code>target/debug/moe balance --matches 300 --maps data/maps/us.json,data/maps/brazil.json | grep &#x27;Match length&#x27;</code><b class=ok>ok</b></h2><pre>Match length (seasons): 10th percentile 13, median 27, 90th percentile 36. Dominion wins by season 12: 5.3% of matches; by season 20: 21.3%.</pre></section></main>

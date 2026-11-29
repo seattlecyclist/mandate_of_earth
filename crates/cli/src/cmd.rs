@@ -207,6 +207,53 @@ pub fn presets(a: &Args) -> Res<String> {
     )
 }
 
+/// `moe pick --maps M --matches N [--top K] [--log best.json]`: matches worth watching, best first.
+/// Same options as `balance`; `--log` writes the best match's replay log.
+pub fn pick(a: &Args) -> Res<String> {
+    let names: Vec<String> = a
+        .get("maps")
+        .unwrap_or("data/maps/us.json")
+        .split(',')
+        .map(String::from)
+        .collect();
+    let maps = names
+        .iter()
+        .map(|n| maps::load(n).map(|m| (n.clone(), m)))
+        .collect::<Res<Vec<_>>>()?;
+    let o = balance::Opts {
+        maps,
+        pool: Seat::parse_list(
+            a.get("pool")
+                .unwrap_or("industrialist,steward,connector,opportunist,scholar"),
+        )?,
+        blocs: a.num("blocs", 4usize)?,
+        matches: a.num("matches", 300u64)?,
+        seed0: a.num("seed", 1u64)?,
+        tuning: tuning(a)?,
+    };
+    let picks = crate::pick::find(&o, a.num("top", 5usize)?)?;
+    if let (Some(p), Some(best)) = (a.get("log"), picks.first()) {
+        let json = serde_json::to_string(&best.log).map_err(|e| e.to_string())?;
+        std::fs::write(p, json).map_err(|e| format!("write {p}: {e}"))?;
+    }
+    let mut out = String::from("rating map seed seats ending seasons lead_changes wars gap\n");
+    for p in &picks {
+        out += &format!(
+            "{:.1} {} seed {} [{}] {} s{} lead-changes {} wars {} gap {:.1}\n",
+            p.rating,
+            names[p.map],
+            p.seed,
+            p.seats.join(","),
+            p.ending,
+            p.seasons,
+            p.lead_changes,
+            p.wars,
+            p.gap
+        );
+    }
+    Ok(out)
+}
+
 /// `moe verify LOG.json --map M [--tuning T.json]`: replay a log and check every season's hash.
 pub fn verify(a: &Args) -> Res<String> {
     let p = a.pos.first().ok_or("usage: moe verify LOG.json --map M")?;
