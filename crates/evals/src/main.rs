@@ -1,10 +1,11 @@
 //! `moe-eval`: archive corpora and regression evals for Mandate of Earth.
-use mandate_evals::{case, fun, knobs, sim, synth, Res};
+use mandate_evals::{case, fun, knobs, regress, sim, synth, Res};
 use std::collections::HashMap;
 
 const USAGE: &str =
     "usage: moe-eval synth --maps M1,M2 --matches N [--seed S] [--blocs 4] --out corpus.jsonl
        moe-eval replay corpus.jsonl --maps M1,M2 [--mode exact|resim|replay] [--tuning t.json] [--set k=v,..]
+       moe-eval regress corpus.jsonl --maps M1,M2 [--tuning t.json] [--set k=v,..] [--mode resim|replay] [--md out.md] [--json out.json]
        moe-eval fun corpus.jsonl --maps M1,M2 [--mode resim|replay] [--json out.json]";
 
 fn flags(raw: &[String]) -> Res<(HashMap<String, String>, Vec<String>)> {
@@ -80,6 +81,29 @@ fn run(raw: &[String]) -> Res<String> {
                 );
             }
             Ok(out)
+        }
+        Some("regress") => {
+            let path = pos.first().ok_or(USAGE)?;
+            let mode = match f.get("mode").map(String::as_str) {
+                Some("resim") => sim::Mode::Resim,
+                _ => sim::Mode::Replay,
+            };
+            let r = regress::run(&case::read(path)?, &maps, tuning, mode)?;
+            let md = regress::markdown(&r);
+            if let Some(p) = f.get("md") {
+                std::fs::write(p, &md).map_err(|e| e.to_string())?;
+            }
+            if let Some(p) = f.get("json") {
+                let j = serde_json::to_string(&r).map_err(|e| e.to_string())?;
+                std::fs::write(p, j).map_err(|e| e.to_string())?;
+            }
+            if r.divergences > 0 {
+                return Err(format!(
+                    "{md}\n{} replays under the recorded rules diverged",
+                    r.divergences
+                ));
+            }
+            Ok(md)
         }
         Some("fun") => {
             let path = pos.first().ok_or(USAGE)?;
