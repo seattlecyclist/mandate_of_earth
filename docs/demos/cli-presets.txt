@@ -1,5 +1,5 @@
 # Demo: O5: moe presets
-# branch claude/project-thread-bdt5ji @ 26d8552
+# branch claude/project-thread-bdt5ji @ 4852433
 
 $ target/debug/moe presets --maps data/maps/us.json --matches 100
 # Player presets vs house presets
