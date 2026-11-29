@@ -31,15 +31,50 @@ struct CodeReq {
 
 /// Wrong guesses allowed per request before it is burned (1 in 200,000 for a six-digit code).
 const MAX_ATTEMPTS: u8 = 5;
+/// Wrong guesses allowed per address across all its requests, per window. Asking for more links does not buy
+/// more guesses at one inbox.
+const EMAIL_FAILS: u32 = 5;
+const EMAIL_WINDOW: u64 = 900;
+/// Wrong guesses allowed server-wide per window. Past it the typed-code path pauses (links keep working), which
+/// caps what a botnet spread over many addresses can win: at most this many guesses per window.
+const GLOBAL_FAILS: u32 = 100;
+const GLOBAL_WINDOW: u64 = 300;
+/// Tracked addresses; when full of live entries new ones are refused rather than evicting a lock.
+const FAIL_CAP: usize = 100_000;
 struct Session {
     player: PlayerId,
     expires: u64,
+}
+
+impl Inner {
+    /// Count a wrong typed code against its address and against the whole server.
+    fn note_fail(&mut self, who: Hash, now: u64) {
+        if self.global.1 <= now {
+            self.global = (0, now + GLOBAL_WINDOW);
+        }
+        self.global.0 += 1;
+        if self.fails.len() >= FAIL_CAP {
+            self.fails.retain(|_, (_, end)| *end > now);
+        }
+        if self.fails.len() >= FAIL_CAP && !self.fails.contains_key(&who) {
+            return;
+        }
+        let e = self.fails.entry(who).or_insert((0, now + EMAIL_WINDOW));
+        if e.1 <= now {
+            *e = (0, now + EMAIL_WINDOW);
+        }
+        e.0 += 1;
+    }
 }
 
 #[derive(Default)]
 struct Inner {
     tokens: HashMap<Hash, LoginToken>,
     reqs: HashMap<Hash, CodeReq>,
+    /// Wrong typed codes per address hash: (count, window end).
+    fails: HashMap<Hash, (u32, u64)>,
+    /// Wrong typed codes server-wide: (count, window end).
+    global: (u32, u64),
     sessions: HashMap<Hash, Session>,
 }
 
@@ -153,23 +188,33 @@ impl Store {
     pub fn consume_code(&self, request: &str, code: &str, now: u64) -> Option<String> {
         let mut g = self.lock();
         let rh = hash(request);
-        let r = g.reqs.get_mut(&rh)?;
-        if r.expires <= now {
-            let th = r.token;
+        if g.global.1 > now && g.global.0 >= GLOBAL_FAILS {
+            return None; // the typed-code path is paused while it is being guessed at
+        }
+        let r = g.reqs.get(&rh)?;
+        let (th, expires, right) = (r.token, r.expires, r.code == code_hash(request, code));
+        let who = hash(&g.tokens.get(&th)?.email.to_lowercase());
+        if expires <= now {
             g.reqs.remove(&rh);
             g.tokens.remove(&th);
             return None;
         }
-        if r.code != code_hash(request, code) {
+        if g.fails
+            .get(&who)
+            .is_some_and(|&(n, end)| end > now && n >= EMAIL_FAILS)
+        {
+            return None; // this address has used its guesses for the window
+        }
+        if !right {
+            g.note_fail(who, now);
+            let r = g.reqs.get_mut(&rh)?;
             r.attempts += 1;
             if r.attempts >= MAX_ATTEMPTS {
-                let th = r.token;
                 g.reqs.remove(&rh);
                 g.tokens.remove(&th);
             }
             return None;
         }
-        let th = r.token;
         g.reqs.remove(&rh);
         let t = g.tokens.remove(&th)?;
         (t.expires > now).then_some(t.email)
@@ -262,8 +307,55 @@ mod tests {
         assert_eq!(s.consume_code(&r, &c, 200), None);
         assert_eq!(s.consume_token(&t, 200), None);
         // Expiry.
-        let (_, r, c) = s.issue_login("a@x.com", 900, 100).unwrap();
+        let (_, r, c) = s.issue_login("z@x.com", 900, 100).unwrap();
         assert_eq!(s.consume_code(&r, &c, 1000), None);
+    }
+
+    #[test]
+    fn asking_for_more_links_does_not_buy_more_guesses_at_one_inbox() {
+        let s = Store::new(100);
+        let wrong = |c: &str| if c == "000000" { "000001" } else { "000000" };
+        // Five misses spread over several requests for one address use up its window.
+        for _ in 0..3 {
+            let (_, r, c) = s.issue_login("v@x.com", 900, 100).unwrap();
+            for _ in 0..2 {
+                assert_eq!(s.consume_code(&r, wrong(&c), 110), None);
+            }
+        }
+        let (_, r, c) = s.issue_login("v@x.com", 900, 120).unwrap();
+        assert_eq!(
+            s.consume_code(&r, &c, 130),
+            None,
+            "locked even with the right code"
+        );
+        // Other addresses are unaffected, and the lock ends with its window.
+        let (_, r, c) = s.issue_login("w@x.com", 900, 120).unwrap();
+        assert_eq!(s.consume_code(&r, &c, 130).as_deref(), Some("w@x.com"));
+        let (_, r, c) = s.issue_login("v@x.com", 2000, 120).unwrap();
+        assert_eq!(s.consume_code(&r, &c, 1100).as_deref(), Some("v@x.com"));
+    }
+
+    #[test]
+    fn many_addresses_cannot_widen_the_guessing_past_the_global_cap() {
+        let s = Store::new(1000);
+        let mut handles = vec![];
+        for i in 0..40 {
+            handles.push(s.issue_login(&format!("u{i}@x.com"), 900, 100).unwrap());
+        }
+        // 100 wrong guesses (3 each over 34 addresses) trip the server-wide pause.
+        for (_, r, c) in handles.iter().take(34) {
+            let wrong = if c == "000000" { "000001" } else { "000000" };
+            for _ in 0..3 {
+                s.consume_code(r, wrong, 110);
+            }
+        }
+        let (_, r, c) = &handles[39];
+        assert_eq!(s.consume_code(r, c, 120), None, "paused while guessed at");
+        // Links are not affected, and the pause ends.
+        let (t, ..) = &handles[38];
+        assert!(s.consume_token(t, 120).is_some());
+        let (_, r, c) = &handles[37];
+        assert_eq!(s.consume_code(r, c, 500).as_deref(), Some("u37@x.com"));
     }
 
     #[test]
