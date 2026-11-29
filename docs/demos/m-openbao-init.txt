@@ -1,0 +1,16 @@
+# Demo: M: OpenBao init for the Kamal game stack (local OpenBao 2.4.1, fake ssh)
+# branch claude/openbao-init-kamal @ 72683ec
+
+$ ITEM=moe-secrets-demo /private/tmp/claude-501/baodemo.sh
+openbao container: Up
+keys shown: 3
+after unseal: ['Sealed                  false']
+done: transit keys created, pii-vault token stored in Keychain (moe-secrets), root token revoked.
+rerun: already initialised; use: deploy/kamal/game/openbao-init.sh unseal
+Keychain openbao_token_pii set: True
+password has been deleted.
+
+
+$ deploy/tests/check.sh
+
+deploy checks passed
