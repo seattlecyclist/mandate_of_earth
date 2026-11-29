@@ -104,6 +104,7 @@ async fn a_player_joins_plays_through_the_service_and_gets_a_replay() {
     assert!(log.contains("\"sig\""));
     let end = s.state(&t.match_id).unwrap();
     assert!(end.ended && end.winner.is_some() && end.path.is_some());
+    assert_eq!(end.country, "us");
     assert_eq!(end.seasons, Tuning::default().seasons);
     // Per-season owners for views that can't run the engine: one entry per
     // season, every region held by a seat of this match.

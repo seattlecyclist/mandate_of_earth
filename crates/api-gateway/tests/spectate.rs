@@ -20,6 +20,7 @@ impl MatchService for Fake {
         match id.0.as_str() {
             "us-2" => Ok(MatchState {
                 id: id.clone(),
+                country: String::new(),
                 season: Season(40),
                 seats: vec![(
                     SeatId::new("red"),

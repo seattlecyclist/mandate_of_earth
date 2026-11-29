@@ -15,6 +15,7 @@ impl MatchService for MockMatch {
     fn state(&self, id: &MatchId) -> Result<MatchState> {
         Ok(MatchState {
             id: id.clone(),
+            country: String::new(),
             season: Season(1),
             seats: vec![],
             owners: vec![],

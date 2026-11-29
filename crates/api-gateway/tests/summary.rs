@@ -27,6 +27,7 @@ impl MatchService for Fake {
         }
         Ok(MatchState {
             id: id.clone(),
+            country: String::new(),
             season: Season(2),
             seats: vec![],
             owners: vec![],

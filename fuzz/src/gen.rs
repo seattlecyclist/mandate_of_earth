@@ -91,6 +91,7 @@ pub fn match_state(u: &mut Unstructured<'_>) -> Result<MatchState> {
         .collect::<Result<_>>()?;
     Ok(MatchState {
         id: MatchId(text(u)?),
+        country: String::new(),
         season: season(u)?,
         seats,
         owners,
