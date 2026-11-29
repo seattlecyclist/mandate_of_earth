@@ -19,6 +19,7 @@ mod openbao;
 mod pg;
 pub mod server;
 mod store;
+pub mod tls;
 mod vault;
 
 pub use client::HttpVault;
