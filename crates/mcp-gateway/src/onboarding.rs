@@ -10,7 +10,7 @@ pub const RULES: &str = include_str!("../rules/rules.md");
 
 /// Version of [`RULES`]. Bump it whenever the rules text or game rules change,
 /// so `get_moment` and resource subscribers can tell agents to re-read them.
-pub const RULES_VERSION: &str = "2026-11-29.5";
+pub const RULES_VERSION: &str = "2026-11-29.6";
 
 /// URI of the rules resource.
 pub const RULES_URI: &str = "rules://current";
@@ -29,8 +29,7 @@ mod tests {
         let words = INSTRUCTIONS.split_whitespace().count();
         assert!((250..=360).contains(&words), "{words} words");
         for must in [
-            "40 seasons",
-            "30 seconds",
+            "seconds left",
             "Dominion",
             "Ascendancy",
             "Renown",
@@ -42,6 +41,17 @@ mod tests {
         ] {
             assert!(INSTRUCTIONS.contains(must), "instructions miss {must}");
         }
+        // Clients cache server instructions, so they carry no tuning numbers:
+        // a balance change must not leave agents quoting old thresholds.
+        let victory = INSTRUCTIONS
+            .lines()
+            .find(|l| l.starts_with("Victory paths"))
+            .unwrap();
+        assert!(!victory.chars().any(|c| c.is_ascii_digit()), "{victory}");
+        assert!(
+            !INSTRUCTIONS.contains("seasons 1, 10"),
+            "no moment schedule"
+        );
     }
 
     #[test]
