@@ -33,15 +33,11 @@ async fn present_views_are_linked_and_served() {
         let t = tools.iter().find(|t| t.name == name).unwrap();
         serde_json::to_value(&t.meta).unwrap()["ui"]["resourceUri"].clone()
     };
-    for t in [
-        "get_moment",
-        "join_room",
-        "submit_moment",
-        "answer_offers",
-        "command",
-    ] {
+    for t in ["get_moment", "join_room", "command", "spectate"] {
         assert_eq!(link(t), live.as_str(), "{t}");
     }
+    // Answering a moment must not mount another board.
+    assert!(link("submit_moment").is_null() && link("answer_offers").is_null());
     assert!(link("get_replay").is_null(), "no replay view, no link");
     let flat = |name: &str| {
         let t = tools.iter().find(|t| t.name == name).unwrap();
@@ -65,6 +61,7 @@ async fn present_views_are_linked_and_served() {
         serde_json::json!([])
     );
     assert!(v[0]["text"].as_str().unwrap().contains("live"));
+    assert_eq!(v[0]["_meta"]["ui"]["preferredDisplayMode"], "fullscreen");
     // The versioned URI, and an older build's, serve the current build too.
     for u in [live.as_str(), "ui://charter/match-live?v=00000000"] {
         let r = c

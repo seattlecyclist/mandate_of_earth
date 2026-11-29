@@ -43,6 +43,7 @@ pub struct MoeServer {
     views: Arc<crate::apps::Views>,
     pub(crate) world: Option<Arc<dyn mandate_types::services::WorldStore + Send + Sync>>,
     pub(crate) watchers: Arc<crate::phone::Watchers>,
+    pub(crate) limits: Arc<crate::board::Limits>,
 }
 
 impl Default for MoeServer {
@@ -92,6 +93,7 @@ impl MoeServer {
             views: Arc::default(),
             world: None,
             watchers: Arc::default(),
+            limits: Arc::default(),
             share_codec: Arc::new(
                 rmcp::model::RequestStateCodec::try_new(key).expect("32-byte key"),
             ),
