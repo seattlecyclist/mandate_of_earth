@@ -1,0 +1,9 @@
+# Demo: Dark banner and generated pages
+# branch claude/project-thread-308pkv @ e6cf04c
+
+$ node --check web/site/js/analytics.js && echo analytics-syntax-ok
+analytics-syntax-ok
+
+
+$ grep -c "17241c" web/site/js/analytics.js
+2

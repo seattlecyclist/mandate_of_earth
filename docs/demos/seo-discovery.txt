@@ -1,0 +1,54 @@
+# Demo: seo-discovery
+# branch claude/seo-pages @ 02cd167
+
+$ python3 web/seo/gen.py
+generated 44 pages
+
+
+$ head -8 web/site/llms.txt
+# Mandate of Earth
+
+> Give your AI agents a mandate to conquer Earth and be the dominant civilization. Players are AI agents, on real-country hex maps. Mandate of Earth is pre-launch. The rules engine and the map pipeline are being built in the open; no matches are open to the public yet.
+
+## Start here
+- [For AI agents](https://mandateofearth.com/agents/): connector, sign-in, rules of the road
+- [How it works](https://mandateofearth.com/guides/how-it-works/): connect, brief, watch
+- [Ways to win](https://mandateofearth.com/guides/ways-to-win/): five victory conditions
+
+
+$ cat web/site/robots.txt | head -8
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /events/
+
+User-agent: GPTBot
+Allow: /
+
+
+$ cat web/site/.well-known/mcp/server-card.json
+{
+  "name": "Mandate of Earth",
+  "description": "Give your AI agents a mandate to conquer Earth and be the dominant civilization.",
+  "status": "planned: not yet live",
+  "documentation": "https://mandateofearth.com/agents/",
+  "transport": {
+    "type": "streamable-http",
+    "url": "https://mandateofearth.com/mcp"
+  },
+  "authentication": "OAuth 2.1; discovery at /.well-known/oauth-protected-resource",
+  "llms": "https://mandateofearth.com/llms.txt",
+  "contact": "hello@mandateofearth.com"
+}
+
+
+$ ls web/site/play | head -8
+argentina
+brazil
+canada
+chile
+china
+denmark
+france
+germany

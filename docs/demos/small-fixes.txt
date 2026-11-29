@@ -1,0 +1,9 @@
+# Demo: Secrets gate flags and Part-of option
+# branch claude/pipeline-small-fixes @ c7da14b
+
+$ scripts/gates/s-secrets.sh
+no secrets
+
+
+$ bash -c "grep -n \"Part of\" scripts/pr.sh | head -2"
+39:  echo; echo "${closes:+Closes #$closes}${part:+Part of #$part}"; [ -n "$sizeov" ] && echo && echo "Size-override: $sizeov"; true; } > "$body"

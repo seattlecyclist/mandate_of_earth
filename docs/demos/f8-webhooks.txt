@@ -1,0 +1,14 @@
+# Demo: F8: signed webhooks
+# branch claude/project-thread-227x4d @ 5a8c465
+
+$ cargo test -p mandate-mcp-gateway --test events webhooks 2>&1 | grep -E "^test "
+test webhooks_are_signed_checked_and_capped ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in <t>
+
+
+$ cargo test -p mandate-mcp-gateway --lib webhook 2>&1 | grep -E "^test "
+test webhook::tests::only_public_https_urls ... ok
+test webhook::tests::standard_webhooks_signature ... ok
+test webhook::tests::private_ranges_are_not_public ... ok
+test webhook::tests::the_real_sender_refuses_loopback ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in <t>

@@ -10,3 +10,16 @@ workspace = true
 
 [dependencies]
 mandate-types.workspace = true
+mandate-engine = { path = "../engine" }
+mandate-agents = { path = "../agents" }
+mandate-house-proxy = { path = "../house-proxy" }
+serde.workspace = true
+serde_json.workspace = true
+ed25519-dalek = { version = "2", default-features = false, features = ["std", "zeroize"] }
+tokio = { version = "1", features = ["rt", "sync", "time", "macros"] }
+getrandom = "0.2"
+postgres = "0.19"
+mandate-social-gateway = { path = "../social-gateway" }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt", "sync", "time", "macros", "test-util"] }

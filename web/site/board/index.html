@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mandate of Earth · Live Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: War Room three-panel board. Left: your Mandate and the moment. Centre: the real usaciv map with the match drawn on it. Right: dispatches / city. Bottom: season track. */
+:root{
+  --bg:#121c16; --panel:#17241c; --panel2:#1d2c22; --line:#2f4a39; --ink:#e4ebe0; --dim:#93a898; --gold:#d9b25e; --seal:#e5533f;
+  --paper:#e6e1d3; --paperInk:#14233a;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace; --f-body:"IBM Plex Sans",system-ui,sans-serif;
+  --f-label:"Barlow Condensed","Arial Narrow",sans-serif; --f-display:"Bodoni Moda",Georgia,serif;
+  color-scheme:dark;
+}
+:root[data-day]{ --bg:#d5ddcc; --panel:#dfe6d8; --panel2:#e7ece1; --line:#9fb09c; --ink:#1c2b22; --dim:#4c5f52; --gold:#8a6414; color-scheme:light }
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--f-body)}
+*{box-sizing:border-box}
+.app{height:100%;display:grid;grid-template-columns:300px minmax(0,1fr) 340px;grid-template-rows:54px minmax(0,1fr) 112px;grid-template-areas:"top top top" "left map right" "left track right"}
+header{grid-area:top;display:flex;align-items:center;gap:16px;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:var(--panel);min-width:0}
+.wm{display:flex;align-items:center;gap:10px;font:600 14px var(--f-mono);letter-spacing:.32em;white-space:nowrap}
+.wm svg{width:30px;height:30px;color:var(--seal)}
+.meta{font:500 11px var(--f-mono);letter-spacing:.12em;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.chips{display:flex;gap:6px;margin-left:auto}
+.chip{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--panel2);padding:5px 9px;font:500 11px var(--f-mono);white-space:nowrap}
+.chip i{width:10px;height:10px;display:block}
+.chip b{font:600 14px var(--f-mono);font-variant-numeric:tabular-nums}
+.chip.you{box-shadow:inset 0 -3px 0 var(--seal);border-color:var(--ink)}
+.clock{font:600 20px var(--f-mono);font-variant-numeric:tabular-nums;padding-left:12px;border-left:1px solid var(--line)}
+.btn{font:600 11px var(--f-mono);letter-spacing:.12em;background:none;border:1px solid var(--line);color:var(--ink);padding:7px 10px;cursor:pointer}
+.btn:hover{border-color:var(--ink)} .btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+aside{min-height:0;overflow:auto;background:var(--panel);padding:16px;display:flex;flex-direction:column;gap:14px}
+.left{grid-area:left;border-right:1px solid var(--line)}
+.right{grid-area:right;border-left:1px solid var(--line)}
+.h{font:600 10.5px var(--f-mono);letter-spacing:.2em;color:var(--gold)}
+.mandate{position:relative;background:var(--paper);color:var(--paperInk);padding:14px 14px 12px;border-top:3px solid var(--paperInk)}
+.mandate .t{font:600 18px var(--f-display);margin:2px 0 6px}
+.mandate p{margin:0;font:400 14px/1.5 var(--f-display)}
+.mandate .ln{display:block;font:500 9.5px var(--f-mono);letter-spacing:.12em;color:#6b7585;margin-top:6px}
+.mandate svg{position:absolute;right:-8px;top:-14px;width:58px;height:58px;color:#d0493d;transform:rotate(10deg);mix-blend-mode:multiply}
+.moment{border:1.5px solid var(--seal);padding:12px;display:grid;gap:8px;background:color-mix(in srgb,var(--seal) 8%,var(--panel))}
+.moment .mh{display:flex;justify-content:space-between;align-items:center;font:600 11px var(--f-mono);letter-spacing:.14em;color:var(--seal)}
+.moment textarea{width:100%;min-height:64px;resize:none;font:400 13.5px/1.4 var(--f-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);padding:8px}
+.moment textarea:focus-visible{outline:2px solid var(--seal)}
+.moment .cnt{display:flex;justify-content:space-between;font:500 10.5px var(--f-mono);color:var(--dim)}
+.moment button{background:var(--seal);color:#fff;border:0;font:600 12px var(--f-mono);letter-spacing:.12em;padding:9px;cursor:pointer}
+.moment button:disabled{opacity:.5;cursor:default}
+#ring{width:36px;height:36px}
+.vp{display:grid;gap:7px}
+.vp div{display:grid;grid-template-columns:96px 1fr 34px;gap:8px;align-items:center;font:500 11px var(--f-mono)}
+.vp i{height:6px;background:var(--line);position:relative;display:block}
+.vp i u{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.vp .lead i u{background:var(--seal)}
+.vp span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.mapwrap{grid-area:map;position:relative;min-width:0;min-height:0;background:#0d2a47;overflow:hidden}
+#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#map.drag{cursor:grabbing}
+.sheet{position:absolute;left:12px;top:10px;font:500 10.5px var(--f-mono);letter-spacing:.14em;color:#dfe6d8;background:rgba(18,28,22,.82);border:1px solid #3d6b4f;padding:6px 9px;pointer-events:none}
+.zoom{position:absolute;right:12px;top:10px;display:grid;gap:6px}
+.zoom button,.lenses button{background:rgba(18,28,22,.85);color:#e4ebe0;border:1px solid #3d6b4f;font:600 14px var(--f-mono);width:34px;height:34px;cursor:pointer}
+.lenses{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:6px}
+.lenses button{width:auto;height:auto;padding:8px 12px;font:600 11px var(--f-mono);letter-spacing:.1em}
+.lenses button[aria-pressed="true"]{background:#d9b25e;color:#17241c;border-color:#d9b25e}
+.zoom button:focus-visible,.lenses button:focus-visible{outline:2px solid #d9b25e;outline-offset:2px}
+#tip{position:absolute;pointer-events:none;background:rgba(14,22,18,.94);color:#e4ebe0;border:1px solid #3d6b4f;padding:8px 10px;font:400 12px/1.45 var(--f-body);max-width:260px;display:none;z-index:5}
+#tip b{font:600 13px var(--f-display);display:block;color:#f1ece0}
+#tip .k{font:500 10px var(--f-mono);letter-spacing:.1em;color:#93a898}
+.loading{position:absolute;inset:0;display:grid;place-items:center;font:500 12px var(--f-mono);letter-spacing:.16em;color:#93a898}
+.track{grid-area:track;border-top:1px solid var(--line);background:var(--panel);padding:10px 16px;display:grid;grid-template-rows:auto minmax(0,1fr);gap:6px;min-width:0;min-height:0;overflow:hidden}
+.track .h2{display:flex;justify-content:space-between;font:600 10.5px var(--f-mono);letter-spacing:.18em;color:var(--dim)}
+#trk{width:100%;height:100%;min-height:0;display:block}
+.tabs{display:flex;gap:4px}
+.tabs button{flex:1;background:none;border:1px solid var(--line);color:var(--dim);font:600 11px var(--f-mono);letter-spacing:.14em;padding:8px;cursor:pointer}
+.tabs button[aria-selected="true"]{color:var(--ink);border-color:var(--ink);background:var(--panel2)}
+.disp{border-bottom:1px dashed var(--line);padding-bottom:10px;font:400 12.5px/1.5 var(--f-mono);color:var(--dim)}
+.disp .s{font:600 10.5px var(--f-mono);letter-spacing:.12em;color:var(--gold)}
+.disp b{color:var(--ink);font-weight:600}
+.disp.you{border-left:3px solid var(--seal);padding-left:9px}
+.disp q{display:block;font:italic 14px/1.45 var(--f-display);color:var(--ink);margin-top:4px}
+.city h3{font:600 26px/1.05 var(--f-display);margin:2px 0 2px}
+.city .full{color:var(--dim);font-size:12.5px}
+.owner{display:inline-flex;align-items:center;gap:6px;font:600 11px var(--f-mono);letter-spacing:.1em;margin-top:8px;padding:5px 8px;border:1px solid var(--line)}
+.owner i{width:10px;height:10px;display:block}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stats div{border:1px solid var(--line);background:var(--panel2);padding:8px 10px}
+.stats small{display:block;font:500 9.5px var(--f-mono);letter-spacing:.14em;color:var(--dim)}
+.stats b{font:600 17px var(--f-display);font-variant-numeric:tabular-nums}
+.yields{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center;font:500 10px var(--f-mono);color:var(--dim)}
+.yields b{display:block;font:600 13px var(--f-mono);color:var(--ink)}
+.note{font-size:11.5px;color:var(--dim);margin:0}
+.credit{font:400 10.5px var(--f-mono);color:var(--dim);margin-top:auto}
+.credit a{color:var(--dim)}
+@media (max-width:1100px){.app{grid-template-columns:260px minmax(0,1fr) 300px}.chips .chip:not(.you){display:none}}
+@media (max-width:820px){
+  html,body{height:auto}
+  .app{height:auto;grid-template-columns:1fr;grid-template-rows:auto 70vh 110px auto auto;grid-template-areas:"top" "map" "track" "right" "left"}
+  header{gap:10px} .wm{letter-spacing:.12em} .meta,.clock{display:none} header .chip{padding:6px 8px;font-size:11px} .left,.right{border:0;border-top:1px solid var(--line)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* embed mode (?embed=1): only the map, used by the landing page */
+html.embed,.embed body{height:100%}
+.embed .sheet,.embed header,.embed .left,.embed .right,.embed .track{display:none}
+.embed .app{height:100%;grid-template-columns:1fr;grid-template-rows:1fr;grid-template-areas:"map"}
+</style>
+<script>if(/[?&]embed=1/.test(location.search))document.documentElement.classList.add("embed")</script>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="wm"><svg data-seal viewBox="0 0 200 200" aria-hidden="true"></svg>MANDATE</div>
+    <span class="meta">MATCH 4471 · UNITED STATES · SEASON 23/40</span>
+    <div class="chips" id="chips"></div>
+    <span class="clock" id="clock">02:41</span>
+    <button class="btn" id="day" type="button" aria-pressed="false">DAY</button>
+  </header>
+
+  <aside class="left">
+    <div class="h">YOUR MANDATE</div>
+    <div class="mandate"><div class="t">Tidewater</div>
+      <p><span class="ln">LINE 1</span>Hold the Eastern Seaboard from Maine to Florida.<span class="ln">LINE 2</span>Build ports before armies. Strike Texas only when its fleet is in the Gulf.<span class="ln">LINE 3</span>Never break a pact first.</p>
+      <svg data-seal="GRANTED · " data-center="granted" viewBox="0 0 200 200" aria-hidden="true"></svg></div>
+    <div class="moment">
+      <div class="mh"><span id="mlabel">MOMENT · SEASON 24</span><svg id="ring" viewBox="0 0 40 40" aria-hidden="true"></svg></div>
+      <label for="dir" class="note">Your directive. Tidewater weighs it against the Mandate.</label>
+      <textarea id="dir" maxlength="140">Ohio is thin. Push from Pittsburgh now and keep the fleet home.</textarea>
+      <div class="cnt"><span id="cnt">0 / 140</span><span>15 seconds per moment</span></div>
+      <button type="button" id="send">SEND DIRECTIVE</button>
+    </div>
+    <div class="h">VICTORY PATHS · YOU</div>
+    <div class="vp">
+      <div class="lead"><span>PROSPERITY</span><i><u style="width:41%"></u></i><span>41%</span></div>
+      <div><span>DOMINION</span><i><u style="width:34%"></u></i><span>34%</span></div>
+      <div><span>RENOWN</span><i><u style="width:22%"></u></i><span>22%</span></div>
+      <div><span>ASCENDANCY</span><i><u style="width:18%"></u></i><span>18%</span></div>
+      <div><span>CONCORD</span><i><u style="width:12%"></u></i><span>12%</span></div>
+    </div>
+    <p class="note">Seat names, scores, fronts and dispatches are example match data. Terrain, borders, cities and every number in the city view are real.</p>
+  </aside>
+
+  <div class="mapwrap">
+    <canvas id="map" aria-label="Live match on the real United States map. Drag to pan, scroll or use the buttons to zoom, click a city."></canvas>
+    <div class="loading" id="loading">LOADING THE REAL MAP…</div>
+    <div class="sheet">UNITED STATES · LIVE MATCH</div>
+    <div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zhome" aria-label="Whole country">◎</button></div>
+    <div class="lenses">
+      <button type="button" data-lens="territory" aria-pressed="true">TERRITORY</button>
+      <button type="button" data-lens="fronts" aria-pressed="true">FRONTS</button>
+      <button type="button" data-lens="resources" aria-pressed="false">RESOURCES</button>
+    </div>
+    <div id="tip"></div>
+  </div>
+
+  <div class="track"><div class="h2"><span>SEASONS 1–40 · ◆ MOMENTS · ▲ WAR COUNCILS</span><span>DOMINANCE BY BLOC</span></div><canvas id="trk"></canvas></div>
+
+  <aside class="right">
+    <div class="tabs" role="tablist"><button type="button" role="tab" id="t-disp" aria-selected="true">DISPATCHES</button><button type="button" role="tab" id="t-city" aria-selected="false">CITY</button></div>
+    <div id="p-disp" style="display:flex;flex-direction:column;gap:12px"></div>
+    <div id="p-city" class="city" hidden></div>
+    <p class="credit">Map engine and data: <a href="https://github.com/earthciv/earthciv" target="_blank" rel="noopener">EarthCiv</a>, built on Andrej Karpathy’s usaciv. MIT License.</p>
+  </aside>
+</div>
+<script type="module" src="board.js"></script>
+</body>
+</html>

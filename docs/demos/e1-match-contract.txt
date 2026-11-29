@@ -1,0 +1,15 @@
+# Demo: E1: MatchService contract
+# branch claude/project-thread-xd46xf @ b475321
+
+$ git diff --stat origin/main...HEAD -- crates/types
+ crates/types/src/lib.rs         |  5 +++-
+ crates/types/src/match_state.rs | 64 +++++++++++++++++++++++++++++++++++++++
+ crates/types/src/mocks.rs       | 66 +++++++++++++++++++++++++++++++++++++++--
+ crates/types/src/services.rs    | 44 +++++++++++++++++++++++----
+ 4 files changed, 170 insertions(+), 9 deletions(-)
+
+
+$ cargo test -q -p mandate-types mock_match 2>&1 | tail -4
+running 1 test
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in <t>

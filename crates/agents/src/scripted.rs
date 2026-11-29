@@ -13,8 +13,17 @@ use crate::moment::*;
 use crate::persona::Persona;
 use crate::prompt::{Digest, RegionLine, Standing};
 
-/// Season from which the Opportunist turns on its target.
-const STRIKE_SEASON: u32 = 20;
+/// Season from which the Opportunist turns on its target: the second
+/// scheduled moment, so wars have time to move borders.
+const STRIKE_SEASON: u32 = 9;
+/// Season from which the Industrialist will seize a weakly held border region
+/// from a rival behind it in the standings.
+const SEIZE_SEASON: u32 = 19;
+/// Most fronts a persona opens at once.
+const FRONTS: usize = 2;
+/// Length of a lasting pact: the longest the rules allow. Concord only counts
+/// pacts a pair has held for most of the last ten seasons.
+const LASTING_SEASONS: u32 = 10;
 
 struct View<'a> {
     ctx: &'a MomentContext,
@@ -46,6 +55,42 @@ impl<'a> View<'a> {
         let mut v = self.rivals_by_rank();
         v.sort_by_key(|s| self.broken(s));
         v
+    }
+
+    /// Largest force in any of my regions.
+    fn my_forces(&self) -> u32 {
+        self.d.mine.iter().map(|r| r.forces).max().unwrap_or(0)
+    }
+
+    /// Border regions held by `seat`, weakest garrison first, then richest.
+    fn soft_border_of(&self, seat: &SeatId) -> Vec<&'a RegionLine> {
+        let mut v = self.border_of(seat);
+        v.sort_by(|a, b| {
+            a.forces
+                .cmp(&b.forces)
+                .then(b.output.cmp(&a.output))
+                .then(a.id.cmp(&b.id))
+        });
+        v
+    }
+
+    /// Up to `n` rivals not at war with us, taken in seat order starting at a
+    /// point that advances each scheduled moment, so successive moments cover
+    /// every rival.
+    fn rotation(&self, n: usize) -> Vec<&'a SeatId> {
+        let peers: Vec<&SeatId> = self
+            .ctx
+            .rivals
+            .iter()
+            .filter(|r| !self.ctx.at_war_with.contains(*r))
+            .collect();
+        if peers.is_empty() {
+            return vec![];
+        }
+        let start = (self.d.season as usize + 1) / 10;
+        (0..n.min(peers.len()))
+            .map(|i| peers[(start + i) % peers.len()])
+            .collect()
     }
 
     /// My regions, most important first.
@@ -149,13 +194,15 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
         war: WarPlan::default(),
     };
     let mut offers = vec![];
-    let statement;
-    let reason;
+    let mut statement;
+    let mut reason;
 
     match persona {
         Persona::Industrialist => {
             policy.weights = weights(0.45, 0.25, 0.1, 0.15, 0.05, 0.0);
-            policy.sector_focus = v.pick(&ctx.sectors, &["make", "energy"]);
+            // No fixed focus: the executor then invests in each region's own
+            // strongest sector, which is what Prosperity rewards.
+            policy.sector_focus = vec![];
             let partner = rivals
                 .iter()
                 .filter(|r| !ctx.at_war_with.contains(**r) && v.broken(r) < 2)
@@ -187,6 +234,36 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
             reason =
                 "Prosperity: grow the strongest sector and buy access with costly, kept pacts."
                     .into();
+            // Protect and extend the industrial base: from the third moment,
+            // seize a weakly held border region from a rival behind us.
+            let me_rank = v.my_rank();
+            let prey = rivals
+                .iter()
+                .filter(|r| v.standing(r).is_some_and(|s| s.rank > me_rank))
+                .filter_map(|r| v.soft_border_of(r).first().map(|b| (*r, *b)))
+                .find(|(_, b)| b.forces * 2 < v.my_forces());
+            if let (true, true, Some((t, region)), Some(c)) = (
+                d.season >= SEIZE_SEASON,
+                ctx.at_war_with.is_empty(),
+                prey,
+                &capital,
+            ) {
+                policy.weights = weights(0.35, 0.2, 0.05, 0.1, 0.05, 0.25);
+                policy.war.declare_war_on.push(t.clone());
+                policy.war.raise.push(c.clone());
+                policy.war.push.push(Push {
+                    from: c.clone(),
+                    to: region.id.clone(),
+                });
+                offers.retain(|o| &o.to != t);
+                statement = format!(
+                    "{} has let {} idle long enough. We'll put it to work.",
+                    t.0, region.name
+                );
+                reason =
+                    "Prosperity: take an under-defended industrial region from a weaker rival."
+                        .into();
+            }
         }
         Persona::Steward => {
             policy.weights = weights(0.2, 0.1, 0.3, 0.0, 0.35, 0.05);
@@ -196,19 +273,26 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
                 style: BidStyle::Need,
                 project: Some(p),
             });
-            if let Some(w) = weakest {
+            // Concord counts only pacts held for most of the last ten seasons,
+            // so sign the longest truce allowed, rotating through rivals.
+            for r in v.rotation(2) {
                 offers.push(offer(
-                    w,
-                    OfferTerms::AidTransfer {
-                        share: 0.05,
-                        when: AidWhen::AfterShock,
+                    r,
+                    OfferTerms::BorderTruce {
+                        seasons: LASTING_SEASONS,
                     },
                 ));
             }
-            if let Some(s) =
-                strongest.filter(|s| Some(*s) != weakest && !ctx.at_war_with.contains(*s))
-            {
-                offers.push(offer(s, OfferTerms::BorderTruce { seasons: 5 }));
+            if offers.len() < MAX_OFFERS {
+                if let Some(w) = weakest.filter(|w| offers.iter().all(|o| &o.to != *w)) {
+                    offers.push(offer(
+                        w,
+                        OfferTerms::AidTransfer {
+                            share: 0.05,
+                            when: AidWhen::AfterShock,
+                        },
+                    ));
+                }
             }
             statement =
                 "Whoever the next storm hits, we will help rebuild. Our borders are calm.".into();
@@ -218,17 +302,12 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
             policy.weights = weights(0.25, 0.35, 0.1, 0.1, 0.2, 0.0);
             let project = v.project("link");
             if let Some(p) = project {
-                for r in v
-                    .rivals_by_record()
-                    .into_iter()
-                    .filter(|r| !ctx.at_war_with.contains(*r))
-                    .take(2)
-                {
+                for r in v.rotation(2) {
                     offers.push(offer(
                         r,
                         OfferTerms::FundCoalition {
                             project: p.clone(),
-                            seasons: 4,
+                            seasons: LASTING_SEASONS,
                         },
                     ));
                 }
@@ -244,7 +323,7 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
             let target = rivals
                 .iter()
                 .rev()
-                .find_map(|r| v.border_of(r).first().map(|b| (*r, *b)));
+                .find_map(|r| v.soft_border_of(r).first().map(|b| (*r, *b)));
             match target {
                 Some((t, region)) if d.season >= STRIKE_SEASON || ctx.at_war_with.contains(t) => {
                     policy.weights = weights(0.2, 0.1, 0.1, 0.05, 0.05, 0.5);
@@ -255,10 +334,15 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
                     if let Some(c) = &capital {
                         policy.war.raise.push(c.clone());
                         policy.war.hold.push(c.clone());
-                        policy.war.push.push(Push {
-                            from: c.clone(),
-                            to: region.id.clone(),
-                        });
+                        for r in v.soft_border_of(t).into_iter().take(FRONTS) {
+                            policy.war.push.push(Push {
+                                from: c.clone(),
+                                to: r.id.clone(),
+                            });
+                        }
+                    }
+                    if let Some(m) = mine.iter().find(|m| Some(**m) != capital.as_ref()) {
+                        policy.war.raise.push((*m).clone());
                     }
                     policy.targets = vec![region.id.clone()];
                     offers.push(offer(
@@ -318,7 +402,12 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
             }
             if let Some(s) = strongest.filter(|s| !ctx.at_war_with.contains(*s)) {
                 if offers.iter().all(|o| &o.to != s) {
-                    offers.push(offer(s, OfferTerms::BorderTruce { seasons: 6 }));
+                    offers.push(offer(
+                        s,
+                        OfferTerms::BorderTruce {
+                            seasons: LASTING_SEASONS,
+                        },
+                    ));
                 }
             }
             statement =
@@ -334,6 +423,17 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
         if let Some(c) = &capital {
             policy.war.raise.push(c.clone());
             policy.war.hold.push(c.clone());
+            // Counter-attack where the enemy's garrison is weaker than ours.
+            if let Some(r) = v
+                .soft_border_of(e)
+                .into_iter()
+                .find(|r| r.forces < v.my_forces())
+            {
+                policy.war.push.push(Push {
+                    from: c.clone(),
+                    to: r.id.clone(),
+                });
+            }
         }
         let terms = if persona == Persona::Industrialist {
             OfferTerms::Peace {

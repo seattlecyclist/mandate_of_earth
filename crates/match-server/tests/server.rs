@@ -1,0 +1,172 @@
+//! The server end to end through the MatchService and SeatAllocator traits.
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+use std::time::Duration;
+
+use mandate_engine::{testmap, Map, Tuning};
+use mandate_match_server::house::ScriptedHouse;
+use mandate_match_server::log::Signer;
+use mandate_match_server::server::{Config, MatchServer};
+use mandate_social_gateway::invite::SeatAllocator;
+use mandate_types::services::MatchService;
+use mandate_types::{Error, Event, JoinRequest, MatchId, PlayerId};
+
+fn server(cfg: Config) -> MatchServer {
+    let map = Arc::new(Map::load(&testmap::grid(8, 6, 1)).unwrap());
+    MatchServer::new(
+        cfg,
+        BTreeMap::from([("us".to_string(), map)]),
+        Arc::new(Tuning::default()),
+        Arc::new(ScriptedHouse),
+        Arc::new(Signer::from_seed([2; 32])),
+    )
+}
+
+fn req() -> JoinRequest {
+    JoinRequest {
+        country: "us".into(),
+        civ: "Gulf League".into(),
+        charter: "Hold the coast.".into(),
+        pledges: vec![],
+        risk: 3,
+    }
+}
+
+async fn wait_end(s: &MatchServer, id: &MatchId) -> String {
+    for _ in 0..2_000 {
+        if let Ok(log) = s.replay(id) {
+            return log;
+        }
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
+    panic!("no end")
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_player_joins_plays_through_the_service_and_gets_a_replay() {
+    let s = server(Config::default());
+    assert!(s.tick(1_000).is_empty());
+    let room = s.rooms().unwrap()[0].clone();
+    let ana = PlayerId::new("ana");
+    let t = s.join(&ana, &req()).unwrap();
+    assert_eq!(t.match_id, room.match_id);
+    // An invited friend takes a house seat; the inviter's next room is this one.
+    let friend = PlayerId::new("friend");
+    assert_eq!(s.next_room(&ana).unwrap(), Some(room.match_id.0.clone()));
+    let fseat = s.seat_guest(&room.match_id.0, &friend).unwrap().unwrap();
+    assert_eq!(
+        s.seat_of(&t.match_id, &friend).unwrap(),
+        Some(fseat.clone())
+    );
+    // Before start, the room's feed already holds its starting event, and a
+    // cursor taken now still lines up with the live match's feed.
+    let early = s.events_since(&t.match_id, 0).unwrap();
+    assert!(matches!(early[..], [Event::MatchStarting(_, at)] if at == t.starts_at));
+    assert!(s.events_since(&t.match_id, 1).unwrap().is_empty());
+    assert!(matches!(
+        s.events_since(&MatchId::new("us-0"), 0),
+        Err(Error::NotFound(_))
+    ));
+    assert_eq!(s.tick(1_800), vec![t.match_id.clone()]);
+    assert_eq!(s.events_since(&t.match_id, 0).unwrap()[0], early[0]);
+    assert!(s
+        .seat_guest(&room.match_id.0, &PlayerId::new("late"))
+        .unwrap()
+        .is_none());
+    let seat = s.seat_of(&t.match_id, &ana).unwrap().unwrap();
+    assert_eq!(seat, t.seat);
+    assert_eq!(s.seat_of(&t.match_id, &PlayerId::new("eve")).unwrap(), None);
+    // Play every moment as Ana's agent would, through the trait.
+    let svc: Arc<dyn MatchService + Send + Sync> = Arc::new(s.clone());
+    let (id, my) = (t.match_id.clone(), seat.clone());
+    tokio::spawn(async move {
+        loop {
+            if svc.replay(&id).is_ok() {
+                break;
+            }
+            if let Ok(Some(v)) = svc.moment(&id, &my) {
+                let _ = svc.directive(&id, &my, "keep calm");
+                let _ = svc.answer(
+                    &id,
+                    &my,
+                    &v.moment,
+                    r#"{"policy":{"weights":{"care":1}},"statement":"Calm."}"#,
+                );
+            }
+            tokio::time::sleep(Duration::from_secs(1)).await;
+        }
+    });
+    let log = wait_end(&s, &t.match_id).await;
+    assert!(log.contains("\"sig\""));
+    let ev = s.events_since(&t.match_id, 0).unwrap();
+    assert!(ev
+        .iter()
+        .any(|e| matches!(e, Event::MomentOpened(m) if m.seat == seat)));
+    assert!(matches!(ev.last(), Some(Event::MatchEnded(_))));
+    assert!(matches!(
+        s.state(&MatchId::new("nope")),
+        Err(Error::NotFound(_))
+    ));
+}
+
+#[tokio::test(start_paused = true)]
+async fn empty_rooms_are_skipped_and_ended_matches_are_evicted() {
+    let s = server(Config::default());
+    s.tick(1_000);
+    assert!(s.tick(1_800).is_empty(), "nobody joined, nothing runs");
+    let s = server(Config {
+        run_empty: true,
+        keep_ended: 1,
+        ..Config::default()
+    });
+    s.tick(1_000);
+    let a = s.tick(1_800);
+    let b = s.tick(3_600);
+    assert_eq!((a.len(), b.len()), (1, 1));
+    wait_end(&s, &a[0]).await;
+    wait_end(&s, &b[0]).await;
+    // Saves run on blocking threads, which paused time does not wait for, and
+    // finish in any order; whichever match's log is stored first is evicted.
+    let gone = |s: &MatchServer| {
+        [&a[0], &b[0]]
+            .into_iter()
+            .filter(|id| s.state(id).is_err())
+            .count()
+    };
+    for _ in 0..2_000 {
+        s.tick(3_601);
+        if gone(&s) > 0 {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    assert_eq!(
+        gone(&s),
+        1,
+        "one ended match evicted once both logs are stored"
+    );
+    for id in [&a[0], &b[0]] {
+        assert!(
+            s.replay(id).is_ok(),
+            "replays come from memory or the store"
+        );
+    }
+    let capped = server(Config {
+        run_empty: true,
+        max_live: 0,
+        ..Config::default()
+    });
+    capped.tick(1_000);
+    capped.join(&PlayerId::new("ana"), &req()).unwrap();
+    let started = capped.tick(1_800);
+    assert_eq!(
+        started.len(),
+        1,
+        "a room with players starts even at the cap"
+    );
+    assert!(
+        capped.tick(3_600).is_empty(),
+        "house-only rooms wait for room under the cap"
+    );
+}

@@ -1,0 +1,3 @@
+$ MOE_GW_TEST_DATABASE_URL=postgres://.../moe_test cargo test -p mandate-api-gateway
+test pg::tests::writes_survive_a_reload_and_expired_sessions_are_pruned ... ok
+test grants_are_queued_and_survive_a_restart ... ok

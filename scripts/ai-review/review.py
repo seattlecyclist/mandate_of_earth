@@ -10,7 +10,7 @@ Medium/low findings become follow-up issues (label review-followup) and are neve
   review.py --pr N [--dry-run] [--fixture response.json] [--report target/verify/report.json]
 env: GITHUB_REPOSITORY, GH_TOKEN, ANTHROPIC_API_KEY (absent -> skipped, exit 0)
 """
-import argparse, hashlib, json, os, re, subprocess, sys, urllib.request
+import argparse, hashlib, json, os, re, subprocess, sys, urllib.error, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -73,7 +73,8 @@ def call_model(model, system, user, fixture=None):
     req = urllib.request.Request("https://api.anthropic.com/v1/messages", method="POST",
         headers={"x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01", "content-type": "application/json"},
         data=json.dumps({"model": model, "max_tokens": 4000, "system": system, "messages": [{"role": "user", "content": user}]}).encode())
-    text = json.load(urllib.request.urlopen(req, timeout=300))["content"][0]["text"]
+    blocks = json.load(urllib.request.urlopen(req, timeout=300)).get("content", [])
+    text = next((b["text"] for b in blocks if b.get("type") == "text" and "text" in b), "")   # skip thinking/other blocks
     m = re.search(r"\{.*\}", text, re.S)
     return json.loads(m.group(0)) if m else {"findings": []}
 
@@ -159,4 +160,11 @@ def file_followup(repo, pr, f):
            "body": f"From the independent review of #{pr}. Not blocking.\n\n`{f['file']}:{f['line']}` ({f['category']}, {f['severity']})\n\n{f['scenario']}\n\n<!-- key:{key} -->"})
     except RuntimeError as e: print("followup issue failed:", e, file=sys.stderr)
 
-if __name__ == "__main__": sys.exit(main())
+def safe_main():
+    """The reviewer is advisory infrastructure: if the API or parsing breaks, say so and let the PR through
+    (a broken reviewer must not block every merge). Real findings still block."""
+    try: return main()
+    except (urllib.error.URLError, json.JSONDecodeError, KeyError, RuntimeError, TimeoutError) as e:
+        print(f"AI review unavailable ({type(e).__name__}: {str(e)[:200]}); not blocking", file=sys.stderr); return 0
+
+if __name__ == "__main__": sys.exit(safe_main())

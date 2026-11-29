@@ -8,5 +8,30 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[[bin]]
+name = "mandate-mcp"
+path = "src/main.rs"
+
 [dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "json"] }
 mandate-types.workspace = true
+mandate-agents = { path = "../agents" }
+mandate-social-gateway = { path = "../social-gateway" }
+serde.workspace = true
+serde_json.workspace = true
+# chrono stays out: RUSTSEC-2026-0543.
+rmcp = { version = "3.12", default-features = false, features = ["base64", "macros", "server", "elicitation", "request-state", "transport-streamable-http-server", "transport-io"] }
+schemars = "1"
+http = "1"
+getrandom = "0.3"
+base64 = "0.22"
+ed25519-dalek = { version = "2", default-features = false, features = ["std"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "sync"] }
+hmac = "0.12"
+sha2 = "0.10"
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+rmcp = { version = "3.12", default-features = false, features = ["client"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-util"] }

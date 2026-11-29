@@ -1,0 +1,5 @@
+# Demo: About the builder (Personnel File + Brass Seal)
+Annotated walkthrough recorded with /annotated-demo-video against web/site served locally from this branch.
+Player: https://claude.ai/artifact/Mr2NiJKyXQhgdgsop5KHUw
+Contact sheet: docs/demos/about-the-builder.png
+Steps: top bar BUILDER link -> hover opens the Personnel File -> Esc -> Brass Seal (static) -> click opens the sealed card -> 640 px layout, file opens full width.

@@ -14,6 +14,7 @@
 //! New parsers register here as their crates land (see `docs/threat-model.md`).
 
 pub mod adapter;
+pub mod engine;
 pub mod gen;
 pub mod targets;
 
@@ -28,6 +29,7 @@ pub const TARGETS: &[(&str, Target)] = &[
     ("match_state_json", targets::match_state_json),
     ("structured_roundtrip", targets::structured_roundtrip),
     ("adapter_edition", adapter::adapter_edition),
+    ("engine_session", engine::engine_session),
 ];
 
 /// Inputs larger than this are ignored; gateways reject them before parsing.

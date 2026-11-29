@@ -1,0 +1,5 @@
+# Demo: seo-index-og
+# branch claude/seo-index-og @ b9bebb4
+
+$ grep -o 'og:image[^>]*' web/site/index.html
+og:image" content="https://mandateofearth.com/og.png"

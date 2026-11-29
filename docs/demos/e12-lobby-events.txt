@@ -1,0 +1,14 @@
+# Demo: E12: players can watch an upcoming room's feed before it starts
+# branch claude/project-thread-xd46xf @ 081a5e9
+
+$ cargo test -p mandate-match-server --test server -- --nocapture
+
+running 2 tests
+test a_player_joins_plays_through_the_service_and_gets_a_replay ... ok
+test empty_rooms_are_skipped_and_ended_matches_are_evicted ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+   Compiling mandate-match-server v0.0.0 (/home/user/mandate_of_earth/crates/match-server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in <t>
+     Running tests/server.rs (target/debug/deps/server-afed30e3f11bdc16)

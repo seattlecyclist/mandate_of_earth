@@ -1,0 +1,56 @@
+$ cargo test -p mandate-agents
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+$ git stash  # main: Industrialist fixes its focus on make and energy
+$ MAPS=data/maps/us.json,data/maps/brazil.json balance/run.sh 2000
+## How matches end
+
+| Path | Share | Flag |
+|---|---|---|
+| Ascendancy | 29.0% |  |
+| Concord | 18.1% |  |
+| Dominion | 6.2% |  |
+| Prosperity | 4.1% |  |
+| Renown | 11.8% |  |
+| Score | 30.8% |  |
+
+## Seats
+
+Fair win rate with 4 blocs is 25%.
+
+| Seat | Matches | Wins | Mean place | Mean score | Flag |
+|---|---|---|---|---|---|
+| connector | 1600 | 25.3% | 2.35 | 43.2 |  |
+| industrialist | 1600 | 6.1% | 2.70 | 45.3 | too weak |
+| opportunist | 1600 | 26.8% | 2.67 | 42.9 |  |
+| scholar | 1600 | 35.1% | 2.39 | 36.7 |  |
+| steward | 1600 | 31.7% | 2.39 | 33.6 |  |
+
+== after: no fixed focus, the executor invests in each region's strongest sector
+$ MAPS=data/maps/us.json,data/maps/brazil.json balance/run.sh 2000
+## How matches end
+
+| Path | Share | Flag |
+|---|---|---|
+| Ascendancy | 27.4% |  |
+| Concord | 17.1% |  |
+| Dominion | 6.0% |  |
+| Prosperity | 3.5% |  |
+| Renown | 17.9% |  |
+| Score | 27.9% |  |
+
+## Seats
+
+Fair win rate with 4 blocs is 25%.
+
+| Seat | Matches | Wins | Mean place | Mean score | Flag |
+|---|---|---|---|---|---|
+| connector | 1600 | 23.2% | 2.43 | 41.9 |  |
+| industrialist | 1600 | 21.6% | 2.30 | 47.1 |  |
+| opportunist | 1600 | 24.8% | 2.71 | 41.5 |  |
+| scholar | 1600 | 26.4% | 2.58 | 35.6 |  |
+| steward | 1600 | 29.0% | 2.48 | 32.3 |  |

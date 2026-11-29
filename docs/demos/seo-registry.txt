@@ -1,0 +1,5 @@
+# Demo: seo-registry
+# branch claude/seo-registry @ 7322146
+
+$ python3 -c "import json;d=json.load(open('web/seo/registry/server.json'));print(d['name'],d['remotes'])"
+com.mandateofearth/connector [{'type': 'streamable-http', 'url': 'https://mandateofearth.com/mcp'}]

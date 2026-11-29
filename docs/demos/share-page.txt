@@ -1,0 +1,11 @@
+# Demo: Share page
+# branch claude/project-thread-308pkv @ f59a2a6
+
+$ ls web/site/share
+index.html
+share.js
+
+
+$ grep -c "shareApprove" web/site/js/auth.js web/site/share/share.js
+web/site/js/auth.js:1
+web/site/share/share.js:2

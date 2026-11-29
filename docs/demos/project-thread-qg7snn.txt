@@ -1,0 +1,35 @@
+# Demo: project-thread-qg7snn
+# branch claude/project-thread-qg7snn @ a049e73
+
+$ git diff --stat origin/main...HEAD | tail -5
+ .github/workflows/ci.yml              | 2 +-
+ .github/workflows/nightly.yml         | 2 +-
+ rust-toolchain.toml                   | 1 +
+ scripts/security/unsafe-allowlist.txt | 1 +
+ 4 files changed, 4 insertions(+), 2 deletions(-)
+
+
+$ scripts/verify.sh --skip demo
+
+GATE           RESULT SECS
+clippy         PASS  <s>
+fmt            PASS  <s>
+test           PASS  <s>
+deny           SKIP  0
+golden         PASS  0
+ownership      FAIL  0
+paused         SKIP  0
+scope          PASS  0
+secrets        SKIP  0
+selftest       PASS  0
+size           PASS  0
+unsafe         PASS  0
+
+── ownership failed ──
+FAIL: PR touches several workstreams:
+  ws:foundation: .github/workflows/ci.yml (+1)
+  ws:security: scripts/security/unsafe-allowlist.txt
+Split it, or add a 'Cross-workstream: <reason>' line to the PR body (or the cross-ws label).
+
+total <t>s  ->  FAILED
+[exit 1]

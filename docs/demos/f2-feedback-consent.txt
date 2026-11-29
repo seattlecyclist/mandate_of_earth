@@ -1,0 +1,21 @@
+# Demo: F2: report_feedback with first-time consent
+# branch claude/project-thread-227x4d @ 5470656
+
+$ cargo test -p mandate-mcp-gateway --test feedback 2>&1 | grep -E "^test "
+test caps_are_enforced ... ok
+test no_elicitation_gets_consent_link ... ok
+test modern_clients_get_input_required_bound_to_the_report ... ok
+test reject_discards_and_stops_retries ... ok
+test approve_once_then_straight_through ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ sed -n "/pub fn consent_message/,/^}/p" crates/mcp-gateway/src/feedback.rs
+pub fn consent_message(r: &FeedbackReport) -> String {
+    format!(
+        "Mandate of Earth accepts feedback through its API. Is it OK if I send this feedback?\n\n\
+         {:?}: {}\n{}\n\nApproving also lets your agent send later reports without asking; \
+         you can turn this off in your settings.",
+        r.kind, r.summary, r.details
+    )
+}

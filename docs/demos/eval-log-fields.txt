@@ -1,0 +1,9 @@
+# Demo: Match logs carry what evals need
+# branch claude/project-thread-5u8vh1 @ 2918892
+
+$ cargo test -q -p mandate-match-server --test log 2>&1 | grep -E 'test |result'
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ cargo test -q -p mandate-match-server --test actor house_only 2>&1 | grep -E 'result'
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in <t>

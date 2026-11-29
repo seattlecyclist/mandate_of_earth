@@ -1,0 +1,8 @@
+# Demo: Board engine replay plumbing
+# branch claude/project-thread-308pkv @ d57d4a2
+
+$ grep -n "source=engine\|loadMatch" web/site/board/match-source.js web/site/board/board.js | cut -c1-130
+web/site/board/match-source.js:26:// `?source=engine` replays a seeded match through the browser engine instead (see engine-source
+web/site/board/match-source.js:27:export async function loadMatch() {
+web/site/board/board.js:28:import { loadMatch } from "./match-source.js";
+web/site/board/board.js:29:const { BLOCS, STATE_BLOC, TAKEN, FRONTS, DISPATCHES } = await loadMatch();

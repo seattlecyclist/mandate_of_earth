@@ -1,0 +1,9 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Plain top-bar line</title><style>:root{color-scheme:light dark;--bg:#faf9f5;--fg:#1f1e1d;--card:#fff;--line:#e8e6dc;--ok:#2f7d4f;--bad:#b3392b}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1918;--fg:#ece9e0;--card:#262523;--line:#3a3835;--ok:#6fcf97;--bad:#ff8a78}}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}main{max-width:880px;margin:auto}
+h1{font-size:22px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0}
+h2{font-size:14px;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.n{opacity:.6}code{font:13px ui-monospace,monospace}
+pre{margin:0;overflow-x:auto;font:12.5px/1.45 ui-monospace,monospace}.ok{color:var(--ok)}.bad{color:var(--bad)}</style>
+<main><h1>Plain top-bar line</h1><p>branch <code>claude/project-thread-308pkv</code> @ <code>401c31f</code></p><section><h2><span class="n">1/2</span> <code>grep -rn &quot;LIVE MATCH&quot; web/site/index.html web/site/board/index.html | cut -c1-120</code><b class=ok>ok</b></h2><pre>web/site/index.html:22:  &lt;span class=&quot;sheet&quot;&gt;UNITED STATES · LIVE MATCH&lt;/span&gt;
+web/site/board/index.html:146:    &lt;div class=&quot;sheet&quot;&gt;UNITED STATES · LIVE MATCH&lt;/div&gt;</pre></section><section><h2><span class="n">2/2</span> <code>grep -rc &quot;ALBERS EQUAL-AREA&quot; web/site/index.html || true</code><b class=ok>ok</b></h2><pre>0</pre></section></main>

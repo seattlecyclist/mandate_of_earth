@@ -1,0 +1,19 @@
+/* Sign-in and consent pages, in the L2 War Room look (see style.css for tokens). */
+.auth{position:relative;z-index:1;max-width:520px;margin:64px auto 0;padding:0 16px 220px}
+.auth .box{border:1px solid var(--rule2);background:rgba(23,36,28,.92);padding:32px}
+.auth h1{font-size:2.6rem;margin:12px 0 18px}
+.auth p{font:400 15px/1.6 var(--sans);color:var(--body);margin:0 0 18px}
+.auth dl{margin:0 0 22px;border-top:1px solid var(--rule)}
+.auth dl div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--rule);font:500 13px var(--mono)}
+.auth dt{color:var(--muted);letter-spacing:.12em}.auth dd{margin:0;color:var(--head);text-align:right;word-break:break-all}
+.stack{display:grid;gap:12px}
+.stack label{font:500 12px var(--mono);letter-spacing:.18em;color:var(--brass2)}
+.stack input{font:400 16px var(--mono);padding:12px;background:var(--bg);color:var(--ink);border:1px solid var(--out)}
+.auth button,.auth .btnrow a{font:600 13px var(--mono);letter-spacing:.08em;padding:13px 16px;cursor:pointer;text-decoration:none;text-align:center}
+.auth button.a{background:var(--ink);color:var(--bg);border:0}
+.auth button.b{background:none;color:var(--ink);border:1px solid var(--out)}
+.auth button.go{background:var(--brass);color:var(--bg);border:0}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap}
+.msg{min-height:1.4em;color:var(--brass2)!important}
+.err{color:var(--hot)!important}
+select{font:400 16px var(--mono);padding:12px;background:var(--bg);color:var(--ink);border:1px solid var(--out)}

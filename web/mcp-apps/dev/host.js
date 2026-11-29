@@ -1,0 +1,101 @@
+// Host side of MCP Apps for local testing: plays a scenario (the person's ask, the agent's tool call)
+// and renders the linked view the way a host does. Tool calls from the view go to the gateway when the
+// dev server has one (dev/serve.mjs), else to the scenario's local answers.
+import { SCENARIOS } from "./scenarios.js";
+
+const $ = (s) => document.querySelector(s);
+const cfg = await fetch("/config.json").then((r) => r.json());
+$("#mode").textContent = cfg.gateway ? "· tools and views from the local gateway" : "· local answers";
+const CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'";
+
+function log(dir, m) {
+  const d = document.createElement("div");
+  d.className = dir;
+  const brief = JSON.stringify(m, (k, v) => (typeof v === "string" && v.length > 160 ? v.slice(0, 160) + "…" : v));
+  d.textContent = (dir === "in" ? "view → host  " : "host → view  ") + brief;
+  $("#log").prepend(d);
+}
+const say = (who, text) => { const t = document.createElement("div"); t.className = `turn ${who}`; t.textContent = text; $("#chat").append(t); return t; };
+
+async function gateway(method, params) {
+  const r = await fetch("/mcp", { method: "POST", body: JSON.stringify({ method, params }) });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+async function callTool(sc, name, args) {
+  if (cfg.gateway) return gateway("tools/call", { name, arguments: args });
+  const f = sc.tools?.[name];
+  if (!f) return { isError: true, content: [{ type: "text", text: `no local answer for ${name}` }] };
+  return f(args);
+}
+async function viewHtml(view) {
+  if (cfg.gateway) {
+    const r = await gateway("resources/read", { uri: `ui://charter/${view}` });
+    return r.contents[0].text;
+  }
+  return fetch(`/dist/${view}.html`).then((r) => r.text());
+}
+
+async function play(sc) {
+  $("#chat").replaceChildren(); $("#log").replaceChildren();
+  say("user", sc.ask);
+  const turn = say("agent", sc.agent);
+  const tool = document.createElement("div"); tool.className = "tool";
+  tool.textContent = `${sc.tool}(${JSON.stringify(sc.args)})`;
+  turn.append(tool);
+  const frame = document.createElement("iframe");
+  // ?demo=1 lets a recorder reach into the view (same origin); never how a real host frames a view.
+  frame.setAttribute("sandbox", demo ? "allow-scripts allow-same-origin" : "allow-scripts");
+  current = frame;
+  frame.title = sc.view;
+  const html = await viewHtml(sc.view);
+  frame.srcdoc = html.replace("<head>", `<head><meta http-equiv="Content-Security-Policy" content="${CSP}">`);
+  turn.append(frame);
+  const post = (m) => { log("out", m); frame.contentWindow.postMessage({ jsonrpc: "2.0", ...m }, "*"); };
+  const result = callTool(sc, sc.tool, sc.args);
+  const handlers = {
+    "ui/initialize": () => ({ protocolVersion: "2026-01-26", hostInfo: { name: "moe-dev-host", version: "1" }, hostCapabilities: { serverTools: {}, openLinks: {} },
+      hostContext: { theme: "light", displayMode: "inline", containerDimensions: { maxHeight: 2000 }, locale: "en-US", toolInfo: { tool: { name: sc.tool } } } }),
+    "tools/call": (p) => callTool(sc, p.name, p.arguments),
+    "ui/message": (p) => { say("user", p.content.map((c) => c.text).join(" ")).classList.add("from-view"); return {}; },
+    "ui/update-model-context": (p) => { const t = document.createElement("div"); t.className = "tool"; t.textContent = "model context ← " + p.content.map((c) => c.text).join(" "); turn.append(t); return {}; },
+    "ui/open-link": () => ({}),
+    "ui/request-display-mode": () => ({ mode: "inline" }),
+  };
+  const onMsg = async (e) => {
+    if (e.source !== frame.contentWindow) return;
+    const m = e.data; log("in", m);
+    if (m.method === "ui/notifications/size-changed") { frame.style.height = Math.min(m.params.height, 2000) + "px"; return; }
+    if (m.method === "ui/notifications/initialized") {
+      post({ method: "ui/notifications/tool-input", params: { arguments: sc.args } });
+      post({ method: "ui/notifications/tool-result", params: await result });
+      sc.after?.(post);
+      return;
+    }
+    const h = handlers[m.method];
+    if (m.id == null) return;
+    try { post({ id: m.id, result: h ? await h(m.params) : {} }); } catch (err) { post({ id: m.id, error: { code: -32000, message: String(err.message) } }); }
+  };
+  window.onmessage = onMsg;
+}
+
+// Recorder helpers (?demo=1): act on an element inside the view, or place #mark over it to ring it.
+let current = null;
+const demo = new URLSearchParams(location.search).has("demo");
+if (demo) document.body.classList.add("demo", "grid-1");
+window.__inner = (sel) => current.contentDocument.querySelector(sel);
+window.__mark = (sel) => {
+  const r = window.__inner(sel).getBoundingClientRect(), f = current.getBoundingClientRect();
+  let m = $("#mark");
+  if (!m) { m = document.createElement("div"); m.id = "mark"; m.style.cssText = "position:absolute;pointer-events:none"; document.body.append(m); }
+  Object.assign(m.style, { left: f.left + r.left + scrollX + "px", top: f.top + r.top + scrollY + "px", width: r.width + "px", height: r.height + "px" });
+};
+
+const pick = $("#pick");
+pick.innerHTML = Object.keys(SCENARIOS).map((k) => `<option>${k}</option>`).join("");
+const q = new URLSearchParams(location.search);
+if (q.get("s")) pick.value = q.get("s");
+if (q.get("log") === "0") { $("#showlog").checked = false; document.body.classList.add("grid-1"); }
+$("#showlog").onchange = (e) => document.body.classList.toggle("grid-1", !e.target.checked);
+pick.onchange = () => play(SCENARIOS[pick.value]);
+play(SCENARIOS[pick.value]);

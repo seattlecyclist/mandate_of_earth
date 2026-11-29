@@ -1,0 +1,48 @@
+{
+  "source_port": "https://github.com/earthciv/earthciv",
+  "maker": "Andrej Karpathy",
+  "hex_km": 25,
+  "attribution": [
+    "Association of Statisticians of American Religious Bodies (ASARB); distributed by the Association of Religion Data Archives (ARDA), 2020 U.S. Religion Census: county file (RCMSCY20) (Copyright 2022 ASARB. Used under the ARDA usage agreement, which asks for credit and responsible use; only derived county figures are published here. Credit: the data were downloaded from the Association of Religion Data Archives, www.theARDA.com, and were collected by the Association of Statisticians of American Religious Bodies (Grammich et al. 2023).)",
+    "Centers for Disease Control and Prevention (CDC), Division of Population Health, PLACES: Local Data for Better Health, county data (Public domain (CDC; Socrata licence PUBLIC_DOMAIN))",
+    "Federal Aviation Administration (Office of Airports; NASR airport master via BTS NTAD), FAA passenger boardings and all-cargo data, with NASR airport locations (Public domain (U.S. Government work))",
+    "Federal Emergency Management Agency (FEMA), OpenFEMA Disaster Declarations Summaries (v2) (Public data (OpenFEMA terms): cite FEMA as the source; no FEMA endorsement implied. Connecticut crosswalk: U.S. Census Bureau, public domain.)",
+    "Federal Highway Administration and Bureau of Transportation Statistics (hosted by Oak Ridge National Laboratory), Freight Analysis Framework (FAF5.7.1, regional database 2018-2024) (Public domain (U.S. Government work))",
+    "NOAA National Centers for Environmental Information (NCEI), U.S. Billion-Dollar Weather and Climate Disasters, 1980–2024 (Public domain (U.S. Government work); cite NOAA NCEI)",
+    "NOAA National Centers for Environmental Information (via ERDDAP), ETOPO1 global relief model (Public domain (U.S. Government work))",
+    "National Science Foundation, National Center for Science and Engineering Statistics (NCSES), Higher Education Research and Development (HERD) Survey, public microdata (Public domain (U.S. Government work))",
+    "Natural Earth, Natural Earth 1:10m roads and railroads (Public domain)",
+    "Natural Earth, Natural Earth 1:50m (countries, lakes, rivers) (Public domain)",
+    "U.S. Army Corps of Engineers, Waterborne Commerce Statistics Center (via BTS National Transportation Atlas Database), Principal Ports of the United States (tonnage) (Public domain (U.S. Government work; no use restrictions))",
+    "U.S. Bureau of Economic Analysis, GDP by county and industry (CAGDP2) (Public domain (U.S. Government work); cite as U.S. Bureau of Economic Analysis)",
+    "U.S. Bureau of Labor Statistics, Quarterly Census of Employment and Wages, annual averages by county (Public domain (U.S. Government work))",
+    "U.S. Census Bureau / Office of Management and Budget (Bulletin 23-01), Core Based Statistical Area delineation files (July 2023) (Public domain (U.S. Government work))",
+    "U.S. Census Bureau, American Community Survey, 1-year estimates (Public domain (U.S. Government work))",
+    "U.S. Census Bureau, American Community Survey, 5-year estimates (counties) (Public domain (U.S. Government work))",
+    "U.S. Census Bureau, Cartographic Boundary Files (states & counties, 1:20M) (Public domain (U.S. Government work))",
+    "U.S. Census Bureau, Gazetteer Files (metro areas, counties, places) (Public domain (U.S. Government work))",
+    "U.S. Census Bureau, Population Estimates Program, Population estimates, vintage series (PEP) (Public domain (U.S. Government work))",
+    "U.S. Department of Defense, Defense Manpower Data Center (DMDC), Military and DoD civilian personnel by duty state and service/component (U.S. Government work, public)",
+    "U.S. Department of Defense, OASD(EI&E) Defense Installation Spatial Data Infrastructure (DISDI); hosted by Esri's U.S. federal data ArcGIS organisation, Military Installations, Ranges and Training Areas (MIRTA), FY2025 (U.S. Government work (the Esri-hosted copy states CC BY 4.0); DoD gives no warranty and does not list every DoD site)",
+    "U.S. Department of Defense, Office of Local Defense Community Cooperation (OLDCC), Defense Spending by State (online data workbook) (U.S. Government work, public)",
+    "U.S. Department of Education, National Center for Education Statistics (NCES), IPEDS institutional characteristics (HD) and 12-month enrollment (DRVEF12) (Public domain (U.S. Government work))",
+    "U.S. Department of Labor, Mine Safety and Health Administration, Mines data set (Open Government Data) (Public domain (U.S. Government work))",
+    "U.S. Energy Information Administration (U.S. Energy Atlas), Tight Oil and Shale Gas Plays, Lower 48 States (Public domain (U.S. Government work))",
+    "U.S. Energy Information Administration, Preliminary Monthly Electric Generator Inventory (EIA-860M) (Public domain (U.S. Government work))",
+    "U.S. Energy Information Administration, with MSHA, Historical Detailed Coal Production Data (mine level) (Public domain (U.S. Government work))",
+    "U.S. Geological Survey / Multi-Resolution Land Characteristics Consortium (MRLC), National Land Cover Database 2021 (CONUS) (Public domain (U.S. Government work). Dewitz, J., 2023, NLCD 2021 Products, doi:10.5066/P9JZ7AO3)",
+    "U.S. National Park Service, Cultural Resources GIS / National Register of Historic Places, National Historic Landmarks (National Register of Historic Places GIS locations) (Public domain (U.S. Government work); restricted sites are excluded by NPS)",
+    "U.S. National Park Service, Land Resources Division, NPS Land Resources Division boundaries (unit centroids and boundaries) (Public domain (U.S. Government work))",
+    "U.S. National Park Service, Visitor Use Statistics Office (IRMA), NPS Visitor Use Statistics: recreation visits by park unit (Public domain (U.S. Government work))"
+  ],
+  "licence": {
+    "port": "MIT",
+    "redistributable": true
+  },
+  "readiness": "gold",
+  "notes": [],
+  "warnings": [
+    "DC: no hexes, dropped"
+  ],
+  "hexes": {}
+}

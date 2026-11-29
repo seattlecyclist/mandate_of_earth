@@ -1,9 +1,8 @@
-//! Workstream crate `engine-wasm`. Empty scaffold: see .github/OWNERSHIP.md.
+//! The engine in the browser: a JSON-in, JSON-out API over [`mandate_engine`], compiled
+//! to WebAssembly so the site, the MCP App views and the earthciv plugin replay and play
+//! matches with state hashes identical to the native engine.
+//!
+//! [`api::Session`] is safe Rust, tested natively; `ffi` is the three exports the JS loader calls.
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn links_against_types() {
-        assert!(!mandate_types::PROTOCOL_VERSION.is_empty());
-    }
-}
+pub mod api;
+mod ffi;

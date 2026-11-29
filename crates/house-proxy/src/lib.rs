@@ -12,7 +12,10 @@
 pub mod anthropic;
 pub mod backend;
 pub mod config;
+pub mod https;
 pub mod ledger;
+pub mod operator;
+pub mod prod;
 pub mod scripted;
 
 use std::sync::Arc;
@@ -79,6 +82,7 @@ pub struct HouseProxy {
     backend: Arc<dyn Backend>,
     scripted: Arc<dyn Scripted>,
     cfg: Arc<Config>,
+    persist: Option<Arc<std::path::PathBuf>>,
 }
 
 impl std::fmt::Debug for HouseProxy {
@@ -113,12 +117,19 @@ impl HouseProxy {
             backend,
             scripted,
             cfg,
+            persist: None,
         }
     }
 
     /// Restore a proxy whose ledger continues from a saved snapshot.
     pub fn restore(self, snap: Snapshot) -> Self {
         self.ledger.restore(snap);
+        self
+    }
+
+    /// Save the ledger snapshot to `path` after every billed call, so a restart keeps spend.
+    pub fn persist_to(mut self, path: std::path::PathBuf) -> Self {
+        self.persist = Some(Arc::new(path));
         self
     }
 
@@ -138,6 +149,10 @@ impl HouseProxy {
         match self.backend.call(model, &req.prompt, max_out) {
             Ok(resp) => {
                 let cost = self.ledger.settle(reservation, req, model, &resp.usage);
+                if let Some(path) = &self.persist {
+                    // A failed save must not lose the answer; the next call tries again.
+                    let _ = prod::save_snapshot(&self.ledger.snapshot(), path);
+                }
                 Outcome::Model {
                     text: resp.text,
                     cost_micros: cost,

@@ -1,0 +1,5 @@
+# Demo: E5: agent digest from engine state and house seats via the house proxy
+# branch claude/project-thread-xd46xf @ ea8d58b
+
+$ cargo test -q -p mandate-match-server --test house 2>&1 | grep -E 'result'
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>

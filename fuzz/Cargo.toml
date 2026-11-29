@@ -14,4 +14,6 @@ mandate-types.workspace = true
 serde = { workspace = true }
 serde_json.workspace = true
 mandate-adapter = { path = "../crates/adapter" }
+mandate-engine = { path = "../crates/engine" }
+mandate-engine-wasm = { path = "../crates/engine-wasm" }
 arbitrary = "1.4"

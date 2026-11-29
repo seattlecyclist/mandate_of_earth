@@ -1,0 +1,14 @@
+{
+  "name": "mandate-mcp-apps",
+  "private": true,
+  "type": "module",
+  "description": "MCP App views for the Mandate of Earth connector, built to self-contained HTML",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "dev": "node build.mjs && node dev/serve.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

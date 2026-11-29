@@ -1,0 +1,7 @@
+$ cargo test -p mandate-api-gateway   # issue 84: IPv6 /64 limits, no global fail-closed
+test prefix_tests::ipv6_collapses_to_its_64_and_mapped_v4_stays_v4 ... ok
+test ratelimit::tests::full_table_evicts_oldest_instead_of_locking_everyone_out ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test one_ipv6_64_shares_a_single_limit_but_other_prefixes_are_unaffected ... ok
+test passkey_challenges_are_capped_per_prefix_without_blocking_others ... ok
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s

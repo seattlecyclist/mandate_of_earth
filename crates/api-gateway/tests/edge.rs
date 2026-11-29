@@ -352,3 +352,61 @@ async fn security_headers_on_every_response() {
         }
     }
 }
+
+#[tokio::test]
+async fn one_ipv6_64_shares_a_single_limit_but_other_prefixes_are_unaffected() {
+    let cfg = Config {
+        ip_per_minute: 3,
+        client_ip_header: Some("cf-connecting-ip".into()),
+        ..Config::default()
+    };
+    let r = rig_with(cfg);
+    let get = |ip: &str| {
+        Request::get("/healthz")
+            .header("cf-connecting-ip", ip)
+            .body(Body::empty())
+            .unwrap()
+    };
+    for i in 0..3 {
+        assert_eq!(
+            call(&r, get(&format!("2001:db8:1:2::{i:x}"))).await.0,
+            StatusCode::OK
+        );
+    }
+    // A new address in the same /64 is the same client.
+    assert_eq!(
+        call(&r, get("2001:db8:1:2:ffff::1")).await.0,
+        StatusCode::TOO_MANY_REQUESTS
+    );
+    assert_eq!(call(&r, get("2001:db8:1:3::1")).await.0, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn passkey_challenges_are_capped_per_prefix_without_blocking_others() {
+    let cfg = Config {
+        client_ip_header: Some("cf-connecting-ip".into()),
+        ip_per_minute: 1000,
+        ..Config::default()
+    };
+    let r = rig_with(cfg);
+    let begin = |ip: String| {
+        Request::post("/v1/auth/passkey/begin")
+            .header(header::ORIGIN, ORIGIN)
+            .header(header::CONTENT_TYPE, "application/json")
+            .header("cf-connecting-ip", ip)
+            .body(Body::from("{}"))
+            .unwrap()
+    };
+    let mut denied = 0;
+    for i in 0..25 {
+        if call(&r, begin(format!("2001:db8:9:9::{i:x}"))).await.0 == StatusCode::TOO_MANY_REQUESTS
+        {
+            denied += 1;
+        }
+    }
+    assert_eq!(denied, 5);
+    assert_eq!(
+        call(&r, begin("2001:db8:a:a::1".into())).await.0,
+        StatusCode::OK
+    );
+}

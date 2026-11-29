@@ -1,0 +1,40 @@
+# web/mcp-apps: the views inside Claude
+
+MCP App views for the Mandate of Earth connector (spec §17, workstream K). The gateway serves each one as
+`ui://charter/<view>` and links tools to it (`crates/mcp-gateway/src/apps.rs`); Claude shows it inline when
+the agent calls the tool. MCP Apps spec: ext-apps `2026-01-26`.
+
+| View | Opened by | What the player sees |
+|---|---|---|
+| `editor` | `save_charter` | The charter the agent drafted, editable: brief, victory path, risk, pledges. Saving checks it with the game and tells the agent. |
+
+## Build and run
+
+```
+npm ci                      # esbuild, pinned
+npm run build               # dist/<view>.html, one self-contained file per view
+npm test                    # bridge protocol, build size and no remote origins
+npm run dev                 # test host at http://127.0.0.1:8791/dev/host.html
+```
+
+Every view is one HTML file with fonts, CSS, scripts and data inlined: the gateway serves views with an
+empty CSP allowlist and a 2 MB cap, and the build fails on either. Point the gateway at the output with
+`MOE_MCP_VIEWS=web/mcp-apps/dist`.
+
+The test host stands in for Claude: sandboxed frame, strict CSP, the JSON-RPC handshake, tool input and
+result, and the view's own tool calls. To run it against the real gateway:
+
+```
+MOE_MCP_DEV=1 MOE_MCP_VIEWS=$PWD/web/mcp-apps/dist cargo run -p mandate-mcp-gateway
+MOE_GATEWAY=http://127.0.0.1:8790/mcp node web/mcp-apps/dev/serve.mjs
+```
+
+Then views are read with `resources/read` and tool calls go to the gateway. `?demo=1` lets a recorder reach
+inside the view; real hosts never allow that.
+
+## Layout
+
+- `src/lib/bridge.js`: the view side of the protocol (no SDK, nothing remote).
+- `src/lib/theme.css`: the approved War Room palette and type. `fonts/`: Barlow Condensed and IBM Plex (OFL).
+- `src/views/<view>/`: `index.html`, `main.js`, `style.css`.
+- `dev/`: the test host and its scenarios.

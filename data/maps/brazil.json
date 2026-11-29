@@ -1,0 +1,1478 @@
+{
+  "id": "br",
+  "name": "Brasil — Terra à Vista",
+  "trend_growth_annual": 0.00385,
+  "regions": [
+    {
+      "id": "br-ac",
+      "name": "Acre",
+      "population": 830018.0,
+      "output": 26291.321,
+      "largest_city": 364756.0,
+      "sectors": [
+        0.008324125230202577,
+        0.11998947645356485,
+        0.37692186266771904,
+        0.4258774006840305,
+        0.02189950013154433,
+        0.0469876348329387
+      ],
+      "lq": [
+        0.505912753222836,
+        0.45279806828555585,
+        1.0450517554937973,
+        1.5618369595154344,
+        0.9754409884348689,
+        0.748810111658482
+      ],
+      "infrastructure": 0.88,
+      "wellbeing": 46.0,
+      "hazard_annual": [
+        0.0,
+        0.268,
+        0.0,
+        0.0,
+        0.206
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "br-am"
+      ],
+      "fallbacks": []
+    },
+    {
+      "id": "br-al",
+      "name": "Alagoas",
+      "population": 3127683.0,
+      "output": 89688.932,
+      "largest_city": 1194596.0,
+      "sectors": [
+        0.014883406664148413,
+        0.264895377232511,
+        0.32635759545863235,
+        0.3085081479668655,
+        0.0,
+        0.08535547267784274
+      ],
+      "lq": [
+        0.9045641475303929,
+        0.999621955639353,
+        0.9048575098267653,
+        1.13140407786934,
+        0.2,
+        1.360252356897798
+      ],
+      "infrastructure": 2.03,
+      "wellbeing": 17.0,
+      "hazard_annual": [
+        0.0,
+        0.118,
+        0.0,
+        0.0,
+        0.275
+      ],
+      "terrain": 1.0592592592592593,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "br-ba",
+        "br-pe",
+        "br-se"
+      ],
+      "fallbacks": []
+    },
+    {
+      "id": "br-am",
+      "name": "Amazonas",
+      "population": 3941613.0,
+      "output": 161794.976,
+      "largest_city": 2063689.0,
+      "sectors": [
+        0.001055096837107436,
+        0.2987123022692575,
+        0.3218904617647294,
+        0.30521473618582495,
+        0.01971512385398099,
+        0.05341227908909973
+      ],
+      "lq": [
+        0.2,
+        1.12723513293263,
+        0.8924719562910866,
+        1.1193260191738776,
+        0.878145153255922,
+        0.8511953157643403
+      ],
+      "infrastructure": 0.5,
+      "wellbeing": 23.0,
+      "hazard_annual": [
+        0.0,
+        0.407,
+        0.0,
+        0.0,
+        0.185
+      ],
+      "terrain": 1.0055555555555555,
+      "military_base": false,
+      "port": true,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant",
+        "park"
+      ],
+      "neighbors": [
+        "br-ac",
+        "br-mt",
+        "br-pa",
+        "br-ro",
+        "br-rr"
+      ],
+      "fallbacks": []
+    },
+    {
+      "id": "br-ap",
+      "name": "Amapá",
+      "population": 733759.0,
+      "output": 28020.12,
+      "largest_city": 550551.0,
+      "sectors": [
+        0.01268874508311128,
+        0.12838472275091994,
+        0.40454257073975386,
+        0.3726557543458952,
+        0.02460347671615277,
+        0.05712473036416699
+      ],
+      "lq": [
+        0.7711798876653045,
+        0.48447877411557877,
+        1.1216327987221337,
+        1.3666551204142081,
+        1.0958807051659376,
+        0.9103581372958689
+      ],
+      "infrastructure": 0.67,
+      "wellbeing": 25.0,
+      "hazard_annual": [
+        0.0,
+        0.198,
+        0.0,
+        0.0,
+        0.148
+      ],
+      "terrain": 1.005992509363296,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "br-pa"
+      ],
+      "fallbacks": []
+    },
+    {
+      "id": "br-ba",
+      "name": "Bahia",
+      "population": 14141626.0,
+      "output": 430987.853,
+      "largest_city": 3320568.0,
+      "sectors": [
+        0.03138529776422173,
+        0.2184665622799001,
+        0.3628934149024721,
+        0.29042882006088583,
+        0.029712393115130065,
+        0.06711351187739018
+      ],
+      "lq": [
+        1.9074944169514279,
+        0.8244159430398609,
+        1.0061565482480226,
+        1.0651010468059294,
+        1.3234405321992178,
+        1.069542582881232
+      ],
+      "infrastructure": 1.46,
+      "wellbeing": 8.0,
+      "hazard_annual": [
+        0.0,
+        0.112,
+        0.0,
+        0.0,
+        0.296
+      ],
+      "terrain": 1.0996168582375478,
+      "military_base": false,
+      "port": true,
+      "culture_sites": 2,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant",
+        "park"
+      ],
+      "neighbors": [
+        "br-al",
+        "br-es",
+        "br-go",
+        "br-mg",
+        "br-pe",
+        "br-pi",
+        "br-se",
+        "br-to"
+      ],
+      "fallbacks": []
+    },
+    {
+      "id": "br-ce",
+      "name": "Ceará",
+      "population": 8794957.0,
+      "output": 232239.257,
+      "largest_city": 3424978.0,
+      "sectors": [
+        0.017137855257116117,
+        0.2802250045873614,
+        0.31739185021233557,
+        0.30467981095681385,
+        0.02149957989427559,
+        0.059065899092097536
+      ],
+      "lq": [
+        1.0415820639030762,
+        1.0574705758598093,
+        0.8799991273953578,
+        1.1173642668200197,
+        0.9576278607747255,
+        0.9412932285614259
+      ],
+      "infrastructure": 1.94,
+      "wellbeing": 29.0,
+      "hazard_annual": [
+        0.0,
+        0.063,
+        0.0,
+        0.0,
+        0.348
+      ],
+      "terrain": 1.102127659574468,
+      "military_base": false,
+      "port": true,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant"
+      ],
+      "neighbors": [
+        "br-pb",
+        "br-pe",
+        "br-pi",
+        "br-rn"
+      ],
+      "fallbacks": []
+    },
+    {
+      "id": "br-df",
+      "name": "Distrito Federal",
+      "population": 2817381.0,
+      "output": 365669.108,
+      "largest_city": 3858760.0,
+      "sectors": [
+        0.002491732316050981,
+        0.10594247890922164,
+        0.34873134134756145,
+        0.4443671654660972,
+        0.015172759695457684,
+        0.083294522265611
+      ],
+      "lq": [
+        0.2,
+        0.3997896417028129,
+        0.9668908507762924,
+        1.6296452018945693,
+        0.6758205267573061,
+        1.3274083860575374
+      ],
+      "infrastructure": 5.0,
+      "wellbeing": 71.0,
+      "hazard_annual": [
+        0.0,
+        0.286,
+        0.0,
+        0.0,
+        0.118
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "park"
+      ],
+      "neighbors": [
+        "br-go",
+        "br-mg"
+      ],
+      "fallbacks": []
+    },
+    {
+      "id": "br-es",
+      "name": "Espírito Santo",
+      "population": 3833712.0,
+      "output": 209829.732,
+      "largest_city": 1756172.0,
+      "sectors": [
+        0.010457879823097906,
+        0.25050978522814543,
+        0.43102274833823256,
+        0.23849209501867005,
+        0.01587749265114801,
+        0.05363999894070602
+      ],
+      "lq": [
+        0.6355952881367511,
+        0.945335792692041,
+        1.1950516126089614,
+        0.8746314501641814,
+        0.7072105314036232,
+        0.8548243328049815
+      ],
+      "infrastructure": 1.65,
+      "wellbeing": 67.0,
+      "hazard_annual": [
+        0.0,
+        0.372,
+        0.0,
+        0.0,
+        0.112
+      ],
+      "terrain": 1.2285714285714286,
+      "military_base": false,
+      "port": true,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant"
+      ],
+      "neighbors": [
+        "br-ba",
+        "br-mg",
+        "br-rj"
+      ],
+      "fallbacks": []
+    },
+    {
+      "id": "br-go",
+      "name": "Goiás",
+      "population": 7056495.0,
+      "output": 336746.975,
+      "largest_city": 3858760.0,
+      "sectors": [
+        0.02674849204053006,
+        0.26672594223454776,
+        0.34447494470357903,
+        0.2965652317431643,
+        0.006724170240058209,
+        0.05876121903812062
+      ],
+      "lq": [
+        1.625684727049013,
+        1.0065298639100766,
+        0.9550895857783184,
+        1.087605350976076,
+        0.2995059807743737,
+        0.9364377489006657
+      ],
+      "infrastructure": 1.35,
+      "wellbeing": 73.0,
+      "hazard_annual": [
+        0.0,
+        0.051,
+        0.0,
+        0.0,
+        0.013
+      ],
+      "terrain": 1.087179487179487,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 2,
+      "universities": 0,
+      "hub_sites": [
+        "plant",
+        "park"
+      ],
+      "neighbors": [
+        "br-ba",
+        "br-df",
+        "br-mg",
+        "br-ms",
+        "br-mt",
+        "br-to"
+      ],
+      "fallbacks": []
+    },
+    {
+      "id": "br-ma",
+      "name": "Maranhão",
+      "population": 6776699.0,
+      "output": 149227.195,
+      "largest_city": 1458836.0,
+      "sectors": [
+        0.029372853214797115,
+        0.14726485289854435,
+        0.39010831656900896,
+        0.36682684283116496,
+        0.01769785563061678,
+        0.04872927885586781
+      ],
+      "lq": [
+        1.7851847045730476,
+        0.5557257427039665,
+        1.0816124545754249,
+        1.3452785237156546,
+        0.7882925950734502,
+        0.7765655128382972
+      ],
+      "infrastructure": 1.24,
+      "wellbeing": 19.0,
+      "hazard_annual": [
+        0.0,
+        0.107,
+        0.0,
+        0.0,
+        0.057
+      ],
+      "terrain": 1.0026272577996715,
+      "military_base": false,
+      "port": true,
+      "culture_sites": 2,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant",
+        "park"
+      ],
+      "neighbors": [
+        "br-pa",
+        "br-pi",
+        "br-to"
+      ],
+      "fallbacks": []
+    },
+    {
+      "id": "br-mg",
+      "name": "Minas Gerais",
+      "population": 20539989.0,
+      "output": 971977.551,
+      "largest_city": 4963704.0,
+      "sectors": [
+        0.020168221753552734,
+        0.285280732501905,
+        0.3506761915377997,
+        0.26969015333533203,
+        0.01764175652359175,
+        0.05654294434781878
+      ],
+      "lq": [
+        1.2257576997913866,
+        1.0765491142545378,
+        0.9722831331212216,
+        0.9890453177838718,
+        0.7857938454180649,
+        0.9010866075963647
+      ],
+      "infrastructure": 1.87,
+      "wellbeing": 62.0,
+      "hazard_annual": [
+        0.0,
+        0.194,
+        0.0,
+        0.0,
+        0.157
+      ],
+      "terrain": 1.1366759517177345,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 5,
+      "universities": 0,
+      "hub_sites": [
+        "plant",
+        "park"
+      ],
+      "neighbors": [
+        "br-ba",
+        "br-df",
+        "br-es",
+        "br-go",
+        "br-ms",
+        "br-rj",
+        "br-sp"
+      ],
+      "fallbacks": []
+    },
+    {
+      "id": "br-ms",
+      "name": "Mato Grosso do Sul",
+      "population": 2757013.0,
+      "output": 184402.118,
+      "largest_city": 898100.0,
+      "sectors": [
+        0.06582515073371514,
+        0.25383354868915586,
+        0.3565739438501935,
+        0.24981152525377273,
+        0.023077787997706968,
+        0.05087804347545589
+      ],
+      "lq": [
+        4.000634579375685,
+        0.9578785065955062,
+        0.9886352130030092,
+        0.9161436423430672,
+        1.0279239343435271,
+        0.8108089192247283
+      ],
+      "infrastructure": 1.29,
+      "wellbeing": 83.0,
+      "hazard_annual": [
+        0.0,
+        0.402,
+        0.0,
+        0.0,
+        0.185
+      ],
+      "terrain": 1.0375757575757576,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "br-go",
+        "br-mg",
+        "br-mt",
+        "br-pr",
+        "br-sp"
+      ],
+      "fallbacks": []
+    },
+    {
+      "id": "br-mt",
+      "name": "Mato Grosso",
+      "population": 3658649.0,
+      "output": 273008.586,
+      "largest_city": 950955.0,
+      "sectors": [
+        0.0698712886546616,
+        0.2282843079088532,
+        0.4249915779108036,
+        0.2192921080591551,
+        0.008703052819797297,
+        0.04885766464672916
+      ],
+      "lq": [
+        4.24654543714104,
+        0.8614646608699557,
+        1.1783296182989011,
+        0.804218582030253,
+        0.3876487770931277,
+        0.7786115102316978
+      ],
+      "infrastructure": 0.75,
+      "wellbeing": 92.0,
+      "hazard_annual": [
+        0.0,
+        0.215,
+        0.0,
+        0.0,
+        0.038
+      ],
+      "terrain": 1.022695035460993,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "plant",
+        "park"
+      ],
+      "neighbors": [
+        "br-am",
+        "br-go",
+        "br-ms",
+        "br-pa",
+        "br-ro",
+        "br-to"
+      ],
+      "fallbacks": []
+    },
+    {
+      "id": "br-pa",
+      "name": "Pará",
+      "population": 8120131.0,
+      "output": 254546.511,
+      "largest_city": 1957533.0,
+      "sectors": [
+        0.027125897136698173,
+        0.21613373188314788,
+        0.3616474204251452,
+        0.30510754222793607,
+        0.04309453074869668,
+        0.04689087757837601
+      ],
+      "lq": [
+        1.648622158430988,
+        0.8156126618813169,
+        1.0027019099135677,
+        1.118932902551585,
+        1.919503706346981,
+        0.7472681568260999
+      ],
+      "infrastructure": 0.69,
+      "wellbeing": 37.0,
+      "hazard_annual": [
+        0.0,
+        0.367,
+        0.0,
+        0.0,
+        0.068
+      ],
+      "terrain": 1.0103896103896104,
+      "military_base": false,
+      "port": true,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant",
+        "park"
+      ],
+      "neighbors": [
+        "br-am",
+        "br-ap",
+        "br-ma",
+        "br-mt",
+        "br-rr",
+        "br-to"
+      ],
+      "fallbacks": []
+    },
+    {
+      "id": "br-pb",
+      "name": "Paraíba",
+      "population": 3974687.0,
+      "output": 96963.174,
+      "largest_city": 1173268.0,
+      "sectors": [
+        0.015843275364474503,
+        0.245388440934379,
+        0.3464097132424736,
+        0.3004872454915998,
+        0.03002881249805078,
+        0.061842512469022365
+      ],
+      "lq": [
+        0.962901787040242,
+        0.9260096411679105,
+        0.9604539157849024,
+        1.1019887064163871,
+        1.3375343897659278,
+        0.985542235352251
+      ],
+      "infrastructure": 2.65,
+      "wellbeing": 27.0,
+      "hazard_annual": [
+        0.0,
+        0.007,
+        0.0,
+        0.0,
+        0.432
+      ],
+      "terrain": 1.0941176470588236,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "br-ce",
+        "br-pe",
+        "br-rn"
+      ],
+      "fallbacks": []
+    },
+    {
+      "id": "br-pe",
+      "name": "Pernambuco",
+      "population": 9058931.0,
+      "output": 270474.919,
+      "largest_city": 3783639.0,
+      "sectors": [
+        0.023497416928304125,
+        0.2254600322067779,
+        0.32590521578305187,
+        0.33820892868802616,
+        0.020489930071800503,
+        0.06643847632203946
+      ],
+      "lq": [
+        1.4280951527123908,
+        0.8508068380341303,
+        0.9036032440997281,
+        1.2403269204110332,
+        0.9126563401969753,
+        1.0587849984364563
+      ],
+      "infrastructure": 2.29,
+      "wellbeing": 23.0,
+      "hazard_annual": [
+        0.0,
+        0.18,
+        0.0,
+        0.0,
+        0.367
+      ],
+      "terrain": 1.1049180327868853,
+      "military_base": false,
+      "port": true,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant",
+        "park"
+      ],
+      "neighbors": [
+        "br-al",
+        "br-ba",
+        "br-ce",
+        "br-pb",
+        "br-pi"
+      ],
+      "fallbacks": []
+    },
+    {
+      "id": "br-pi",
+      "name": "Piauí",
+      "population": 3271199.0,
+      "output": 80916.856,
+      "largest_city": 1040765.0,
+      "sectors": [
+        0.020627898901558032,
+        0.14725502429219517,
+        0.3515070759311067,
+        0.42784187630035936,
+        0.0,
+        0.05276812457478072
+      ],
+      "lq": [
+        1.2536953539123497,
+        0.5556886530015993,
+        0.9745868392201256,
+        1.5690413582901082,
+        0.2,
+        0.8409298615547915
+      ],
+      "infrastructure": 0.99,
+      "wellbeing": 15.0,
+      "hazard_annual": [
+        0.0,
+        0.02,
+        0.0,
+        0.0,
+        0.324
+      ],
+      "terrain": 1.0461538461538462,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "plant",
+        "park"
+      ],
+      "neighbors": [
+        "br-ba",
+        "br-ce",
+        "br-ma",
+        "br-pe",
+        "br-to"
+      ],
+      "fallbacks": []
+    },
+    {
+      "id": "br-pr",
+      "name": "Paraná",
+      "population": 11444380.0,
+      "output": 670919.162,
+      "largest_city": 3382210.0,
+      "sectors": [
+        0.015311344832672547,
+        0.3345390654216747,
+        0.366925841330574,
+        0.21207661557670274,
+        0.01395065922293789,
+        0.057196473615438136
+      ],
+      "lq": [
+        0.930572811631415,
+        1.2624327321538964,
+        1.0173368344955795,
+        0.7777569223551932,
+        0.6213860928332035,
+        0.9115014608997509
+      ],
+      "infrastructure": 2.54,
+      "wellbeing": 87.0,
+      "hazard_annual": [
+        0.0,
+        0.112,
+        0.0,
+        0.0,
+        0.057
+      ],
+      "terrain": 1.1136612021857923,
+      "military_base": false,
+      "port": true,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant",
+        "park"
+      ],
+      "neighbors": [
+        "br-ms",
+        "br-sc",
+        "br-sp"
+      ],
+      "fallbacks": []
+    },
+    {
+      "id": "br-rj",
+      "name": "Rio de Janeiro",
+      "population": 16055174.0,
+      "output": 1172871.443,
+      "largest_city": 11760550.0,
+      "sectors": [
+        0.0016220996737219527,
+        0.17523827033842748,
+        0.36839591749849804,
+        0.31892872312786197,
+        0.040818169341859785,
+        0.09499682001963079
+      ],
+      "lq": [
+        0.2,
+        0.6612875782456553,
+        1.0214127606547183,
+        1.1696198634445127,
+        1.8181106970370748,
+        1.5138999794097863
+      ],
+      "infrastructure": 3.9,
+      "wellbeing": 56.0,
+      "hazard_annual": [
+        0.0,
+        0.38,
+        0.0,
+        0.0,
+        0.032
+      ],
+      "terrain": 1.217283950617284,
+      "military_base": false,
+      "port": true,
+      "culture_sites": 4,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant",
+        "park"
+      ],
+      "neighbors": [
+        "br-es",
+        "br-mg",
+        "br-sp"
+      ],
+      "fallbacks": []
+    },
+    {
+      "id": "br-rn",
+      "name": "Rio Grande do Norte",
+      "population": 3302729.0,
+      "output": 101740.275,
+      "largest_city": 1263738.0,
+      "sectors": [
+        0.04350893340278445,
+        0.24265579722970956,
+        0.3652606186880819,
+        0.22046515391345245,
+        0.04773668586686625,
+        0.08037281089910539
+      ],
+      "lq": [
+        2.6443288248146666,
+        0.9156976052514454,
+        1.0127198461534666,
+        0.8085205392778206,
+        2.1262731919396183,
+        1.2808470508814742
+      ],
+      "infrastructure": 2.36,
+      "wellbeing": 33.0,
+      "hazard_annual": [
+        0.0,
+        0.068,
+        0.0,
+        0.0,
+        0.409
+      ],
+      "terrain": 1.0484848484848486,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "br-ce",
+        "br-pb"
+      ],
+      "fallbacks": []
+    },
+    {
+      "id": "br-ro",
+      "name": "Rondônia",
+      "population": 1581196.0,
+      "output": 76456.179,
+      "largest_city": 482744.0,
+      "sectors": [
+        0.012736145898886005,
+        0.1963558619195072,
+        0.48642825290585007,
+        0.23353490562499218,
+        0.021683955206774828,
+        0.049260878443989714
+      ],
+      "lq": [
+        0.7740607522066728,
+        0.7409779390787293,
+        1.348668649844746,
+        0.8564517543223064,
+        0.9658402508286971,
+        0.7850372554223721
+      ],
+      "infrastructure": 0.84,
+      "wellbeing": 67.0,
+      "hazard_annual": [
+        0.0,
+        0.107,
+        0.0,
+        0.0,
+        0.123
+      ],
+      "terrain": 1.010738255033557,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "br-am",
+        "br-mt"
+      ],
+      "fallbacks": []
+    },
+    {
+      "id": "br-rr",
+      "name": "Roraima",
+      "population": 636707.0,
+      "output": 25124.805,
+      "largest_city": 413486.0,
+      "sectors": [
+        0.016082730370842915,
+        0.13918780532845368,
+        0.48479863011398927,
+        0.24604227172763443,
+        0.04039149193345309,
+        0.07349707052562661
+      ],
+      "lq": [
+        0.9774550690001635,
+        0.5252458069189067,
+        1.3441503654783966,
+        0.9023205104805847,
+        1.799105759458634,
+        1.1712730334808334
+      ],
+      "infrastructure": 0.74,
+      "wellbeing": 58.0,
+      "hazard_annual": [
+        0.0,
+        0.194,
+        0.0,
+        0.0,
+        0.143
+      ],
+      "terrain": 1.067632850241546,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "br-am",
+        "br-pa"
+      ],
+      "fallbacks": []
+    },
+    {
+      "id": "br-rs",
+      "name": "Rio Grande do Sul",
+      "population": 10882965.0,
+      "output": 650107.022,
+      "largest_city": 2870670.0,
+      "sectors": [
+        0.012057367108796324,
+        0.32574910286339204,
+        0.3584356485441487,
+        0.2392525598794222,
+        0.015200447368812901,
+        0.049304874235427835
+      ],
+      "lq": [
+        0.732806826175195,
+        1.2292625060279994,
+        0.9937969665422145,
+        0.8774203328896507,
+        0.6770537828272094,
+        0.7857383865522197
+      ],
+      "infrastructure": 2.66,
+      "wellbeing": 81.0,
+      "hazard_annual": [
+        0.0,
+        0.272,
+        0.0,
+        0.0,
+        0.215
+      ],
+      "terrain": 1.0605316973415133,
+      "military_base": false,
+      "port": true,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant",
+        "park"
+      ],
+      "neighbors": [
+        "br-sc"
+      ],
+      "fallbacks": []
+    },
+    {
+      "id": "br-sc",
+      "name": "Santa Catarina",
+      "population": 7610361.0,
+      "output": 513392.973,
+      "largest_city": 1183874.0,
+      "sectors": [
+        0.009753137199455007,
+        0.3976714763658799,
+        0.3434893700628358,
+        0.17569372780456632,
+        0.01738451029574325,
+        0.056007778271519704
+      ],
+      "lq": [
+        0.5927633663214679,
+        1.5006722392060727,
+        0.9523569862384852,
+        0.6443285255321739,
+        0.7743356608359317,
+        0.8925580283057889
+      ],
+      "infrastructure": 1.98,
+      "wellbeing": 96.0,
+      "hazard_annual": [
+        0.0,
+        0.458,
+        0.0,
+        0.0,
+        0.133
+      ],
+      "terrain": 1.2385964912280703,
+      "military_base": false,
+      "port": true,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant"
+      ],
+      "neighbors": [
+        "br-pr",
+        "br-rs"
+      ],
+      "fallbacks": []
+    },
+    {
+      "id": "br-se",
+      "name": "Sergipe",
+      "population": 2210004.0,
+      "output": 60816.662,
+      "largest_city": 1019011.0,
+      "sectors": [
+        0.018229743796380243,
+        0.20333434068701522,
+        0.31724925287935263,
+        0.3908297236493066,
+        0.010177630032571102,
+        0.06017930895537423
+      ],
+      "lq": [
+        1.1079434318348427,
+        0.7673122627118709,
+        0.8796037627112616,
+        1.433305233600717,
+        0.45332895450867416,
+        0.959036887441175
+      ],
+      "infrastructure": 2.78,
+      "wellbeing": 13.0,
+      "hazard_annual": [
+        0.0,
+        0.074,
+        0.0,
+        0.0,
+        0.189
+      ],
+      "terrain": 1.019047619047619,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "plant",
+        "park"
+      ],
+      "neighbors": [
+        "br-al",
+        "br-ba"
+      ],
+      "fallbacks": []
+    },
+    {
+      "id": "br-sp",
+      "name": "São Paulo",
+      "population": 44411238.0,
+      "output": 3444814.033,
+      "largest_city": 20673280.0,
+      "sectors": [
+        0.011050165623275944,
+        0.2773373888128822,
+        0.3707340421487454,
+        0.2614324911047678,
+        0.01447686013238299,
+        0.06496905217794564
+      ],
+      "lq": [
+        0.6715924567972675,
+        1.0465737298756446,
+        1.0278954338883968,
+        0.9587616679584176,
+        0.6448239764443057,
+        1.0353677810914108
+      ],
+      "infrastructure": 4.29,
+      "wellbeing": 77.0,
+      "hazard_annual": [
+        0.0,
+        0.08,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0843010752688171,
+      "military_base": false,
+      "port": true,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant",
+        "park"
+      ],
+      "neighbors": [
+        "br-mg",
+        "br-ms",
+        "br-pr",
+        "br-rj"
+      ],
+      "fallbacks": []
+    },
+    {
+      "id": "br-to",
+      "name": "Tocantins",
+      "population": 1511460.0,
+      "output": 64317.699,
+      "largest_city": 302692.0,
+      "sectors": [
+        0.038206270380869156,
+        0.1222873462776274,
+        0.31728723971099126,
+        0.454331933758179,
+        0.024395234340032823,
+        0.043491975532300345
+      ],
+      "lq": [
+        2.322050534346804,
+        0.46146942054293355,
+        0.8797090848191612,
+        1.666189388992977,
+        1.086605235498761,
+        0.693102156990458
+      ],
+      "infrastructure": 0.96,
+      "wellbeing": 65.0,
+      "hazard_annual": [
+        0.0,
+        0.08,
+        0.0,
+        0.0,
+        0.096
+      ],
+      "terrain": 1.0280701754385966,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "br-ba",
+        "br-go",
+        "br-ma",
+        "br-mt",
+        "br-pa",
+        "br-pi"
+      ],
+      "fallbacks": []
+    }
+  ],
+  "links": [
+    {
+      "a": "br-am",
+      "b": "br-sp",
+      "distance_km": 2698.0,
+      "freight": 768520.0
+    },
+    {
+      "a": "br-ba",
+      "b": "br-df",
+      "distance_km": 1047.0,
+      "freight": 703823.0
+    },
+    {
+      "a": "br-ba",
+      "b": "br-mg",
+      "distance_km": 968.0,
+      "freight": 1126348.0
+    },
+    {
+      "a": "br-ba",
+      "b": "br-rj",
+      "distance_km": 1218.0,
+      "freight": 947066.0
+    },
+    {
+      "a": "br-ba",
+      "b": "br-sp",
+      "distance_km": 1455.0,
+      "freight": 4617826.0
+    },
+    {
+      "a": "br-ce",
+      "b": "br-df",
+      "distance_km": 1694.0,
+      "freight": 586396.0
+    },
+    {
+      "a": "br-ce",
+      "b": "br-rj",
+      "distance_km": 2212.0,
+      "freight": 757781.0
+    },
+    {
+      "a": "br-ce",
+      "b": "br-sp",
+      "distance_km": 2386.0,
+      "freight": 1995304.0
+    },
+    {
+      "a": "br-df",
+      "b": "br-mg",
+      "distance_km": 624.0,
+      "freight": 847898.0
+    },
+    {
+      "a": "br-df",
+      "b": "br-pe",
+      "distance_km": 1646.0,
+      "freight": 847658.0
+    },
+    {
+      "a": "br-df",
+      "b": "br-rj",
+      "distance_km": 936.0,
+      "freight": 1665467.0
+    },
+    {
+      "a": "br-df",
+      "b": "br-sp",
+      "distance_km": 880.0,
+      "freight": 4427272.0
+    },
+    {
+      "a": "br-go",
+      "b": "br-sp",
+      "distance_km": 817.0,
+      "freight": 1947910.0
+    },
+    {
+      "a": "br-ma",
+      "b": "br-sp",
+      "distance_km": 2373.0,
+      "freight": 597494.0
+    },
+    {
+      "a": "br-mg",
+      "b": "br-pe",
+      "distance_km": 1647.0,
+      "freight": 603118.0
+    },
+    {
+      "a": "br-mg",
+      "b": "br-rj",
+      "distance_km": 341.0,
+      "freight": 1105566.0
+    },
+    {
+      "a": "br-mg",
+      "b": "br-sp",
+      "distance_km": 487.0,
+      "freight": 4321062.0
+    },
+    {
+      "a": "br-ms",
+      "b": "br-sp",
+      "distance_km": 896.0,
+      "freight": 974713.0
+    },
+    {
+      "a": "br-mt",
+      "b": "br-sp",
+      "distance_km": 1332.0,
+      "freight": 1287103.0
+    },
+    {
+      "a": "br-pa",
+      "b": "br-sp",
+      "distance_km": 2488.0,
+      "freight": 855456.0
+    },
+    {
+      "a": "br-pb",
+      "b": "br-sp",
+      "distance_km": 2219.0,
+      "freight": 822848.0
+    },
+    {
+      "a": "br-pe",
+      "b": "br-rj",
+      "distance_km": 1887.0,
+      "freight": 992796.0
+    },
+    {
+      "a": "br-pe",
+      "b": "br-sp",
+      "distance_km": 2134.0,
+      "freight": 3909924.0
+    },
+    {
+      "a": "br-pr",
+      "b": "br-rj",
+      "distance_km": 679.0,
+      "freight": 645067.0
+    },
+    {
+      "a": "br-pr",
+      "b": "br-sp",
+      "distance_km": 343.0,
+      "freight": 3825046.0
+    },
+    {
+      "a": "br-rj",
+      "b": "br-rs",
+      "distance_km": 1124.0,
+      "freight": 1061750.0
+    },
+    {
+      "a": "br-rj",
+      "b": "br-sp",
+      "distance_km": 353.0,
+      "freight": 7437877.0
+    },
+    {
+      "a": "br-rn",
+      "b": "br-sp",
+      "distance_km": 2327.0,
+      "freight": 964240.0
+    },
+    {
+      "a": "br-rs",
+      "b": "br-sp",
+      "distance_km": 848.0,
+      "freight": 4616545.0
+    },
+    {
+      "a": "br-sc",
+      "b": "br-sp",
+      "distance_km": 486.0,
+      "freight": 2508729.0
+    },
+    {
+      "a": "br-se",
+      "b": "br-sp",
+      "distance_km": 1732.0,
+      "freight": 685393.0
+    }
+  ]
+}

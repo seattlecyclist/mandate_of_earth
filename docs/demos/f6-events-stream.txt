@@ -1,0 +1,17 @@
+# Demo: F6: events/stream
+# branch claude/project-thread-227x4d @ 8db54b1
+
+$ cargo test -p mandate-mcp-gateway --test events 2>&1 | grep -E "^test "
+test catalog_and_capability ... ok
+test poll_returns_only_my_moment_and_resumes ... ok
+test seat_resource_and_templates ... ok
+test strangers_get_no_seat_events ... ok
+test stream_sends_my_events_until_cancelled ... ok
+test listen_notifies_when_my_moment_opens ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ grep -A2 "Knowing when" crates/mcp-gateway/rules/rules.md
+### Knowing when your moment opens
+
+Use the first of these your client supports: `events/stream` with your `match_id` (each event arrives as `notifications/events/event` on that request; reconnect with the returned `cursor`), `subscriptions/listen` on `match://{id}/seat`, or `events/poll` with a cursor every 5 seconds. Polling costs nothing when nothing changed. Drop events whose `eventId` you have already seen.

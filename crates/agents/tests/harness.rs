@@ -161,13 +161,13 @@ fn scripted_personas_are_always_legal() {
 fn opportunist_lulls_then_strikes() {
     let ctx = gulf_context();
     let mut d = gulf_digest();
-    d.season = 10;
+    d.season = 0;
     let early = play_scripted(Persona::Opportunist, &ctx, &d, ScriptedReason::FundEmpty);
     let target = &early.propose.offers[0];
     assert!(matches!(target.terms, ValidOffer::BorderTruce { .. }));
     assert!(early.propose.policy.unwrap().war.declare_war_on.is_empty());
 
-    d.season = 20;
+    d.season = 9;
     let late = play_scripted(Persona::Opportunist, &ctx, &d, ScriptedReason::FundEmpty);
     let war = late.propose.policy.unwrap().war;
     assert_eq!(
@@ -194,4 +194,91 @@ fn scripted_is_deterministic_and_personas_differ() {
     policies.sort();
     policies.dedup();
     assert_eq!(policies.len(), Persona::ALL.len());
+}
+
+/// Concord counts only pacts held for most of the last ten seasons, so the
+/// Steward signs the longest truces allowed and, over the scheduled moments,
+/// offers one to every rival.
+#[test]
+fn steward_signs_lasting_truces_with_every_rival() {
+    let ctx = gulf_context();
+    let mut covered = std::collections::BTreeSet::new();
+    for season in [0, 9, 19, 29] {
+        let mut d = gulf_digest();
+        d.season = season;
+        let r = play_scripted(Persona::Steward, &ctx, &d, ScriptedReason::FundEmpty);
+        let truces: Vec<_> = r
+            .propose
+            .offers
+            .iter()
+            .filter(|o| matches!(o.terms, ValidOffer::BorderTruce { seasons: 10 }))
+            .collect();
+        assert_eq!(truces.len(), 2, "season {season}");
+        assert_ne!(truces[0].to, truces[1].to);
+        covered.extend(truces.iter().map(|o| o.to.clone()));
+    }
+    assert_eq!(covered, ctx.rivals);
+}
+
+/// The Industrialist builds on each region's own strongest sector, so it
+/// leaves the sector choice to the executor instead of fixing one.
+#[test]
+fn industrialist_has_no_fixed_sector_focus() {
+    let r = play_scripted(
+        Persona::Industrialist,
+        &gulf_context(),
+        &gulf_digest(),
+        ScriptedReason::FundEmpty,
+    );
+    let p = r.propose.policy.unwrap();
+    assert!(p.sector_focus.is_empty());
+    assert!(p.weights.invest >= 400);
+}
+
+/// From the third moment the Industrialist seizes a weakly held border region
+/// from a rival behind it, but leaves well-defended neighbours alone.
+#[test]
+fn industrialist_seizes_only_weakly_held_regions() {
+    let ctx = gulf_context();
+    let mut d = gulf_digest();
+    d.season = 19;
+    let calm = play_scripted(Persona::Industrialist, &ctx, &d, ScriptedReason::FundEmpty);
+    assert!(
+        calm.propose.policy.unwrap().war.declare_war_on.is_empty(),
+        "Austin has 9 forces against our 12"
+    );
+
+    d.border
+        .iter_mut()
+        .find(|r| r.id.0 == "us-tx-austin")
+        .unwrap()
+        .forces = 3;
+    let r = play_scripted(Persona::Industrialist, &ctx, &d, ScriptedReason::FundEmpty);
+    assert!(r.issues.is_empty(), "{:?}", r.issues);
+    let war = r.propose.policy.unwrap().war;
+    assert_eq!(war.declare_war_on, vec![SeatId::new("green")]);
+    assert_eq!(war.push[0].to.0, "us-tx-austin");
+
+    d.season = 9;
+    let early = play_scripted(Persona::Industrialist, &ctx, &d, ScriptedReason::FundEmpty);
+    assert!(
+        early.propose.policy.unwrap().war.declare_war_on.is_empty(),
+        "not before season 19"
+    );
+}
+
+/// Attacked personas counter-attack where the enemy's garrison is weaker.
+#[test]
+fn defenders_counter_attack() {
+    let mut ctx = gulf_context();
+    ctx.at_war_with.insert(SeatId::new("green"));
+    let r = play_scripted(
+        Persona::Steward,
+        &ctx,
+        &gulf_digest(),
+        ScriptedReason::FundEmpty,
+    );
+    let war = r.propose.policy.unwrap().war;
+    assert_eq!(war.push.len(), 1);
+    assert_eq!(war.push[0].to.0, "us-tx-austin");
 }

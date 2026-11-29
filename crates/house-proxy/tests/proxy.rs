@@ -374,3 +374,305 @@ mod anthropic {
         ));
     }
 }
+
+mod https {
+    use super::*;
+    use mandate_house_proxy::anthropic::{AnthropicBackend, Transport};
+    use mandate_house_proxy::https::HttpsTransport;
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+
+    /// One-shot HTTP stub: returns `status` and `body`, and hands back the raw request it saw.
+    fn stub(status: u16, body: &'static str) -> (String, std::thread::JoinHandle<String>) {
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/v1/messages", l.local_addr().unwrap());
+        let h = std::thread::spawn(move || {
+            let (mut s, _) = l.accept().unwrap();
+            let mut buf = vec![0u8; 16384];
+            let n = s.read(&mut buf).unwrap();
+            let resp = format!("HTTP/1.1 {status} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}", body.len());
+            s.write_all(resp.as_bytes()).unwrap();
+            String::from_utf8_lossy(&buf[..n]).into_owned()
+        });
+        (url, h)
+    }
+
+    fn key() -> ApiKey {
+        std::env::set_var("MOE_TEST_KEY_HTTPS", "test-key-123");
+        ApiKey::from_env("MOE_TEST_KEY_HTTPS").unwrap()
+    }
+
+    #[test]
+    fn sends_auth_headers_and_returns_the_body() {
+        let (url, seen) = stub(200, r#"{"ok":1}"#);
+        let t = HttpsTransport::with_endpoint(key(), &url);
+        assert_eq!(t.post("{}").unwrap(), r#"{"ok":1}"#);
+        let req = seen.join().unwrap().to_ascii_lowercase();
+        assert!(
+            req.contains("x-api-key: test-key-123")
+                && req.contains("anthropic-version: 2023-06-01")
+        );
+    }
+
+    /// Serves `statuses` in order, one connection each; returns the number served.
+    fn seq_stub(statuses: Vec<u16>) -> (String, std::thread::JoinHandle<usize>) {
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/v1/messages", l.local_addr().unwrap());
+        let h = std::thread::spawn(move || {
+            for (i, st) in statuses.iter().enumerate() {
+                let (mut s, _) = l.accept().unwrap();
+                let mut buf = vec![0u8; 16384];
+                let _ = s.read(&mut buf).unwrap();
+                let body = if *st == 200 { r#"{"ok":1}"# } else { "{}" };
+                let resp = format!(
+                    "HTTP/1.1 {st} X\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                s.write_all(resp.as_bytes()).unwrap();
+                if i + 1 == statuses.len() {
+                    return statuses.len();
+                }
+            }
+            0
+        });
+        (url, h)
+    }
+
+    #[test]
+    fn retries_rate_limits_then_succeeds_but_not_client_errors() {
+        let (url, served) = seq_stub(vec![429, 503, 200]);
+        let t = HttpsTransport::with_endpoint(key(), &url)
+            .with_backoff(std::time::Duration::from_millis(1));
+        assert_eq!(t.post("{}").unwrap(), r#"{"ok":1}"#);
+        assert_eq!(served.join().unwrap(), 3);
+        // A 400 is final: exactly one connection is used.
+        let (url, served) = seq_stub(vec![400]);
+        let t = HttpsTransport::with_endpoint(key(), &url)
+            .with_backoff(std::time::Duration::from_millis(1));
+        assert_eq!(t.post("{}").unwrap_err().0, "http status 400");
+        assert_eq!(served.join().unwrap(), 1);
+    }
+
+    #[test]
+    fn non_200_is_an_error_without_leaking_the_key() {
+        let (url, _h) = stub(401, r#"{"error":"auth"}"#);
+        let e = HttpsTransport::with_endpoint(key(), &url)
+            .post("{}")
+            .unwrap_err();
+        assert_eq!(e.0, "http status 401");
+        assert!(!format!("{:?}", HttpsTransport::with_endpoint(key(), &url)).contains("test-key"));
+        // A dead endpoint also errors cleanly, so the proxy falls back to scripted.
+        let t = HttpsTransport::with_endpoint(key(), "http://127.0.0.1:1/");
+        let p = HouseProxy::new(Config::default(), Arc::new(AnthropicBackend::new(t)));
+        let mut r = req("m", Bucket::HouseSeats);
+        r.prompt = r#"{"system":"s","user":"u","tool":{"name":"t"}}"#.into();
+        assert!(matches!(
+            p.call(&r),
+            Outcome::Scripted {
+                reason: Denied::BackendError,
+                ..
+            }
+        ));
+    }
+}
+
+mod prod {
+    use super::*;
+    use mandate_house_proxy::prod::{load_snapshot, save_snapshot};
+
+    fn tmp(name: &str) -> std::path::PathBuf {
+        std::env::temp_dir().join(format!("moe-house-{}-{name}", std::process::id()))
+    }
+
+    #[test]
+    fn ledger_file_round_trips_and_missing_is_none() {
+        let path = tmp("ledger.json");
+        assert!(load_snapshot(&tmp("absent.json")).unwrap().is_none());
+        let (p, _, _) = proxy(Config::default());
+        p.call(&req("m", Bucket::HouseSeats));
+        save_snapshot(&p.ledger().snapshot(), &path).unwrap();
+        let (p2, _, _) = proxy(Config::default());
+        let p2 = p2.restore(load_snapshot(&path).unwrap().unwrap());
+        assert_eq!(
+            p2.ledger().report().total_spent,
+            p.ledger().report().total_spent
+        );
+        std::fs::write(&path, "not json").unwrap();
+        assert!(load_snapshot(&path).is_err());
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn persisting_proxy_saves_after_each_billed_call() {
+        let path = tmp("auto.json");
+        let (p, _, _) = proxy(Config::default());
+        let p = p.persist_to(path.clone());
+        p.call(&req("m", Bucket::HouseSeats));
+        let saved = load_snapshot(&path).unwrap().unwrap();
+        let (p2, _, _) = proxy(Config::default());
+        assert_eq!(
+            p2.restore(saved).ledger().report().total_spent,
+            p.ledger().report().total_spent
+        );
+        let _ = std::fs::remove_file(path);
+    }
+}
+
+mod operator {
+    use super::*;
+    use mandate_house_proxy::operator::{handle, is_internal, serve, OperatorConfig};
+    use std::io::{Read, Write};
+    use std::net::TcpStream;
+
+    const TOKEN: &str = "0123456789abcdef0123456789abcdef-op";
+
+    fn cfg(tag: &str) -> OperatorConfig {
+        let path = std::env::temp_dir().join(format!("moe-op-{}-{tag}", std::process::id()));
+        std::fs::write(&path, format!("{TOKEN}\n")).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+        }
+        OperatorConfig::new("127.0.0.1:0".parse().unwrap(), &path).unwrap()
+    }
+
+    #[test]
+    fn status_and_kill_need_the_token() {
+        let (p, _, _) = proxy(Config::default());
+        p.call(&req("m", Bucket::HouseSeats));
+        let c = cfg("a");
+        assert_eq!(handle(&p, &c, "GET", "/operator/status", None, b"").0, 401);
+        assert_eq!(
+            handle(&p, &c, "GET", "/operator/status", Some("wrong"), b"").0,
+            401
+        );
+        let (code, body) = handle(&p, &c, "GET", "/operator/status", Some(TOKEN), b"");
+        let v: serde_json::Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(code, 200);
+        assert_eq!(v["kill_switch"], false);
+        assert_eq!(v["buckets"].as_array().unwrap().len(), 4);
+        assert!(v["fund_remaining_micros"].as_u64().unwrap() < 100 * USD);
+        assert!(v["day_spend_micros"].as_u64().unwrap() > 0);
+
+        assert_eq!(
+            handle(
+                &p,
+                &c,
+                "POST",
+                "/operator/kill",
+                Some("wrong"),
+                br#"{"on":true}"#
+            )
+            .0,
+            401
+        );
+        assert!(!p.ledger().kill_switch());
+        let (code, body) = handle(
+            &p,
+            &c,
+            "POST",
+            "/operator/kill",
+            Some(TOKEN),
+            br#"{"on":true}"#,
+        );
+        assert_eq!(code, 200);
+        assert!(p.ledger().kill_switch() && body.contains(r#""kill_switch":true"#));
+        assert!(matches!(
+            p.call(&req("m", Bucket::HouseSeats)),
+            Outcome::Scripted {
+                reason: Denied::KillSwitch,
+                ..
+            }
+        ));
+        handle(
+            &p,
+            &c,
+            "POST",
+            "/operator/kill",
+            Some(TOKEN),
+            br#"{"on":false}"#,
+        );
+        assert!(!p.ledger().kill_switch());
+    }
+
+    #[test]
+    fn bad_requests_are_rejected() {
+        let (p, _, _) = proxy(Config::default());
+        let c = cfg("b");
+        for body in [
+            &b"nope"[..],
+            br#"{"on":"yes"}"#,
+            br#"{"on":true,"x":1}"#,
+            b"",
+        ] {
+            assert_eq!(
+                handle(&p, &c, "POST", "/operator/kill", Some(TOKEN), body).0,
+                400
+            );
+        }
+        assert_eq!(
+            handle(&p, &c, "DELETE", "/operator/kill", Some(TOKEN), b"").0,
+            404
+        );
+    }
+
+    #[test]
+    fn config_refuses_public_addresses_short_tokens_and_open_files() {
+        let dir = std::env::temp_dir();
+        let good = dir.join(format!("moe-op-{}-good", std::process::id()));
+        std::fs::write(&good, TOKEN).unwrap();
+        assert!(OperatorConfig::new("8.8.8.8:7390".parse().unwrap(), &good).is_err());
+        assert!(OperatorConfig::new("0.0.0.0:7390".parse().unwrap(), &good).is_err());
+        assert!(is_internal("10.1.2.3".parse().unwrap()) && is_internal("::1".parse().unwrap()));
+        assert!(!is_internal("93.184.216.34".parse().unwrap()));
+        let short = dir.join(format!("moe-op-{}-short", std::process::id()));
+        std::fs::write(&short, "short").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&short, std::fs::Permissions::from_mode(0o600)).unwrap();
+            std::fs::set_permissions(&good, std::fs::Permissions::from_mode(0o644)).unwrap();
+            assert!(
+                OperatorConfig::new("127.0.0.1:0".parse().unwrap(), &good).is_err(),
+                "world-readable"
+            );
+        }
+        assert!(
+            OperatorConfig::new("127.0.0.1:0".parse().unwrap(), &short).is_err(),
+            "short token"
+        );
+        assert!(
+            OperatorConfig::new("127.0.0.1:0".parse().unwrap(), &dir.join("absent-token")).is_err()
+        );
+    }
+
+    fn http(addr: std::net::SocketAddr, raw: &str) -> String {
+        let mut s = TcpStream::connect(addr).unwrap();
+        s.write_all(raw.as_bytes()).unwrap();
+        let mut out = String::new();
+        s.read_to_string(&mut out).unwrap();
+        out
+    }
+
+    #[test]
+    fn serves_over_a_real_socket() {
+        let (p, _, _) = proxy(Config::default());
+        let srv = serve(p.clone(), cfg("c")).unwrap();
+        let a = srv.local_addr();
+        assert!(
+            http(a, "GET /operator/status HTTP/1.1\r\nhost: x\r\n\r\n").starts_with("HTTP/1.1 401")
+        );
+        let ok = http(
+            a,
+            &format!("GET /operator/status HTTP/1.1\r\nAuthorization: Bearer {TOKEN}\r\n\r\n"),
+        );
+        assert!(ok.starts_with("HTTP/1.1 200") && ok.contains("fund_remaining_micros"));
+        let body = r#"{"on":true}"#;
+        let kill = http(
+            a,
+            &format!("POST /operator/kill HTTP/1.1\r\nAuthorization: Bearer {TOKEN}\r\nContent-Length: {}\r\n\r\n{body}", body.len()),
+        );
+        assert!(kill.starts_with("HTTP/1.1 200") && p.ledger().kill_switch());
+    }
+}

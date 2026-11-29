@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - uses: dtolnay/rust-toolchain@master
-        with: { toolchain: "1.97.0", components: "rustfmt,clippy" }
+        with: { toolchain: "1.97.0", components: "rustfmt,clippy", targets: "wasm32-unknown-unknown" }
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@v2
         with: { tool: "just,cargo-nextest" }
@@ -49,4 +49,21 @@ jobs:
         run: |
           v=8.21.2
           curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v$v/gitleaks_${v}_linux_x64.tar.gz | tar xz gitleaks
-          ./gitleaks detect --config .gitleaks.toml --redact -v
+          # PRs scan only their own commits, so a finding on another branch can't block them.
+          # main scans its full history. All branches are scanned nightly (secrets-nightly.yml).
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            range="$(git merge-base origin/${{ github.base_ref }} HEAD)..HEAD"
+          else
+            range=HEAD
+          fi
+          ./gitleaks detect --config .gitleaks.toml --redact -v --log-opts="$range"
+  # Always reports (so the required `gate` never waits on it); the script skips when web/mcp-apps is untouched.
+  web-apps:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: web/mcp-apps tests (only when it changed)
+        env: { BASE: "origin/${{ github.base_ref }}" }
+        run: scripts/web-test.sh web/mcp-apps

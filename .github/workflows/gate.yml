@@ -19,7 +19,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          REQUIRED: check,gitleaks,pr-demo,security,gates
+          REQUIRED: check,gitleaks,pr-demo,security,gates,web-apps
           BASE: origin/${{ github.base_ref }}
           # body/label edits re-run these two on the same sha; wait for the new run, not the old result
           FRESH_NAMES: ${{ contains('edited labeled unlabeled', github.event.action) && 'pr-demo,gates' || '' }}

@@ -10,6 +10,7 @@ use hmac::{Hmac, Mac};
 use mandate_types::{Error, PlayerId, Result, SeatId};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
+use std::sync::Arc;
 
 /// Invites live a week.
 pub const INVITE_TTL_SECS: u64 = 7 * 24 * 3600;
@@ -34,16 +35,16 @@ pub trait SeatAllocator: Send + Sync {
 }
 
 /// Signs and checks invite codes.
-pub struct Invites<'a> {
+pub struct Invites {
     key: Vec<u8>,
     base: String,
-    clock: &'a dyn Clock,
+    clock: Arc<dyn Clock>,
 }
 
-impl<'a> Invites<'a> {
+impl Invites {
     /// `key` is the server's signing key (from the key service, never from source);
     /// `base` is the public origin, such as `https://mandateofearth.com`.
-    pub fn new(key: &[u8], base: &str, clock: &'a dyn Clock) -> Result<Self> {
+    pub fn new(key: &[u8], base: &str, clock: Arc<dyn Clock>) -> Result<Self> {
         if key.len() < 32 {
             return Err(Error::Invalid(
                 "invite key must be at least 32 bytes".into(),
@@ -140,12 +141,12 @@ mod tests {
 
     #[test]
     fn roundtrip_and_tamper() {
-        let c = ManualClock::new(100);
-        let i = Invites::new(KEY, "https://moe.invalid/", &c).unwrap();
+        let c = Arc::new(ManualClock::new(100));
+        let i = Invites::new(KEY, "https://moe.invalid/", c.clone()).unwrap();
         let l = i.link("r1", &PlayerId::new("a")).unwrap();
         assert!(l.starts_with("https://moe.invalid/i/"));
         assert_eq!(i.verify(&l).unwrap().room, "r1");
-        let other = Invites::new(&[7u8; 32], "https://moe.invalid", &c).unwrap();
+        let other = Invites::new(&[7u8; 32], "https://moe.invalid", c.clone()).unwrap();
         assert!(other.verify(&l).is_err());
         let forged = l.replacen("i/", "i/x", 1);
         assert!(i.verify(&forged).is_err());
@@ -154,18 +155,18 @@ mod tests {
 
     #[test]
     fn expires_and_short_key_refused() {
-        let c = ManualClock::new(0);
-        let i = Invites::new(KEY, "https://moe.invalid", &c).unwrap();
+        let c = Arc::new(ManualClock::new(0));
+        let i = Invites::new(KEY, "https://moe.invalid", c.clone()).unwrap();
         let l = i.link("r1", &PlayerId::new("a")).unwrap();
         c.advance(INVITE_TTL_SECS);
         assert!(i.verify(&l).is_err());
-        assert!(Invites::new(b"short", "https://moe.invalid", &c).is_err());
+        assert!(Invites::new(b"short", "https://moe.invalid", c.clone()).is_err());
     }
 
     #[test]
     fn full_room_falls_back_to_next_room_and_self_redeem_refused() {
-        let c = ManualClock::new(0);
-        let i = Invites::new(KEY, "https://moe.invalid", &c).unwrap();
+        let c = Arc::new(ManualClock::new(0));
+        let i = Invites::new(KEY, "https://moe.invalid", c.clone()).unwrap();
         let l = i.link("r1", &PlayerId::new("a")).unwrap();
         let (room, seat) = i.redeem(&l, &PlayerId::new("friend"), &Rooms).unwrap();
         assert_eq!((room.as_str(), seat.0.as_str()), ("r2", "s3"));

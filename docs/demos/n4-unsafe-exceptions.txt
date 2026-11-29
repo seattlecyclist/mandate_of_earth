@@ -1,0 +1,21 @@
+# Demo: Unsafe gate: reviewed per-file exceptions
+# branch claude/project-thread-vqmywe @ 9f6ea93
+
+$ bash /tmp/claude-0/-home-user/5446693f-c0c3-5eee-a174-ed3b37c47d7c/scratchpad/unsafedemo.sh
+-- clean tree
+unsafe-gate: ok (16 crates; reviewed exceptions: crates/engine-wasm/src/ffi.rs)
+-- relax the lint outside the reviewed file
+unsafe-gate: relaxing unsafe_code is not allowed here:
+crates/engine-wasm/src/api.rs:273:#[allow(unsafe_code)] fn _x() {}
+(exit 1)
+-- a real unsafe block inside the reviewed file
+unsafe-gate: unsafe code needs a security review first:
+crates/engine-wasm/src/ffi.rs:50:fn _y(p: *const u8) -> u8 { unsafe { *p } }
+(exit 1)
+-- drop deny in the excepted crate
+unsafe-gate: crates/engine-wasm/Cargo.toml must keep unsafe_code = "deny" under [lints.rust]
+(exit 1)
+-- unsafe impl in another crate
+unsafe-gate: unsafe code needs a security review first:
+crates/engine/src/lib.rs:51:unsafe impl Send for X {}
+(exit 1)

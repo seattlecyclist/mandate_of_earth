@@ -1,0 +1,8 @@
+# Demo: F7: charter and review prompts
+# branch claude/project-thread-227x4d @ 9af3c21
+
+$ cargo test -p mandate-mcp-gateway --test onboarding 2>&1 | grep -E "^test "
+test connect_gives_instructions ... ok
+test charter_and_review_prompts_take_safe_ids ... ok
+test rules_by_tool_resource_and_prompt ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>

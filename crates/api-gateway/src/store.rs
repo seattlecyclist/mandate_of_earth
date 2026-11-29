@@ -6,7 +6,7 @@ use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-type Hash = [u8; 32];
+pub(crate) type Hash = [u8; 32];
 
 /// The store is full of live entries; refuse rather than grow without bound.
 #[derive(Debug, PartialEq, Eq)]
@@ -33,7 +33,7 @@ pub struct Store {
     inner: Mutex<Inner>,
 }
 
-fn hash(secret: &str) -> Hash {
+pub(crate) fn hash(secret: &str) -> Hash {
     Sha256::digest(secret.as_bytes()).into()
 }
 
@@ -108,6 +108,11 @@ impl Store {
         let g = self.lock();
         let s = g.sessions.get(&hash(secret))?;
         (s.expires > now).then(|| s.player.clone())
+    }
+
+    /// Put back a session read from the database at startup.
+    pub fn restore_session(&self, id: Hash, player: PlayerId, expires: u64) {
+        self.lock().sessions.insert(id, Session { player, expires });
     }
 
     /// End a session.

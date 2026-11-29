@@ -1,0 +1,5 @@
+$ cargo test -p mandate-api-gateway --test social
+test smuggled_links_unknown_fields_and_repeat_asks_are_refused ... ok
+test draft_approve_post_posts_exactly_the_approved_text ... ok
+test every_route_needs_a_session_and_the_feature_flag ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s

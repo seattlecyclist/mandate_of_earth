@@ -3,10 +3,17 @@
 //! Every request is treated as hostile: bodies are size-capped and strictly parsed, state-changing calls need a
 //! trusted `Origin`, secrets are stored only as hashes, and responses never reveal whether an email has an account.
 
+mod authz;
+pub mod mailer;
+pub mod oauth;
 mod passkey;
+pub mod persist;
+pub mod pg;
 pub mod ratelimit;
+mod social;
 mod sse;
 pub mod store;
+pub mod token;
 pub mod validate;
 
 use axum::body::Bytes;
@@ -21,7 +28,7 @@ use mandate_types::PlayerId;
 use ratelimit::{RateLimiter, Verdict};
 use serde::Deserialize;
 use serde_json::json;
-use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use store::Store;
@@ -100,6 +107,11 @@ pub struct AppState {
     matches: Option<Arc<dyn MatchService + Send + Sync>>,
     streams: sse::Streams,
     passkeys: passkey::Passkeys,
+    oauth: Option<Arc<oauth::OAuth>>,
+    codes: authz::Codes,
+    grants: token::Grants,
+    persister: Option<persist::Persister>,
+    social: Option<Arc<mandate_social_gateway::SocialService>>,
 }
 
 impl AppState {
@@ -129,17 +141,66 @@ impl AppState {
             vault,
             mailer,
             store: Store::new(100_000),
-            limiter: RateLimiter::new(200_000),
+            limiter: RateLimiter::new(1 << 16),
             clock,
             matches: None,
             streams: Default::default(),
             passkeys: Default::default(),
+            oauth: None,
+            codes: Default::default(),
+            grants: Default::default(),
+            persister: None,
+            social: None,
         }
+    }
+
+    /// Load saved state and queue every later change to `persister` (see [`persist`]).
+    pub fn with_persistence(
+        mut self,
+        persister: persist::Persister,
+        snapshot: pg::Snapshot,
+    ) -> Self {
+        for (id, player, exp) in snapshot.sessions {
+            self.store.restore_session(id, PlayerId::new(player), exp);
+        }
+        for (id, player, key, count) in snapshot.passkeys {
+            if !self.passkeys.restore(id, player, &key, count) {
+                eprintln!("persist: skipped an unreadable passkey");
+            }
+        }
+        self.grants.restore(&snapshot.grants);
+        self.persister = Some(persister);
+        self
+    }
+
+    /// Write everything queued so far and stop the writer. Call after the server stops.
+    pub fn shutdown_persistence(self) {
+        if let Some(p) = self.persister {
+            p.shutdown();
+        }
+    }
+
+    pub(crate) fn persist(&self, op: persist::Op) {
+        if let Some(p) = &self.persister {
+            p.send(op);
+        }
+    }
+
+    /// Turn on the OAuth authorization server for the MCP connector.
+    pub fn with_oauth(mut self, o: oauth::OAuth) -> Self {
+        self.oauth = Some(Arc::new(o));
+        self
     }
 
     /// Attach the match service that feeds `/v1/matches/{id}/events`.
     pub fn with_matches(mut self, m: Arc<dyn MatchService + Send + Sync>) -> Self {
         self.matches = Some(m);
+        self
+    }
+
+    /// Turn on the share routes (`/v1/share/*`).
+    pub fn with_social(mut self, s: Arc<mandate_social_gateway::SocialService>) -> Self {
+        self.social = Some(s);
         self
     }
 
@@ -190,6 +251,16 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/v1/auth/verify", post(auth_verify))
         .route("/v1/auth/logout", post(auth_logout))
         .route("/v1/me", get(me))
+        .route(
+            "/.well-known/oauth-authorization-server",
+            get(oauth::metadata),
+        )
+        .route("/.well-known/jwks.json", get(oauth::jwks))
+        .route("/oauth/register", post(oauth::register))
+        .route("/oauth/authorize", get(authz::authorize))
+        .route("/oauth/token", post(token::token))
+        .route("/v1/oauth/request", get(authz::request_info))
+        .route("/v1/oauth/consent", post(authz::consent))
         .route("/v1/passkeys/register/begin", post(passkey::register_begin))
         .route(
             "/v1/passkeys/register/finish",
@@ -198,6 +269,10 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/v1/auth/passkey/begin", post(passkey::login_begin))
         .route("/v1/auth/passkey/finish", post(passkey::login_finish))
         .route("/v1/matches/{id}/events", get(sse::events))
+        .route("/v1/share/draft", post(social::draft))
+        .route("/v1/share/approve", post(social::approve))
+        .route("/v1/share/reject", post(social::reject))
+        .route("/v1/share/post", post(social::post))
         .layer(middleware::from_fn_with_state(state.clone(), guard))
         .layer(DefaultBodyLimit::max(4 * 1024))
         .layer(TimeoutLayer::with_status_code(
@@ -220,13 +295,17 @@ pub fn router(state: Arc<AppState>) -> Router {
         .with_state(state)
 }
 
-/// Serve the gateway on `listener` until the process stops.
+/// Serve the gateway on `listener` until SIGTERM or Ctrl-C, then finish in-flight requests (Kamal stops with SIGTERM).
 pub async fn serve(listener: tokio::net::TcpListener, app: Router) -> std::io::Result<()> {
-    axum::serve(
-        listener,
-        app.into_make_service_with_connect_info::<SocketAddr>(),
-    )
-    .await
+    axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>())
+        .with_graceful_shutdown(async {
+            let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()).ok();
+            tokio::select! {
+                _ = tokio::signal::ctrl_c() => {}
+                _ = async { match term.as_mut() { Some(t) => { t.recv().await; } None => std::future::pending().await } } => {}
+            }
+        })
+        .await
 }
 
 /// Per-request guard: resolve client IP, enforce the global per-IP limit and the `Origin` check on writes.
@@ -239,7 +318,9 @@ async fn guard(State(st): State<Arc<AppState>>, mut req: Request, next: Next) ->
     if let Err(e) = limited(&st, format!("ip:{ip}"), st.cfg.ip_per_minute, 60) {
         return e.into_response();
     }
-    if !matches!(*req.method(), Method::GET | Method::HEAD | Method::OPTIONS) {
+    // `/oauth/*` is called server to server (no cookies, so nothing for a forged cross-site request to ride on).
+    let cookieless = req.uri().path().starts_with("/oauth/");
+    if !cookieless && !matches!(*req.method(), Method::GET | Method::HEAD | Method::OPTIONS) {
         let ok = req
             .headers()
             .get(header::ORIGIN)
@@ -260,9 +341,35 @@ fn client_ip(cfg: &Config, h: &HeaderMap, ci: Option<&ConnectInfo<SocketAddr>>) 
         .and_then(|n| h.get(n))
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.trim().parse::<IpAddr>().ok());
-    from_header
+    let ip = from_header
         .or(ci.map(|c| c.0.ip()))
-        .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED))
+        .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED));
+    prefix(ip)
+}
+
+/// The unit one client controls: an IPv4 address, or an IPv6 /64 (one subscriber holds 2^64 addresses).
+fn prefix(ip: IpAddr) -> IpAddr {
+    match ip.to_canonical() {
+        IpAddr::V6(v6) => IpAddr::V6(Ipv6Addr::from(u128::from(v6) & !0u128 << 64)),
+        v4 => v4,
+    }
+}
+
+#[cfg(test)]
+mod prefix_tests {
+    use super::prefix;
+
+    #[test]
+    fn ipv6_collapses_to_its_64_and_mapped_v4_stays_v4() {
+        let a = prefix("2001:db8:1:2:aaaa:bbbb:cccc:dddd".parse().unwrap());
+        let b = prefix("2001:db8:1:2::1".parse().unwrap());
+        assert_eq!(a, b);
+        assert_ne!(a, prefix("2001:db8:1:3::1".parse().unwrap()));
+        assert_eq!(
+            prefix("::ffff:192.0.2.9".parse().unwrap()),
+            "192.0.2.9".parse::<std::net::IpAddr>().unwrap()
+        );
+    }
 }
 
 pub(crate) fn json_body<T: serde::de::DeserializeOwned>(
@@ -310,7 +417,8 @@ async fn auth_request(
         .store
         .issue_token(&email, st.cfg.token_ttl, st.now())
         .map_err(|_| BUSY)?;
-    st.mailer.send_login(&email, &token);
+    let mailer = st.mailer.clone();
+    blocking(move || mailer.send_login(&email, &token)).await?;
     Ok((StatusCode::ACCEPTED, Json(json!({ "status": "sent" }))))
 }
 
@@ -330,15 +438,17 @@ async fn auth_verify(
         .store
         .consume_token(&b.token, st.now())
         .ok_or(UNAUTHORIZED)?;
-    let player = match st.vault.find_by_email(&email) {
-        Ok(Some(p)) => p,
+    let vault = st.vault.clone();
+    let player = blocking(move || match vault.find_by_email(&email) {
+        Ok(Some(p)) => Ok(p),
         Ok(None) => {
             let p = PlayerId::new(format!("p_{}", &store::random_secret()[..22]));
-            st.vault.store_email(&p, &email).map_err(|_| internal())?;
-            p
+            vault.store_email(&p, &email).map(|_| p)
         }
-        Err(_) => return Err(internal()),
-    };
+        Err(e) => Err(e),
+    })
+    .await?
+    .map_err(|_| internal())?;
     start_session(&st, &player)
 }
 
@@ -348,6 +458,11 @@ pub(crate) fn start_session(st: &AppState, player: &PlayerId) -> Result<Response
         .store
         .create_session(player, st.cfg.session_ttl, st.now())
         .map_err(|_| BUSY)?;
+    st.persist(persist::Op::PutSession(
+        store::hash(&session),
+        player.0.clone(),
+        st.now() + st.cfg.session_ttl,
+    ));
     let cookie = format!(
         "{SESSION_COOKIE}={session}; Max-Age={}; Path=/; Secure; HttpOnly; SameSite=Strict",
         st.cfg.session_ttl
@@ -358,6 +473,13 @@ pub(crate) fn start_session(st: &AppState, player: &PlayerId) -> Result<Response
         HeaderValue::from_str(&cookie).map_err(|_| internal())?,
     );
     Ok(r)
+}
+
+/// Run a blocking call (vault or mail provider over HTTP) off the async workers.
+pub(crate) async fn blocking<T: Send + 'static>(
+    f: impl FnOnce() -> T + Send + 'static,
+) -> Result<T, ApiError> {
+    tokio::task::spawn_blocking(f).await.map_err(|_| internal())
 }
 
 pub(crate) fn internal() -> ApiError {
@@ -392,6 +514,7 @@ async fn me(
 async fn auth_logout(State(st): State<Arc<AppState>>, h: HeaderMap) -> Result<Response, ApiError> {
     let (s, _) = authed(&st, &h)?;
     st.store.revoke(&s);
+    st.persist(persist::Op::DelSession(store::hash(&s)));
     let clear = format!("{SESSION_COOKIE}=; Max-Age=0; Path=/; Secure; HttpOnly; SameSite=Strict");
     let mut r = StatusCode::NO_CONTENT.into_response();
     r.headers_mut().insert(
