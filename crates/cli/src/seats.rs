@@ -12,6 +12,8 @@ pub enum Seat {
     Baseline,
     /// Does nothing every season; the engine's own do-nothing yardstick.
     Idle,
+    /// Eval-only aggressive agent that mimics a human player rushing a neighbour.
+    Rusher,
     /// One of the five scripted house personas.
     House(Persona),
 }
@@ -22,6 +24,7 @@ impl Seat {
         match s {
             "baseline" => Ok(Seat::Baseline),
             "idle" => Ok(Seat::Idle),
+            "rusher" => Ok(Seat::Rusher),
             _ => Persona::from_key(s).map(Seat::House).ok_or_else(|| {
                 format!("unknown seat {s:?} (baseline, idle, industrialist, steward, connector, opportunist, scholar)")
             }),
@@ -33,6 +36,7 @@ impl Seat {
         match self {
             Seat::Baseline => "baseline".into(),
             Seat::Idle => "idle".into(),
+            Seat::Rusher => "rusher".into(),
             Seat::House(p) => p.key().into(),
         }
     }
@@ -55,6 +59,7 @@ impl Seat {
                 )
                 .map(|_| ())
                 .map_err(|e| e.to_string()),
+            Seat::Rusher => persona::propose_with(m, bloc, mandate_agents::scripted::rusher),
             Seat::House(p) => persona::propose(p, m, bloc),
         }
     }

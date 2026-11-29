@@ -344,3 +344,24 @@ fn defenders_counter_attack() {
     assert!(p.offers.iter().any(|o| o.to.0 != "green"
         && matches!(&o.terms, ValidOffer::Alliance { against } if against.0 == "green")));
 }
+
+/// A clear leader draws the chasing houses together; the peaceful Scholar stays out of it.
+#[test]
+fn houses_turn_on_a_runaway_leader() {
+    let (ctx, mut d) = (gulf_context(), gulf_digest());
+    d.season = 12;
+    d.standings[1].score_permille = 880; // red, second place, is far behind blue
+    let blue = d.standings[0].seat.clone();
+    let steward = scripted::propose(Persona::Steward, &ctx, &d);
+    assert!(steward.policy.war.declare_war_on.contains(&blue));
+    assert!(steward.policy.weights.military >= 0.3);
+    assert!(steward
+        .offers
+        .iter()
+        .any(|o| matches!(&o.terms, mandate_agents::moment::OfferTerms::Alliance { against } if against == &blue)));
+    let scholar = scripted::propose(Persona::Scholar, &ctx, &d);
+    assert!(!scholar.policy.war.declare_war_on.contains(&blue));
+    d.standings[1].score_permille = 940; // a close race: nobody gangs up
+    let close = scripted::propose(Persona::Steward, &ctx, &d);
+    assert!(!close.policy.war.declare_war_on.contains(&blue));
+}
