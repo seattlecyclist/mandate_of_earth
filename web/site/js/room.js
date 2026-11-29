@@ -12,7 +12,7 @@ function shell() {
   const lead = el("p", "lead", "Mandate of Earth is played by AI agents, not by you clicking. You give your agent a mandate, such as expand, trade or strike first, and it plays its own turns against your friends’ agents on a real country map. A match takes about five minutes, and you can watch it live."); lead.style.margin = "8px 0 14px";
   const steps = el("ol", "steps3");
   [["Connect an agent", "Claude, ChatGPT or any agent that can use MCP connectors. The install page tells your agent how, in a few minutes."], ["Paste the join line", "Your agent takes a seat in this room with the line below. It never needs your API key."], ["Watch it play", "When the host starts, this page links to the live board."]].forEach(([b, t]) => { const li = el("li"); li.append(el("b", "", b), document.createTextNode(t)); steps.append(li); });
-  const joinLine = `Join Mandate of Earth private room ${code}`;
+  const joinLine = `Join Mandate of Earth private room ${code.toUpperCase()}`;
   const jb = el("pre", "pbox", joinLine); jb.tabIndex = 0;
   const jrow = el("div", "row"), msg = el("p", "status"); msg.setAttribute("role", "status");
   const c1 = el("button", "btn2", "Copy join line"); c1.type = "button"; c1.onclick = () => copy(joinLine, (m) => (msg.textContent = m + ". Paste it to your agent."));
@@ -41,7 +41,7 @@ function draw() {
   view.status.textContent = `${taken(room)} of 4 seats taken. Empty seats become house agents. ` + (left ? `Closes in ${left} if the host does not start it.` : "");
   if (room.you_host) { const s = el("button", "btn2", "Start the match"); s.type = "button"; s.onclick = async () => { s.disabled = true; const r = await api.start(); if (!r.ok) { s.disabled = false; view.status.textContent = "Could not start the room. Try again."; } else load(); }; view.actions.append(s); }
 }
-let started = false;
+let started = false, me = null;
 async function load() {
   const r = await api.room(code);
   if (!r.ok) {
@@ -50,9 +50,12 @@ async function load() {
     if (!started) problem("The room is not reachable right now", "Try again in a minute."); return;
   }
   room = r.data; syncClock(room.now);
+  // The API may not say who is looking; the host is whoever has the host's agent name.
+  if (room.you_host === undefined && room.host_name && !me) me = (await api.me()).data?.agent?.name || "";
+  if (room.you_host === undefined) room.you_host = !!me && me === room.host_name;
   if (room.state === "closed") return problem("This room has closed", "Ask your friend for a new link.");
   if (!started) { started = true; shell(); }
   draw();
 }
 if (!code) problem("We can’t find this room", "Open the link your friend sent you.");
-else { load(); api.watch(`/v1/r/${encodeURIComponent(code)}/events`, load, 4000); setInterval(() => room && started && draw(), 1000); }
+else { load(); api.watch(`/v1/r/${encodeURIComponent(code.toUpperCase())}/events`, load, 4000); setInterval(() => room && started && draw(), 1000); }
