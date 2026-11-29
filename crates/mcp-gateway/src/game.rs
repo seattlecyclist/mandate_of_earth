@@ -581,6 +581,8 @@ mod tools {
             };
             if m.from_board {
                 self.watchers.saw(&player, &id);
+                let (s, mid, st) = (self.matches.clone(), id.clone(), seat.clone());
+                let _ = tokio::task::spawn_blocking(move || s.watching(&mid, &st)).await;
             }
             let wait = match m.from_board {
                 true => std::time::Duration::ZERO,
@@ -752,8 +754,12 @@ mod tools {
                         Err(mandate_types::Error::NotFound(_)) => None,
                         Err(e) => return Err(e),
                     };
-                    let seated = s.seat_of(&m, &p).ok().flatten().is_some();
-                    Ok((state, events, seated))
+                    let seat = s.seat_of(&m, &p).ok().flatten();
+                    if let Some(seat) = &seat {
+                        // The board is open: the seat gets the watched window.
+                        let _ = s.watching(&m, seat);
+                    }
+                    Ok((state, events, seat.is_some()))
                 })
                 .await;
             match got {
@@ -814,7 +820,7 @@ mod tools {
         }
 
         #[tool(
-            description = "Red Phone, called by the live board only: the player picks one of the agent's drafted cards (0 is the agent's plan, 1 and 2 its alternatives) or sends an order of up to 140 characters, before the 20-second cutoff. Refusals start with a code: too_late, no_window, not_your_seat, no_such_option.",
+            description = "Red Phone, called by the live board only: the player picks one of the agent's drafted cards (0 is the agent's plan, 1 and 2 its alternatives) or sends an order of up to 140 characters. Orders are taken from the first second; picks once the cards exist, for 25 seconds. Refusals start with a code: no_draft, too_late, no_window, not_your_seat, no_such_option.",
             annotations(
                 title = "Take the call",
                 read_only_hint = false,
