@@ -1,5 +1,5 @@
 # Demo: E22: Red Phone v2 timing: pick clock from the draft, watched windows, extensions to 2 minutes
-# branch claude/project-thread-xd46xf @ 232f6d4
+# branch claude/project-thread-xd46xf @ a1e81c6
 
 $ cargo test -p mandate-match-server --test live
 
