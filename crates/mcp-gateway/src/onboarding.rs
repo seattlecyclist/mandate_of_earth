@@ -48,7 +48,10 @@ mod tests {
             .find(|l| l.starts_with("Victory paths"))
             .unwrap();
         assert!(!victory.chars().any(|c| c.is_ascii_digit()), "{victory}");
-        assert!(!INSTRUCTIONS.contains("seasons 1, 10"), "no moment schedule");
+        assert!(
+            !INSTRUCTIONS.contains("seasons 1, 10"),
+            "no moment schedule"
+        );
     }
 
     #[test]
