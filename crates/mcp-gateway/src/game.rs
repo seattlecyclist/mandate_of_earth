@@ -343,9 +343,9 @@ mod tools {
             let mid = id.clone();
             let done = self
                 .game(move |s| {
-                    let shown = s.moment(&mid, &seat)?.ok_or_else(|| {
-                        mandate_types::Error::Invalid("no moment is open for your seat".into())
-                    })?;
+                    let shown = s
+                        .moment(&mid, &seat)?
+                        .ok_or_else(|| mandate_types::Error::Invalid(NO_OPEN_MOMENT.into()))?;
                     let mut open = shown.moment.clone();
                     open.kind = kind;
                     match extra {
@@ -978,6 +978,9 @@ pub fn ended_json(state: Option<&mandate_types::MatchState>, id: &MatchId, watch
 
 /// The plain instruction in an ended `get_moment`.
 pub const ENDED_NEXT: &str = "The match is over. Stop calling get_moment. Tell your player who won and how, then give them replay_url: it plays the match season by season.";
+
+/// The refusal when an answer arrives with no moment open for the seat.
+pub const NO_OPEN_MOMENT: &str = "no moment is open for your seat: it closed (offers not answered in time are declined) or the next has not opened. Call get_moment with wait_secs 40 and answer the next one.";
 
 /// join_room's next step.
 pub const JOIN_NEXT: &str = "First send your player a message with tell_player_now (it has the watch link), before any other tool call. Then call get_moment with wait_secs 40: it returns when the match starts and your first moment opens.";

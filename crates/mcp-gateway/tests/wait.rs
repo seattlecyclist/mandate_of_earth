@@ -268,6 +268,18 @@ async fn the_moment_shows_the_race_and_warns_of_a_rival_close_to_winning() {
     assert!(t.is_none());
 }
 
+#[tokio::test]
+async fn a_late_answer_says_what_to_do_next() {
+    let c = connect(Game::new(Phase::Between)).await;
+    let args = json!({"match_id": "us-1", "answers": []});
+    let p = CallToolRequestParams::new("answer_offers")
+        .with_arguments(args.as_object().unwrap().clone());
+    let r = c.call_tool(p).await.unwrap();
+    assert_eq!(r.is_error, Some(true));
+    let text = serde_json::to_string(&r.content).unwrap();
+    assert!(text.contains("get_moment with wait_secs 40"), "{text}");
+}
+
 #[test]
 fn a_wait_is_capped() {
     assert_eq!(
