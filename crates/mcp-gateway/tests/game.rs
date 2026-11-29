@@ -558,6 +558,7 @@ fn an_empty_war_room_points_to_play_now() {
         countries: vec![],
         civs: Default::default(),
         dominance: vec![],
+        house: vec![],
     };
     let v = mandate_mcp_gateway::war_room::war_room(&w, vec![], None, true);
     assert!(v["next"].as_str().unwrap().contains("play_now"), "{v}");

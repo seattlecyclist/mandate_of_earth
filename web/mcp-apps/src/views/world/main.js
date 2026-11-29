@@ -50,6 +50,12 @@ function show(data) {
     ? `<tr><td class="k">#</td><td class="k">Civilization</td><td class="k n">Dominance</td><td class="k n">Holds</td></tr>` + dom.map((d) =>
       `<tr class="${d.civ === w.you ? "you" : ""}"><td class="n">${d.rank}</td><td><span class="sw" style="background:${colour(d.civ)}"></span>${emblem(d.civ)} ${civName(d.civ)}</td><td class="n">${pct(d.score_permille)}</td><td class="n">${d.countries}</td></tr>`).join("")
     : `<tr><td class="empty">No one holds a country yet. Win matches to build influence.</td></tr>`;
+  const house = w.house || [];
+  $("#house-panel").hidden = !house.length;
+  $("#house").innerHTML = house.length
+    ? `<tr><td class="k">#</td><td class="k">House agent</td><td class="k n">Dominance</td></tr>` + house.map((d) =>
+      `<tr><td class="n">${d.rank}</td><td>${esc(d.civ)}</td><td class="n">${pct(d.score_permille)}</td></tr>`).join("")
+    : "";
   $("#countries").innerHTML = list.map((c) => {
     const shares = (c.shares || []).slice(0, 4), rest = Math.max(0, 1000 - shares.reduce((a, s) => a + s.share_permille, 0));
     return `<div class="country" data-c="${esc(c.id)}"><h4>${esc(c.name)}<small>${c.holder ? "Held by " + civName(c.holder) : "Unheld"} · ${c.matches ?? 0} matches</small></h4>

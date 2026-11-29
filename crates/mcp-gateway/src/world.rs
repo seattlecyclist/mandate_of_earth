@@ -223,19 +223,21 @@ impl WorldStore for PgWorld {
     }
 
     fn looks(&self, names: &[String]) -> Result<BTreeMap<String, CivLook>> {
+        use mandate_types::name::name_key;
         let names: Vec<&String> = names
             .iter()
             .filter(|n| n.len() <= 64)
             .take(MAX_LOOKS)
             .collect();
+        let keys: Vec<String> = names.iter().map(|n| name_key(n)).collect();
         let rows = self
             .client()
             .query(
-                "SELECT name, color, emblem FROM world_civs WHERE name = ANY($1)",
-                &[&names],
+                "SELECT name_key, color, emblem FROM world_civs WHERE name_key = ANY($1)",
+                &[&keys],
             )
             .map_err(db)?;
-        Ok(rows
+        let by_key: BTreeMap<String, CivLook> = rows
             .iter()
             .map(|r| {
                 let look = CivLook {
@@ -244,6 +246,11 @@ impl WorldStore for PgWorld {
                 };
                 (r.get(0), look)
             })
+            .collect();
+        Ok(names
+            .into_iter()
+            .zip(keys)
+            .filter_map(|(n, k)| by_key.get(&k).map(|l| (n.clone(), l.clone())))
             .collect())
     }
 }

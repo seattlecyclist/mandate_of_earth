@@ -176,7 +176,8 @@ pub trait WorldStore {
     fn civ_of(&self, player: &PlayerId) -> Result<Option<String>>;
     /// The player holding a civilization name (matched by its key).
     fn owner_of(&self, name: &str) -> Result<Option<PlayerId>>;
-    /// Looks of the named civilizations that are stored.
+    /// Looks of the named civilizations that are stored, matched by name key
+    /// and keyed by the name asked for.
     fn looks(&self, names: &[String]) -> Result<std::collections::BTreeMap<String, CivLook>>;
 }
 
