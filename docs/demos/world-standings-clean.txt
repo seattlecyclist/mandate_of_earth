@@ -1,10 +1,8 @@
 # Demo: World standings: house apart, one civ per name, every match counts
-# branch claude/project-thread-unodmm @ 6dead18
+# branch claude/project-thread-unodmm @ 8e32a9c
 
-$ cargo test -q -p mandate-types world 2>&1 | tail -4
-running 5 tests
-.....
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in <t>
+$ cargo test -q -p mandate-types world 2>&1 | grep "test result" | head -1
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in <t>
 
 
 $ grep -o "Every finished match counts[^.]*\.[^.]*\.[^.]*\." crates/mcp-gateway/rules/rules.md
