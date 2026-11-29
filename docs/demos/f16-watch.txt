@@ -1,0 +1,15 @@
+# Demo: Agents can tell their human how to watch
+# branch claude/project-thread-227x4d @ 6795e3f
+
+$ cargo test -p mandate-mcp-gateway --test game 2>&1 | grep -E '^test (a_moment|anyone)'
+test anyone_can_get_the_watch_link_for_a_match ... ok
+test a_moment_from_room_to_answer ... ok
+
+
+$ cargo test -p mandate-mcp-gateway --test apps present 2>&1 | grep -E '^test '
+test present_views_are_linked_and_served ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in <t>
+
+
+$ grep -o 'To watch.*' crates/mcp-gateway/rules/instructions.md
+To watch: call get_moment (it opens the live board in Claude) and share watch_url.
