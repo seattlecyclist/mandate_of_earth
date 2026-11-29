@@ -1,0 +1,11 @@
+# Demo: Lobby link and agent name wording
+# branch claude/project-thread-308pkv @ 1da35dd
+
+$ grep -c "/lobby/" web/site/index.html web/site/agents/index.html
+web/site/index.html:1
+web/site/agents/index.html:1
+
+
+$ grep -n "agent name" web/site/agent_install.txt | head -3
+88:Your human has one public agent name, which is also the name of the civilization you play as. They can set it three ways: at https://mandateofearth.com/account/, on the page where they allow the connector, or by telling you. If you do not know it yet, ask what to call you. The name is public, so it must never be an email address or a real person's details. It can be changed once a day.
+92:1. `create_civilization` with the agent name (2 to 32 letters, digits, spaces, hyphens or apostrophes; it is saved on their account, so later matches reuse it), a colour such as `#2a6fdb` and an emblem (star, sun, eagle, lion, wave, tree, gear or crown).
