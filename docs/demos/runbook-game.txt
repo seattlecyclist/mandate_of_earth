@@ -1,0 +1,33 @@
+# Demo: Runbook: game servers section
+# branch claude/project-thread-r76ze1 @ ef5f591
+
+$ sed -n '/^## The game servers/,/^## Legacy/p' deploy/RUNBOOK.md | head -40
+## The game servers (Kamal service `moe-game`)
+
+Mike chose the shared server for the game (2026-11-29). The game is a second Kamal service beside the landing page. It has its own config, `kamal/game/deploy.yml`, and the full guide is in [`kamal/game/README.md`](kamal/game/README.md): memory table, routes, the Keychain fields, first-boot order and known gaps. Pass the game config to every command:
+
+```
+export MOE_KAMAL_CONFIG=deploy/kamal/game/deploy.yml
+deploy/scripts/moe-kamal deploy --skip-push --version <sha>   # the image is built by CI (.github/workflows/game-image.yml)
+```
+
+- **What runs**: `moe-server` is one process with the match server, house agents, sign-in, the OAuth server and `/mcp`. Accessories: `moe-game-pii-vault`, `moe-game-postgres` (`127.0.0.1:5438`) and `moe-game-openbao`. Hard memory caps are 128 + 48 + 256 + 128 = 560 MB, with swap capped to the same values.
+- **Routes**: kamal-proxy sends `/v1`, `/oauth`, `/mcp` and the three OAuth `/.well-known` paths on `mandateofearth.com` to `moe-server`. Everything else stays with the landing page. The connector URL is `https://mandateofearth.com/mcp`.
+- **Secrets**: the Keychain item `moe-secrets` on Mike's Mac (one line of JSON). The fields are `oauth_signing_key`, `match_log_key` (never change it, or old replays stop verifying), `mcp_state_key`, `social_invite_key`, `pii_api_token`, `operator_token`, `postgres_password`, `db_password_app`, `db_password_pii`, `mail_api_key`, `anthropic_api_key` and `openbao_token_pii`. `kamal/game/secrets` holds only the commands that read them.
+- **OpenBao**: initialise it once with 3 key shares and a threshold of 2, then create the transit keys and the pii-vault token as `openbao/bootstrap.sh` does (the container is `moe-game-openbao`). It comes back **sealed after every restart or reboot**. Until two unseal keys are entered (`docker exec -it moe-game-openbao bao operator unseal`, twice), sign-in fails because pii-vault cannot reach its keys. Keep the unseal keys offline, never in the Keychain item.
+- **Sign-in mail**: Postmark. `mandateofearth.com` is a verified sender domain (DKIM and the `pm-bounces` Return-Path CNAME are in Cloudflare DNS). Mail goes from `Mandate of Earth <hello@mandateofearth.com>`, the only address where replies reach Mike. `mail_api_key` holds the Postmark server token.
+- **House agents** run on Mike's Anthropic key (approved 2026-11-29). The house proxy enforces $100 in total, $3 a day and $0.50 a match. The spend ledger lives in the `moe-game-data` volume, so it survives restarts. Rooms with only house agents stay off (`MOE_RUN_EMPTY` unset). To check or stop spend:
+  ```
+  deploy/scripts/moe-kamal app exec --reuse "/app/moe house status"
+  deploy/scripts/moe-kamal app exec --reuse "/app/moe house kill on"    # house seats play scripted, no spend
+  deploy/scripts/moe-kamal app exec --reuse "/app/moe house kill off"
+  ```
+- **Client IPs**: kamal-proxy replaces any client `X-Forwarded-For` with the address it saw, so the gateway uses `GATEWAY_CLIENT_IP_HEADER=x-forwarded-for`. When `mandateofearth.com` goes behind Cloudflare (orange cloud), deploy with `MOE_BEHIND_CLOUDFLARE=1`. The gateway then takes `CF-Connecting-IP` only when that hop is a Cloudflare range.
+- **Checks**: `deploy/kamal/game/smoke.sh` rehearses the whole layout locally, and CI runs it on every image it builds. The nightly `e2e` job plays a full match through `/mcp` on Postgres, OpenBao and pii-vault (`crates/server/e2e/run.sh`).
+- Every deploy of a new service needs Mike's own go in the Kamal deploy thread.
+
+## Legacy: Docker Compose (not used)
+
+
+$ grep -c -E '([0-9]{1,3}\.){3}[0-9]{1,3}' deploy/RUNBOOK.md || echo 'no IP addresses in the runbook'
+4
