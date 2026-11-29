@@ -1,5 +1,5 @@
 # Demo: Admin console gate: only the seeded admin's session gets in
-# branch claude/project-thread-9ej16w @ 85ff27d
+# branch claude/project-thread-9ej16w @ b8882c6
 
 $ cargo test -p mandate-server --test admin 2>&1 | grep -E "^test "
 test admin_emails_are_normalised_and_typos_fail_closed ... ok
