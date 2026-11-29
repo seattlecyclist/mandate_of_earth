@@ -1,0 +1,49 @@
+{
+  "source_port": "https://github.com/earthciv/earthciv",
+  "maker": "manpreetsgarha",
+  "hex_km": 25,
+  "attribution": [
+    "NOAA, ETOPO1 global relief (Public domain)",
+    "Natural Earth, Natural Earth v5.1.2 (Public domain)",
+    "Natural Resources Canada, 2020 Land Cover of Canada (Open Government Licence – Canada)",
+    "Natural Resources Canada, Canadian Geographical Names Database (Open Government Licence – Canada)",
+    "Natural Resources Canada, Principal Mineral Areas, Producing Mines, and Oil and Gas Fields (900A) (Open Government Licence – Canada)",
+    "OurAirports, OurAirports airport data (Public domain)",
+    "Parks Canada, Parks Canada attendance 2025–26 (Open Government Licence – Canada)",
+    "Parks Canada, Places administered by Parks Canada (Open Government Licence – Canada)",
+    "Public Safety Canada, Canadian Disaster Database (Open Government Licence – Canada)",
+    "Statistics Canada, 2021 Census cartographic boundaries (Open Government Licence – Canada)",
+    "Statistics Canada, 2021 Census digital province and territory boundaries (Open Government Licence – Canada)",
+    "Statistics Canada, 2021 Census tables for Canada, provinces, CMAs and CAs (Statistics Canada Open Licence)",
+    "Statistics Canada, 2021 Census tables for census divisions (Statistics Canada Open Licence)",
+    "Statistics Canada, 2021 Census tables for the City View (Statistics Canada Open Licence)",
+    "Statistics Canada, Air passenger and cargo traffic at Canadian airports, annual (Statistics Canada Open Licence)",
+    "Statistics Canada, Annual population estimates (2021 boundaries) (Statistics Canada Open Licence)",
+    "Statistics Canada, Canadian Freight Analysis Framework: origin and destination of transported commodities (Statistics Canada Open Licence)",
+    "Statistics Canada, Consumer Price Index, annual average (Statistics Canada Open Licence)",
+    "Statistics Canada, GDP at basic prices, by industry, provinces and territories (Statistics Canada Open Licence)",
+    "Statistics Canada, GDP, expenditure-based (Statistics Canada Open Licence)",
+    "Statistics Canada, Labour Force Survey, annual averages (Statistics Canada Open Licence)",
+    "Statistics Canada, Metropolitan GDP at basic prices (Statistics Canada Open Licence)",
+    "Statistics Canada, Military service status, 2021 Census (Statistics Canada Open Licence)",
+    "Statistics Canada, Open Database of Educational Facilities, version 2.1 (Open Government Licence – Canada)",
+    "Statistics Canada, Population and dwelling counts for census divisions (Statistics Canada Open Licence)",
+    "Statistics Canada, Population and dwelling counts for metropolitan areas (Statistics Canada Open Licence)",
+    "Statistics Canada, Postsecondary enrolments by institution (Statistics Canada Open Licence)",
+    "Transport Canada, Cargo tonnage handled by Canada Port Authorities (table M17) (No licence stated (Government of Canada publication, reproduced with attribution))",
+    "Treasury Board of Canada Secretariat, Directory of Federal Real Property (Open Government Licence – Canada)",
+    "Wikidata, Wikidata campus coordinates (CC0 1.0)",
+    "World Resources Institute, Global Power Plant Database (CC BY 4.0)"
+  ],
+  "licence": {
+    "port": "MIT",
+    "redistributable": true
+  },
+  "readiness": "bronze",
+  "notes": [
+    "approximate data: some columns use fallbacks",
+    "silver needs real output, sector mix and hazards for 90% of population"
+  ],
+  "warnings": [],
+  "hexes": {}
+}

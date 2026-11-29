@@ -8,7 +8,7 @@ import { standing, rooms, startsIn, joinText, layout, FOUND_TEXT, ROOMS_TEXT } f
 import { countries, W, H } from "moe-data:earth";
 
 // Game country ids to ISO 3166 numeric ids in the Natural Earth data; names are the fallback.
-const ISO = { us: "840", brazil: "076", canada: "124", mexico: "484", india: "356", china: "156", nigeria: "566", germany: "276", france: "250", japan: "392", australia: "036" };
+const ISO = { us: "840", brazil: "076", canada: "124", mexico: "484", india: "356", china: "156", nigeria: "566", germany: "276", france: "250", japan: "392", australia: "036", italy: "380", poland: "616", turkey: "792", thailand: "764", peru: "604" };
 const HEX = /^#[0-9a-f]{6}$/i;
 let app = null, w = null;
 

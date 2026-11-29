@@ -1,0 +1,34 @@
+{
+  "source_port": "https://github.com/carlosbalarezo-spec/peruciv",
+  "maker": "carlosbalarezo-spec",
+  "hex_km": 12,
+  "attribution": [
+    "Instituto Nacional de Defensa Civil (INDECI — SINPAD), Emergencias y daños a nivel nacional (2003–2025) (Datos Abiertos del Estado Peruano)",
+    "Instituto Nacional de Estadística e Informática (INEI — Datos Abiertos), ENAHO 2025 Microdatos Completos (Módulos 01, 03 y 34 Sumaria), PBI y Proyecciones INEI (Datos Abiertos del Estado Peruano)",
+    "Ministerio de Comercio Exterior y Turismo (MINCETUR), Visitantes a sitios turísticos del Perú (Datos Abiertos del Estado Peruano)",
+    "Ministerio de Cultura, Trabajadores y organizaciones de la cultura y las artes (RENTOCA) (Datos Abiertos del Estado Peruano)",
+    "Ministerio de Economía y Finanzas (MEF — Datos Abiertos), Seguimiento de Proyectos de Inversión Pública (MEF — Gobiernos Regionales) (Datos Abiertos del Estado Peruano)",
+    "Ministerio de Energía y Minas (MINEM), Capacidad Instalada de Generación Eléctrica (Datos Abiertos del Estado Peruano)",
+    "Ministerio de Energía y Minas (MINEM), Producción Fiscalizada de Hidrocarburos (Datos Abiertos del Estado Peruano)",
+    "Ministerio de Salud (MINSA), Anemia en Niñas y Niños Menores de 36 Meses por Distrito (Datos Abiertos del Estado Peruano)",
+    "Ministerio de Trabajo y Promoción del Empleo (MTPE — PNDA), Puestos de Trabajo en el Sector Formal Privado (Planilla Electrónica 2025) (Datos Abiertos del Estado Peruano)",
+    "Natural Earth, Natural Earth 1:10m (red vial y ferrocarriles) (Dominio público)",
+    "Natural Earth, Natural Earth 1:50m (países vecinos, lagos y ríos) (Dominio público)",
+    "Organismo Supervisor de la Inversión en Infraestructura de Transporte de Uso Público (OSITRAN), Tráfico de Pasajeros en Aeropuertos Concesionados (Datos Abiertos del Estado Peruano)",
+    "Plataforma Nacional de Datos Abiertos (PCM) e INEI, Límites Departamentales, Distritales y Códigos de Ubigeo (Datos Abiertos del Estado Peruano (uso libre))",
+    "Registry of Open Data on AWS (Mapzen / NASA SRTM / NOAA ETOPO1), Relieve y Batimetría Global (AWS Terrain Tiles — SRTM / ETOPO1) (Dominio público / Open Data)",
+    "Servicio Nacional de Áreas Naturales Protegidas por el Estado (SERNANP), Frecuencia de visitas turísticas en las Áreas Naturales Protegidas (Datos Abiertos del Estado Peruano)",
+    "Superintendencia Nacional de Educación Superior Universitaria (SUNEDU), Licenciamiento Institucional de Universidades (Datos Abiertos del Estado Peruano)"
+  ],
+  "licence": {
+    "port": "MIT",
+    "redistributable": true
+  },
+  "readiness": "bronze",
+  "notes": [
+    "approximate data: some columns use fallbacks",
+    "silver needs real output, sector mix and hazards for 90% of population"
+  ],
+  "warnings": [],
+  "hexes": {}
+}

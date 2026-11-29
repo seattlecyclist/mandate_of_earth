@@ -64,7 +64,7 @@ Each country map stores five vetted, even-strength cuts for 4-bloc matches (`cut
 
 ```
 cargo build --release -p mandate-cli
-for m in us brazil; do target/release/moe cuts --map data/maps/$m.json --candidates 800 --matches 150 --keep 5 --write 1; done
+for m in us brazil canada germany france italy poland turkey thailand peru; do target/release/moe cuts --map data/maps/$m.json --candidates 800 --matches 150 --keep 5 --write 1; done
 target/release/moe balance --matches 1000 --seed 5000000 --maps data/maps/us.json    # check on fresh seeds: "Starting capital"
 web/site/tools/publish.sh all
 target/release/moe pick --map data/maps/us.json    # pick a lively seed for the board replay, then record it and point web/site/board/match-source.js at it (see "The site engine")
@@ -75,6 +75,8 @@ target/release/moe pick --map data/maps/us.json    # pick a lively seed for the 
 ## Rebuilding the real maps
 
 `crates/adapter/tools/build_maps.sh` rebuilds `data/maps/{us,brazil}.json` from pinned upstream commits. The US map is not split by state: `crates/adapter/tools/subdivide_us.py` groups whole counties into about 140 regions inside each state (Mike's choice, 2026-11-29), each named after its main city ("Seattle, WA"; a state with one region keeps the state's name). It downloads public county tables (ACS 5-year 2023, BEA county GDP, the Census Gazetteer) and scales every state's totals to the earthciv state row, so the country's totals stay the same. It also writes the site board's `web/site/board/data/us/world.json`, whose hexes then carry the regions. After a rebuild, run the steps in "Starting cuts on the real maps" above. Region ids change when the split changes, so live matches on the server should finish before the new map is deployed.
+
+`crates/adapter/tools/build_world_maps.sh [country ...]` rebuilds the other eight countries (Canada, Germany, France, Italy, Poland, Turkey, Thailand, Peru; 2026-11-29) from pinned commits of their EarthCiv community ports (all MIT; SHAs at the top of the script, sources in `data/maps/SOURCES.txt`). `crates/adapter/tools/subdivide.py` groups each port's own counties into finer regions: about N regions around the largest cities (`--target`, Canada, Germany, Poland, Peru), one per county (`--units counties`, France's 96 metropolitan departements; the overseas regions are left out because they border nothing), one per province (`--units cities`, Italy) or one per first-level area (`--units states`, Turkey, Thailand). Any region over 6% of the country's people is cut in two while its counties allow it. Islands (Sicily, Sardinia, Corsica) are joined to the nearest region across the water by the adapter, so every region is reachable. The script also writes each country's site board data, `web/site/board/data/<country>/` (world, cities, regions, nation, meta; Brazil's too); `BOARD_ONLY=1` refreshes only that and leaves the maps and their cuts alone. Rebuilding a map drops its cuts: run "Starting cuts on the real maps" after it. A country goes live only when it is in `MOE_COUNTRIES` (deploy.yml, smoke.sh) and its map is copied in the Dockerfile; both list all ten now. Known gaps: these maps have no hazard data yet (no storms, floods or quakes), and jobs by sector use each first-level area's mix.
 
 ## Legacy: Docker Compose (not used)
 

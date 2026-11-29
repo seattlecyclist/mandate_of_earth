@@ -1,0 +1,38 @@
+{
+  "source_port": "https://github.com/wdenk/deciv",
+  "maker": "wdenk",
+  "hex_km": 8,
+  "attribution": [
+    "Arbeitskreis Volkswirtschaftliche Gesamtrechnungen der Länder (Statistische Ämter des Bundes und der Länder), VGR der Länder: Verfügbares Einkommen der privaten Haushalte je Einwohner, Kreise (Vervielfältigung und Verbreitung, auch auszugsweise, mit Quellenangabe gestattet (laut Impressum der Datei; keine förmliche Lizenz genannt))",
+    "Bundesnetzagentur (Marktstammdatenregister), Marktstammdatenregister: Kraftwerke (Wind, Solar, Wasser, Biomasse, Speicher, Geothermie) (Datenlizenz Deutschland – Namensnennung – Version 2.0 (laut Download-Seite; Quellenvermerk „Bundesnetzagentur, Marktstammdatenregister, Stand JJJJ-MM-TT, DL-DE/BY-2.0, verändert“))",
+    "Bundesnetzagentur / Bundesministerium für Digitales und Staatsmodernisierung, Breitbandatlas (Gigabit-Grundbuch), Privathaushalte je Kreis (Datenlizenz Deutschland – Namensnennung – Version 2.0 (laut Impressum des Gigabit-Grundbuchs für xlsx-Dateien, sofern nicht anders gekennzeichnet; Prüfung der einzelnen Datei offen))",
+    "Europäische Weltraumorganisation (ESA), WorldCover-Konsortium, ESA WorldCover 2021 (v200), Landbedeckung 10 m (CC BY 4.0 (Namensnennung erforderlich). © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. Zanaga, D. et al., 2022, ESA WorldCover 10 m 2021 v200, doi:10.5281/zenodo.7254221)",
+    "Eurostat / GISCO, Urban-Audit-Stadtpunkte (GISCO URAU 2021) (nicht geprüft)",
+    "Eurostat GISCO (Geographic Information System of the Commission), GISCO Länder (1:3 Mio.) (Eurostat/GISCO-Nutzungsbedingungen (Quellenangabe © EuroGeographics für die Verwaltungsgrenzen); nicht geprüft)",
+    "Eurostat GISCO (Geographic Information System of the Commission), GISCO NUTS-Regionen 2024 (Bundesländer und Kreise, 1:3 Mio.) (Eurostat/GISCO-Nutzungsbedingungen (Quellenangabe © EuroGeographics für die Verwaltungsgrenzen); nicht geprüft)",
+    "Eurostat, Eurostat-Regionalstatistik (NUTS 0–3) (CC BY 4.0 (Eurostat-Standard, auf der Datenseite nicht gesondert geprüft))",
+    "Eurostat, Gemeinden (LAU) mit AGS, Einwohnern und NUTS 3 (2024) (nicht geprüft)",
+    "Eurostat, Metropolregionen nach NUTS 3 (Stand NUTS 2016) (nicht geprüft)",
+    "Eurostat; OurAirports, Flughäfen: Fluggäste und Fracht (Eurostat avia_paoa, avia_gooa) (Eurostat: CC BY 4.0; OurAirports: Lizenz nicht geprüft)",
+    "Eurostat; UN/LOCODE (UNECE, über datasets/un-locode); Natural Earth, Seehäfen: Güterumschlag (Eurostat mar_go_aa) (Eurostat: CC BY 4.0; UN/LOCODE und Natural Earth: Lizenz nicht geprüft)",
+    "GeoNames (unxos GmbH), GeoNames: Orte ab 15.000 Einwohnern und Postleitzahlen (Creative Commons Attribution 4.0 (laut geonames.org/export und readme.txt der Postleitzahl-Datei))",
+    "NOAA National Centers for Environmental Information (über ERDDAP), ETOPO1 globales Reliefmodell (Gemeinfrei (Werk der US-Regierung); nicht geprüft)",
+    "Natural Earth, Natural Earth 1:10m (Seen und Flüsse) (Gemeinfrei)",
+    "Natural Earth, Natural Earth 1:10m Straßen und Eisenbahnen (Gemeinfrei)",
+    "Open Power System Data (Primärdaten: Bundesnetzagentur, Umweltbundesamt), OPSD: konventionelle Kraftwerke Deutschland (Stand 2020-10-01, veraltet) (Namensnennung laut OPSD-Datenpaket: „Open Power System Data. 2020. Data Package Conventional power plants. Version 2020-10-01. https://doi.org/10.25832/conventional_power_plants/2020-10-01“; Lizenztext der Daten nicht geprüft (Code des Repositorys: MIT))",
+    "Statistische Ämter des Bundes und der Länder (Zensus 2022), Zensus 2022: Gitterdaten, 1-km-Raster (Freie Nutzung mit Namensnennung laut Zensus-Seite (Quelle: Zensus 2022, Stichtag 15.05.2022))"
+  ],
+  "licence": {
+    "port": "MIT",
+    "redistributable": true
+  },
+  "readiness": "bronze",
+  "notes": [
+    "approximate data: some columns use fallbacks",
+    "silver needs real output, sector mix and hazards for 90% of population"
+  ],
+  "warnings": [
+    "national growth missing, using default trend 2%"
+  ],
+  "hexes": {}
+}

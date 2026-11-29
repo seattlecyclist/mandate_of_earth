@@ -28,7 +28,8 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 FROM gcr.io/distroless/cc-debian12:nonroot
 COPY --from=build /out/moe-server /out/pii-vault /out/moe /app/
 COPY --from=build --chown=10001:10001 /out/data /data
-COPY data/maps/us.json data/maps/brazil.json /app/maps/
+COPY data/maps/us.json data/maps/brazil.json data/maps/canada.json data/maps/germany.json data/maps/france.json \
+     data/maps/italy.json data/maps/poland.json data/maps/turkey.json data/maps/thailand.json data/maps/peru.json /app/maps/
 COPY --from=views /w/web/mcp-apps/dist /app/views
 USER 10001:10001
 ENV MOE_LISTEN=0.0.0.0:8080 MOE_MAPS_DIR=/app/maps MOE_MCP_VIEWS=/app/views RUST_BACKTRACE=0

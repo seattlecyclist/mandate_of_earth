@@ -3,7 +3,15 @@
   "default": "us",
   "editions": [
     {"id": "us", "name": "United States", "emblem": "★"},
-    {"id": "ca", "name": "Canada", "emblem": "🇨🇦"},
-    {"id": "my", "name": "Malaysia", "emblem": "🇲🇾"}
+    {"id": "my", "name": "Malaysia", "emblem": "🇲🇾"},
+    {"id": "brazil", "name": "Brazil", "emblem": "🇧🇷"},
+    {"id": "canada", "name": "Canada", "emblem": "🇨🇦"},
+    {"id": "germany", "name": "Germany", "emblem": "🇩🇪"},
+    {"id": "france", "name": "France", "emblem": "🇫🇷"},
+    {"id": "italy", "name": "Italy", "emblem": "🇮🇹"},
+    {"id": "poland", "name": "Poland", "emblem": "🇵🇱"},
+    {"id": "turkey", "name": "Turkey", "emblem": "🇹🇷"},
+    {"id": "thailand", "name": "Thailand", "emblem": "🇹🇭"},
+    {"id": "peru", "name": "Peru", "emblem": "🇵🇪"}
   ]
 }

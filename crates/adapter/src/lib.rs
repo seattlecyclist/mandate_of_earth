@@ -317,6 +317,55 @@ mod tests {
         );
     }
 
+    /// The other countries (`tools/build_world_maps.sh`): real data, redistributable, split into
+    /// finer regions that are each one connected piece of the country and all reachable.
+    #[test]
+    fn world_maps_are_playable() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/maps");
+        for (name, lo, hi) in [
+            ("canada", 50, 80),
+            ("germany", 60, 90),
+            ("france", 90, 100),
+            ("italy", 100, 115),
+            ("poland", 60, 90),
+            ("turkey", 81, 100),
+            ("thailand", 77, 95),
+            ("peru", 40, 70),
+        ] {
+            let m: mandate_types::MapData =
+                serde_json::from_slice(&std::fs::read(dir.join(format!("{name}.json"))).unwrap())
+                    .unwrap();
+            let meta: MapMeta = serde_json::from_slice(
+                &std::fs::read(dir.join(format!("{name}.meta.json"))).unwrap(),
+            )
+            .unwrap();
+            assert!((lo..=hi).contains(&m.regions.len()), "{name}: {}", m.regions.len());
+            assert!(meta.licence.redistributable && !meta.attribution.is_empty(), "{name}");
+            let ids: std::collections::BTreeSet<_> = m.regions.iter().map(|r| &r.id).collect();
+            assert_eq!(ids.len(), m.regions.len(), "{name} ids are unique");
+            let names: std::collections::BTreeSet<_> = m.regions.iter().map(|r| &r.name).collect();
+            assert_eq!(names.len(), m.regions.len(), "{name} names are unique");
+            let total: f64 = m.regions.iter().map(|r| r.population).sum();
+            for r in &m.regions {
+                assert!(r.population > 0.0 && r.output > 0.0, "{}", r.id.0);
+                assert!(r.population < 0.2 * total, "{} is a fifth of {name}", r.id.0);
+                assert!(r.neighbors.iter().all(|n| ids.contains(n)), "{}", r.id.0);
+            }
+            // Every region reachable over land borders from the first.
+            let mut seen = std::collections::BTreeSet::from([&m.regions[0].id]);
+            let mut todo = vec![&m.regions[0]];
+            while let Some(r) = todo.pop() {
+                for n in &r.neighbors {
+                    if seen.insert(n) {
+                        todo.push(m.regions.iter().find(|x| &x.id == n).unwrap());
+                    }
+                }
+            }
+            assert_eq!(seen.len(), m.regions.len(), "{name}: every region reachable");
+            assert!(m.cuts.iter().filter(|c| c.blocs.len() == 4).count() >= 5, "{name} cuts");
+        }
+    }
+
     /// The committed maps (`data/maps`, built by `tools/build_maps.sh`) must load as engine `MapData`
     /// and be internally consistent: what `moe balance --maps` relies on.
     #[test]

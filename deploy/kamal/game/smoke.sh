@@ -34,7 +34,7 @@ docker run -d --name moe-game-pii-vault --network $net --memory 48m --memory-swa
 seed=$(head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n')
 docker run -d --name moe-game-web --network $net -p 127.0.0.1:58095:8080 --memory 128m --memory-swap 128m \
   --pids-limit 256 "${lock[@]}" --tmpfs /tmp:size=16m,noexec,nosuid -v moe-smoke-data:/data \
-  -e MOE_SITE_URL=https://mandateofearth.com -e MOE_MCP_HOSTS=mandateofearth.com -e MOE_COUNTRIES=us,brazil \
+  -e MOE_SITE_URL=https://mandateofearth.com -e MOE_MCP_HOSTS=mandateofearth.com -e MOE_COUNTRIES=us,brazil,canada,germany,france,italy,poland,turkey,thailand,peru \
   -e "MAIL_FROM=Mandate of Earth <hello@mandateofearth.com>" -e PII_VAULT_URL=http://moe-game-pii-vault:8080 \
   -e GATEWAY_CLIENT_IP_HEADER=x-forwarded-for -e OAUTH_SIGNING_KEY="$seed" -e MATCH_LOG_KEY="$(r)" \
   -e MOE_MCP_STATE_KEY="$(r)" -e SOCIAL_INVITE_KEY="$(r)" -e MAIL_API_KEY=re_smoke_placeholder -e PII_VAULT_TOKEN="$api" \

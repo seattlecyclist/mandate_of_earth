@@ -1,0 +1,40 @@
+{
+  "source_port": "https://github.com/MaiStudioCO/turco.land",
+  "maker": "MaiStudioCO",
+  "hex_km": 8,
+  "attribution": [
+    "ABD Jeoloji Araştırmaları Kurumu (USGS), FDSN olay servisi, USGS deprem kataloğu (M ≥ 4, 1900'den bugüne) (Kamu malı (ABD hükümeti eseri))",
+    "ABD Ulusal Okyanus ve Atmosfer İdaresi (NOAA), Ulusal Çevre Bilgi Merkezleri (ERDDAP üzerinden), ETOPO1 global relief model (Kamu malı (ABD hükümeti eseri))",
+    "Afet ve Acil Durum Yönetimi Başkanlığı (AFAD), Deprem Dairesi, AFAD son depremler (Kamu verisi; kaynak gösterilerek kullanılır)",
+    "Devlet Hava Meydanları İşletmesi (DHMİ), Havalimanı istatistikleri 2025 (Kamu verisi; kaynak gösterilerek kullanılır)",
+    "ESA (Avrupa Uzay Ajansı), ESA WorldCover 2021 (10 m arazi örtüsü) (CC BY 4.0)",
+    "Natural Earth, Natural Earth 1:10m (ülkeler, göller, akarsular) (Kamu malı)",
+    "Natural Earth, Natural Earth 1:10m yollar ve demir yolları (Kamu malı)",
+    "OCHA HDX (veri kaynağı: Harita Genel Müdürlüğü), Türkiye idari sınırları (COD-AB) (CC BY-IGO)",
+    "Sosyal Güvenlik Kurumu (SGK), SGK İstatistik Yıllığı 2025: sigortalılar ve iş yerleri (Kamu verisi; kaynak gösterilerek kullanılır)",
+    "Tapu ve Kadastro Genel Müdürlüğü (TKGM), İdari yapı: il ve ilçe adları (MEGSIS) (Kamu verisi; kaynak gösterilerek kullanılır)",
+    "Tarım ve Orman Bakanlığı, Doğa Koruma ve Milli Parklar Genel Müdürlüğü (DKMP), Millî parklar, 1958-2025 (Kamu verisi; kaynak gösterilerek kullanılır)",
+    "Türkiye İstatistik Kurumu (TÜİK), Bitirilen eğitim durumuna ve cinsiyete göre nüfus (TÜİK verileri kaynak gösterilerek kullanılabilir)",
+    "Türkiye İstatistik Kurumu (TÜİK), Bölgesel gayrisafi yurt içi hasıla (cari fiyatlarla) (TÜİK verileri kaynak gösterilerek kullanılabilir)",
+    "Türkiye İstatistik Kurumu (TÜİK), Nüfus İstatistikleri Portalı, İller arası göç (TÜİK verileri kaynak gösterilerek kullanılabilir)",
+    "Türkiye İstatistik Kurumu (TÜİK), Nüfus İstatistikleri Portalı: ortanca yaş, iç göç ve hanehalkı büyüklüğü (TÜİK verileri kaynak gösterilerek kullanılabilir)",
+    "Türkiye İstatistik Kurumu (TÜİK), İkamet edilen ile göre nüfus kütüğüne kayıtlı olunan il (TÜİK verileri kaynak gösterilerek kullanılabilir)",
+    "Türkiye İstatistik Kurumu (TÜİK), İl ve ilçelere göre nüfus (ADNKS) (TÜİK verileri kaynak gösterilerek kullanılabilir)",
+    "Türkiye İstatistik Kurumu (TÜİK), İl, yaş grubu ve cinsiyete göre nüfus (ADNKS) (TÜİK verileri kaynak gösterilerek kullanılabilir)",
+    "UNESCO Dünya Mirası Merkezi, UNESCO Dünya Mirası Listesi (Türkiye) (CC BY-SA 3.0 IGO)",
+    "Ulaştırma ve Altyapı Bakanlığı (UAB), Denizcilik İstatistikleri, Liman başkanlıkları bazında yük elleçleme 2025 (Kamu verisi; kaynak gösterilerek kullanılır)",
+    "World Resources Institute (WRI), Global Power Plant Database v1.3 (Türkiye santralleri) (CC BY 4.0)",
+    "Yükseköğretim Kurulu (YÖK), Üniversitelere göre öğrenci sayıları (Kamu verisi; kaynak gösterilerek kullanılır)"
+  ],
+  "licence": {
+    "port": "MIT",
+    "redistributable": true
+  },
+  "readiness": "bronze",
+  "notes": [
+    "approximate data: some columns use fallbacks",
+    "silver needs real output, sector mix and hazards for 90% of population"
+  ],
+  "warnings": [],
+  "hexes": {}
+}

@@ -1,0 +1,4142 @@
+{
+  "id": "pl",
+  "name": "Poland",
+  "trend_growth_annual": -0.00287,
+  "regions": [
+    {
+      "id": "pl-ds-klodzko",
+      "name": "Kłodzko",
+      "population": 173252.0,
+      "output": 10254.080663,
+      "largest_city": 24039.0,
+      "sectors": [
+        0.058048082938600414,
+        0.40097417106086336,
+        0.0439047278577174,
+        0.40356600232371076,
+        0.026141746358030207,
+        0.06736526946107785
+      ],
+      "lq": [
+        0.5002138241777453,
+        1.0286818171433065,
+        0.8241319069212379,
+        1.0726370602313255,
+        2.0570799991695448,
+        1.2969832350419699
+      ],
+      "infrastructure": 1.13,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.2980392156862746,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "park"
+      ],
+      "neighbors": [
+        "pl-ds-walbrzych",
+        "pl-ds-wroclaw",
+        "pl-op-opole"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-ds-legnica",
+      "name": "Legnica",
+      "population": 524311.0,
+      "output": 57734.010326,
+      "largest_city": 89484.0,
+      "sectors": [
+        0.05805351289093648,
+        0.4009775257671067,
+        0.04390744514338029,
+        0.4035542364371991,
+        0.026143646082513808,
+        0.06736363367886358
+      ],
+      "lq": [
+        0.500260615339238,
+        1.0286904234964422,
+        0.8241829128589644,
+        1.0726057877112267,
+        2.0572294874701975,
+        1.296951741334232
+      ],
+      "infrastructure": 2.4,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0164609053497942,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-ds-walbrzych",
+        "pl-ds-wroclaw",
+        "pl-ds-zgorzelec",
+        "pl-lb-zielona-gora",
+        "pl-wp-leszno"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-ds-walbrzych",
+      "name": "Wałbrzych",
+      "population": 633066.0,
+      "output": 47173.984906,
+      "largest_city": 96904.0,
+      "sectors": [
+        0.05804802582901729,
+        0.4009795948317506,
+        0.04390443752789888,
+        0.4035600506307441,
+        0.026146988143355938,
+        0.06736090303723316
+      ],
+      "lq": [
+        0.5002133320511921,
+        1.0286957315919039,
+        0.824126457164944,
+        1.0726212412415932,
+        2.0574924724452712,
+        1.2968991683029965
+      ],
+      "infrastructure": 1.54,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.2472727272727273,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 2,
+      "universities": 0,
+      "hub_sites": [
+        "park"
+      ],
+      "neighbors": [
+        "pl-ds-klodzko",
+        "pl-ds-legnica",
+        "pl-ds-wroclaw",
+        "pl-ds-zgorzelec"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-ds-wroclaw",
+      "name": "Wrocław",
+      "population": 1304515.0,
+      "output": 171376.854417,
+      "largest_city": 672579.0,
+      "sectors": [
+        0.05804902801558499,
+        0.4009780676635281,
+        0.0439091845182809,
+        0.40355677154582764,
+        0.026143131418939973,
+        0.0673638168378384
+      ],
+      "lq": [
+        0.500221968125808,
+        1.0286918137081706,
+        0.8242155625170681,
+        1.0726125257700598,
+        2.0571889888696244,
+        1.2969552676931644
+      ],
+      "infrastructure": 2.37,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0229390681003585,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 1,
+      "hub_sites": [
+        "plant",
+        "campus"
+      ],
+      "neighbors": [
+        "pl-ds-klodzko",
+        "pl-ds-legnica",
+        "pl-ds-walbrzych",
+        "pl-op-opole",
+        "pl-wp-kalisz",
+        "pl-wp-leszno"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-ds-zgorzelec",
+      "name": "Zgorzelec",
+      "population": 216158.0,
+      "output": 16318.069687,
+      "largest_city": 27941.0,
+      "sectors": [
+        0.05804083094555874,
+        0.4009849570200573,
+        0.0438932664756447,
+        0.4035637535816619,
+        0.026146131805157593,
+        0.06737106017191977
+      ],
+      "lq": [
+        0.5001513320679519,
+        1.028709488053066,
+        0.8239167662946033,
+        1.0726310833055028,
+        2.057425087651761,
+        1.2970947235722026
+      ],
+      "infrastructure": 2.2,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.1396825396825396,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-ds-legnica",
+        "pl-ds-walbrzych",
+        "pl-lb-zielona-gora"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-kp-bydgoszcz",
+      "name": "Bydgoszcz",
+      "population": 1039832.0,
+      "output": 91762.993132,
+      "largest_city": 319528.0,
+      "sectors": [
+        0.13821187467543708,
+        0.4340704517915873,
+        0.036346719750735675,
+        0.3465120304656396,
+        0.0011554440020772026,
+        0.043703479314523105
+      ],
+      "lq": [
+        1.1910038519498187,
+        1.113588887622912,
+        0.6822611805174947,
+        0.9209934522564557,
+        0.2,
+        0.8414228939838202
+      ],
+      "infrastructure": 2.14,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0045197740112994,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-kp-grudziadz",
+        "pl-kp-inowroclaw",
+        "pl-kp-wloclawek",
+        "pl-pm-chojnice",
+        "pl-pm-starogard-gdanski",
+        "pl-wp-pila"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-kp-grudziadz",
+      "name": "Grudziądz",
+      "population": 357616.0,
+      "output": 24843.228534,
+      "largest_city": 86425.0,
+      "sectors": [
+        0.13821046141456847,
+        0.434071948963799,
+        0.03635196859310709,
+        0.3465076189397657,
+        0.001157625860355089,
+        0.043700376228404614
+      ],
+      "lq": [
+        1.190991673552396,
+        1.1135927285531826,
+        0.6823597060905652,
+        0.9209817268729565,
+        0.2,
+        0.8413631502805029
+      ],
+      "infrastructure": 1.35,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0091954022988505,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-kp-bydgoszcz",
+        "pl-kp-wloclawek",
+        "pl-mz-sierpc",
+        "pl-pm-starogard-gdanski",
+        "pl-wn-ilawa"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-kp-inowroclaw",
+      "name": "Inowrocław",
+      "population": 237833.0,
+      "output": 15914.211909,
+      "largest_city": 65329.0,
+      "sectors": [
+        0.1382109206493359,
+        0.4340636470276611,
+        0.03634540432133802,
+        0.3465206039278011,
+        0.0011541226775646119,
+        0.04370530139629924
+      ],
+      "lq": [
+        1.190995630885138,
+        1.113571430296665,
+        0.6822364887043165,
+        0.921016239639922,
+        0.2,
+        0.8414579745161987
+      ],
+      "infrastructure": 1.59,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "pl-kp-bydgoszcz",
+        "pl-kp-wloclawek",
+        "pl-wp-gniezno",
+        "pl-wp-konin",
+        "pl-wp-pila"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-kp-wloclawek",
+      "name": "Włocławek",
+      "population": 329747.0,
+      "output": 21024.566425,
+      "largest_city": 97435.0,
+      "sectors": [
+        0.13820960698689957,
+        0.4340747816593886,
+        0.03635371179039301,
+        0.3465065502183406,
+        0.001159934497816594,
+        0.04369541484716157
+      ],
+      "lq": [
+        1.1909843107505582,
+        1.1135999957106626,
+        0.6823924274983381,
+        0.9209788863209748,
+        0.2,
+        0.84126762882937
+      ],
+      "infrastructure": 1.97,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-kp-bydgoszcz",
+        "pl-kp-grudziadz",
+        "pl-kp-inowroclaw",
+        "pl-ld-lodz",
+        "pl-mz-plock",
+        "pl-mz-sierpc",
+        "pl-wp-konin"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-lb-gorzow-wielkopolski",
+      "name": "Gorzów Wielkopolski",
+      "population": 352394.0,
+      "output": 27234.255837,
+      "largest_city": 113032.0,
+      "sectors": [
+        0.09109625705148441,
+        0.493322535926541,
+        0.032886338992821555,
+        0.3273398575291324,
+        0.0019490234294577049,
+        0.053405987070562884
+      ],
+      "lq": [
+        0.7849976226811907,
+        1.2655975355021802,
+        0.6173066680573511,
+        0.8700357821394221,
+        0.2,
+        1.0282252329059411
+      ],
+      "infrastructure": 1.93,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.006060606060606,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-lb-zielona-gora",
+        "pl-wp-nowy-tomysl",
+        "pl-zp-debno",
+        "pl-zp-szczecinek"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-lb-zielona-gora",
+      "name": "Zielona Góra",
+      "population": 608098.0,
+      "output": 49004.744163,
+      "largest_city": 138312.0,
+      "sectors": [
+        0.09109999284117755,
+        0.49333831799489336,
+        0.03287490355475306,
+        0.3273331795512214,
+        0.001956744803888036,
+        0.05339686125406661
+      ],
+      "lq": [
+        0.7850298148493748,
+        1.2656380237129496,
+        0.6170920144234097,
+        0.8700180327587669,
+        0.2,
+        1.0280495336012934
+      ],
+      "infrastructure": 1.87,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0020671834625323,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-ds-legnica",
+        "pl-ds-zgorzelec",
+        "pl-lb-gorzow-wielkopolski",
+        "pl-wp-leszno",
+        "pl-wp-nowy-tomysl"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-ld-belchatow",
+      "name": "Bełchatów",
+      "population": 283853.0,
+      "output": 26183.520737,
+      "largest_city": 65064.0,
+      "sectors": [
+        0.14429266760872977,
+        0.4136370773205441,
+        0.049358397921751666,
+        0.33987068042649765,
+        0.008906778572346166,
+        0.0439343981501306
+      ],
+      "lq": [
+        1.2434034581592548,
+        1.0611679530633844,
+        0.9265022831631168,
+        0.9033414247295227,
+        0.7008696284966074,
+        0.8458687733046382
+      ],
+      "infrastructure": 1.62,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0225988700564972,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-ld-lodz",
+        "pl-ld-piotrkow-trybunalski",
+        "pl-ld-wielun",
+        "pl-sk-kielce",
+        "pl-sl-czestochowa"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-ld-lodz",
+      "name": "Łódź",
+      "population": 1528276.0,
+      "output": 150627.157693,
+      "largest_city": 636753.0,
+      "sectors": [
+        0.14429174354732668,
+        0.41363120612500265,
+        0.049354732667387755,
+        0.3398708404911879,
+        0.008912854446353206,
+        0.04393862272274183
+      ],
+      "lq": [
+        1.2433954953073427,
+        1.0611528907662733,
+        0.9264334829856491,
+        0.9033418501650594,
+        0.7013477357632827,
+        0.8459501089824408
+      ],
+      "infrastructure": 2.74,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 1,
+      "hub_sites": [
+        "plant",
+        "campus"
+      ],
+      "neighbors": [
+        "pl-kp-wloclawek",
+        "pl-ld-belchatow",
+        "pl-ld-piotrkow-trybunalski",
+        "pl-ld-wielun",
+        "pl-mz-plock",
+        "pl-mz-pruszkow",
+        "pl-wp-konin"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-ld-piotrkow-trybunalski",
+      "name": "Piotrków Trybunalski",
+      "population": 308470.0,
+      "output": 28155.13954,
+      "largest_city": 55696.0,
+      "sectors": [
+        0.14429252531620632,
+        0.41362281151082914,
+        0.04935839342238334,
+        0.3398610399674271,
+        0.008918134415592945,
+        0.043947095367561105
+      ],
+      "lq": [
+        1.2434022319915037,
+        1.0611313547482815,
+        0.926502198705857,
+        0.9033158013776618,
+        0.7017632137107214,
+        0.84611323277568
+      ],
+      "infrastructure": 2.03,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "pl-ld-belchatow",
+        "pl-ld-lodz",
+        "pl-mz-pruszkow",
+        "pl-mz-radom",
+        "pl-sk-kielce"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-ld-wielun",
+      "name": "Wieluń",
+      "population": 198938.0,
+      "output": 14807.182031,
+      "largest_city": 19647.0,
+      "sectors": [
+        0.14429441355573205,
+        0.41363719679843586,
+        0.0493472638031812,
+        0.33987087839351543,
+        0.008920388586790493,
+        0.04392985886234496
+      ],
+      "lq": [
+        1.2434185033904255,
+        1.0611682595787255,
+        0.9262932855718071,
+        0.9033419509055602,
+        0.7019405932331784,
+        0.8457813784169741
+      ],
+      "infrastructure": 1.22,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "pl-ld-belchatow",
+        "pl-ld-lodz",
+        "pl-op-opole",
+        "pl-sl-czestochowa",
+        "pl-wp-kalisz",
+        "pl-wp-konin"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-lu-biala-podlaska",
+      "name": "Biała Podlaska",
+      "population": 189556.0,
+      "output": 12480.651621,
+      "largest_city": 53266.0,
+      "sectors": [
+        0.28658051915608745,
+        0.2883973383598665,
+        0.027547521177298844,
+        0.3429700451933777,
+        0.015442963232121364,
+        0.03906161288124815
+      ],
+      "lq": [
+        2.469530950290611,
+        0.7398708432975086,
+        0.5170921735894526,
+        0.9115792185302605,
+        1.2151984935371096,
+        0.7520530600705135
+      ],
+      "infrastructure": 1.44,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "pl-lu-chelm",
+        "pl-lu-lublin",
+        "pl-lu-lukow",
+        "pl-mz-siedlce",
+        "pl-pd-siemiatycze"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-lu-chelm",
+      "name": "Chełm",
+      "population": 160254.0,
+      "output": 9003.871473,
+      "largest_city": 55319.0,
+      "sectors": [
+        0.28657389996239185,
+        0.28840058023961745,
+        0.02756138182990383,
+        0.34295922204910545,
+        0.015446193520657604,
+        0.03905872239832375
+      ],
+      "lq": [
+        2.4694739111598794,
+        0.7398791601991793,
+        0.5173523507188847,
+        0.9115504517223832,
+        1.2154526832093846,
+        0.7519974096155518
+      ],
+      "infrastructure": 0.79,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-lu-biala-podlaska",
+        "pl-lu-lublin",
+        "pl-lu-zamosc"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-lu-lublin",
+      "name": "Lublin",
+      "population": 966779.0,
+      "output": 75892.363285,
+      "largest_city": 325745.0,
+      "sectors": [
+        0.28658129324701,
+        0.2883980016207888,
+        0.02754005218583858,
+        0.3429704962997925,
+        0.015437568460517762,
+        0.03907258818605231
+      ],
+      "lq": [
+        2.4695376208120305,
+        0.7398725448645923,
+        0.5169519737869421,
+        0.9115804175248632,
+        1.2147739818532355,
+        0.7522643675653747
+      ],
+      "infrastructure": 1.63,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0023391812865496,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-lu-biala-podlaska",
+        "pl-lu-chelm",
+        "pl-lu-lukow",
+        "pl-lu-zamosc",
+        "pl-mz-radom",
+        "pl-pk-mielec",
+        "pl-sk-ostrowiec-swietokrzyski"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-lu-lukow",
+      "name": "Łuków",
+      "population": 168622.0,
+      "output": 11261.696125,
+      "largest_city": 26532.0,
+      "sectors": [
+        0.28657135562930813,
+        0.28840949706407965,
+        0.02754659177942303,
+        0.34296655603778403,
+        0.015445494000510596,
+        0.03906050548889456
+      ],
+      "lq": [
+        2.4694519860502573,
+        0.7399020359249815,
+        0.5170747279410894,
+        0.9115699447124038,
+        1.2153976383442207,
+        0.7520317394504267
+      ],
+      "infrastructure": 1.75,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "pl-lu-biala-podlaska",
+        "pl-lu-lublin",
+        "pl-mz-radom",
+        "pl-mz-siedlce"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-lu-zamosc",
+      "name": "Zamość",
+      "population": 487386.0,
+      "output": 26897.417496,
+      "largest_city": 56521.0,
+      "sectors": [
+        0.286579872458443,
+        0.2883993711247328,
+        0.027539790492677844,
+        0.34297549859562965,
+        0.015439241110070837,
+        0.03906622621844583
+      ],
+      "lq": [
+        2.4695253775466814,
+        0.7398760582674679,
+        0.5169470615669124,
+        0.9115937131143586,
+        1.2149056017494018,
+        0.75214188063118
+      ],
+      "infrastructure": 0.76,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0215686274509803,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-lu-chelm",
+        "pl-lu-lublin",
+        "pl-pk-jaroslaw",
+        "pl-pk-mielec",
+        "pl-pk-rzeszow"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-ma-krakow",
+      "name": "Kraków",
+      "population": 1666608.0,
+      "output": 191452.455539,
+      "largest_city": 819493.0,
+      "sectors": [
+        0.13710720214653202,
+        0.34722518125075147,
+        0.03830049339017481,
+        0.41518182029122463,
+        0.002847698743004681,
+        0.059337604178312346
+      ],
+      "lq": [
+        1.1814846319829477,
+        0.8907911186945766,
+        0.7189352990858072,
+        1.1035107135249997,
+        0.2240838866564759,
+        1.1424266308515718
+      ],
+      "infrastructure": 2.44,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.1261261261261262,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 3,
+      "universities": 1,
+      "hub_sites": [
+        "plant",
+        "campus"
+      ],
+      "neighbors": [
+        "pl-ma-nowy-targ",
+        "pl-ma-oswiecim",
+        "pl-ma-tarnow",
+        "pl-sk-kielce",
+        "pl-sl-dabrowa-gornicza",
+        "pl-sl-katowice"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-ma-nowy-sacz",
+      "name": "Nowy Sącz",
+      "population": 346263.0,
+      "output": 21773.636005,
+      "largest_city": 79139.0,
+      "sectors": [
+        0.13710201429499674,
+        0.3472222222222222,
+        0.0382959714100065,
+        0.4151843729694607,
+        0.002852907732293697,
+        0.059342511371020146
+      ],
+      "lq": [
+        1.1814399270603326,
+        0.8907835274354279,
+        0.718850417381239,
+        1.1035174982820484,
+        0.22449377922966401,
+        1.1425211090110754
+      ],
+      "infrastructure": 0.98,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.3185185185185184,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "pl-ma-nowy-targ",
+        "pl-ma-tarnow",
+        "pl-pk-rzeszow"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-ma-nowy-targ",
+      "name": "Nowy Targ",
+      "population": 456057.0,
+      "output": 26205.247147,
+      "largest_city": 32917.0,
+      "sectors": [
+        0.13710330154863676,
+        0.3472214727851565,
+        0.03830351430311346,
+        0.41517956940343953,
+        0.00285214334718293,
+        0.0593399986124708
+      ],
+      "lq": [
+        1.1814510196241756,
+        0.8907816047871921,
+        0.7189920043852649,
+        1.1035047308960297,
+        0.2244336301752938,
+        1.1424727308818363
+      ],
+      "infrastructure": 0.89,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.4218181818181819,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 3,
+      "universities": 0,
+      "hub_sites": [
+        "park"
+      ],
+      "neighbors": [
+        "pl-ma-krakow",
+        "pl-ma-nowy-sacz",
+        "pl-ma-oswiecim",
+        "pl-ma-tarnow",
+        "pl-sl-bielsko-biala"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-ma-oswiecim",
+      "name": "Oświęcim",
+      "population": 410341.0,
+      "output": 28481.016347,
+      "largest_city": 34918.0,
+      "sectors": [
+        0.13710471980192082,
+        0.3472211512923981,
+        0.038305017948783854,
+        0.415186641649746,
+        0.00284438961283745,
+        0.05933807969431379
+      ],
+      "lq": [
+        1.1814632410424029,
+        0.8907807800114864,
+        0.7190202291900669,
+        1.1035235282016596,
+        0.22382349297854676,
+        1.1424357859590448
+      ],
+      "infrastructure": 2.29,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.1866666666666665,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "pl-ma-krakow",
+        "pl-ma-nowy-targ",
+        "pl-sl-bielsko-biala",
+        "pl-sl-katowice"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-ma-tarnow",
+      "name": "Tarnów",
+      "population": 549408.0,
+      "output": 31747.644963,
+      "largest_city": 100686.0,
+      "sectors": [
+        0.1371064755566931,
+        0.34722293319682623,
+        0.03830304581520348,
+        0.41518428461735346,
+        0.002847453288968518,
+        0.05933580752495521
+      ],
+      "lq": [
+        1.1814783707894074,
+        0.8907853514098891,
+        0.7189832104386112,
+        1.1035172634512052,
+        0.22406457201002536,
+        1.1423920398924319
+      ],
+      "infrastructure": 1.71,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.1414965986394559,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-ma-krakow",
+        "pl-ma-nowy-sacz",
+        "pl-ma-nowy-targ",
+        "pl-pk-mielec",
+        "pl-pk-rzeszow",
+        "pl-sk-kielce",
+        "pl-sk-ostrowiec-swietokrzyski"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-mz-ciechanow",
+      "name": "Ciechanów",
+      "population": 323838.0,
+      "output": 27046.26359,
+      "largest_city": 41109.0,
+      "sectors": [
+        0.07830290862018863,
+        0.28825544430648387,
+        0.12125855282276174,
+        0.455657411565794,
+        0.0011359733706707527,
+        0.05538970931410104
+      ],
+      "lq": [
+        0.6747543653866179,
+        0.7395068202675732,
+        2.276133966532865,
+        1.2110906855392278,
+        0.2,
+        1.066417828488675
+      ],
+      "infrastructure": 1.51,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "pl-mz-legionowo",
+        "pl-mz-myszyniec",
+        "pl-mz-ostroleka",
+        "pl-mz-plock",
+        "pl-mz-pruszkow",
+        "pl-mz-sierpc",
+        "pl-mz-wyszkow",
+        "pl-wn-ilawa"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-mz-legionowo",
+      "name": "Legionowo",
+      "population": 337116.0,
+      "output": 29793.195219,
+      "largest_city": 51732.0,
+      "sectors": [
+        0.0783071379024481,
+        0.28825689004686417,
+        0.1212631329622549,
+        0.45564823117397263,
+        0.0011419967178168406,
+        0.05538261119664337
+      ],
+      "lq": [
+        0.6747908100949604,
+        0.7395105292517145,
+        2.2762199399411664,
+        1.2110662849989486,
+        0.2,
+        1.0662811684646507
+      ],
+      "infrastructure": 2.41,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "pl-mz-ciechanow",
+        "pl-mz-pruszkow",
+        "pl-mz-warszawa",
+        "pl-mz-wyszkow"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-mz-myszyniec",
+      "name": "Myszyniec",
+      "population": 36886.0,
+      "output": 2738.062529,
+      "largest_city": 3115.0,
+      "sectors": [
+        0.07831465017394666,
+        0.28828759180517977,
+        0.12122149207576344,
+        0.4556629300347893,
+        0.0011596443757247777,
+        0.05535369153459606
+      ],
+      "lq": [
+        0.6748555450847193,
+        0.7395892932789585,
+        2.2754383024077027,
+        1.211105353064059,
+        0.2,
+        1.0657243783391377
+      ],
+      "infrastructure": 0.5,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "pl-mz-ciechanow",
+        "pl-mz-ostroleka",
+        "pl-wn-ilawa",
+        "pl-wn-olsztyn"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-mz-ostroleka",
+      "name": "Ostrołęka",
+      "population": 149964.0,
+      "output": 12223.334197,
+      "largest_city": 47086.0,
+      "sectors": [
+        0.07830534902736314,
+        0.28825419764589555,
+        0.12126110023008614,
+        0.45564661811405427,
+        0.0011409230067124304,
+        0.055391811975888494
+      ],
+      "lq": [
+        0.6747753949425225,
+        0.73950362201399,
+        2.2761817836987697,
+        1.211061997651058,
+        0.2,
+        1.0664583110267707
+      ],
+      "infrastructure": 0.55,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-mz-ciechanow",
+        "pl-mz-myszyniec",
+        "pl-mz-wyszkow",
+        "pl-pd-bialystok",
+        "pl-wn-elk",
+        "pl-wn-olsztyn"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-mz-otwock",
+      "name": "Otwock",
+      "population": 289207.0,
+      "output": 24774.892338,
+      "largest_city": 42902.0,
+      "sectors": [
+        0.07830202632746636,
+        0.28826110535916777,
+        0.12126411280382586,
+        0.45564265641177343,
+        0.0011438150175023419,
+        0.05538628408026426
+      ],
+      "lq": [
+        0.6747467624651379,
+        0.739521343452312,
+        2.2762383324638344,
+        1.2110514678525528,
+        0.2,
+        1.066351882476762
+      ],
+      "infrastructure": 3.49,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "pl-mz-pruszkow",
+        "pl-mz-radom",
+        "pl-mz-siedlce",
+        "pl-mz-warszawa",
+        "pl-mz-wyszkow"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-mz-plock",
+      "name": "Płock",
+      "population": 349725.0,
+      "output": 52310.104906,
+      "largest_city": 108167.0,
+      "sectors": [
+        0.0783042638029306,
+        0.2882572143806518,
+        0.12126030480197657,
+        0.45564552296615213,
+        0.0011415804365729756,
+        0.05539111361171588
+      ],
+      "lq": [
+        0.6747660433113228,
+        0.7395113613159573,
+        2.2761668527854773,
+        1.2110590868602096,
+        0.2,
+        1.0664448654244436
+      ],
+      "infrastructure": 0.85,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-kp-wloclawek",
+        "pl-ld-lodz",
+        "pl-mz-ciechanow",
+        "pl-mz-pruszkow",
+        "pl-mz-sierpc"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-mz-pruszkow",
+      "name": "Pruszków",
+      "population": 543622.0,
+      "output": 62201.65718,
+      "largest_city": 65909.0,
+      "sectors": [
+        0.07830434143987242,
+        0.28826300438550473,
+        0.12126235390393857,
+        0.45564659966007093,
+        0.001138342740835554,
+        0.05538535786977779
+      ],
+      "lq": [
+        0.6747667123268974,
+        0.7395262153218839,
+        2.2762053163038685,
+        1.2110619486022622,
+        0.2,
+        1.0663340501503618
+      ],
+      "infrastructure": 3.18,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "plant",
+        "park"
+      ],
+      "neighbors": [
+        "pl-ld-lodz",
+        "pl-ld-piotrkow-trybunalski",
+        "pl-mz-ciechanow",
+        "pl-mz-legionowo",
+        "pl-mz-otwock",
+        "pl-mz-plock",
+        "pl-mz-radom",
+        "pl-mz-warszawa"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-mz-radom",
+      "name": "Radom",
+      "population": 631101.0,
+      "output": 49290.693405,
+      "largest_city": 190909.0,
+      "sectors": [
+        0.07830476001120641,
+        0.2882621937442951,
+        0.12125963615331085,
+        0.4556488418541179,
+        0.0011387154205565245,
+        0.05538585281651318
+      ],
+      "lq": [
+        0.674770319253381,
+        0.7395241356570758,
+        2.276154301638327,
+        1.2110679081241673,
+        0.2,
+        1.0663435793576697
+      ],
+      "infrastructure": 1.29,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0052287581699346,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-ld-piotrkow-trybunalski",
+        "pl-lu-lublin",
+        "pl-lu-lukow",
+        "pl-mz-otwock",
+        "pl-mz-pruszkow",
+        "pl-mz-siedlce",
+        "pl-sk-kielce",
+        "pl-sk-ostrowiec-swietokrzyski"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-mz-siedlce",
+      "name": "Siedlce",
+      "population": 289928.0,
+      "output": 24848.614963,
+      "largest_city": 73966.0,
+      "sectors": [
+        0.0783054315110263,
+        0.2882576279188716,
+        0.1212598115397478,
+        0.45564888950091476,
+        0.001140991088466154,
+        0.05538724844097338
+      ],
+      "lq": [
+        0.6747761057234216,
+        0.7395124222302957,
+        2.276157593802196,
+        1.2110680347644684,
+        0.2,
+        1.0663704493092303
+      ],
+      "infrastructure": 1.83,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "pl-lu-biala-podlaska",
+        "pl-lu-lukow",
+        "pl-mz-otwock",
+        "pl-mz-radom",
+        "pl-mz-wyszkow",
+        "pl-pd-siemiatycze"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-mz-sierpc",
+      "name": "Sierpc",
+      "population": 73267.0,
+      "output": 6147.818765,
+      "largest_city": 16435.0,
+      "sectors": [
+        0.07831231511754631,
+        0.28826093725673363,
+        0.12124396699361668,
+        0.4556671337381286,
+        0.0011287560330063833,
+        0.055386890860968395
+      ],
+      "lq": [
+        0.674835423360925,
+        0.7395209121928198,
+        2.275860177176368,
+        1.2111165260765675,
+        0.2,
+        1.0663635648229755
+      ],
+      "infrastructure": 0.56,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-kp-grudziadz",
+        "pl-kp-wloclawek",
+        "pl-mz-ciechanow",
+        "pl-mz-plock",
+        "pl-wn-ilawa"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-mz-warszawa",
+      "name": "Warszawa",
+      "population": 2206629.0,
+      "output": 569768.647523,
+      "largest_city": 1866929.0,
+      "sectors": [
+        0.07830370827959296,
+        0.28825948393733636,
+        0.1212602515954106,
+        0.4556502994383431,
+        0.0011398559284139461,
+        0.05538640082090304
+      ],
+      "lq": [
+        0.6747612562375889,
+        0.7395171837650397,
+        2.2761658540495597,
+        1.211071782233605,
+        0.2,
+        1.0663541300837642
+      ],
+      "infrastructure": 5.0,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 3,
+      "universities": 2,
+      "hub_sites": [
+        "plant",
+        "campus"
+      ],
+      "neighbors": [
+        "pl-mz-legionowo",
+        "pl-mz-otwock",
+        "pl-mz-pruszkow",
+        "pl-mz-wyszkow"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-mz-wyszkow",
+      "name": "Wyszków",
+      "population": 270759.0,
+      "output": 19785.715385,
+      "largest_city": 25601.0,
+      "sectors": [
+        0.0783084943914898,
+        0.28826162515140347,
+        0.12125967665490547,
+        0.45564274053399334,
+        0.0011375006582758438,
+        0.055389962609932064
+      ],
+      "lq": [
+        0.6748024992763538,
+        0.7395226769567124,
+        2.27615506189031,
+        1.211051691440789,
+        0.2,
+        1.0664227051921897
+      ],
+      "infrastructure": 1.39,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "pl-mz-ciechanow",
+        "pl-mz-legionowo",
+        "pl-mz-ostroleka",
+        "pl-mz-otwock",
+        "pl-mz-siedlce",
+        "pl-mz-warszawa",
+        "pl-pd-bialystok",
+        "pl-pd-siemiatycze"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-op-kedzierzyn-kozle",
+      "name": "Kędzierzyn-Koźle",
+      "population": 192526.0,
+      "output": 12777.676565,
+      "largest_city": 52774.0,
+      "sectors": [
+        0.13077373288072106,
+        0.47643684888212573,
+        0.02399625424324008,
+        0.31794451597799367,
+        0.0037925787194194077,
+        0.04705606929650006
+      ],
+      "lq": [
+        1.1269076550806352,
+        1.222278038920627,
+        0.45043164445835715,
+        0.8450639275152583,
+        0.2984359851918312,
+        0.9059702940815233
+      ],
+      "infrastructure": 1.14,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0516129032258064,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "pl-op-opole",
+        "pl-sl-rybnik"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-op-opole",
+      "name": "Opole",
+      "population": 727240.0,
+      "output": 58503.323435,
+      "largest_city": 124260.0,
+      "sectors": [
+        0.13077619118449105,
+        0.4764490059001438,
+        0.023978630571669393,
+        0.3179384203480589,
+        0.0037929495760821064,
+        0.04706480241955476
+      ],
+      "lq": [
+        1.1269288388556633,
+        1.2223092272222393,
+        0.4501008320204445,
+        0.8450477259558211,
+        0.2984651677037012,
+        0.9061384328610772
+      ],
+      "infrastructure": 2.13,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.008888888888889,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-ds-klodzko",
+        "pl-ds-wroclaw",
+        "pl-ld-wielun",
+        "pl-op-kedzierzyn-kozle",
+        "pl-sl-czestochowa",
+        "pl-sl-gliwice",
+        "pl-sl-rybnik",
+        "pl-wp-kalisz"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-pd-bialystok",
+      "name": "Białystok",
+      "population": 818124.0,
+      "output": 62389.840448,
+      "largest_city": 288476.0,
+      "sectors": [
+        0.2704122836609726,
+        0.33893540241870357,
+        0.027744553827910162,
+        0.31904703489025876,
+        0.003066826141626031,
+        0.040793899060528924
+      ],
+      "lq": [
+        2.3302055066618816,
+        0.8695240512171236,
+        0.5207906566913245,
+        0.8479943097528405,
+        0.24132690411982785,
+        0.7854047582199611
+      ],
+      "infrastructure": 1.13,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-mz-ostroleka",
+        "pl-mz-wyszkow",
+        "pl-pd-siemiatycze",
+        "pl-pd-suwalki",
+        "pl-wn-elk"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-pd-siemiatycze",
+      "name": "Siemiatycze",
+      "population": 87490.0,
+      "output": 5902.381456,
+      "largest_city": 13107.0,
+      "sectors": [
+        0.2704330369945512,
+        0.3389255329318421,
+        0.027769811681483604,
+        0.31904215658158874,
+        0.0030589809769620497,
+        0.04077048083357231
+      ],
+      "lq": [
+        2.330384342961519,
+        0.8694987314773207,
+        0.5212647697093502,
+        0.8479813437085241,
+        0.24070957232035875,
+        0.7849538871999219
+      ],
+      "infrastructure": 1.1,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "pl-lu-biala-podlaska",
+        "pl-mz-siedlce",
+        "pl-mz-wyszkow",
+        "pl-pd-bialystok"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-pd-suwalki",
+      "name": "Suwałki",
+      "population": 217945.0,
+      "output": 14040.778096,
+      "largest_city": 67726.0,
+      "sectors": [
+        0.27040042978568274,
+        0.3389358966979413,
+        0.027744200771311806,
+        0.31905830887008574,
+        0.003069897734031735,
+        0.04079126614094668
+      ],
+      "lq": [
+        2.330103359063031,
+        0.869525319269036,
+        0.5207840294959892,
+        0.8480242748354022,
+        0.24156860607871147,
+        0.785354066630887
+      ],
+      "infrastructure": 0.98,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0073059360730594,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "pl-pd-bialystok",
+        "pl-wn-elk"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-pk-jaroslaw",
+      "name": "Jarosław",
+      "population": 178531.0,
+      "output": 8377.188049,
+      "largest_city": 34484.0,
+      "sectors": [
+        0.17411614299060826,
+        0.43300388454540983,
+        0.021881300093425777,
+        0.32689187195751584,
+        0.0017701725918277031,
+        0.042336627821212565
+      ],
+      "lq": [
+        1.5003992781042428,
+        1.1108526556855765,
+        0.41073202025874905,
+        0.8688450824179441,
+        0.2,
+        0.8151069082273893
+      ],
+      "infrastructure": 1.14,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0130081300813008,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "pl-lu-zamosc",
+        "pl-pk-przemysl",
+        "pl-pk-rzeszow"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-pk-mielec",
+      "name": "Mielec",
+      "population": 386494.0,
+      "output": 28746.602536,
+      "largest_city": 55847.0,
+      "sectors": [
+        0.17412093403598036,
+        0.43302516809013264,
+        0.021897147010721426,
+        0.32687852080683266,
+        0.0017604034163183717,
+        0.04231782664001454
+      ],
+      "lq": [
+        1.5004405636559106,
+        1.1109072576949848,
+        0.41102948139350454,
+        0.8688095964282,
+        0.2,
+        0.8147449291689234
+      ],
+      "infrastructure": 1.86,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0055555555555555,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-lu-lublin",
+        "pl-lu-zamosc",
+        "pl-ma-tarnow",
+        "pl-pk-rzeszow",
+        "pl-sk-ostrowiec-swietokrzyski"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-pk-przemysl",
+      "name": "Przemyśl",
+      "population": 256002.0,
+      "output": 14765.126607,
+      "largest_city": 53941.0,
+      "sectors": [
+        0.17410239703713865,
+        0.4330098419121429,
+        0.021912828778162613,
+        0.3268920818901958,
+        0.001766057405438771,
+        0.04231679297692123
+      ],
+      "lq": [
+        1.5002808260278964,
+        1.1108679390511365,
+        0.4113238425144089,
+        0.868845640397485,
+        0.2,
+        0.8147250280579588
+      ],
+      "infrastructure": 0.54,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.2962962962962963,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-pk-jaroslaw",
+        "pl-pk-rzeszow"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-pk-rzeszow",
+      "name": "Rzeszów",
+      "population": 1227222.0,
+      "output": 88598.082808,
+      "largest_city": 199604.0,
+      "sectors": [
+        0.1741111667501252,
+        0.4330245368052078,
+        0.02190070820516489,
+        0.3268796051219687,
+        0.0017633593247013378,
+        0.04232062379283211
+      ],
+      "lq": [
+        1.5003563966832543,
+        1.1109056381609337,
+        0.41109632827106907,
+        0.8688124784266666,
+        0.2,
+        0.8147987827397509
+      ],
+      "infrastructure": 1.78,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.1391304347826088,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-lu-zamosc",
+        "pl-ma-nowy-sacz",
+        "pl-ma-tarnow",
+        "pl-pk-jaroslaw",
+        "pl-pk-mielec",
+        "pl-pk-przemysl"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-pm-chojnice",
+      "name": "Chojnice",
+      "population": 257489.0,
+      "output": 16751.570569,
+      "largest_city": 37906.0,
+      "sectors": [
+        0.0722384089181657,
+        0.42456295920952625,
+        0.04546174309602229,
+        0.39332087661515075,
+        0.0022643780086141372,
+        0.0621516341525209
+      ],
+      "lq": [
+        0.6224951617384565,
+        1.0891978284184862,
+        0.8533585073367574,
+        1.0454065664373628,
+        0.2,
+        1.1966051375012459
+      ],
+      "infrastructure": 1.04,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "pl-kp-bydgoszcz",
+        "pl-pm-gdansk",
+        "pl-pm-slupsk",
+        "pl-pm-starogard-gdanski",
+        "pl-wp-pila",
+        "pl-zp-koszalin",
+        "pl-zp-szczecinek"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-pm-gdansk",
+      "name": "Gdańsk",
+      "population": 1503396.0,
+      "output": 162010.871864,
+      "largest_city": 489050.0,
+      "sectors": [
+        0.0722326937419486,
+        0.42457386941487557,
+        0.04545664112821208,
+        0.3933256491965557,
+        0.0022645603091735033,
+        0.06214658620923452
+      ],
+      "lq": [
+        0.6224459127364794,
+        1.0892258180763599,
+        0.853262738733565,
+        1.0454192514694478,
+        0.2,
+        1.1965079494714754
+      ],
+      "infrastructure": 1.78,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0390243902439025,
+      "military_base": true,
+      "port": true,
+      "culture_sites": 2,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant"
+      ],
+      "neighbors": [
+        "pl-pm-chojnice",
+        "pl-pm-slupsk",
+        "pl-pm-starogard-gdanski",
+        "pl-wn-elblag"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-pm-slupsk",
+      "name": "Słupsk",
+      "population": 292685.0,
+      "output": 20996.718994,
+      "largest_city": 85436.0,
+      "sectors": [
+        0.07222957442362611,
+        0.42457337883959045,
+        0.04545517865849411,
+        0.3933272967890228,
+        0.002256738873023612,
+        0.062157832416242946
+      ],
+      "lq": [
+        0.6224190328453972,
+        1.0892245595267769,
+        0.8532352868390586,
+        1.0454236306013127,
+        0.2,
+        1.1967244726452773
+      ],
+      "infrastructure": 0.91,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0338028169014084,
+      "military_base": true,
+      "port": true,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant"
+      ],
+      "neighbors": [
+        "pl-pm-chojnice",
+        "pl-pm-gdansk",
+        "pl-zp-koszalin"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-pm-starogard-gdanski",
+      "name": "Starogard Gdański",
+      "population": 302823.0,
+      "output": 20802.838573,
+      "largest_city": 44493.0,
+      "sectors": [
+        0.07223448944420509,
+        0.42456107281344246,
+        0.04546800947867299,
+        0.39332453683757,
+        0.0022619560534252476,
+        0.062149935372684185
+      ],
+      "lq": [
+        0.6224613867202414,
+        1.0891929889512801,
+        0.8534761330717388,
+        1.045416294933304,
+        0.2,
+        1.1965724309005616
+      ],
+      "infrastructure": 1.88,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-kp-bydgoszcz",
+        "pl-kp-grudziadz",
+        "pl-pm-chojnice",
+        "pl-pm-gdansk",
+        "pl-wn-elblag",
+        "pl-wn-ilawa"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-sk-kielce",
+      "name": "Kielce",
+      "population": 863516.0,
+      "output": 66311.858879,
+      "largest_city": 177980.0,
+      "sectors": [
+        0.22299501102451813,
+        0.38708759665504944,
+        0.024360628753162562,
+        0.3093266407226394,
+        0.010602843004765437,
+        0.045627279839865066
+      ],
+      "lq": [
+        1.9215998460296804,
+        0.9930564137516749,
+        0.4572712873475938,
+        0.8221584985987541,
+        0.8343320289594135,
+        0.878461816991099
+      ],
+      "infrastructure": 1.8,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0464646464646465,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "pl-ld-belchatow",
+        "pl-ld-piotrkow-trybunalski",
+        "pl-ma-krakow",
+        "pl-ma-tarnow",
+        "pl-mz-radom",
+        "pl-sk-ostrowiec-swietokrzyski",
+        "pl-sl-czestochowa",
+        "pl-sl-dabrowa-gornicza"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-sk-ostrowiec-swietokrzyski",
+      "name": "Ostrowiec Świętokrzyski",
+      "population": 278105.0,
+      "output": 18269.141121,
+      "largest_city": 59825.0,
+      "sectors": [
+        0.22298992002271545,
+        0.38707743757197166,
+        0.02437177606360324,
+        0.30932437335352486,
+        0.01060053949174199,
+        0.045635953496442824
+      ],
+      "lq": [
+        1.9215559756837242,
+        0.9930303510653594,
+        0.4574805325623755,
+        0.8221524721641004,
+        0.8341507667551421,
+        0.8786288108628354
+      ],
+      "infrastructure": 1.0,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0166666666666666,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-lu-lublin",
+        "pl-ma-tarnow",
+        "pl-mz-radom",
+        "pl-pk-mielec",
+        "pl-sk-kielce"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-sl-bielsko-biala",
+      "name": "Bielsko-Biała",
+      "population": 767905.0,
+      "output": 73150.72928,
+      "largest_city": 162517.0,
+      "sectors": [
+        0.03164107639770543,
+        0.45075319856770496,
+        0.04149199127357146,
+        0.3562341626204159,
+        0.07077527373728476,
+        0.049104297403317496
+      ],
+      "lq": [
+        0.27265851040658046,
+        1.1563877497620734,
+        0.7788426340111608,
+        0.9468338828022252,
+        5.0,
+        0.9454048207647252
+      ],
+      "infrastructure": 1.56,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.338211382113821,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-ma-nowy-targ",
+        "pl-ma-oswiecim",
+        "pl-sl-gliwice",
+        "pl-sl-katowice",
+        "pl-sl-rybnik"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-sl-czestochowa",
+      "name": "Częstochowa",
+      "population": 516036.0,
+      "output": 43117.532056,
+      "largest_city": 200295.0,
+      "sectors": [
+        0.031639420111042565,
+        0.4507557063541024,
+        0.041494447871684145,
+        0.35623843306600866,
+        0.07077421344848858,
+        0.04909777914867366
+      ],
+      "lq": [
+        0.2726442377993965,
+        1.1563941833791351,
+        0.7788887466050871,
+        0.9468452332088009,
+        5.0,
+        0.9452793248368915
+      ],
+      "infrastructure": 2.72,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0047619047619047,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "pl-ld-belchatow",
+        "pl-ld-wielun",
+        "pl-op-opole",
+        "pl-sk-kielce",
+        "pl-sl-dabrowa-gornicza",
+        "pl-sl-gliwice"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-sl-dabrowa-gornicza",
+      "name": "Dąbrowa Górnicza",
+      "population": 285001.0,
+      "output": 25528.614645,
+      "largest_city": 52240.0,
+      "sectors": [
+        0.03163832342017816,
+        0.45075535450001397,
+        0.04149562983440842,
+        0.3562313255703555,
+        0.07077434307894223,
+        0.049105023596101756
+      ],
+      "lq": [
+        0.272634787359288,
+        1.1563932807127562,
+        0.7789109331267079,
+        0.9468263422140215,
+        5.0,
+        0.9454188021511893
+      ],
+      "infrastructure": 2.87,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-ma-krakow",
+        "pl-sk-kielce",
+        "pl-sl-czestochowa",
+        "pl-sl-gliwice",
+        "pl-sl-katowice"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-sl-gliwice",
+      "name": "Gliwice",
+      "population": 793088.0,
+      "output": 77143.299725,
+      "largest_city": 166205.0,
+      "sectors": [
+        0.03164010757435877,
+        0.45075864006743466,
+        0.041494400513787985,
+        0.356229679283908,
+        0.07077630152932204,
+        0.049100871031188535
+      ],
+      "lq": [
+        0.2726501618305957,
+        1.1564017096932457,
+        0.7788878576540521,
+        0.9468219665534228,
+        5.0,
+        0.9453388528372779
+      ],
+      "infrastructure": 4.93,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-op-opole",
+        "pl-sl-bielsko-biala",
+        "pl-sl-czestochowa",
+        "pl-sl-dabrowa-gornicza",
+        "pl-sl-katowice",
+        "pl-sl-rybnik"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-sl-katowice",
+      "name": "Katowice",
+      "population": 1479110.0,
+      "output": 169324.685757,
+      "largest_city": 276563.0,
+      "sectors": [
+        0.03164085304665284,
+        0.45075772861666435,
+        0.04149280473926764,
+        0.3562306465107895,
+        0.07077693750117701,
+        0.0491010295854486
+      ],
+      "lq": [
+        0.2726565857386415,
+        1.1563993714058889,
+        0.7788579035064549,
+        0.946824537343313,
+        5.0,
+        0.9453419054817458
+      ],
+      "infrastructure": 4.31,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-ma-krakow",
+        "pl-ma-oswiecim",
+        "pl-sl-bielsko-biala",
+        "pl-sl-dabrowa-gornicza",
+        "pl-sl-gliwice"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-sl-rybnik",
+      "name": "Rybnik",
+      "population": 405562.0,
+      "output": 32126.138538,
+      "largest_city": 128360.0,
+      "sectors": [
+        0.03164308561784964,
+        0.45075452815008143,
+        0.04149414234973214,
+        0.35622755548578267,
+        0.07077258187955023,
+        0.04910810651700387
+      ],
+      "lq": [
+        0.272675824323614,
+        1.1563911607479018,
+        0.7788830116785496,
+        0.9468163217157394,
+        5.0,
+        0.9454781576136849
+      ],
+      "infrastructure": 2.2,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0253968253968253,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-op-kedzierzyn-kozle",
+        "pl-op-opole",
+        "pl-sl-bielsko-biala",
+        "pl-sl-gliwice"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-wn-elblag",
+      "name": "Elbląg",
+      "population": 211347.0,
+      "output": 14870.505832,
+      "largest_city": 110647.0,
+      "sectors": [
+        0.16231796116504854,
+        0.4208131067961165,
+        0.02788928304705004,
+        0.33413461538461536,
+        0.001773711725168036,
+        0.05307132188200149
+      ],
+      "lq": [
+        1.3987316027815289,
+        1.0795777449491697,
+        0.5235073565361227,
+        0.8880955519146838,
+        0.2,
+        1.0217819255104728
+      ],
+      "infrastructure": 1.41,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0380952380952382,
+      "military_base": true,
+      "port": true,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant"
+      ],
+      "neighbors": [
+        "pl-pm-gdansk",
+        "pl-pm-starogard-gdanski",
+        "pl-wn-ilawa",
+        "pl-wn-olsztyn"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-wn-elk",
+      "name": "Ełk",
+      "population": 284515.0,
+      "output": 15467.186353,
+      "largest_city": 58732.0,
+      "sectors": [
+        0.16233225840008322,
+        0.42083636741911995,
+        0.027878913970664724,
+        0.33413086445438467,
+        0.001768438572766046,
+        0.05305315718298138
+      ],
+      "lq": [
+        1.3988548053792689,
+        1.0796374190670206,
+        0.5233127194865062,
+        0.8880855823266793,
+        0.2,
+        1.0214322006405636
+      ],
+      "infrastructure": 1.04,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-mz-ostroleka",
+        "pl-pd-bialystok",
+        "pl-pd-suwalki",
+        "pl-wn-olsztyn"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-wn-ilawa",
+      "name": "Iława",
+      "population": 218567.0,
+      "output": 13529.742484,
+      "largest_city": 31703.0,
+      "sectors": [
+        0.16233355901602348,
+        0.42083051229970664,
+        0.027894380501015573,
+        0.3341232227488152,
+        0.0017603249830737983,
+        0.053058000451365384
+      ],
+      "lq": [
+        1.398866013089159,
+        1.079622398012518,
+        0.5236030404103212,
+        0.8880652714567101,
+        0.2,
+        1.0215254480653437
+      ],
+      "infrastructure": 2.09,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0140350877192983,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "pl-kp-grudziadz",
+        "pl-mz-ciechanow",
+        "pl-mz-myszyniec",
+        "pl-mz-sierpc",
+        "pl-pm-starogard-gdanski",
+        "pl-wn-elblag",
+        "pl-wn-olsztyn"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-wn-olsztyn",
+      "name": "Olsztyn",
+      "population": 619916.0,
+      "output": 46502.565331,
+      "largest_city": 164999.0,
+      "sectors": [
+        0.1623327020704362,
+        0.42083485844327384,
+        0.027873704982733102,
+        0.33414230469309486,
+        0.0017664751659054378,
+        0.05304995464455655
+      ],
+      "lq": [
+        1.3988586285898335,
+        1.0796335478550387,
+        0.5232149420177304,
+        0.8881159893083076,
+        0.2,
+        1.0213705421824322
+      ],
+      "infrastructure": 1.1,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0017204301075269,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-mz-myszyniec",
+        "pl-mz-ostroleka",
+        "pl-wn-elblag",
+        "pl-wn-elk",
+        "pl-wn-ilawa"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-wp-gniezno",
+      "name": "Gniezno",
+      "population": 286944.0,
+      "output": 21063.219029,
+      "largest_city": 61664.0,
+      "sectors": [
+        0.12297055756913758,
+        0.4914105555831389,
+        0.030050642967082073,
+        0.31331612134452114,
+        0.003301722853880145,
+        0.038950399682240205
+      ],
+      "lq": [
+        1.0596658795431873,
+        1.2606924329894935,
+        0.5640780594957593,
+        0.8327621290866181,
+        0.2598108004146977,
+        0.7499118728418032
+      ],
+      "infrastructure": 2.24,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-kp-inowroclaw",
+        "pl-wp-kalisz",
+        "pl-wp-konin",
+        "pl-wp-pila",
+        "pl-wp-poznan"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-wp-kalisz",
+      "name": "Kalisz",
+      "population": 664653.0,
+      "output": 56679.290562,
+      "largest_city": 90574.0,
+      "sectors": [
+        0.12296975055595745,
+        0.4914074431315811,
+        0.030056533504809368,
+        0.31330278916485815,
+        0.003300913645741232,
+        0.038962569997052755
+      ],
+      "lq": [
+        1.0596589253230206,
+        1.26068444813023,
+        0.564188630277697,
+        0.8327266935199008,
+        0.25974712426028457,
+        0.7501461878590715
+      ],
+      "infrastructure": 1.33,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [],
+      "neighbors": [
+        "pl-ds-wroclaw",
+        "pl-ld-wielun",
+        "pl-op-opole",
+        "pl-wp-gniezno",
+        "pl-wp-konin",
+        "pl-wp-leszno",
+        "pl-wp-poznan"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-wp-konin",
+      "name": "Konin",
+      "population": 276337.0,
+      "output": 21471.308685,
+      "largest_city": 64756.0,
+      "sectors": [
+        0.1229700469144713,
+        0.4914033097901737,
+        0.030056194256843843,
+        0.31330875908645667,
+        0.0032994793009228232,
+        0.03896221065113162
+      ],
+      "lq": [
+        1.0596614791132242,
+        1.2606738442224057,
+        0.5641822622830324,
+        0.832742560959468,
+        0.25963425643586874,
+        0.7501392693736408
+      ],
+      "infrastructure": 2.44,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-kp-inowroclaw",
+        "pl-kp-wloclawek",
+        "pl-ld-lodz",
+        "pl-ld-wielun",
+        "pl-wp-gniezno",
+        "pl-wp-kalisz"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-wp-leszno",
+      "name": "Leszno",
+      "population": 486755.0,
+      "output": 42021.895401,
+      "largest_city": 58457.0,
+      "sectors": [
+        0.12297133156747106,
+        0.49140971419372775,
+        0.0300513661042249,
+        0.31331128444529,
+        0.003300016097639501,
+        0.038956287591646786
+      ],
+      "lq": [
+        1.0596725492667456,
+        1.26069027444151,
+        0.5640916334414723,
+        0.8327492731043449,
+        0.2596764966815805,
+        0.7500252327355714
+      ],
+      "infrastructure": 1.68,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-ds-legnica",
+        "pl-ds-wroclaw",
+        "pl-lb-zielona-gora",
+        "pl-wp-kalisz",
+        "pl-wp-nowy-tomysl",
+        "pl-wp-poznan"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-wp-nowy-tomysl",
+      "name": "Nowy Tomyśl",
+      "population": 164258.0,
+      "output": 12444.215491,
+      "largest_city": 13223.0,
+      "sectors": [
+        0.12296450486784188,
+        0.49140267568681023,
+        0.030052689780784493,
+        0.31331988985017023,
+        0.0032958216787007523,
+        0.03896441813569245
+      ],
+      "lq": [
+        1.0596137220091488,
+        1.2606722174577727,
+        0.5641164800614249,
+        0.8327721453882828,
+        0.25934644010506613,
+        0.750181770064129
+      ],
+      "infrastructure": 1.45,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-lb-gorzow-wielkopolski",
+        "pl-lb-zielona-gora",
+        "pl-wp-leszno",
+        "pl-wp-pila",
+        "pl-wp-poznan",
+        "pl-zp-szczecinek"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-wp-pila",
+      "name": "Piła",
+      "population": 329829.0,
+      "output": 24268.262857,
+      "largest_city": 68432.0,
+      "sectors": [
+        0.12297392149451973,
+        0.4914205496463474,
+        0.03005237298202041,
+        0.3132984180119864,
+        0.0032935586631391393,
+        0.03896117920198693
+      ],
+      "lq": [
+        1.0596948672701623,
+        1.2607180723245028,
+        0.5641105334588085,
+        0.832715075443702,
+        0.2591683646243447,
+        0.7501194108878193
+      ],
+      "infrastructure": 1.23,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.012549019607843,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-kp-bydgoszcz",
+        "pl-kp-inowroclaw",
+        "pl-pm-chojnice",
+        "pl-wp-gniezno",
+        "pl-wp-nowy-tomysl",
+        "pl-wp-poznan",
+        "pl-zp-szczecinek"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-wp-poznan",
+      "name": "Poznań",
+      "population": 1256873.0,
+      "output": 183038.807976,
+      "largest_city": 533110.0,
+      "sectors": [
+        0.12297316444217744,
+        0.49141092125024793,
+        0.030054691263566552,
+        0.3133044291422256,
+        0.003298478279350506,
+        0.03895831562243192
+      ],
+      "lq": [
+        1.059688343574149,
+        1.2606933710925767,
+        0.5641540497242455,
+        0.8327310524116116,
+        0.25955548658526467,
+        0.7500642784033096
+      ],
+      "infrastructure": 2.81,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 1,
+      "hub_sites": [
+        "plant",
+        "campus"
+      ],
+      "neighbors": [
+        "pl-wp-gniezno",
+        "pl-wp-kalisz",
+        "pl-wp-leszno",
+        "pl-wp-nowy-tomysl",
+        "pl-wp-pila"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-zp-debno",
+      "name": "Dębno",
+      "population": 116155.0,
+      "output": 6464.874814,
+      "largest_city": 12560.0,
+      "sectors": [
+        0.09335565284573784,
+        0.4089621426731908,
+        0.045111168340630094,
+        0.37389475491458496,
+        0.0015022748733796892,
+        0.0771740063524766
+      ],
+      "lq": [
+        0.8044673614453468,
+        1.0491746113093698,
+        0.8467778984643799,
+        0.9937739265405143,
+        0.2,
+        1.4858308030374074
+      ],
+      "infrastructure": 1.14,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.006060606060606,
+      "military_base": false,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-lb-gorzow-wielkopolski",
+        "pl-zp-szczecin",
+        "pl-zp-szczecinek"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-zp-koszalin",
+      "name": "Koszalin",
+      "population": 414062.0,
+      "output": 31366.669404,
+      "largest_city": 104153.0,
+      "sectors": [
+        0.09337748344370861,
+        0.40897049969897653,
+        0.04509331727874774,
+        0.37387116195063214,
+        0.0014930764599638772,
+        0.0771944611679711
+      ],
+      "lq": [
+        0.8046554807826658,
+        1.0491960508959857,
+        0.8464428177022955,
+        0.9937112188610994,
+        0.2,
+        1.4862246195096709
+      ],
+      "infrastructure": 1.46,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0205128205128204,
+      "military_base": true,
+      "port": true,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant"
+      ],
+      "neighbors": [
+        "pl-pm-chojnice",
+        "pl-pm-slupsk",
+        "pl-zp-szczecin",
+        "pl-zp-szczecinek"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-zp-szczecin",
+      "name": "Szczecin",
+      "population": 892473.0,
+      "output": 80831.178114,
+      "largest_city": 382271.0,
+      "sectors": [
+        0.09337117191602516,
+        0.4089695317475392,
+        0.04508787414946985,
+        0.3738869088186988,
+        0.0014971565198931879,
+        0.0771873568483738
+      ],
+      "lq": [
+        0.8046010928814791,
+        1.049193567658622,
+        0.8463406451862525,
+        0.9937530724220377,
+        0.2,
+        1.4860878400758797
+      ],
+      "infrastructure": 1.87,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.008743169398907,
+      "military_base": true,
+      "port": true,
+      "culture_sites": 1,
+      "universities": 0,
+      "hub_sites": [
+        "port",
+        "plant",
+        "park"
+      ],
+      "neighbors": [
+        "pl-zp-debno",
+        "pl-zp-koszalin",
+        "pl-zp-szczecinek"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "pl-zp-szczecinek",
+      "name": "Szczecinek",
+      "population": 184307.0,
+      "output": 11338.277668,
+      "largest_city": 36948.0,
+      "sectors": [
+        0.09338310880268355,
+        0.40897040523724504,
+        0.04509549315587297,
+        0.3738841097224477,
+        0.0014878537034031271,
+        0.07717902937834767
+      ],
+      "lq": [
+        0.8047039558085888,
+        1.0491958085585171,
+        0.8464836609064773,
+        0.993745632711168,
+        0.2,
+        1.485927511332291
+      ],
+      "infrastructure": 1.05,
+      "wellbeing": 50.0,
+      "hazard_annual": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "terrain": 1.0,
+      "military_base": true,
+      "port": false,
+      "culture_sites": 0,
+      "universities": 0,
+      "hub_sites": [
+        "plant"
+      ],
+      "neighbors": [
+        "pl-lb-gorzow-wielkopolski",
+        "pl-pm-chojnice",
+        "pl-wp-nowy-tomysl",
+        "pl-wp-pila",
+        "pl-zp-debno",
+        "pl-zp-koszalin",
+        "pl-zp-szczecin"
+      ],
+      "fallbacks": [
+        "hazards",
+        "wellbeing"
+      ]
+    }
+  ],
+  "links": [],
+  "cuts": [
+    {
+      "blocs": [
+        [
+          "pl-ld-lodz",
+          "pl-ld-piotrkow-trybunalski",
+          "pl-lu-biala-podlaska",
+          "pl-lu-chelm",
+          "pl-lu-lublin",
+          "pl-lu-lukow",
+          "pl-lu-zamosc",
+          "pl-mz-legionowo",
+          "pl-mz-ostroleka",
+          "pl-mz-otwock",
+          "pl-mz-plock",
+          "pl-mz-pruszkow",
+          "pl-mz-radom",
+          "pl-mz-siedlce",
+          "pl-mz-warszawa",
+          "pl-mz-wyszkow",
+          "pl-pd-siemiatycze",
+          "pl-pk-jaroslaw",
+          "pl-pk-przemysl"
+        ],
+        [
+          "pl-ds-klodzko",
+          "pl-ds-legnica",
+          "pl-ds-walbrzych",
+          "pl-ds-wroclaw",
+          "pl-ds-zgorzelec",
+          "pl-lb-gorzow-wielkopolski",
+          "pl-lb-zielona-gora",
+          "pl-ld-belchatow",
+          "pl-op-kedzierzyn-kozle",
+          "pl-op-opole",
+          "pl-sl-czestochowa",
+          "pl-sl-dabrowa-gornicza",
+          "pl-sl-rybnik",
+          "pl-wp-gniezno",
+          "pl-wp-kalisz",
+          "pl-wp-leszno",
+          "pl-wp-pila",
+          "pl-wp-poznan"
+        ],
+        [
+          "pl-kp-bydgoszcz",
+          "pl-kp-grudziadz",
+          "pl-kp-inowroclaw",
+          "pl-kp-wloclawek",
+          "pl-ld-wielun",
+          "pl-mz-ciechanow",
+          "pl-mz-myszyniec",
+          "pl-mz-sierpc",
+          "pl-pd-bialystok",
+          "pl-pd-suwalki",
+          "pl-pm-chojnice",
+          "pl-pm-gdansk",
+          "pl-pm-slupsk",
+          "pl-pm-starogard-gdanski",
+          "pl-wn-elblag",
+          "pl-wn-elk",
+          "pl-wn-ilawa",
+          "pl-wn-olsztyn",
+          "pl-wp-konin",
+          "pl-wp-nowy-tomysl",
+          "pl-zp-debno",
+          "pl-zp-koszalin",
+          "pl-zp-szczecin",
+          "pl-zp-szczecinek"
+        ],
+        [
+          "pl-ma-krakow",
+          "pl-ma-nowy-sacz",
+          "pl-ma-nowy-targ",
+          "pl-ma-oswiecim",
+          "pl-ma-tarnow",
+          "pl-pk-mielec",
+          "pl-pk-rzeszow",
+          "pl-sk-kielce",
+          "pl-sk-ostrowiec-swietokrzyski",
+          "pl-sl-bielsko-biala",
+          "pl-sl-gliwice",
+          "pl-sl-katowice"
+        ]
+      ],
+      "spread": 0.069
+    },
+    {
+      "blocs": [
+        [
+          "pl-ds-legnica",
+          "pl-ds-walbrzych",
+          "pl-ds-wroclaw",
+          "pl-ds-zgorzelec",
+          "pl-kp-bydgoszcz",
+          "pl-lb-gorzow-wielkopolski",
+          "pl-lb-zielona-gora",
+          "pl-pm-chojnice",
+          "pl-pm-slupsk",
+          "pl-wp-gniezno",
+          "pl-wp-leszno",
+          "pl-wp-nowy-tomysl",
+          "pl-wp-pila",
+          "pl-wp-poznan",
+          "pl-zp-debno",
+          "pl-zp-koszalin",
+          "pl-zp-szczecin",
+          "pl-zp-szczecinek"
+        ],
+        [
+          "pl-kp-grudziadz",
+          "pl-kp-inowroclaw",
+          "pl-kp-wloclawek",
+          "pl-ld-lodz",
+          "pl-ld-piotrkow-trybunalski",
+          "pl-mz-ciechanow",
+          "pl-mz-legionowo",
+          "pl-mz-myszyniec",
+          "pl-mz-ostroleka",
+          "pl-mz-otwock",
+          "pl-mz-plock",
+          "pl-mz-pruszkow",
+          "pl-mz-sierpc",
+          "pl-mz-warszawa",
+          "pl-pm-gdansk",
+          "pl-pm-starogard-gdanski",
+          "pl-wn-elblag",
+          "pl-wn-ilawa"
+        ],
+        [
+          "pl-ld-belchatow",
+          "pl-lu-biala-podlaska",
+          "pl-lu-chelm",
+          "pl-lu-lublin",
+          "pl-lu-lukow",
+          "pl-lu-zamosc",
+          "pl-ma-tarnow",
+          "pl-mz-radom",
+          "pl-mz-siedlce",
+          "pl-mz-wyszkow",
+          "pl-pd-bialystok",
+          "pl-pd-siemiatycze",
+          "pl-pd-suwalki",
+          "pl-pk-jaroslaw",
+          "pl-pk-mielec",
+          "pl-pk-przemysl",
+          "pl-pk-rzeszow",
+          "pl-sk-kielce",
+          "pl-sk-ostrowiec-swietokrzyski",
+          "pl-wn-elk",
+          "pl-wn-olsztyn"
+        ],
+        [
+          "pl-ds-klodzko",
+          "pl-ld-wielun",
+          "pl-ma-krakow",
+          "pl-ma-nowy-sacz",
+          "pl-ma-nowy-targ",
+          "pl-ma-oswiecim",
+          "pl-op-kedzierzyn-kozle",
+          "pl-op-opole",
+          "pl-sl-bielsko-biala",
+          "pl-sl-czestochowa",
+          "pl-sl-dabrowa-gornicza",
+          "pl-sl-gliwice",
+          "pl-sl-katowice",
+          "pl-sl-rybnik",
+          "pl-wp-kalisz",
+          "pl-wp-konin"
+        ]
+      ],
+      "spread": 0.084
+    },
+    {
+      "blocs": [
+        [
+          "pl-lu-chelm",
+          "pl-lu-zamosc",
+          "pl-ma-krakow",
+          "pl-ma-nowy-sacz",
+          "pl-ma-nowy-targ",
+          "pl-ma-oswiecim",
+          "pl-ma-tarnow",
+          "pl-op-kedzierzyn-kozle",
+          "pl-pk-jaroslaw",
+          "pl-pk-mielec",
+          "pl-pk-przemysl",
+          "pl-pk-rzeszow",
+          "pl-sk-ostrowiec-swietokrzyski",
+          "pl-sl-bielsko-biala",
+          "pl-sl-katowice",
+          "pl-sl-rybnik"
+        ],
+        [
+          "pl-ds-klodzko",
+          "pl-ds-legnica",
+          "pl-ds-walbrzych",
+          "pl-ds-wroclaw",
+          "pl-ds-zgorzelec",
+          "pl-kp-bydgoszcz",
+          "pl-lb-gorzow-wielkopolski",
+          "pl-lb-zielona-gora",
+          "pl-ld-wielun",
+          "pl-wp-kalisz",
+          "pl-wp-leszno",
+          "pl-wp-nowy-tomysl",
+          "pl-wp-pila",
+          "pl-wp-poznan",
+          "pl-zp-debno",
+          "pl-zp-szczecin",
+          "pl-zp-szczecinek"
+        ],
+        [
+          "pl-kp-inowroclaw",
+          "pl-ld-belchatow",
+          "pl-ld-lodz",
+          "pl-ld-piotrkow-trybunalski",
+          "pl-lu-biala-podlaska",
+          "pl-lu-lublin",
+          "pl-lu-lukow",
+          "pl-mz-plock",
+          "pl-mz-pruszkow",
+          "pl-mz-radom",
+          "pl-mz-sierpc",
+          "pl-op-opole",
+          "pl-pd-siemiatycze",
+          "pl-sk-kielce",
+          "pl-sl-czestochowa",
+          "pl-sl-dabrowa-gornicza",
+          "pl-sl-gliwice",
+          "pl-wp-gniezno",
+          "pl-wp-konin"
+        ],
+        [
+          "pl-kp-grudziadz",
+          "pl-kp-wloclawek",
+          "pl-mz-ciechanow",
+          "pl-mz-legionowo",
+          "pl-mz-myszyniec",
+          "pl-mz-ostroleka",
+          "pl-mz-otwock",
+          "pl-mz-siedlce",
+          "pl-mz-warszawa",
+          "pl-mz-wyszkow",
+          "pl-pd-bialystok",
+          "pl-pd-suwalki",
+          "pl-pm-chojnice",
+          "pl-pm-gdansk",
+          "pl-pm-slupsk",
+          "pl-pm-starogard-gdanski",
+          "pl-wn-elblag",
+          "pl-wn-elk",
+          "pl-wn-ilawa",
+          "pl-wn-olsztyn",
+          "pl-zp-koszalin"
+        ]
+      ],
+      "spread": 0.086
+    },
+    {
+      "blocs": [
+        [
+          "pl-kp-bydgoszcz",
+          "pl-kp-grudziadz",
+          "pl-kp-inowroclaw",
+          "pl-kp-wloclawek",
+          "pl-ld-belchatow",
+          "pl-ld-lodz",
+          "pl-ld-piotrkow-trybunalski",
+          "pl-pm-chojnice",
+          "pl-pm-gdansk",
+          "pl-pm-slupsk",
+          "pl-pm-starogard-gdanski",
+          "pl-sl-czestochowa",
+          "pl-sl-dabrowa-gornicza",
+          "pl-wn-elblag",
+          "pl-wp-nowy-tomysl",
+          "pl-wp-pila",
+          "pl-zp-koszalin",
+          "pl-zp-szczecinek"
+        ],
+        [
+          "pl-ds-klodzko",
+          "pl-ds-legnica",
+          "pl-ds-walbrzych",
+          "pl-ds-wroclaw",
+          "pl-ds-zgorzelec",
+          "pl-lb-gorzow-wielkopolski",
+          "pl-lb-zielona-gora",
+          "pl-ld-wielun",
+          "pl-op-kedzierzyn-kozle",
+          "pl-op-opole",
+          "pl-sl-gliwice",
+          "pl-sl-rybnik",
+          "pl-wp-gniezno",
+          "pl-wp-kalisz",
+          "pl-wp-konin",
+          "pl-wp-leszno",
+          "pl-wp-poznan",
+          "pl-zp-debno",
+          "pl-zp-szczecin"
+        ],
+        [
+          "pl-lu-biala-podlaska",
+          "pl-lu-chelm",
+          "pl-lu-lublin",
+          "pl-lu-lukow",
+          "pl-mz-ciechanow",
+          "pl-mz-legionowo",
+          "pl-mz-myszyniec",
+          "pl-mz-ostroleka",
+          "pl-mz-otwock",
+          "pl-mz-plock",
+          "pl-mz-pruszkow",
+          "pl-mz-radom",
+          "pl-mz-siedlce",
+          "pl-mz-sierpc",
+          "pl-mz-warszawa",
+          "pl-mz-wyszkow",
+          "pl-pd-bialystok",
+          "pl-pd-siemiatycze",
+          "pl-pd-suwalki",
+          "pl-wn-elk",
+          "pl-wn-ilawa",
+          "pl-wn-olsztyn"
+        ],
+        [
+          "pl-lu-zamosc",
+          "pl-ma-krakow",
+          "pl-ma-nowy-sacz",
+          "pl-ma-nowy-targ",
+          "pl-ma-oswiecim",
+          "pl-ma-tarnow",
+          "pl-pk-jaroslaw",
+          "pl-pk-mielec",
+          "pl-pk-przemysl",
+          "pl-pk-rzeszow",
+          "pl-sk-kielce",
+          "pl-sk-ostrowiec-swietokrzyski",
+          "pl-sl-bielsko-biala",
+          "pl-sl-katowice"
+        ]
+      ],
+      "spread": 0.09
+    },
+    {
+      "blocs": [
+        [
+          "pl-lu-biala-podlaska",
+          "pl-lu-chelm",
+          "pl-lu-lukow",
+          "pl-lu-zamosc",
+          "pl-ma-nowy-sacz",
+          "pl-mz-ciechanow",
+          "pl-mz-legionowo",
+          "pl-mz-myszyniec",
+          "pl-mz-ostroleka",
+          "pl-mz-otwock",
+          "pl-mz-siedlce",
+          "pl-mz-warszawa",
+          "pl-mz-wyszkow",
+          "pl-pd-bialystok",
+          "pl-pd-siemiatycze",
+          "pl-pd-suwalki",
+          "pl-pk-jaroslaw",
+          "pl-pk-przemysl",
+          "pl-pk-rzeszow",
+          "pl-pm-gdansk",
+          "pl-wn-elblag",
+          "pl-wn-elk",
+          "pl-wn-ilawa",
+          "pl-wn-olsztyn"
+        ],
+        [
+          "pl-ds-zgorzelec",
+          "pl-kp-bydgoszcz",
+          "pl-kp-grudziadz",
+          "pl-kp-inowroclaw",
+          "pl-kp-wloclawek",
+          "pl-lb-gorzow-wielkopolski",
+          "pl-lb-zielona-gora",
+          "pl-ld-lodz",
+          "pl-mz-plock",
+          "pl-mz-sierpc",
+          "pl-pm-chojnice",
+          "pl-pm-slupsk",
+          "pl-pm-starogard-gdanski",
+          "pl-wp-gniezno",
+          "pl-wp-nowy-tomysl",
+          "pl-zp-debno",
+          "pl-zp-koszalin",
+          "pl-zp-szczecin"
+        ],
+        [
+          "pl-ld-belchatow",
+          "pl-ld-piotrkow-trybunalski",
+          "pl-ld-wielun",
+          "pl-lu-lublin",
+          "pl-ma-krakow",
+          "pl-ma-nowy-targ",
+          "pl-ma-tarnow",
+          "pl-mz-pruszkow",
+          "pl-mz-radom",
+          "pl-op-kedzierzyn-kozle",
+          "pl-pk-mielec",
+          "pl-sk-kielce",
+          "pl-sk-ostrowiec-swietokrzyski",
+          "pl-sl-bielsko-biala",
+          "pl-sl-czestochowa",
+          "pl-sl-dabrowa-gornicza",
+          "pl-sl-rybnik"
+        ],
+        [
+          "pl-ds-klodzko",
+          "pl-ds-legnica",
+          "pl-ds-walbrzych",
+          "pl-ds-wroclaw",
+          "pl-ma-oswiecim",
+          "pl-op-opole",
+          "pl-sl-gliwice",
+          "pl-sl-katowice",
+          "pl-wp-kalisz",
+          "pl-wp-konin",
+          "pl-wp-leszno",
+          "pl-wp-pila",
+          "pl-wp-poznan",
+          "pl-zp-szczecinek"
+        ]
+      ],
+      "spread": 0.101
+    }
+  ]
+}

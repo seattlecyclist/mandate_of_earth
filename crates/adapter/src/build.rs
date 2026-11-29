@@ -41,6 +41,67 @@ fn redistributable(l: &str) -> bool {
     FREE.iter().any(|f| l.starts_with(f)) || l.starts_with("CC-BY")
 }
 
+/// Islands (Sicily, Sardinia, Corsica) border nothing on the hex grid. Join each piece of the
+/// map that no land border reaches to the nearest region across the water, by the closest
+/// pair of coast hexes, until every region can reach every other. A connected map is unchanged.
+fn sea_crossings(
+    adj: &mut [BTreeSet<usize>],
+    owner: &[i32],
+    owner_of: &BTreeMap<usize, usize>,
+    cols: usize,
+    rows: usize,
+) {
+    let region = |c: usize| usize::try_from(owner[c]).ok().and_then(|o| owner_of.get(&o)).copied();
+    let coast: Vec<(usize, f64, f64)> = (0..owner.len())
+        .filter_map(|c| {
+            let r = region(c)?;
+            let shore = neighbours(c % cols, c / cols, cols, rows).len() < 6
+                || neighbours(c % cols, c / cols, cols, rows).iter().any(|&n| region(n).is_none());
+            let (col, row) = ((c % cols) as f64, (c / cols) as f64);
+            shore.then_some((r, col + 0.5 * (row % 2.0), row * 0.866_025_4))
+        })
+        .collect();
+    loop {
+        let mut comp = vec![usize::MAX; adj.len()];
+        let mut sizes = Vec::new();
+        for start in 0..adj.len() {
+            if comp[start] != usize::MAX {
+                continue;
+            }
+            let k = sizes.len();
+            let (mut todo, mut n) = (vec![start], 0);
+            comp[start] = k;
+            while let Some(i) = todo.pop() {
+                n += 1;
+                for &j in &adj[i] {
+                    if comp[j] == usize::MAX {
+                        comp[j] = k;
+                        todo.push(j);
+                    }
+                }
+            }
+            sizes.push(n);
+        }
+        if sizes.len() <= 1 {
+            return;
+        }
+        // The smallest piece (first on ties) joins its nearest other piece.
+        let small = (0..sizes.len()).min_by_key(|&k| (sizes[k], k)).unwrap_or(0);
+        let mut best: Option<(f64, usize, usize)> = None;
+        for &(a, ax, ay) in coast.iter().filter(|x| comp[x.0] == small) {
+            for &(b, bx, by) in coast.iter().filter(|x| comp[x.0] != small) {
+                let d = (ax - bx).hypot(ay - by);
+                if best.is_none_or(|(bd, ..)| d < bd) {
+                    best = Some((d, a, b));
+                }
+            }
+        }
+        let Some((_, a, b)) = best else { return };
+        adj[a].insert(b);
+        adj[b].insert(a);
+    }
+}
+
 /// Odd-r pointy-top neighbours.
 fn neighbours(col: usize, row: usize, cols: usize, rows: usize) -> Vec<usize> {
     let d: [(i64, i64); 6] = if row.is_multiple_of(2) {
@@ -337,6 +398,7 @@ pub fn load_edition(dir: &Path, port: &Port, opts: &Options) -> Result<GameMap> 
             }
         }
     }
+    sea_crossings(&mut adj, &world.owner, &owner_of, cols, rows);
     let ids: Vec<TerritoryId> = regions.iter().map(|r| r.id.clone()).collect();
     for (i, r) in regions.iter_mut().enumerate() {
         r.neighbors = adj[i].iter().map(|j| ids[*j].clone()).collect();
