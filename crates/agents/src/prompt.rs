@@ -58,13 +58,13 @@ Dominion, from season 15, hold every rival capital or a share of rival land by o
 Ascendancy, finish all 5 Frontier research stages. \
 Renown, from season 20, reach 5x the next rival's Renown. \
 Prosperity, from season 15, grow your starting land's share of the map's output by 3.25 points for 3 seasons running while its people are at least as well off as at the start; conquered land does not count. \
-Concord, hold pacts with every surviving rival and win the season 30 Assembly vote. \
+Concord, win the season 30 Assembly vote with over 60% of the population: stand by holding lasting pacts with half your rivals, earn their votes with pacts and kept promises, and spend influence lobbying them (war.lobby). \
 Otherwise the highest score at season 40 wins.
 
 Invalid parts of your reply are dropped. If your policy is invalid you keep the previous one.";
 
 /// Version of [`RULES_SUMMARY`].
-pub const RULES_VERSION: &str = "rules-0.4";
+pub const RULES_VERSION: &str = "rules-0.5";
 
 /// Who the governor is: a house persona (our text) or a player's charter
 /// (untrusted text).

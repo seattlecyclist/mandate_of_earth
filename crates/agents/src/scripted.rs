@@ -317,6 +317,15 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
             policy.weights = weights(0.35, 0.15, 0.15, 0.05, 0.25, 0.05);
             policy.fortify_hazards = all_hazards;
             policy.reserve = 0.2;
+            // Spend banked influence on every rival's Assembly vote in the run-up to it.
+            if (20..=30).contains(&d.season) {
+                policy.war.lobby = ctx
+                    .rivals
+                    .iter()
+                    .filter(|r| !ctx.at_war_with.contains(*r))
+                    .cloned()
+                    .collect();
+            }
             policy.fund_bid = v.project("levee").map(|p| FundBid {
                 style: BidStyle::Need,
                 project: Some(p),

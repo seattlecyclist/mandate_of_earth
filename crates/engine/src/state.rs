@@ -116,6 +116,8 @@ pub struct BlocState {
     pub owed_moment: bool,
     /// Victory paths (bit = [`crate::victory::Path`]) on which this bloc has already set off a threat moment for its rivals.
     pub warned: u8,
+    /// Assembly influence banked for lobbying (see [`crate::victory::assembly_tally`]).
+    pub influence: Fx,
     /// Capital at the end of last season, to spot it being taken.
     pub capital_seen: u16,
     /// Enemy forces next to the capital outnumbered its garrison at the end of last season.
@@ -155,6 +157,8 @@ pub struct State {
     pub weight: Vec<Fx>,
     /// For each bloc, a bitmask of the blocs it embargoes.
     pub embargo: Vec<u8>,
+    /// Assembly lobbying: `sway[voter * n + candidate]` is influence spent on that voter.
+    pub sway: Vec<Fx>,
 }
 
 impl State {
@@ -217,6 +221,7 @@ impl State {
                     extra_moments: 0,
                     owed_moment: false,
                     warned: 0,
+                    influence: Fx::ZERO,
                     capital_seen: cap,
                     capital_threat: false,
                 }
@@ -238,6 +243,7 @@ impl State {
             capital_alerts: Vec::new(),
             weight: map.regions.iter().map(|r| r.output).collect(),
             embargo: vec![0; n],
+            sway: vec![Fx::ZERO; n * n],
         };
         let total: Fx = s.regions.iter().map(|r| r.output).sum();
         s.research_unit = total / Fx::int(n as i64);
@@ -394,6 +400,7 @@ impl State {
             );
             h.fx(b.wellbeing0);
             h.fx(b.wb_spread0);
+            h.fx(b.influence);
             h.u64(b.regions0 as u64);
             h.fx(b.output_share0);
             h.fx(b.research_scale);
@@ -413,6 +420,9 @@ impl State {
         h.u64(self.threats.len() as u64);
         for (b, p) in &self.threats {
             h.u64(*b as u64 | (*p as u64) << 8);
+        }
+        for &x in &self.sway {
+            h.fx(x);
         }
         h.u64(self.capital_alerts.len() as u64);
         for (b, taken) in &self.capital_alerts {

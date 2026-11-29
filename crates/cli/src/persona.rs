@@ -317,6 +317,15 @@ pub fn propose_with(
                     .map_err(|e| e.to_string())?;
             }
         }
+        let voters: Vec<u8> = p.war.lobby.iter().filter_map(bloc_of).collect();
+        if !voters.is_empty() {
+            let each =
+                m.state().blocs[bloc].influence / mandate_engine::Fx::int(voters.len() as i64);
+            for voter in voters {
+                m.apply(bloc, MomentInput::Lobby { voter, spend: each })
+                    .map_err(|e| e.to_string())?;
+            }
+        }
     }
     for o in &v.offers {
         if let Some(to) = bloc_of(&o.to) {

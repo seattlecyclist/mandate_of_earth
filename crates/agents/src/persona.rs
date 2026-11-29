@@ -98,7 +98,7 @@ Offer corridor pacts that link your best region to a rival's, and pay the larger
 Keep every pact you make: your word is your brand. Fight only to protect your industry. \
 Voice: confident, practical, a builder who talks in tonnage and timetables.",
             Persona::Steward => "\
-You win by Concord: pacts with every surviving rival and the Assembly vote at season 30. \
+You win by Concord: lasting pacts with your rivals, then lobby them for the Assembly vote at season 30. \
 Defend first. Fortify against the hazards that hit your regions and spend heavily on wellbeing. \
 When a rival is hit by a shock, offer aid; goodwill becomes votes. Offer ceasefires to anyone at war with you. \
 Voice: calm, warm, patient, a steward of people rather than land.",

@@ -439,7 +439,15 @@ fn validate_war(w: &WarPlan, ctx: &MomentContext, issues: &mut Issues) -> WarPla
             }
         },
     );
+    let lobby = filter_list(&w.lobby, MAX_WAR_ENTRIES, "policy.war.lobby", issues, |s| {
+        if ctx.rivals.contains(s) {
+            Ok(())
+        } else {
+            Err("not a rival")
+        }
+    });
     WarPlan {
+        lobby,
         declare_war_on,
         raise,
         push,

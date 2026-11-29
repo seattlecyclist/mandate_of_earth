@@ -1,0 +1,37 @@
+# Demo: Concord as a real Assembly vote
+# branch claude/project-thread-m48ty5 @ 8bad229
+
+$ cargo test -q -p mandate-engine --lib victory::tests::concord 2>&1 | grep "test result"
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in <t>
+
+
+$ cargo test -q -p mandate-engine --lib victory::tests::influence 2>&1 | grep "test result"
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in <t>
+
+
+$ cargo test -q -p mandate-engine --test diplomacy lobbying 2>&1 | grep "test result"
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in <t>
+
+
+$ cargo test -q -p mandate-match-server --test house path_notes -- --nocapture 2>&1 | grep -E "^concord:|test result"
+concord: vote at season 30; lasting pacts with 0 of 3 rivals (missing blue, green, gold); not standing: needs lasting pacts with half its rivals; influence 5 to lobby with
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in <t>
+
+
+$ ./target/release/moe balance --matches 300 --seed 9000000 --maps data/maps/us.json | sed -n "/How matches end/,/^Match length/p"
+## How matches end
+
+| Path | Share | Flag |
+|---|---|---|
+| Ascendancy | 11.0% |  |
+| Concord | 28.0% |  |
+| Dominion | 30.3% |  |
+| Prosperity | 0.7% | nearly unreachable |
+| Renown | 2.0% | nearly unreachable |
+| Score | 28.0% |  |
+
+Match length (seasons): 10th percentile 27, median 33, 90th percentile 40. Dominion wins by season 12: 0.0% of matches; by season 20: 0.3%.
+
+
+$ node web/site/tools/verify-replays.mjs
+ok   us-seed233.json: 40/40 season hashes match
