@@ -115,3 +115,8 @@ If another proxy already owns 80/443, set `MOE_HTTPS_BIND=127.0.0.1:8443` in `/e
 - `pii` and `app` networks have no internet route. Only house-proxy, api-gateway and social-gateway have egress, and the firewall blocks them from private ranges and the metadata address.
 - Secrets are root:moe files outside the repo, bind-mounted read-only per service. `tests/check.sh` fails the build if a service asks for a secret it should not hold.
 - OpenBao unsealing is manual after a reboot and belongs to workstream H.
+
+
+## Private room links on the landing site
+
+`/r/<code>` is served by one static page (`web/site/r/index.html`) through a location rule in `deploy/kamal/site/default.conf`; it is not routed to the game server. `/lobby/` is also static. Both call `/v1/...` on the same host, which kamal-proxy already routes to the game server. Changing the nginx rule needs a landing redeploy.
