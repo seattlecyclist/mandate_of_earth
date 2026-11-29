@@ -1,0 +1,15 @@
+# Demo: the agent name never blocks connector consent
+# Playwright against the real consent page with a mocked API (screenshots in docs/demos/consent-name-fallback/)
+
+a-old-server-no-field: name field shown=false, name saves tried=0, consent sent=true
+b-save-404-still-connects: name field shown=true, name saves tried=1, consent sent=true
+c-name-taken-then-allow-again: name field shown=true, name saves tried=1, consent sent=true
+d-saved-and-connects: name field shown=true, name saves tried=1, consent sent=true
+
+a: server without agent names (no "agent" in /v1/me): the field is left out.
+b: name save fails (404, as on the live site before the game redeploy): consent goes through, with a note to name the agent later.
+c: name refused with a reason: the reason is shown once; ALLOW again connects without the name.
+d: name saved, then consent.
+
+$ cargo test -q -p mandate-types name::   (now includes ok("Playtest"))
+test result: ok. 5 passed; 0 failed
