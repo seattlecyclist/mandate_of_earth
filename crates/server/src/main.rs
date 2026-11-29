@@ -28,6 +28,8 @@ fn run() -> Result<(), String> {
             .map_err(|e| e.to_string())
     })?;
     drop(game.operator);
+    // The console holds the gateway too; let go of it so persistence can flush.
+    drop(game.admin);
     if let Ok(api) = std::sync::Arc::try_unwrap(game.api) {
         api.shutdown_persistence();
     }

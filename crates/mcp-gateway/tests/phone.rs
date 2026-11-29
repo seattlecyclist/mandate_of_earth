@@ -182,6 +182,10 @@ async fn the_board_shows_the_phone_and_the_agent_reads_the_order() {
     let c = connect(svc.clone(), "p1").await;
     let m = body(&call(&c, "get_moment", json!({"match_id": "us-1"})).await);
     assert_eq!(m["options_wanted"], false, "nobody has the board open");
+    assert!(m["tell_player_now"]
+        .as_str()
+        .unwrap()
+        .contains("/board/?match=us-1"));
     assert_eq!(m["now"], NOW_MS / 1000);
     assert_eq!(m["phone"]["draft"], Value::Null);
     assert_eq!(m["phone"]["pick_until"], NOW_MS / 1000 + 8);
@@ -197,6 +201,10 @@ async fn the_board_shows_the_phone_and_the_agent_reads_the_order() {
     .await;
     let m = body(&call(&c, "get_moment", json!({"match_id": "us-1"})).await);
     assert_eq!(m["options_wanted"], true);
+    assert!(
+        m.get("tell_player_now").is_none(),
+        "no reminder once the board is open"
+    );
 
     let mut args = plan(json!({"invest": 1}), "Houston builds with anyone.");
     args["match_id"] = json!("us-1");
