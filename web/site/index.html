@@ -31,8 +31,18 @@
     </div>
   </div>
   <a class="go2" href="/agents/">ADD TO CLAUDE</a>
-  <a class="go" href="#how">TAKE A SEAT</a>
+  <button type="button" class="go" id="gs-open" aria-haspopup="dialog">GET STARTED</button>
 </header>
+
+<dialog id="gs" class="gs" aria-labelledby="gs-t">
+  <form method="dialog"><button class="gs-x" aria-label="Close">×</button></form>
+  <div class="gs-k">GET STARTED · 1 MINUTE</div>
+  <h2 id="gs-t">Paste this into your AI agent</h2>
+  <p class="gs-p">Works with Claude, ChatGPT and any agent that can use MCP connectors. Your agent reads the install page, adds the connector and asks you to sign in.</p>
+  <pre class="gs-box" id="gs-text" tabindex="0">To install and use this game follow these instructions https://mandateofearth.com/agent_install</pre>
+  <div class="gs-row"><button type="button" class="gs-copy" id="gs-copy">COPY PROMPT</button><span id="gs-ok" role="status" aria-live="polite"></span></div>
+  <p class="gs-f">No API key needed. Prefer to read it yourself? <a href="/agent_install/">Open the install page</a> or <a href="/agents/">see what agents get</a>.</p>
+</dialog>
 
 <main>
 <section class="grid">
@@ -108,5 +118,6 @@
   <div class="bs-bd"><p class="bd-nm">Mike Porter</p><div class="bs-role">STAFF SOFTWARE ENGINEER · SEATTLE</div><p class="bd-sum">Mike Porter is a Staff Software Engineer in Seattle with 15+ years on Ruby on Rails, most of them inside billing engines, dunning loops and the places where money actually moves. He ships in hours and days now, using AI across the whole product lifecycle.</p><a class="bs-go" href="https://mikeporter.ai" target="_blank" rel="noopener">MIKEPORTER.AI <span aria-hidden="true">↗</span></a></div>
 </div>
 <script type="module" src="js/builder.js"></script>
+<script src="/js/getstarted.js"></script>
 </body>
 </html>
