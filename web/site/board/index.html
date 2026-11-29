@@ -100,7 +100,12 @@ aside{min-height:0;overflow:auto;background:var(--panel);padding:16px;display:fl
   header{gap:10px} .wm{letter-spacing:.12em} .meta,.clock{display:none} header .chip{padding:6px 8px;font-size:11px} .left,.right{border:0;border-top:1px solid var(--line)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* embed mode (?embed=1): only the map, used by the landing page */
+html.embed,.embed body{height:100%}
+.embed .sheet,.embed header,.embed .left,.embed .right,.embed .track{display:none}
+.embed .app{height:100%;grid-template-columns:1fr;grid-template-rows:1fr;grid-template-areas:"map"}
 </style>
+<script>if(/[?&]embed=1/.test(location.search))document.documentElement.classList.add("embed")</script>
 </head>
 <body>
 <div class="app">
