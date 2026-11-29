@@ -154,7 +154,7 @@ impl Default for Tuning {
             renown_from: 20,
             prosperity_gain: Fx::ratio(325, 10000),
             prosperity_seasons: 3,
-            dominion_share: Fx::ratio(36, 100),
+            dominion_share: Fx::ratio(42, 100),
             dominion_from: 15,
             prosperity_from: 15,
             assembly_season: 30,
