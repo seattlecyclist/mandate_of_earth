@@ -40,12 +40,12 @@ pub fn line(kind: &str, fields: &[(&str, &dyn std::fmt::Display)]) {
     eprintln!("{s}");
 }
 
-/// Keep a value to 96 safe characters; anything else becomes `_`, empty becomes `-`.
+/// Keep a value to 160 safe characters; anything else becomes `_`, empty becomes `-`.
 pub fn clean(v: &str) -> String {
-    let ok = |c: char| c.is_ascii_alphanumeric() || "/._-:{}".contains(c);
+    let ok = |c: char| c.is_ascii_alphanumeric() || "/._-:,{}".contains(c);
     let s: String = v
         .chars()
-        .take(96)
+        .take(160)
         .map(|c| if ok(c) { c } else { '_' })
         .collect();
     if s.is_empty() {
@@ -172,6 +172,16 @@ pub async fn mcp(
             } else {
                 "ok"
             };
+            let round = match call.tool.as_deref() {
+                Some("submit_moment") => Some("propose"),
+                Some("answer_offers") => Some("respond"),
+                _ => None,
+            };
+            if let (true, Some(r), Some(m), Some(s)) =
+                (outcome == "ok", round, &call.match_id, &seat)
+            {
+                crate::watch::note_answer(m, s, r);
+            }
             let none = String::from("-");
             line(
                 "mcp",
@@ -294,9 +304,9 @@ mod tests {
 
     #[test]
     fn clean_cannot_add_fields_or_lines() {
-        assert_eq!(clean("a b=c\nd"), "a_b_c_d");
+        assert_eq!(clean("a b=c\nd,e"), "a_b_c_d,e");
         assert_eq!(clean(""), "-");
-        assert_eq!(clean(&"x".repeat(200)).len(), 96);
+        assert_eq!(clean(&"x".repeat(200)).len(), 160);
     }
 
     #[tokio::test]

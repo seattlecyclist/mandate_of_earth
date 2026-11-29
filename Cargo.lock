@@ -1324,6 +1324,7 @@ dependencies = [
  "futures-util",
  "http-body",
  "http-body-util",
+ "mandate-agents",
  "mandate-api-gateway",
  "mandate-engine",
  "mandate-feedback",

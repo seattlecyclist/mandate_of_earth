@@ -20,6 +20,7 @@ mandate-match-server = { path = "../match-server" }
 mandate-api-gateway = { path = "../api-gateway" }
 mandate-mcp-gateway = { path = "../mcp-gateway" }
 mandate-house-proxy = { path = "../house-proxy" }
+mandate-agents = { path = "../agents" }
 mandate-feedback = { path = "../feedback" }
 mandate-pii-vault = { path = "../pii-vault" }
 mandate-social-gateway = { path = "../social-gateway" }

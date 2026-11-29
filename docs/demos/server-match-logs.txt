@@ -1,0 +1,28 @@
+# Demo: Integration: match, moment and house logs
+# branch claude/project-thread-r76ze1 @ 87298cb
+
+$ cargo test -q -p mandate-server --lib watch -- --nocapture 2>&1 | grep -E "info house|test result"
+..info house match=us-1 seat=blue persona=steward outcome=model ms=0 usd=0.0004 in=120 out=30 cache_read=900 cache_write=0
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in <t>
+
+
+$ grep -E "^info (match|moment)" /tmp/e2e-server.log | grep -v "event=season" | head -9   # moe-server log from crates/server/e2e/run.sh
+info match event=start match=us-1795916520 seats=blue:house,gold:house,green:house,red:player
+info moment event=open match=us-1795916520 seat=red season=0 round=propose deadline_s=3
+info moment event=closed match=us-1795916520 seat=red kind=player round=propose source=player after_s=0.0
+info moment event=open match=us-1795916520 seat=red season=3 round=propose deadline_s=3
+info moment event=closed match=us-1795916520 seat=red kind=player round=propose source=player after_s=0.0
+info moment event=open match=us-1795916520 seat=red season=9 round=propose deadline_s=3
+info moment event=closed match=us-1795916520 seat=red kind=player round=propose source=player after_s=0.0
+info moment event=open match=us-1795916520 seat=red season=9 round=respond deadline_s=3
+info moment event=closed match=us-1795916520 seat=red kind=player round=respond source=player after_s=0.0
+
+
+$ grep -E "^info moment event=closed" /tmp/e2e-server.log | grep -oE "round=[a-z]+ source=[a-z]+" | sort | uniq -c
+      6 round=propose source=player
+      1 round=respond source=deadline
+      6 round=respond source=player
+
+
+$ grep -E "^info match event=end" /tmp/e2e-server.log
+info match event=end match=us-1795916520 winner=gold path=score season=- moments=blue:model9/scripted5,gold:model7/scripted8,green:model4/scripted8,red:player13 personas=blue:steward,green:connector,gold:opportunist house_usd=0.0000 build=dev
