@@ -1,15 +1,17 @@
-# Demo: One live board per chat
-# branch claude/project-thread-xkwqlq @ 7679f5d
+# Demo: One live board per chat, rules folded
+# branch claude/project-thread-xkwqlq @ 91c6e6f
 
-$ git diff --stat origin/main...HEAD | tail -8
- web/mcp-apps/src/lib/moment.js               | 20 ++++++++------
- web/mcp-apps/src/lib/supersede.js            | 39 ++++++++++++++++++++++++++++
- web/mcp-apps/src/views/match-live/index.html |  2 +-
- web/mcp-apps/src/views/match-live/main.js    | 16 +++++++++++-
- web/mcp-apps/src/views/match-live/phone.js   | 10 +++----
- web/mcp-apps/src/views/match-live/style.css  |  5 ++++
- web/mcp-apps/test/supersede.test.mjs         | 35 +++++++++++++++++++++++++
- 9 files changed, 133 insertions(+), 16 deletions(-)
+$ git diff --stat origin/main...HEAD | tail -10
+ web/mcp-apps/src/lib/supersede.js            |  39 +++++++
+ web/mcp-apps/src/views/match-live/index.html |   2 +-
+ web/mcp-apps/src/views/match-live/main.js    |  16 ++-
+ web/mcp-apps/src/views/match-live/phone.js   |  10 +-
+ web/mcp-apps/src/views/match-live/style.css  |   5 +
+ web/mcp-apps/src/views/rules/index.html      |   1 -
+ web/mcp-apps/src/views/rules/main.js         |  20 ++--
+ web/mcp-apps/src/views/rules/style.css       |   9 +-
+ web/mcp-apps/test/supersede.test.mjs         |  35 +++++++
+ 17 files changed, 343 insertions(+), 25 deletions(-)
 
 
 $ cd web/mcp-apps && node --test test/supersede.test.mjs 2>&1 | grep -E '^(ok|not ok|# pass|# fail)'
