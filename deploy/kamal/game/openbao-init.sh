@@ -17,14 +17,17 @@ unseal() {
   remote bao status | grep -E '^Sealed'
 }
 if [ "${1:-}" = unseal ]; then unseal; exit; fi
-if remote bao status -format=json 2>/dev/null | grep -q '"initialized": true'; then
-  echo "already initialised; use: $0 unseal" >&2; exit 1
+if [ "${1:-}" = finish ]; then
+  echo "== finishing setup on an initialised vault: two unseal keys, then the root token =="
+elif remote bao status -format=json 2>/dev/null | grep -q '"initialized": true'; then
+  echo "already initialised; use: $0 unseal (after a restart) or $0 finish (if setup stopped part way)" >&2; exit 1
+else
+  echo "== 3 unseal key shares, any 2 unseal. Write them down offline NOW; they are shown once. =="
+  remote bao operator init -key-shares=3 -key-threshold=2
 fi
-echo "== 3 unseal key shares, any 2 unseal. Write them down offline NOW; they are shown once. =="
-remote bao operator init -key-shares=3 -key-threshold=2
-echo; unseal
+if remote bao status 2>/dev/null | grep -qE '^Sealed +true'; then echo; unseal; fi
 read -rsp "Initial root token: " BAO_TOKEN; echo; export BAO_TOKEN
-bao secrets enable transit
+bao secrets list | grep -q '^transit/' || bao secrets enable transit
 bao write -f transit/keys/pii-kek type=aes256-gcm96 exportable=false
 bao write transit/keys/pii-kek/config deletion_allowed=false
 bao write -f transit/keys/pii-blind-index type=hmac key_size=32 exportable=false
