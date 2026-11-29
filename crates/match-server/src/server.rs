@@ -8,6 +8,7 @@
 //! archive (final state and spectator events) that keeps watch links working.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -89,6 +90,9 @@ struct Inner {
     world: Option<Arc<dyn WorldStore + Send + Sync>>,
     /// Where running matches' snapshots go, so they survive a restart.
     journal: Option<Journal>,
+    /// Matches may be on their way here (before [`MatchServer::resume`]) or
+    /// away (after [`MatchServer::drain`]): unknown ids get "try again".
+    resuming: AtomicBool,
 }
 
 /// A match's public seats and, once its log is stored, when it ended.
@@ -147,6 +151,14 @@ fn running(h: &Handle) -> bool {
     l.log.is_none() && !matches!(l.events.last(), Some(Event::MatchEnded(_)))
 }
 
+/// Clears the "matches on their way" flag when resuming finishes, however it ends.
+struct AtomicBoolReset<'a>(&'a AtomicBool);
+impl Drop for AtomicBoolReset<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+}
+
 /// Unix seconds now.
 pub fn now() -> u64 {
     SystemTime::now()
@@ -190,6 +202,7 @@ impl MatchServer {
             replaying: Mutex::new(()),
             world: None,
             journal: None,
+            resuming: AtomicBool::new(false),
         }))
     }
 
@@ -240,6 +253,7 @@ impl MatchServer {
     pub fn with_journal(mut self, journal: Journal) -> MatchServer {
         if let Some(inner) = Arc::get_mut(&mut self.0) {
             inner.journal = Some(journal);
+            inner.resuming = AtomicBool::new(true);
         }
         self
     }
@@ -254,6 +268,7 @@ impl MatchServer {
         let Some(j) = &s.journal else {
             return Ok((Vec::new(), 0));
         };
+        let _done = AtomicBoolReset(&s.resuming);
         let (all, mut bad) = j.load(&s.signer)?;
         let mut out = Vec::new();
         for saved in all {
@@ -466,10 +481,13 @@ impl MatchServer {
     }
 
     fn handle(&self, id: &MatchId) -> Result<Handle> {
-        lock(&self.0.matches)
-            .get(id)
-            .cloned()
-            .ok_or_else(|| Error::NotFound("match".into()))
+        let h = lock(&self.0.matches).get(id).cloned();
+        match h {
+            Some(h) if h.lock().moved => Err(restarting()),
+            Some(h) => Ok(h),
+            None if self.0.resuming.load(Ordering::SeqCst) => Err(restarting()),
+            None => Err(Error::NotFound("match".into())),
+        }
     }
 
     /// Rebuild an ended match's per-season public states from its signed log,
@@ -567,6 +585,44 @@ impl MatchServer {
         }
         Ok(a)
     }
+
+    /// Hand every running match to the next process: each stops at its next
+    /// safe point (an open moment is frozen with its time left; house calls
+    /// in flight are waited for, so none is paid twice), saves, and answers
+    /// "try again" from then on. Then the journal is flushed and closed, so
+    /// this process never writes again. Returns how many matches were handed
+    /// over, and whether everything was written within `timeout`.
+    pub async fn drain(&self, timeout: Duration) -> (usize, bool) {
+        let Some(j) = &self.0.journal else {
+            return (0, true);
+        };
+        self.0.resuming.store(true, Ordering::SeqCst);
+        j.start_drain();
+        let end = tokio::time::Instant::now() + timeout;
+        let live = |s: &Self| -> Vec<Handle> {
+            lock(&s.0.matches)
+                .values()
+                .filter(|h| running(h))
+                .cloned()
+                .collect()
+        };
+        let n = live(self).len();
+        while tokio::time::Instant::now() < end && live(self).iter().any(|h| !h.lock().moved) {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        let all = live(self).iter().all(|h| h.lock().moved);
+        let left = end.saturating_duration_since(tokio::time::Instant::now());
+        let j = j.clone();
+        let flushed = tokio::task::spawn_blocking(move || j.close(left))
+            .await
+            .unwrap_or(false);
+        (n, all && flushed)
+    }
+}
+
+/// What a caller gets while a match moves between processes.
+fn restarting() -> Error {
+    Error::Limit("the game server is restarting; try again in a few seconds".into())
 }
 
 /// Player seats' (pseudonym, player key) pairs for the private link table.
@@ -577,7 +633,11 @@ impl MatchService for MatchServer {
         match self.handle(id) {
             Ok(h) => Ok(h.state()),
             Err(e) if lock(&self.0.lobby).starts_at(id).is_some() => Err(e),
-            Err(_) => Ok(self.archived(id)?.state.clone()),
+            Err(e) => match self.archived(id) {
+                Ok(a) => Ok(a.state.clone()),
+                Err(_) if matches!(e, Error::Limit(_)) => Err(e),
+                Err(a) => Err(a),
+            },
         }
     }
     fn answer(&self, id: &MatchId, seat: &SeatId, moment: &Moment, answer: &str) -> Result<()> {
@@ -588,12 +648,17 @@ impl MatchService for MatchServer {
             Ok(h) => Ok(h.events_since(cursor)),
             // An upcoming room has one event so far: the actor's first event
             // is the same `MatchStarting`, so cursors carry over at start.
-            Err(_) => match lock(&self.0.lobby).starts_at(id) {
+            Err(e) => match lock(&self.0.lobby).starts_at(id) {
                 Some(at) if cursor == 0 => Ok(vec![Event::MatchStarting(id.clone(), at)]),
                 Some(_) => Ok(Vec::new()),
                 // Evicted or from before a restart: the public archive.
                 None => {
-                    let a = self.archived(id)?;
+                    let a = match self.archived(id) {
+                        Ok(a) => a,
+                        // On its way between processes: try again shortly.
+                        Err(_) if matches!(e, Error::Limit(_)) => return Err(e),
+                        Err(a) => return Err(a),
+                    };
                     let from = (cursor.min(a.events.len() as u64)) as usize;
                     Ok(a.events[from..].to_vec())
                 }
@@ -690,6 +755,7 @@ impl MatchService for MatchServer {
     fn seat_of(&self, id: &MatchId, player: &PlayerId) -> Result<Option<SeatId>> {
         match self.handle(id) {
             Ok(h) => Ok(h.seat_of(player)),
+            Err(e @ Error::Limit(_)) => Err(e),
             Err(_) => Ok(lock(&self.0.lobby).seat_of(id, player)),
         }
     }

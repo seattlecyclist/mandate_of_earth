@@ -20,11 +20,12 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use mandate_agents::budget::SeatBudget;
-use mandate_engine::MatchLog;
-use mandate_types::{Error, Event, MatchId, Result, SeatId};
+use mandate_engine::{Due, MatchLog};
+use mandate_types::{Error, Event, MatchId, MomentKind, Result, SeatId};
 use postgres::{Client, NoTls};
 use serde::{Deserialize, Serialize};
 
+use crate::live::{Answer, Frozen};
 use crate::log::{MomentRecord, SignedLog, Signer};
 use crate::rooms::Started;
 
@@ -56,6 +57,24 @@ pub struct Saved {
     pub directives: BTreeMap<SeatId, String>,
     /// The event list, so every cursor means the same event after a restart.
     pub events: Vec<Event>,
+    /// A moment round cut short by a handover, carried on with its time left.
+    #[serde(default)]
+    pub round: Option<FrozenRound>,
+}
+
+/// A moment round frozen mid window, so the next process carries it on.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FrozenRound {
+    /// Propose or respond.
+    pub kind: MomentKind,
+    /// Why each seat's moment was due (the whole moment).
+    pub why: BTreeMap<u8, Due>,
+    /// The seats in this round.
+    pub blocs: BTreeMap<u8, Due>,
+    /// Player windows still open.
+    pub open: BTreeMap<u8, Frozen>,
+    /// House seats' answers, already paid for: (answer, source, cost).
+    pub house: BTreeMap<u8, (Option<Answer>, String, u64)>,
 }
 
 /// Where sealed snapshots live. Calls may block; only the journal's writer
@@ -205,6 +224,7 @@ struct Inner {
     store: Arc<dyn LiveStore>,
     q: Mutex<Queue>,
     cv: Condvar,
+    drain: tokio::sync::watch::Sender<bool>,
 }
 
 /// The snapshot writer: one thread, newest snapshot per match wins. Cheap to
@@ -229,6 +249,7 @@ impl Journal {
             store,
             q: Mutex::new(Queue::default()),
             cv: Condvar::new(),
+            drain: tokio::sync::watch::Sender::new(false),
         }));
         let w = j.0.clone();
         std::thread::Builder::new()
@@ -236,6 +257,17 @@ impl Journal {
             .spawn(move || write_loop(&w))
             .expect("journal thread");
         j
+    }
+
+    /// Ask every match on this journal to stop at its next safe point and
+    /// save itself (open windows frozen with their time left) for the next process.
+    pub fn start_drain(&self) {
+        self.0.drain.send_replace(true);
+    }
+
+    /// Becomes true when a drain starts.
+    pub fn draining(&self) -> tokio::sync::watch::Receiver<bool> {
+        self.0.drain.subscribe()
     }
 
     /// Queue a sealed snapshot, replacing any older one not yet written.

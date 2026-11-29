@@ -37,7 +37,7 @@ pub const MAX_CALLS: u8 = 8;
 pub const MAX_EVENTS: usize = 4_096;
 
 /// A validated answer.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Answer {
     /// To a propose moment.
     Propose(Box<ValidPropose>),
@@ -186,6 +186,52 @@ impl Open {
         }
     }
 
+    /// The window as it stands at `now`, with its clock as offsets from `now`,
+    /// so another process can carry it on with the same time left.
+    pub fn freeze(&self, now: Instant) -> Frozen {
+        let ms = |d: std::time::Duration| d.as_millis() as u64;
+        Frozen {
+            moment: self.moment.clone(),
+            ctx: self.ctx.clone(),
+            view: self.view.clone(),
+            watched: self.watched,
+            opened_ago_ms: ms(now.saturating_duration_since(self.opened)),
+            left_ms: ms(self.closes.saturating_duration_since(now)),
+            draft_ago_ms: self.draft_at.map(|d| ms(now.saturating_duration_since(d))),
+            answer: self.answer.clone(),
+            draft: self.draft.clone(),
+            options: self.options.clone(),
+            commander: self.commander.clone(),
+            submissions: self.submissions,
+            calls: self.calls,
+            after_order: self.after_order,
+        }
+    }
+
+    /// Carry on a frozen window as if `at` were the instant it was frozen:
+    /// the same time left, pick clock and cap, shifted by the pause.
+    pub fn thaw(f: Frozen, at: Instant, pace: Pace) -> Open {
+        let ms = std::time::Duration::from_millis;
+        let back = |ago: u64| at.checked_sub(ms(ago)).unwrap_or(at);
+        Open {
+            moment: f.moment,
+            ctx: f.ctx,
+            view: f.view,
+            opened: back(f.opened_ago_ms),
+            closes: at + ms(f.left_ms),
+            pace,
+            watched: f.watched,
+            draft_at: f.draft_ago_ms.map(back),
+            answer: f.answer,
+            draft: f.draft,
+            options: f.options,
+            commander: f.commander,
+            submissions: f.submissions,
+            calls: f.calls,
+            after_order: f.after_order,
+        }
+    }
+
     /// The answer the engine plays: the player's pick, else the agent's latest.
     pub fn decided(&self) -> Option<Answer> {
         match self.commander.as_ref().and_then(|c| c.pick) {
@@ -222,6 +268,39 @@ fn unix_ms() -> u64 {
         .unwrap_or(0)
 }
 
+/// An open window saved during a handover; see [`Open::freeze`].
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Frozen {
+    /// The moment as shown to the seat.
+    pub moment: Moment,
+    /// What answers are validated against.
+    pub ctx: MomentContext,
+    /// The `get_moment` view.
+    pub view: String,
+    /// The seat's player had the live view open.
+    pub watched: bool,
+    /// Milliseconds the window had been open.
+    pub opened_ago_ms: u64,
+    /// Milliseconds it had left.
+    pub left_ms: u64,
+    /// Milliseconds since the first draft, if one arrived.
+    pub draft_ago_ms: Option<u64>,
+    /// The agent's latest answer.
+    pub answer: Option<Answer>,
+    /// The draft as shown.
+    pub draft: Option<Draft>,
+    /// The draft's validated options.
+    pub options: Vec<ValidPropose>,
+    /// The player's call.
+    pub commander: Option<Commander>,
+    /// Answers and drafts so far.
+    pub submissions: u8,
+    /// Picks and orders so far.
+    pub calls: u8,
+    /// The agent answered again after an order.
+    pub after_order: bool,
+}
+
 /// Shared match data.
 #[derive(Debug)]
 pub struct Live {
@@ -242,6 +321,9 @@ pub struct Live {
     /// Each player seat's per-match pseudonym and stable player key, once the
     /// match has ended. Private: saved beside the log, never served.
     pub links: Vec<(String, String)>,
+    /// The match was saved for another process and stopped here; calls get
+    /// a "try again" answer until the new process has it.
+    pub moved: bool,
 }
 
 impl Live {
@@ -281,6 +363,7 @@ impl Handle {
                 watched: BTreeMap::new(),
                 log: None,
                 links: Vec::new(),
+                moved: false,
             })),
             answered: Arc::new(Notify::new()),
         }

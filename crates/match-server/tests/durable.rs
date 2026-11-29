@@ -33,6 +33,7 @@ fn saved(id: &str) -> Saved {
         last_call: Default::default(),
         directives: Default::default(),
         events: vec![],
+        round: None,
     }
 }
 
