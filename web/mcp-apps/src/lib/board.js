@@ -35,7 +35,8 @@ for (let i = 0; i < n; i++) {
   if (!b) stateBox.set(a, [x, y, x, y]); else { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); }
 }
 
-/** Draw the map into `canvas`. Returns { set(match), home() }. match: { owners: {AB: seat}, me, taken: [AB], fronts: [{from, to, seat}], forces: {AB: n} }. */
+/** Draw the map into `canvas`. Returns { set(match), home() }. match: { owners: {AB: seat}, me, taken: [AB], fronts: [{from, to, seat}], forces: {AB: n},
+ * spot (light your land), capital (AB, for your pennant), meName }. */
 export function board(canvas, { onHover } = {}) {
   const ctx = canvas.getContext("2d");
   const cam = new Camera(world.width, world.height);
@@ -66,14 +67,17 @@ export function board(canvas, { onHover } = {}) {
     id: "mandate-seats", z: 55, visible: () => !!paths, sig: () => "m" + sig,
     draw(c, vp, _w, o) {
       const s = o.s; c.save();
-      for (const k of paths.seats) { c.globalAlpha = k === match.me ? 0.34 : 0.26; c.fillStyle = seatColor(k); c.fill(paths.fill[k]); }
+      const spot = match.spot && match.me && paths.fill[match.me]; // C: your land lit, rivals dimmed under a veil
+      for (const k of paths.seats) { c.globalAlpha = spot ? (k === match.me ? 0.36 : 0.2) : k === match.me ? 0.34 : 0.26; c.fillStyle = seatColor(k); c.fill(paths.fill[k]); }
+      if (spot) { c.globalAlpha = 0.22; c.fillStyle = "#0b1410"; for (const k of paths.seats) if (k !== match.me) c.fill(paths.fill[k]); }
       c.globalAlpha = 1; c.save(); c.clip(paths.taken);
       c.strokeStyle = "rgba(255,240,220,.18)"; c.lineWidth = 1.2 / s; c.beginPath();
       for (let x = vp.x0 - (vp.y1 - vp.y0); x < vp.x1; x += 9 / s) { c.moveTo(x, vp.y0); c.lineTo(x + (vp.y1 - vp.y0), vp.y1); }
       c.stroke(); c.restore();
       c.lineJoin = c.lineCap = "round";
       c.strokeStyle = "rgba(8,10,8,.75)"; c.lineWidth = Math.max(3.2 / s, grid.R * 0.13); c.stroke(paths.outer);
-      for (const k of paths.seats) { c.strokeStyle = seatColor(k); c.globalAlpha = .95; c.lineWidth = Math.max(2.4 / s, grid.R * 0.09); c.stroke(paths.edge[k]); }
+      for (const k of paths.seats) { c.strokeStyle = seatColor(k); c.globalAlpha = spot && k !== match.me ? .55 : .95; c.lineWidth = Math.max(2.4 / s, grid.R * 0.09); c.stroke(paths.edge[k]); }
+      if (spot) { c.globalAlpha = 1; c.strokeStyle = "#f1ece0"; c.lineWidth = Math.max(4.5 / s, grid.R * 0.2); c.stroke(paths.edge[match.me]); }
       c.restore();
     },
   };
@@ -126,6 +130,32 @@ export function board(canvas, { onHover } = {}) {
     }
     ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
   }
+  const spotOn = () => !!(match.spot && match.me && paths?.edge[match.me]);
+  // A slow brass pulse along your border (steady under reduced motion).
+  function drawPulse(now) {
+    if (!spotOn()) return;
+    ctx.save(); ctx.lineJoin = ctx.lineCap = "round"; ctx.strokeStyle = "#d9b25e";
+    ctx.globalAlpha = reduced ? 0.5 : 0.25 + 0.4 * (0.5 + 0.5 * Math.sin(now / 650));
+    ctx.lineWidth = Math.max(7 / cam.scale, grid.R * 0.3); ctx.stroke(paths.edge[match.me]); ctx.restore();
+  }
+  // A pennant on your capital: your name on your colour, YOU above it.
+  function drawPennant(now) {
+    const box = spotOn() && match.capital && stateBox.get(match.capital);
+    const c = spotOn() && match.capital && (bigCity.get(match.capital) || (box && { x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2 }));
+    if (!c) return;
+    const [x, y] = cam.toScreen(c.x, c.y), h = 58, wv = reduced ? 0 : Math.sin(now / 300) * 2, nm = String(match.meName || match.me).toUpperCase();
+    ctx.save();
+    ctx.strokeStyle = "#1a1410"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - h); ctx.stroke();
+    ctx.strokeStyle = "#d9b25e"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.font = '800 16px "Barlow Condensed","Arial Narrow",sans-serif'; const tw = Math.max(ctx.measureText(nm).width, 30) + 22;
+    ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x + tw, y - h + wv); ctx.lineTo(x + tw - 8, y - h + 15 + wv / 2); ctx.lineTo(x + tw, y - h + 30 + wv); ctx.lineTo(x, y - h + 30); ctx.closePath();
+    ctx.fillStyle = seatColor(match.me); ctx.fill(); ctx.strokeStyle = "#1a1410"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = "#0e1612"; ctx.fillText(nm, x + 7, y - h + 21 + wv / 2);
+    ctx.font = '700 10px "IBM Plex Mono",monospace'; const kw = ctx.measureText("YOU").width + 10;
+    ctx.fillStyle = "#f1ece0"; ctx.fillRect(x, y - h - 15, kw, 14); ctx.fillStyle = "#17241c"; ctx.fillText("YOU", x + 5, y - h - 4.5);
+    ctx.fillStyle = "#d9b25e"; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); ctx.strokeStyle = "#1a1410"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.restore();
+  }
   let last = 0;
   function request() { if (!queued && !gone) { queued = true; requestAnimationFrame(frame); } }
   function frame(now) {
@@ -139,11 +169,11 @@ export function board(canvas, { onHover } = {}) {
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = OCEAN_BG; ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const [dx, dy] = cam.toScreen(vp.x0, vp.y0); ctx.drawImage(cache.cv, dx, dy, vp.cssW * k, vp.cssH * k);
       const s = cam.scale; ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (cam.w / 2 - cam.x * s), dpr * (cam.h / 2 - cam.y * s));
-      drawOverlay(ctx, cam, w, state); drawFronts(now);
+      drawOverlay(ctx, cam, w, state); drawPulse(now); drawFronts(now);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); state.bannerBounds = { x0: 0, x1: cam.w, y0: 30, y1: cam.h - 30 };
-      drawBanners(ctx, cam, w, state, nation.yields, nation); drawArmies();
+      drawBanners(ctx, cam, w, state, nation.yields, nation); drawArmies(); drawPennant(now);
     }
-    if (moving || (!reduced && match.fronts.length)) request();
+    if (moving || (!reduced && (match.fronts.length || spotOn()))) request();
   }
   // ---- input: drag to pan, wheel or buttons to zoom ----
   let drag = null;
