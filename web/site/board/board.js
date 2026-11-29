@@ -300,23 +300,38 @@ function direct(now) {
 }
 
 // ---------------- input ----------------
-let drag = null, moved = 0;
-canvas.addEventListener("pointerdown", (e) => { touch(); engaged = true; canvas.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY }; moved = 0; canvas.classList.add("drag"); cam.stop?.(); });
+let drag = null, moved = 0, pinch = null;
+const ptrs = new Map(); // active pointers; two of them pinch-zoom around their midpoint
+const pinchOf = () => { const [a, b] = [...ptrs.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; };
+canvas.addEventListener("pointerdown", (e) => { touch(); engaged = true; canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size === 2) { pinch = pinchOf(); drag = null; moved = 99; hideTip(); return; }
+  drag = { x: e.clientX, y: e.clientY }; moved = 0; canvas.classList.add("drag"); cam.stop?.(); });
 canvas.addEventListener("pointermove", (e) => {
   const r = canvas.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && ptrs.size >= 2) {
+    const p = pinchOf(); cam.zoomBy(p.x - r.left, p.y - r.top, p.d / pinch.d); cam.panBy(p.x - pinch.x, p.y - pinch.y); pinch = p; request(); return;
+  }
   if (drag) {
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved += Math.abs(dx) + Math.abs(dy);
     cam.panBy(dx, dy); drag = { x: e.clientX, y: e.clientY }; hideTip(); request(); return;
   }
   hover(mx, my, e);
 });
+const endPinch = (e) => { // after a pinch, the finger left behind keeps panning but never clicks
+  ptrs.delete(e.pointerId); if (!pinch || ptrs.size >= 2) return false;
+  pinch = null; const q = [...ptrs.values()][0]; if (q) drag = { x: q.x, y: q.y }; return true;
+};
 const endDrag = (e) => {
+  if (endPinch(e)) return;
   if (!drag) return;
   canvas.classList.remove("drag"); drag = null;
   if (moved < 5) { const r = canvas.getBoundingClientRect(); click(e.clientX - r.left, e.clientY - r.top); }
 };
 canvas.addEventListener("pointerup", endDrag);
-canvas.addEventListener("pointercancel", () => { drag = null; canvas.classList.remove("drag"); });
+canvas.addEventListener("pointercancel", (e) => { endPinch(e); drag = null; canvas.classList.remove("drag"); });
+// Embedded, the map keeps touch-action:pan-y so one finger scrolls the page; a second finger is ours to pinch.
+for (const t of ["touchstart", "touchmove"]) canvas.addEventListener(t, (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 canvas.addEventListener("pointerleave", () => { if (state.hoverCell !== -1) { state.hoverCell = -1; request(); } hideTip(); });
 canvas.addEventListener("wheel", (e) => { if (!engaged && !e.ctrlKey && !e.metaKey) return; touch(); e.preventDefault(); const r = canvas.getBoundingClientRect(); cam.zoomBy(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0022)); request(); }, { passive: false });
 canvas.addEventListener("dblclick", (e) => { const r = canvas.getBoundingClientRect(); cam.zoomBy(e.clientX - r.left, e.clientY - r.top, 2); request(); });
@@ -641,7 +656,7 @@ $("loading").remove();
 resize(); drawTrack();
 // open on the Atlantic theatre: your fronts
 function startIntro() {
-  if (document.documentElement.classList.contains("embed") || (META && META.kind === "live")) return; // landing page and live matches keep the whole-country view
+  if (document.documentElement.classList.contains("embed") || (META && META.kind === "live") || matchMedia("(max-width:820px)").matches) return; // landing page, live matches and phones keep the whole-country view
   if (introTimer || introDone || touched || cam.w <= 200) return;
   introTimer = setTimeout(() => { introDone = true; if (!touched) opening(1400); }, 900);
 }
