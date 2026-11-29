@@ -198,7 +198,16 @@ impl MatchService for MatchServer {
         self.handle(id)?.answer(seat, moment, answer)
     }
     fn events_since(&self, id: &MatchId, cursor: u64) -> Result<Vec<Event>> {
-        Ok(self.handle(id)?.events_since(cursor))
+        match self.handle(id) {
+            Ok(h) => Ok(h.events_since(cursor)),
+            // An upcoming room has one event so far: the actor's first event
+            // is the same `MatchStarting`, so cursors carry over at start.
+            Err(e) => match lock(&self.0.lobby).starts_at(id) {
+                Some(at) if cursor == 0 => Ok(vec![Event::MatchStarting(id.clone(), at)]),
+                Some(_) => Ok(Vec::new()),
+                None => Err(e),
+            },
+        }
     }
     fn rooms(&self) -> Result<Vec<RoomInfo>> {
         Ok(lock(&self.0.lobby).rooms())
