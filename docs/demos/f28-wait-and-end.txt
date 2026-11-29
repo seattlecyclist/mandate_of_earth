@@ -1,0 +1,16 @@
+# Demo: get_moment waits for the next moment and says when the match is over; seat asked for in words
+# branch claude/project-thread-227x4d @ bac3903
+
+$ cargo test -q -p mandate-mcp-gateway --test wait 2>&1 | tail -4
+running 6 tests
+......
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ cargo test -q -p mandate-mcp-gateway --test game --test apps 2>&1 | grep "test result"
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ grep -n "wait_secs\|status ended" crates/mcp-gateway/rules/instructions.md
+5:Wait with get_moment and wait_secs 40, never a shell: it returns when the match starts, your next moment opens or the match ends (status ended: stop and tell your player the result). Then call submit_moment with a policy (action weights, targets, war plan), up to 2 offers and a public statement, then answer_offers if offers were made to you. War is declared and peace is made only at moments.

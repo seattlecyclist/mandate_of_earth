@@ -44,6 +44,7 @@ pub struct MoeServer {
     pub(crate) world: Option<Arc<dyn mandate_types::services::WorldStore + Send + Sync>>,
     pub(crate) watchers: Arc<crate::phone::Watchers>,
     pub(crate) limits: Arc<crate::board::Limits>,
+    pub(crate) waits: Arc<crate::wait::Waits>,
 }
 
 impl Default for MoeServer {
@@ -105,6 +106,7 @@ impl MoeServer {
             world: None,
             watchers: Arc::default(),
             limits: Arc::default(),
+            waits: Arc::default(),
             share_codec: Arc::new(
                 rmcp::model::RequestStateCodec::try_new(key).expect("32-byte key"),
             ),
@@ -442,6 +444,22 @@ fn rules_resource() -> Resource {
 #[tool_handler(router = self.tool_router)]
 #[prompt_handler(router = self.prompt_router)]
 impl ServerHandler for MoeServer {
+    async fn list_tools(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        context: RequestContext<RoleServer>,
+    ) -> Result<rmcp::model::ListToolsResult, McpError> {
+        let tools = self.tool_router.list_all();
+        crate::apps::log_tools_list(&context, &tools);
+        let mut r = rmcp::model::ListToolsResult::with_all_items(tools);
+        if crate::apps::cache_hints(&context) {
+            // Tool schemas change with each build (a new join_room field, say).
+            r.ttl_ms = Some(0);
+            r.cache_scope = Some(rmcp::model::CacheScope::Private);
+        }
+        Ok(r)
+    }
+
     fn get_info(&self) -> ServerConfig {
         let mut caps = ServerCapabilities::builder()
             .enable_tools()
