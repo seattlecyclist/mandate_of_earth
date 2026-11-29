@@ -1,0 +1,27 @@
+# Demo: E16: Red Phone contract types (Draft, Command, Commander, owner-only events)
+# branch claude/project-thread-xd46xf @ 531acd3
+
+$ cargo test -p mandate-types
+
+running 9 tests
+test feedback::tests::caps_count_characters ... ok
+test mocks::tests::mock_match_answers_only_open_moment ... ok
+test mocks::tests::feedback_needs_consent_once ... ok
+test map::tests::minimal_region_fills_defaults ... ok
+test mocks::tests::social_requires_token ... ok
+test world::tests::eras_are_iso_weeks ... ok
+test mocks::tests::state_roundtrips_json ... ok
+test world::tests::holders_and_dominance_follow_the_rules ... ok
+test world::tests::tallies_average_each_civ_over_the_country_matches ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+   Compiling mandate-types v0.0.0 (/home/user/mandate_of_earth/crates/types)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in <t>
+     Running unittests src/lib.rs (target/debug/deps/mandate_types-db06047c5c31af81)
+   Doc-tests mandate_types
