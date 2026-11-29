@@ -68,7 +68,7 @@ pub fn build_body(model: Model, call: &AgentCall, max_out: u32) -> Result<String
     Ok(body.to_string())
 }
 
-/// Parse a Messages-API reply into text and usage. Fails (with the stop reason in the error) when the tool call is missing or empty.
+/// Parse a Messages-API reply into text and usage. A missing or empty tool call gives empty text with the real usage, so the caller bills it and falls back.
 pub fn parse_response(reply: &str) -> Result<Response, BackendError> {
     let v: Value =
         serde_json::from_str(reply).map_err(|_| BackendError("reply is not JSON".into()))?;
@@ -95,18 +95,20 @@ pub fn parse_response(reply: &str) -> Result<Response, BackendError> {
         })
         .and_then(|b| b.get("input"))
         .filter(|i| i.as_object().is_some_and(|o| !o.is_empty()));
-    let Some(input) = input else {
+    if input.is_none() && v.get("usage").is_none() {
+        return Err(BackendError("reply has no tool call".into()));
+    }
+    if input.is_none() {
         // Name the stop reason and block kinds (never the content) so empty replies are diagnosable.
-        let why = format!(
-            "empty reply: stop_reason={stop} blocks={kinds:?} out={}",
+        // The provider billed this call, so usage is still returned and the caller settles it.
+        eprintln!(
+            "warn house-proxy empty reply: stop_reason={stop} blocks={kinds:?} out={}",
             v.pointer("/usage/output_tokens")
                 .and_then(Value::as_u64)
                 .unwrap_or(0)
         );
-        eprintln!("warn house-proxy {why}");
-        return Err(BackendError(why));
-    };
-    if stop != "tool_use" {
+    }
+    if input.is_some() && stop != "tool_use" {
         eprintln!("warn house-proxy unusual stop_reason={stop} blocks={kinds:?}");
     }
     let n = |k: &str| {
@@ -115,7 +117,7 @@ pub fn parse_response(reply: &str) -> Result<Response, BackendError> {
             .unwrap_or(0)
     };
     Ok(Response {
-        text: input.to_string(),
+        text: input.map(Value::to_string).unwrap_or_default(),
         usage: Usage {
             input: n("input_tokens"),
             output: n("output_tokens"),
@@ -138,15 +140,12 @@ mod tests {
     use super::parse_response;
 
     #[test]
-    fn empty_replies_are_errors_naming_the_stop_reason() {
-        let max = r#"{"stop_reason":"max_tokens","content":[{"type":"thinking"}],"usage":{"output_tokens":0}}"#;
-        let e = parse_response(max).unwrap_err().0;
-        assert!(
-            e.contains("stop_reason=max_tokens") && e.contains("thinking"),
-            "{e}"
-        );
-        let empty = r#"{"stop_reason":"tool_use","content":[{"type":"tool_use","input":{}}]}"#;
-        assert!(parse_response(empty).is_err());
+    fn empty_replies_keep_usage_and_have_no_text() {
+        let max = r#"{"stop_reason":"max_tokens","content":[{"type":"thinking"}],"usage":{"input_tokens":900,"output_tokens":0}}"#;
+        let r = parse_response(max).unwrap();
+        assert!(r.text.is_empty() && r.usage.input == 900);
+        let empty = r#"{"stop_reason":"tool_use","content":[{"type":"tool_use","input":{}}],"usage":{"output_tokens":2}}"#;
+        assert!(parse_response(empty).unwrap().text.is_empty());
         let ok = r#"{"stop_reason":"tool_use","content":[{"type":"tool_use","input":{"a":1}}],"usage":{"output_tokens":5}}"#;
         assert_eq!(parse_response(ok).unwrap().usage.output, 5);
     }

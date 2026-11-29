@@ -56,6 +56,9 @@ pub enum Denied {
     /// The backend failed.
     #[error("backend error")]
     BackendError,
+    /// The model answered with nothing usable (cost still counted), or its seat keeps doing so.
+    #[error("empty model reply")]
+    EmptyReply,
 }
 
 /// Held funds for an in-flight call.
