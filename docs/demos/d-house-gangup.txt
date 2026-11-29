@@ -1,0 +1,32 @@
+# Rusher (eval-only aggressive agent) win rate vs three house seats; fair share is 25%.
+# Main as merged before this change: mean 33.9% over the same five trios (600 matches each).
+# After this change: mean 14.8%. The section below isolates the gang-up rule (the Opportunist and
+# guard tweaks account for the rest of the drop).
+## BEFORE (no gang-up on a runaway leader)
+$ moe balance --maps data/maps/us.json --matches 800 --pool rusher,industrialist,steward,connector --blocs 4   # rusher win rate
+rusher wins 33.5%
+$ moe balance --maps data/maps/us.json --matches 800 --pool rusher,opportunist,scholar,steward --blocs 4   # rusher win rate
+rusher wins 19.9%
+$ moe balance --maps data/maps/us.json --matches 800 --pool rusher,scholar,connector,industrialist --blocs 4   # rusher win rate
+rusher wins 35.6%
+$ moe balance --maps data/maps/us.json --matches 800 --pool rusher,opportunist,connector,scholar --blocs 4   # rusher win rate
+rusher wins 18.6%
+$ moe balance --maps data/maps/us.json --matches 800 --pool rusher,industrialist,steward,scholar --blocs 4   # rusher win rate
+rusher wins 16.1%
+## AFTER
+$ moe balance --maps data/maps/us.json --matches 800 --pool rusher,industrialist,steward,connector --blocs 4   # rusher win rate
+rusher wins 13.5%
+$ moe balance --maps data/maps/us.json --matches 800 --pool rusher,opportunist,scholar,steward --blocs 4   # rusher win rate
+rusher wins 15.8%
+$ moe balance --maps data/maps/us.json --matches 800 --pool rusher,scholar,connector,industrialist --blocs 4   # rusher win rate
+rusher wins 18.1%
+$ moe balance --maps data/maps/us.json --matches 800 --pool rusher,opportunist,connector,scholar --blocs 4   # rusher win rate
+rusher wins 16.6%
+$ moe balance --maps data/maps/us.json --matches 800 --pool rusher,industrialist,steward,scholar --blocs 4   # rusher win rate
+rusher wins 9.9%
+## House-only fairness after (1000 matches, 5 personas rotating)
+| connector | 800 | 26.1% | 2.27 | 35.9 |  |
+| industrialist | 800 | 26.5% | 2.28 | 37.4 |  |
+| opportunist | 800 | 7.6% | 3.07 | 30.9 | too weak |
+| scholar | 800 | 37.9% | 2.34 | 30.9 | too strong |
+| steward | 800 | 26.9% | 2.54 | 30.5 |  |
