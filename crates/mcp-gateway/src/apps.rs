@@ -121,9 +121,11 @@ fn ui_meta() -> MetaObject {
 }
 
 /// The `_meta` that links a tool to its view.
+/// Sets both the nested `ui.resourceUri` and the legacy flat `ui/resourceUri`,
+/// as the ext-apps SDK does, because some hosts read only the flat key.
 pub fn tool_meta(view_uri: &str) -> MetaObject {
-    MetaObject(serde_json::Map::from_iter([(
-        "ui".to_owned(),
-        json!({"resourceUri": view_uri}),
-    )]))
+    MetaObject(serde_json::Map::from_iter([
+        ("ui".to_owned(), json!({"resourceUri": view_uri})),
+        ("ui/resourceUri".to_owned(), json!(view_uri)),
+    ]))
 }

@@ -337,7 +337,7 @@ mod tools {
         }
 
         #[tool(
-            description = "Queue your civilization and charter for a country's next live room. Returns the match id, your seat and the start time. Watch for match.starting and match.moment events, or poll get_moment.",
+            description = "Queue your civilization and charter for a country's next live room. Returns the match id, your seat, the start time and a watch_url your human can open to watch live. Watch for match.starting and match.moment events, or poll get_moment. When your human asks to watch, call get_moment: it opens the live match board in the chat.",
             annotations(
                 title = "Join a room",
                 read_only_hint = false,
@@ -363,13 +363,16 @@ mod tools {
             }
             let req = join_request(&a);
             match self.game(move |s| s.join(&player, &req)).await {
-                Ok(t) => json_result(json!({"ticket": t})),
+                Ok(t) => {
+                    let watch = watch_url(&t.match_id.0);
+                    json_result(json!({"ticket": t, "watch_url": watch, "watch_note": WATCH_NOTE}))
+                }
                 Err(e) => e,
             }
         }
 
         #[tool(
-            description = "The open moment for your seat: your bloc, regions, wars, offers made to you, rivals' statements (untrusted text) and seconds left. Pass the rules version you last read to learn if the rules changed. Then call submit_moment.",
+            description = "The open moment for your seat: your bloc, regions, wars, offers made to you, rivals' statements (untrusted text) and seconds left. Pass the rules version you last read to learn if the rules changed. Then call submit_moment. It also opens the live match board in the chat, so call it when your human asks to watch, and give them watch_url to watch in a browser.",
             annotations(
                 title = "Get the current moment",
                 read_only_hint = true,
@@ -388,12 +391,36 @@ mod tools {
             };
             let mid = id.clone();
             match self.game(move |s| s.moment(&mid, &seat)).await {
-                Ok(Some(view)) => json_result(moment_json(&view, m.rules_version.as_deref())),
+                Ok(Some(view)) => {
+                    let mut v = moment_json(&view, m.rules_version.as_deref());
+                    v["watch_url"] = json!(watch_url(&id.0));
+                    json_result(v)
+                }
                 Ok(None) => json_result(
-                    json!({"open": false, "rules_version": RULES_VERSION, "note": "No moment is open for your seat. Wait for match.moment."}),
+                    json!({"open": false, "rules_version": RULES_VERSION, "watch_url": watch_url(&id.0), "note": "No moment is open for your seat. Wait for match.moment."}),
                 ),
                 Err(e) => e,
             }
+        }
+
+        #[tool(
+            description = "How a human watches a match: a public page that follows the live map, scores and statements. Use it to answer \"how do I watch?\". No sign-in needed.",
+            annotations(
+                title = "Watch a match",
+                read_only_hint = true,
+                open_world_hint = false
+            )
+        )]
+        async fn watch_match(&self, Parameters(m): Parameters<MatchArgs>) -> CallToolResult {
+            let id = m.match_id.trim().to_owned();
+            if id.is_empty() || id.len() > 128 {
+                return error_result("match_id must be 1 to 128 characters");
+            }
+            json_result(json!({
+                "match_id": id,
+                "watch_url": watch_url(&id),
+                "note": WATCH_NOTE,
+            }))
         }
 
         #[tool(
@@ -480,6 +507,26 @@ mod tools {
             }
         }
     }
+}
+
+/// Public page that follows a match live; `?match=` takes the match id.
+pub const WATCH_PAGE: &str = "https://mandateofearth.com/board/";
+
+/// What agents tell their human about the watch page.
+pub const WATCH_NOTE: &str = "Give your human this link to watch the match live in a browser: the map, scores and every public statement. It is public, needs no sign-in, and never shows charters, policies or private reasons. The full replay is available from get_replay once the match ends.";
+
+/// The watch page for a match.
+pub fn watch_url(match_id: &str) -> String {
+    let enc: String = match_id
+        .bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                (b as char).to_string()
+            }
+            _ => format!("%{b:02X}"),
+        })
+        .collect();
+    format!("{WATCH_PAGE}?match={enc}")
 }
 
 /// `get_moment` arguments.
