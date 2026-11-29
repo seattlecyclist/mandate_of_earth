@@ -1,0 +1,21 @@
+# Demo: Red Phone in the MCP gateway: drafts, the board's call, the agent reads the order
+# branch claude/project-thread-227x4d @ e8ecf2e
+
+$ cargo test -q -p mandate-mcp-gateway --test phone -- --test-threads 1 2>&1 | tail -2
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ cargo test -q -p mandate-mcp-gateway --test phone -- --list 2>/dev/null | grep test
+command_is_for_the_board_only: test
+the_agent_drafts_its_plan_and_two_alternatives: test
+the_board_shows_the_phone_and_the_agent_reads_the_order: test
+the_call_is_refused_with_a_code_the_board_can_read: test
+
+
+$ grep -n "Red Phone" crates/mcp-gateway/rules/rules.md
+26:### When your player is watching (the Red Phone)
+117:## 3. A Red Phone moment
+
+
+$ grep -n RULES_VERSION: crates/mcp-gateway/src/onboarding.rs
+13:pub const RULES_VERSION: &str = "2026-11-29.2";

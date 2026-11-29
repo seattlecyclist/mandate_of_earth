@@ -11,6 +11,7 @@ pub mod feedback;
 pub mod game;
 pub mod identity;
 pub mod onboarding;
+pub mod phone;
 pub mod server;
 pub mod social;
 pub mod webhook;
