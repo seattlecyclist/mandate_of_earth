@@ -8,6 +8,8 @@ import { drawBanners, clearBannerSprites } from "./js/render/banners.js";
 import { clearSprites } from "./js/render/art/sprites.js";
 import { clearCitySprites } from "./js/render/art/city.js";
 import { clearIconCache } from "./js/icons.js";
+import { mountOwner } from "./owner.js";
+import { loadSummary, renderSummary } from "./summary.js";
 import { createReactions } from "./js/reactions/reactions.js";
 import { deriveReactions, closest } from "./js/reactions/derive.js";
 import { geoFromBoard } from "./js/reactions/geo.js";
@@ -548,8 +550,17 @@ if (META && META.kind === "live") {
   document.querySelector(".left > .note").textContent = "Territory share per bloc. The terrain, borders and cities are real data.";
   document.querySelector(".track .h2 span").textContent = "SEASONS · TERRITORY SHARE BY BLOC";
   livePanels();
+  if (!document.documentElement.classList.contains("embed") && !META.missing) mountOwner({ id: META.id, host: document.querySelector(".left") });
   await startReactions();
-  MATCH.onChange(() => { tickClock(); buildBlocs(); livePanels(); renderDispatches(); drawTrack(); refresh(); });
+  // Finished match: a timeline card from the end-of-match summary (quietly absent if the server has none).
+  let tlDone = false;
+  const timeline = async () => {
+    if (tlDone || META.status !== "ended" || document.documentElement.classList.contains("embed")) return; tlDone = true;
+    const sm = await loadSummary(META.id); if (!sm) return;
+    renderSummary({ summary: sm, seasons: META.seasons || 40, name: (c) => BLOCS.find((b) => b.seat === c)?.name ?? c, host: document.querySelector(".left"), replayUrl: `${location.origin}${location.pathname}?match=${encodeURIComponent(META.id)}&replay=1` });
+  };
+  timeline();
+  MATCH.onChange(() => { tickClock(); buildBlocs(); livePanels(); renderDispatches(); drawTrack(); refresh(); timeline(); });
 }
 
 // ---------------- Map Reactions ----------------
