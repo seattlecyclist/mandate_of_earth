@@ -327,7 +327,10 @@ fn render_digest(ctx: &MomentContext, d: &Digest, lim: Limits) -> String {
         s.push_str(&fence("player:directive", dir, MAX_DIRECTIVE_CHARS));
         s.push('\n');
     }
-    s.push_str("\nCall submit_moment once.");
+    s.push_str(
+        "\nCall submit_moment once. The public statement is required: one or two sentences, \
+20 to 280 characters, in your persona's voice, never empty.",
+    );
     s
 }
 

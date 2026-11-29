@@ -80,6 +80,64 @@ fn recorded_model_moment() {
     assert!(r.respond.answers[0].accept);
 }
 
+/// A paid reply with a valid policy but no statement, or a blank one.
+struct Silent(&'static str);
+
+impl HouseModel for Silent {
+    fn complete(&self, request: &str) -> Result<(String, u64)> {
+        let req: Value = serde_json::from_str(request).unwrap();
+        match req["call"].as_str().unwrap() {
+            "propose" => Ok((self.0.to_string(), 350)),
+            _ => Ok((r#"{"answers":[]}"#.into(), 90)),
+        }
+    }
+}
+
+#[test]
+fn a_paid_moment_always_speaks_to_the_table() {
+    let good: Value = serde_json::from_str(&reply("propose_good.txt")).unwrap();
+    for bad in ["blank", "missing"] {
+        let mut v = good.clone();
+        if bad == "blank" {
+            v["statement"] = "   ".into();
+        } else {
+            v.as_object_mut().unwrap().remove("statement");
+        }
+        let text: &'static str = Box::leak(v.to_string().into_boxed_str());
+        let mut seat = Seat::house(Persona::Scholar, Tier::Haiku);
+        let r = play_moment(
+            &mut seat,
+            &Silent(text),
+            &gulf_context(),
+            &gulf_digest(),
+            FUND,
+        );
+        assert_eq!(r.source, Source::Model, "{bad}");
+        assert!(r.cost_micros > 0, "{bad}");
+        assert!(
+            r.propose.statement.chars().count() >= 20,
+            "{bad}: {:?}",
+            r.propose.statement
+        );
+        assert!(
+            r.issues.iter().any(|i| i.contains("scripted line used")),
+            "{bad}"
+        );
+    }
+    // A model that does speak keeps its own words.
+    let mut seat = Seat::house(Persona::Scholar, Tier::Haiku);
+    let r = play_moment(
+        &mut seat,
+        &Recorded {
+            calls: Cell::new(0),
+        },
+        &gulf_context(),
+        &gulf_digest(),
+        FUND,
+    );
+    assert!(!r.issues.iter().any(|i| i.contains("scripted line used")));
+}
+
 #[test]
 fn failed_call_keeps_policy_and_declines() {
     let mut seat = Seat::house(Persona::Steward, Tier::Haiku);

@@ -168,8 +168,8 @@ pub fn submit_moment_tool() -> Value {
                 "policy": policy_schema(),
                 "offers": { "type": "array", "maxItems": MAX_OFFERS, "items": offer_schema() },
                 "statement": {
-                    "type": "string", "maxLength": MAX_STATEMENT_CHARS,
-                    "description": "Public statement every rival and spectator reads."
+                    "type": "string", "minLength": 20, "maxLength": MAX_STATEMENT_CHARS,
+                    "description": "Required. One or two sentences in your persona's voice that every rival and spectator reads."
                 },
                 "reason": {
                     "type": "string", "maxLength": MAX_REASON_CHARS,

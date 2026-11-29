@@ -155,8 +155,13 @@ pub fn play_moment(
         }
         Reply::Text(text, c) => {
             cost += c;
-            let (v, i) = validate_propose(&text, ctx);
+            let (mut v, i) = validate_propose(&text, ctx);
             issues.extend(strings(i));
+            if v.statement.is_empty() {
+                // A paid moment always speaks to the table: use the persona's own line.
+                v.statement = scripted::propose(seat.fallback, ctx, d).statement;
+                issues.push("statement: empty from the model, scripted line used".into());
+            }
             v
         }
     };
