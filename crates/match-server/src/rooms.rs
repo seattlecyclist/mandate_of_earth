@@ -271,6 +271,11 @@ impl Lobby {
             .map(|(id, _)| id.0.clone())
     }
 
+    /// When an upcoming room starts, if it exists.
+    pub fn starts_at(&self, room: &MatchId) -> Option<u64> {
+        self.rooms.get(room).map(|r| r.starts_at)
+    }
+
     /// The seat a player holds in an upcoming room.
     pub fn seat_of(&self, room: &MatchId, player: &PlayerId) -> Option<SeatId> {
         self.held_by(player)

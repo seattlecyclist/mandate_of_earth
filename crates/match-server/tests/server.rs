@@ -59,7 +59,17 @@ async fn a_player_joins_plays_through_the_service_and_gets_a_replay() {
         s.seat_of(&t.match_id, &friend).unwrap(),
         Some(fseat.clone())
     );
+    // Before start, the room's feed already holds its starting event, and a
+    // cursor taken now still lines up with the live match's feed.
+    let early = s.events_since(&t.match_id, 0).unwrap();
+    assert!(matches!(early[..], [Event::MatchStarting(_, at)] if at == t.starts_at));
+    assert!(s.events_since(&t.match_id, 1).unwrap().is_empty());
+    assert!(matches!(
+        s.events_since(&MatchId::new("us-0"), 0),
+        Err(Error::NotFound(_))
+    ));
     assert_eq!(s.tick(1_800), vec![t.match_id.clone()]);
+    assert_eq!(s.events_since(&t.match_id, 0).unwrap()[0], early[0]);
     assert!(s
         .seat_guest(&room.match_id.0, &PlayerId::new("late"))
         .unwrap()
