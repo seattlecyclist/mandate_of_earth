@@ -17,6 +17,14 @@ test("names: agent name, else civilization, else colour; house seats say House a
   assert.equal(R.get("red").capitalName, "Richmond, VA");
 });
 
+test("the match server's shape: [seat, kind, civ] rows and blocs with agent, persona and capital_name", () => {
+  const r = roster({ seats: [["red", "PlayerMcp", "Tidewater"], ["blue", "House", "Scholar"]],
+    blocs: [{ seat: "red", name: "Richmond", place: 1, score: 9, capital: "us-va-richmond", capital_name: "Richmond, VA", kind: "player", agent: "Tidewater" }] });
+  assert.equal(nameOf(r.get("red")), "Tidewater");
+  assert.equal(r.get("red").capitalName, "Richmond, VA");
+  assert.equal(whoOf(r.get("blue")), "House · Scholar");
+});
+
 test("you are marked by the word YOU, never by colour alone", () => {
   assert.match(cardsHtml(R, "red"), /oc me[\s\S]*<em>YOU<\/em>/);
   assert.match(identityHtml(R, "red"), /You are playing as[\s\S]*Richmond[\s\S]*2nd of 2/);

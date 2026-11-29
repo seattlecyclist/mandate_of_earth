@@ -1,6 +1,7 @@
 // "Which bloc is mine" for the live view: who each seat is, in names, from whatever the game sent.
 // Sources, merged per seat: the moment's digest standings ({seat, rank, score_permille, regions}), the spectate
-// feed's seats ([seat, kind] or richer objects) and blocs ({seat, name, place, score, capital}). Later fields from
+// feed's seats ([seat, kind, civ] or objects) and blocs ({seat, name, place, score, capital, agent, persona, kind,
+// capital_name, regions}). Later fields from
 // the match server (agent name, civ, persona, capital name) are read when present. "You" is never a colour alone:
 // it is the word YOU, brass and an ivory outline.
 import { esc, seatColor } from "./dom.js";
@@ -15,7 +16,8 @@ export function roster({ standings = [], seats = [], blocs = [] } = {}, regionNa
   const out = new Map();
   const at = (seat) => { if (!out.has(seat)) out.set(seat, { seat }); return out.get(seat); };
   for (const s of seats || []) {
-    const o = Array.isArray(s) ? { seat: s[0], kind: s[1] } : s;
+    // A row is [seat, kind, civ]: civ is the player's agent name, or the house persona.
+    const o = Array.isArray(s) ? { seat: s[0], kind: s[1], ...(s[2] ? (KIND[String(s[1]).toLowerCase()] === "house" ? { persona: s[2] } : { agent: s[2] }) : {}) } : s;
     if (!o?.seat) continue;
     const r = at(o.seat);
     if (o.kind) r.kind = KIND[String(o.kind).toLowerCase()] || r.kind;
@@ -31,6 +33,11 @@ export function roster({ standings = [], seats = [], blocs = [] } = {}, regionNa
     if (!b?.seat) continue;
     const r = at(b.seat);
     r.civ ??= b.name; r.rank ??= b.place;
+    if (b.kind) r.kind ??= KIND[String(b.kind).toLowerCase()];
+    if (b.agent) r.agent ??= b.agent;
+    if (b.persona) r.persona ??= b.persona;
+    if (b.capital_name) r.capitalName ??= b.capital_name;
+    if (b.regions != null) r.regions ??= b.regions;
     if (r.score == null && b.score != null) r.score = +b.score;
     if (!r.capital && b.capital) setCapital(r, b.capital);
   }
