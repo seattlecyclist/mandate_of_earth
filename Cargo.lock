@@ -1283,6 +1283,7 @@ dependencies = [
  "mandate-agents",
  "mandate-social-gateway",
  "mandate-types",
+ "postgres",
  "rmcp",
  "schemars",
  "serde",

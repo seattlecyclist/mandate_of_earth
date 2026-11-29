@@ -1,5 +1,6 @@
 //! Service traits. Each has a mock in [`crate::mocks`] so workstreams build in parallel.
 
+use crate::{CivLook, CountryTally, MatchInfluence};
 use crate::{
     Error, Event, FeedbackConsent, FeedbackContext, FeedbackId, FeedbackReceipt, FeedbackReport,
     FeedbackUpdate, JoinRequest, MatchId, MatchState, Moment, MomentView, PlayerId, Result,
@@ -64,6 +65,24 @@ pub trait MatchService {
         let _ = player;
         Err(Error::NotFound("world".into()))
     }
+}
+
+/// The world across matches: influence won per era and the civilizations
+/// that compete for it. Keys are civilization names and opaque player ids only.
+pub trait WorldStore {
+    /// Record an ended match's influence. Recording the same match again keeps the first.
+    fn record_match(&self, m: &MatchInfluence) -> Result<()>;
+    /// Every country's tally for an era.
+    fn tallies(&self, era: &str) -> Result<Vec<CountryTally>>;
+    /// Save the player's civilization (one per player; a new name replaces the old).
+    /// `Invalid` when another player or the house holds the name.
+    fn save_civ(&self, player: &PlayerId, name: &str, look: &CivLook) -> Result<()>;
+    /// The player's civilization name.
+    fn civ_of(&self, player: &PlayerId) -> Result<Option<String>>;
+    /// The player holding a civilization name.
+    fn owner_of(&self, name: &str) -> Result<Option<PlayerId>>;
+    /// Looks of the named civilizations that are stored.
+    fn looks(&self, names: &[String]) -> Result<std::collections::BTreeMap<String, CivLook>>;
 }
 
 /// Model calls for house seats; implemented by `house-proxy`.

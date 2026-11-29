@@ -25,7 +25,10 @@ pub use match_state::{
     SeasonOwners, SeatKind, Ticket,
 };
 
-pub use world::{CivLook, CountryShares, Dominance, Era, Share, World, WorldCountry};
+pub use world::{
+    tally, CivLook, CountryShares, CountryTally, Dominance, Era, MatchInfluence, Share, World,
+    WorldCountry, HOUSE_CIVS,
+};
 
 /// Wire protocol version shared by engine, servers and clients.
 pub const PROTOCOL_VERSION: &str = "0.1";

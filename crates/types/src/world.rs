@@ -226,6 +226,68 @@ impl World {
     }
 }
 
+/// The influence one ended match won, per civilization, written once per match.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct MatchInfluence {
+    /// Match.
+    pub match_id: crate::MatchId,
+    /// Country id.
+    pub country: String,
+    /// Era id the match counts toward.
+    pub era: String,
+    /// Each seated civilization's share of the country's population it held at the end.
+    pub influence: Vec<Share>,
+}
+
+/// One country's influence this era, summed over its matches.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct CountryTally {
+    /// Country id.
+    pub country: String,
+    /// Matches recorded.
+    pub matches: u32,
+    /// Each civilization's average influence over those matches, 0 to 1000.
+    pub shares: Vec<Share>,
+}
+
+/// Civilization names the house uses; players can't claim them.
+pub const HOUSE_CIVS: [&str; 5] = [
+    "The Industrialist",
+    "The Steward",
+    "The Connector",
+    "The Opportunist",
+    "The Scholar",
+];
+
+/// Average per-match influence rows into country tallies: `(country, match, civ, permille)`.
+pub fn tally<'a>(
+    rows: impl IntoIterator<Item = (&'a str, &'a str, &'a str, u32)>,
+) -> Vec<CountryTally> {
+    let mut by: BTreeMap<&str, (std::collections::BTreeSet<&str>, BTreeMap<&str, u64>)> =
+        BTreeMap::new();
+    for (country, m, civ, p) in rows {
+        let e = by.entry(country).or_default();
+        e.0.insert(m);
+        *e.1.entry(civ).or_default() += u64::from(p.min(1000));
+    }
+    by.into_iter()
+        .map(|(country, (ms, civs))| {
+            let n = ms.len() as u64;
+            CountryTally {
+                country: country.into(),
+                matches: n as u32,
+                shares: civs
+                    .into_iter()
+                    .map(|(civ, sum)| Share {
+                        civ: civ.into(),
+                        share_permille: ((sum + n / 2) / n.max(1)) as u32,
+                    })
+                    .collect(),
+            }
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -312,5 +374,19 @@ mod tests {
         assert_eq!(w.dominance[1].score_permille, 325);
         assert_eq!(w.civs["Iron Prairie"].color, "#c0392b");
         assert!(w.civs.contains_key("Lagos Rising") && w.civs.contains_key("a"));
+    }
+
+    #[test]
+    fn tallies_average_each_civ_over_the_country_matches() {
+        let t = tally([
+            ("us", "m1", "A", 600),
+            ("us", "m1", "B", 400),
+            ("us", "m2", "A", 300),
+            ("br", "m3", "B", 1000),
+        ]);
+        assert_eq!(t.len(), 2);
+        let us = t.iter().find(|c| c.country == "us").unwrap();
+        assert_eq!(us.matches, 2);
+        assert_eq!(us.shares, vec![share("A", 450), share("B", 200)]);
     }
 }
