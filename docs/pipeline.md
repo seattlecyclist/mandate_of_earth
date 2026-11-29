@@ -11,7 +11,7 @@ Mechanics are scripts, so agents spend tokens on the work. Same commands locally
 | `scripts/pr.sh -t "X: title" -c N` | sync, verify, demo, push, open or update PR, assign, auto-merge |
 
 ## Layer 1: deterministic gates (blocking, minutes)
-fmt, clippy `-D warnings`, affected-crate tests, no new `unsafe`, cargo-deny (security job), gitleaks, ownership (one workstream per PR), size (400 lines), scope (no format-only churn), golden files (re-recording needs `Golden-update:`), paused workstreams, demo (link resolves or transcript recorded at the PR's last code change). PR-body checks re-run when the body is edited. The single required check is `gate` (`.github/workflows/gate.yml`): add a gate by listing its job in `REQUIRED`.
+fmt, clippy `-D warnings`, affected-crate tests, web/mcp-apps tests (`web-apps` job, skips when untouched), no new `unsafe`, cargo-deny (security job), gitleaks, ownership (one workstream per PR), size (400 lines), scope (no format-only churn), golden files (re-recording needs `Golden-update:`), paused workstreams, demo (link resolves or transcript recorded at the PR's last code change). PR-body checks re-run when the body is edited. The single required check is `gate` (`.github/workflows/gate.yml`): add a gate by listing its job in `REQUIRED`.
 Overrides live in the PR body: `Size-override:`, `Cross-workstream:`, `Golden-update:`.
 
 ## Layer 2: independent AI review (`scripts/ai-review`)
