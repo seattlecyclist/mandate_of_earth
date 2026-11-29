@@ -36,7 +36,7 @@ export async function loadMatch() {
   if (src === "replay") {
     const seats = ["House · Connector", "House · Opportunist", "House · Scholar", "House · Industrialist"];
     const named = BLOCS.map((b, i) => ({ ...b, who: seats[i], you: false }));
-    return (await import("./engine-source.js")).replayMatch({ BLOCS: named, url: "../replays/us-seed258.json" });
+    return (await import("./engine-source.js")).replayMatch({ BLOCS: named, url: "../replays/us-seed233.json" });
   }
   if (src === "engine") {
     return (await import("./engine-source.js")).engineMatch({ BLOCS, seed: 4471, seasons: 23 });

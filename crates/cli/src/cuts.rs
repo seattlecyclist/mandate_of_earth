@@ -29,6 +29,9 @@ pub struct Search {
     pub tuning: Arc<Tuning>,
     /// Seed for picking candidate centres.
     pub seed: u64,
+    /// Refinement steps per finalist: move one border region from the bloc that wins most
+    /// to a neighbour that wins less, kept when the spread shrinks.
+    pub refine: usize,
 }
 
 /// One scored cut.
@@ -131,6 +134,91 @@ fn score(map: &Map, owner: &[u8], s: &Search, matches: u64, seed0: u64) -> Res<S
     })
 }
 
+/// The region a bloc's capital would be: its largest city (as `Match::new` picks it).
+fn capital(map: &Map, owner: &[u8], b: u8) -> Option<usize> {
+    (0..map.len())
+        .filter(|&i| owner[i] == b)
+        .max_by_key(|&i| (map.regions[i].largest_city, std::cmp::Reverse(i)))
+}
+
+/// Whether bloc `b` stays one piece (by land borders) without region `skip`.
+fn connected_without(map: &Map, owner: &[u8], b: u8, skip: usize) -> bool {
+    let members: Vec<usize> = (0..map.len())
+        .filter(|&i| owner[i] == b && i != skip)
+        .collect();
+    let Some(&start) = members.first() else {
+        return false;
+    };
+    let mut seen = vec![false; map.len()];
+    let mut todo = vec![start];
+    seen[start] = true;
+    let mut reached = 1;
+    while let Some(i) = todo.pop() {
+        for &j in &map.borders[i] {
+            let j = j as usize;
+            if j != skip && !seen[j] && owner[j] == b {
+                seen[j] = true;
+                reached += 1;
+                todo.push(j);
+            }
+        }
+    }
+    reached == members.len()
+}
+
+/// Hill-climb one cut on the same seeds it was scored on: hand a border region of the
+/// bloc that wins most to its least winning neighbour bloc, keeping the move when the
+/// spread shrinks. Finer maps have many such small moves to choose from.
+fn refine(map: &Map, c: &mut Scored, s: &Search) -> Res<()> {
+    let mut rng = s.seed ^ 0x7265_6669;
+    for _ in 0..s.refine {
+        let top = (0..s.blocs)
+            .max_by(|&a, &b| c.wins[a].total_cmp(&c.wins[b]))
+            .unwrap_or(0) as u8;
+        let caps: Vec<Option<usize>> = (0..s.blocs as u8)
+            .map(|b| capital(map, &c.owner, b))
+            .collect();
+        let mut moves: Vec<(usize, u8)> = Vec::new();
+        for i in 0..map.len() {
+            if c.owner[i] != top || caps[top as usize] == Some(i) {
+                continue;
+            }
+            for &j in &map.borders[i] {
+                let to = c.owner[j as usize];
+                if to != top && !moves.contains(&(i, to)) {
+                    moves.push((i, to));
+                }
+            }
+        }
+        // Prefer handing land to the weakest neighbour; among those, pick one at random.
+        let weakest = moves
+            .iter()
+            .map(|&(_, to)| c.wins[to as usize])
+            .fold(f64::MAX, f64::min);
+        moves.retain(|&(i, to)| {
+            c.wins[to as usize] <= weakest && connected_without(map, &c.owner, top, i)
+        });
+        if moves.is_empty() {
+            break;
+        }
+        let (i, to) = moves[(next(&mut rng) % moves.len() as u64) as usize];
+        let mut owner = c.owner.clone();
+        owner[i] = to;
+        if (0..s.blocs as u8)
+            .map(|b| capital(map, &owner, b))
+            .collect::<Vec<_>>()
+            != caps
+        {
+            continue; // the move would change a capital: a different cut, not a nudge
+        }
+        let tried = score(map, &owner, s, s.matches * 2, 1)?;
+        if tried.spread() < c.spread() {
+            *c = tried;
+        }
+    }
+    Ok(())
+}
+
 /// Score every candidate, play the closest ones again for longer, keep the most even.
 pub fn search(s: &Search) -> Res<Vec<Scored>> {
     let mut data = s.data.clone();
@@ -143,6 +231,9 @@ pub fn search(s: &Search) -> Res<Vec<Scored>> {
     let by_spread = |v: &mut Vec<Scored>| v.sort_by(|a, b| a.spread().total_cmp(&b.spread()));
     by_spread(&mut scored);
     scored.truncate(s.keep * 3);
+    for c in &mut scored {
+        refine(&map, c, s)?;
+    }
     for c in &mut scored {
         // Fresh seeds, then pool with the first round.
         let more = score(&map, &c.owner, s, s.matches * 4, 1_000_001)?;

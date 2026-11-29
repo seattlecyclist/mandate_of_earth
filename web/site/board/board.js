@@ -43,6 +43,8 @@ applyLens(w, null);
 const { grid } = w;
 const n = grid.size;
 const abbrOf = world.states.map((s) => s.abbr);
+// Regions are keyed "WA-SEATTLE"; the recorded sample story is keyed by whole state ("WA").
+const keyed = (m, ab) => m[ab] ?? m[ab.split("-")[0]];
 const cellBloc = new Int8Array(n).fill(-1);
 const cityById = new Map(cities.map((c) => [c.id, c]));
 
@@ -53,7 +55,7 @@ const hexFill = (cellsOfBloc) => { const p = new Path2D(); for (const i of cells
 let blocEdges, blocInset, allEdges, insetPaths, blocCells, takenCells, fillPaths, takenPath;
 // Derive every bloc layer from STATE_BLOC and TAKEN; a live match calls this again each time the feed changes.
 function buildBlocs() {
-  for (let i = 0; i < n; i++) { const o = world.owner[i]; cellBloc[i] = o >= 0 ? (STATE_BLOC[abbrOf[o]] ?? -1) : -1; }
+  for (let i = 0; i < n; i++) { const o = world.owner[i]; cellBloc[i] = o >= 0 ? (keyed(STATE_BLOC, abbrOf[o]) ?? -1) : -1; }
   blocEdges = BLOCS.map(() => []); blocInset = BLOCS.map(() => []);
 for (let i = 0; i < n; i++) {
   const b = cellBloc[i]; if (b < 0) continue;
@@ -71,7 +73,7 @@ allEdges = segPath(blocEdges.flat());
 insetPaths = blocInset.map(segPath);
 blocCells = BLOCS.map(() => []);
 takenCells = [];
-for (let i = 0; i < n; i++) { const b = cellBloc[i]; if (b < 0) continue; blocCells[b].push(i); if (TAKEN[abbrOf[world.owner[i]]] != null) takenCells.push(i); }
+for (let i = 0; i < n; i++) { const b = cellBloc[i]; if (b < 0) continue; blocCells[b].push(i); if (keyed(TAKEN, abbrOf[world.owner[i]]) != null) takenCells.push(i); }
 fillPaths = blocCells.map(hexFill);
 takenPath = hexFill(takenCells);
 }
@@ -264,13 +266,13 @@ function hover(mx, my) {
   const cell = i >= 0 && world.owner[i] >= 0 ? i : -1;
   if (cell !== state.hoverCell) { state.hoverCell = cell; request(); }
   if (city) {
-    const b = BLOCS[STATE_BLOC[city.states?.[0]]];
+    const b = BLOCS[cellBloc[city.cell]];
     tip.innerHTML = `<b>${esc(city.name)}</b>${fmtN(city.population)} people · ${esc((city.states || []).join("–"))}<br><span class="k">HELD BY ${esc(b ? b.name.toUpperCase() : "—")} · CLICK FOR CITY VIEW</span>`;
   } else if (cell >= 0) {
     const st = world.states[world.owner[cell]], b = BLOCS[cellBloc[cell]];
     const cov = w.tables.cover?.find?.((t) => t.id === w.cover[cell])?.name || "";
     const rel = w.tables.relief?.find?.((t) => t.id === w.relief[cell])?.name || "";
-    const taken = TAKEN[st.abbr] != null ? ` · taken from ${BLOCS[TAKEN[st.abbr]].name}` : "";
+    const taken = keyed(TAKEN, st.abbr) != null ? ` · taken from ${BLOCS[keyed(TAKEN, st.abbr)].name}` : "";
     tip.innerHTML = `<b>${esc(cov || "Land")}${rel && rel !== "Flat" ? " · " + esc(rel) : ""}</b>${esc(st.name)} · ${Math.round(world.elev[cell]).toLocaleString()} m<br><span class="k">HELD BY ${esc(b ? b.name.toUpperCase() : "—")}${esc(taken.toUpperCase())}</span>`;
   } else { hideTip(); return; }
   tip.style.display = "block";
@@ -289,13 +291,13 @@ function click(mx, my) {
 }
 function selectCity(c) {
   state.selectedCity = c; state.selectedState = null;
-  const b = BLOCS[STATE_BLOC[c.states?.[0]]];
+  const b = BLOCS[cellBloc[c.cell]]; // the region holding the city's centre
   const front = FRONTS.find((f) => f[1] === c.id || f[0] === c.id);
   const y = c.yields || {};
   $("p-city").innerHTML = `
     <div class="h">CITY VIEW · METROPOLITAN AREA</div>
     <h3>${esc(c.name)}</h3><div class="full">${esc(c.full || "")}</div>
-    ${b ? `<span class="owner"><i style="background:${b.color}"></i>HELD BY ${esc(b.name.toUpperCase())}${TAKEN[c.states[0]] != null ? " · TAKEN THIS MATCH" : ""}</span>` : ""}
+    ${b ? `<span class="owner"><i style="background:${b.color}"></i>HELD BY ${esc(b.name.toUpperCase())}${keyed(TAKEN, abbrOf[world.owner[c.cell]] ?? "") != null ? " · TAKEN THIS MATCH" : ""}</span>` : ""}
     <div class="stats" style="margin-top:12px">
       <div><small>POPULATION</small><b>${Math.round(c.population).toLocaleString()}</b></div>
       <div><small>GDP ${esc(c.gdp_year || "")}</small><b>${c.gdp ? fmtN(c.gdp) : "—"}</b></div>
@@ -382,7 +384,7 @@ if (META && META.kind !== "live") {
   const order = [3, 0, 2, 1, 4], esc2 = esc;
   document.querySelector(".meta").textContent = `RECORDED MATCH · SEED ${META.seed} · UNITED STATES · SEASON ${META.season}`;
   document.querySelector(".left .h").textContent = "RECORDED MATCH"; document.querySelector(".track .h2 span").textContent = "SEASONS 1–40 · ▲ WAR DECLARED";
-  document.querySelector(".mandate").innerHTML = `<div class="t">${esc2(lead.name)} ${META.over ? "won" : "leads"}</div><p>${META.over ? `Victory by ${esc2(META.outcome.path)} in season ${META.season}.` : `Season ${META.season}.`} Four scripted house agents played this match. Every move is replayed through the same engine the game server runs.</p>`;
+  document.querySelector(".mandate").innerHTML = `<div class="t">${esc2(lead.name)} ${META.over ? "won" : "leads"}</div><p>${META.over ? (META.outcome ? `Victory by ${esc2(META.outcome.path)} in season ${META.season}.` : `Won on score after season ${META.season}.`) : `Season ${META.season}.`} Four scripted house agents played this match. Every move is replayed through the same engine the game server runs.</p>`;
   document.querySelector(".moment").style.display = "none";
   const hs = document.querySelectorAll(".left .h"); hs[hs.length - 1].textContent = `VICTORY PATHS · ${lead.name.toUpperCase()}`;
   const rows = document.querySelectorAll(".vp > div");

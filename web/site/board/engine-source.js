@@ -80,8 +80,9 @@ export async function replayMatch({ BLOCS, url }) {
   const blocs = BLOCS.map((b, i) => ({ ...b, score: (last.standings.find((x) => x.bloc === i).score / score) * 100 }));
   const STATE_BLOC = {}, TAKEN = {};
   last.regions.forEach((r, i) => { STATE_BLOC[abbr[i]] = r.owner; if (r.owner !== start.regions[i].owner) TAKEN[abbr[i]] = start.regions[i].owner; });
-  if (last.over) lines.push({ s: `S${last.season} · FINAL`, h: `<b>${who(last.outcome.winner)} wins by ${last.outcome.path}.</b>` });
-  const lead = last.over ? last.outcome.winner : last.standings.find((x) => x.place === 1).bloc;
+  const top = last.standings.find((x) => x.place === 1).bloc;
+  if (last.over) lines.push({ s: `S${last.season} · FINAL`, h: last.outcome ? `<b>${who(last.outcome.winner)} wins by ${last.outcome.path}.</b>` : `<b>${who(top)} wins on score.</b>` });
+  const lead = last.outcome ? last.outcome.winner : top;
   const META = { seed: log.seed, season: last.season, over: last.over, outcome: last.outcome, series, wars, lead, progress: last.progress[lead] };
   return { BLOCS: blocs, STATE_BLOC, TAKEN, FRONTS: [], DISPATCHES: lines.slice(-6).reverse(), META };
 }

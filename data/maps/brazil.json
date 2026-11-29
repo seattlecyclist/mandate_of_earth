@@ -1479,9 +1479,86 @@
     {
       "blocs": [
         [
-          "br-df",
-          "br-go",
           "br-ms",
+          "br-pr",
+          "br-rs",
+          "br-sc"
+        ],
+        [
+          "br-sp"
+        ],
+        [
+          "br-al",
+          "br-ap",
+          "br-ba",
+          "br-ce",
+          "br-ma",
+          "br-pa",
+          "br-pb",
+          "br-pe",
+          "br-pi",
+          "br-rn",
+          "br-se"
+        ],
+        [
+          "br-ac",
+          "br-am",
+          "br-df",
+          "br-es",
+          "br-go",
+          "br-mg",
+          "br-mt",
+          "br-rj",
+          "br-ro",
+          "br-rr",
+          "br-to"
+        ]
+      ],
+      "spread": 0.108
+    },
+    {
+      "blocs": [
+        [
+          "br-al",
+          "br-ba",
+          "br-df",
+          "br-es",
+          "br-go",
+          "br-mg",
+          "br-pe",
+          "br-se"
+        ],
+        [
+          "br-ce",
+          "br-ms",
+          "br-mt",
+          "br-pb",
+          "br-pi",
+          "br-pr",
+          "br-rn",
+          "br-rs",
+          "br-sc",
+          "br-to"
+        ],
+        [
+          "br-ac",
+          "br-am",
+          "br-ap",
+          "br-ma",
+          "br-pa",
+          "br-ro",
+          "br-rr"
+        ],
+        [
+          "br-rj",
+          "br-sp"
+        ]
+      ],
+      "spread": 0.118
+    },
+    {
+      "blocs": [
+        [
           "br-pr",
           "br-rs",
           "br-sc",
@@ -1489,192 +1566,115 @@
         ],
         [
           "br-al",
+          "br-ba",
+          "br-es",
+          "br-pb",
+          "br-pe",
+          "br-rn",
+          "br-se",
+          "br-to"
+        ],
+        [
+          "br-df",
+          "br-mg",
+          "br-ms",
+          "br-rj"
+        ],
+        [
+          "br-ac",
+          "br-am",
+          "br-ap",
+          "br-ce",
+          "br-go",
+          "br-ma",
+          "br-mt",
+          "br-pa",
+          "br-pi",
+          "br-ro",
+          "br-rr"
+        ]
+      ],
+      "spread": 0.124
+    },
+    {
+      "blocs": [
+        [
+          "br-al",
+          "br-ap",
+          "br-ba",
+          "br-ce",
+          "br-ma",
+          "br-pa",
+          "br-pb",
           "br-pe",
           "br-pi",
+          "br-rn",
           "br-se"
         ],
         [
+          "br-sp"
+        ],
+        [
+          "br-ms",
+          "br-pr",
+          "br-rs",
+          "br-sc"
+        ],
+        [
+          "br-ac",
+          "br-am",
+          "br-df",
+          "br-es",
+          "br-go",
+          "br-mg",
+          "br-mt",
+          "br-rj",
+          "br-ro",
+          "br-rr",
+          "br-to"
+        ]
+      ],
+      "spread": 0.172
+    },
+    {
+      "blocs": [
+        [
+          "br-pr",
+          "br-rs",
+          "br-sc",
+          "br-sp"
+        ],
+        [
+          "br-al",
+          "br-ba",
+          "br-es",
+          "br-rj",
+          "br-se",
+          "br-to"
+        ],
+        [
+          "br-ap",
           "br-ce",
+          "br-ma",
+          "br-pa",
           "br-pb",
+          "br-pe",
+          "br-pi",
           "br-rn"
         ],
         [
           "br-ac",
           "br-am",
-          "br-ap",
-          "br-ba",
-          "br-es",
-          "br-ma",
-          "br-mg",
-          "br-mt",
-          "br-pa",
-          "br-rj",
-          "br-ro",
-          "br-rr",
-          "br-to"
-        ]
-      ],
-      "spread": 0.019
-    },
-    {
-      "blocs": [
-        [
-          "br-pr",
-          "br-rs",
-          "br-sc",
-          "br-sp"
-        ],
-        [
-          "br-al",
-          "br-ba",
-          "br-es",
-          "br-pb",
-          "br-pe",
-          "br-rn",
-          "br-se"
-        ],
-        [
-          "br-ac",
-          "br-am",
+          "br-df",
+          "br-go",
           "br-mg",
           "br-ms",
           "br-mt",
-          "br-rj",
-          "br-ro"
-        ],
-        [
-          "br-ap",
-          "br-ce",
-          "br-df",
-          "br-go",
-          "br-ma",
-          "br-pa",
-          "br-pi",
-          "br-rr",
-          "br-to"
-        ]
-      ],
-      "spread": 0.041
-    },
-    {
-      "blocs": [
-        [
-          "br-ms",
-          "br-mt",
           "br-ro",
-          "br-sp"
-        ],
-        [
-          "br-al",
-          "br-ba",
-          "br-es",
-          "br-mg",
-          "br-rj",
-          "br-se"
-        ],
-        [
-          "br-ac",
-          "br-am",
-          "br-ap",
-          "br-ce",
-          "br-df",
-          "br-go",
-          "br-ma",
-          "br-pa",
-          "br-pb",
-          "br-pe",
-          "br-pi",
-          "br-rn",
-          "br-rr",
-          "br-to"
-        ],
-        [
-          "br-pr",
-          "br-rs",
-          "br-sc"
+          "br-rr"
         ]
       ],
-      "spread": 0.043
-    },
-    {
-      "blocs": [
-        [
-          "br-rj",
-          "br-sp"
-        ],
-        [
-          "br-al",
-          "br-ba",
-          "br-df",
-          "br-es",
-          "br-mg",
-          "br-se"
-        ],
-        [
-          "br-ap",
-          "br-ce",
-          "br-ma",
-          "br-pa",
-          "br-pb",
-          "br-pe",
-          "br-pi",
-          "br-rn",
-          "br-rr",
-          "br-to"
-        ],
-        [
-          "br-ac",
-          "br-am",
-          "br-go",
-          "br-ms",
-          "br-mt",
-          "br-pr",
-          "br-ro",
-          "br-rs",
-          "br-sc"
-        ]
-      ],
-      "spread": 0.055
-    },
-    {
-      "blocs": [
-        [
-          "br-sp"
-        ],
-        [
-          "br-al",
-          "br-ce",
-          "br-df",
-          "br-go",
-          "br-ma",
-          "br-pb",
-          "br-pe",
-          "br-pi",
-          "br-rn",
-          "br-to"
-        ],
-        [
-          "br-ba",
-          "br-es",
-          "br-mg",
-          "br-rj",
-          "br-se"
-        ],
-        [
-          "br-ac",
-          "br-am",
-          "br-ap",
-          "br-ms",
-          "br-mt",
-          "br-pa",
-          "br-pr",
-          "br-ro",
-          "br-rr",
-          "br-rs",
-          "br-sc"
-        ]
-      ],
-      "spread": 0.056
+      "spread": 0.18
     }
   ]
 }

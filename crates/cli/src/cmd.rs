@@ -168,7 +168,7 @@ pub fn balance(a: &Args) -> Res<String> {
     Ok(report::render(&rows, &names))
 }
 
-/// `moe cuts --map data/maps/us.json [--blocs 4] [--candidates 150] [--matches 100] [--keep 5] [--pool ..] [--seed S] [--set ..] [--write]`:
+/// `moe cuts --map data/maps/us.json [--blocs 4] [--candidates 150] [--matches 100] [--keep 5] [--refine 20] [--pool ..] [--seed S] [--set ..] [--write]`:
 /// find the most even starting cuts; `--write` stores them in the map file, replacing
 /// its cuts for that many blocs.
 pub fn cuts(a: &Args) -> Res<String> {
@@ -188,6 +188,7 @@ pub fn cuts(a: &Args) -> Res<String> {
         )?,
         tuning: tuning(a)?,
         seed: a.num("seed", 1u64)?,
+        refine: a.num("refine", 20usize)?,
     };
     let kept = crate::cuts::search(&s)?;
     let mut out = format!(

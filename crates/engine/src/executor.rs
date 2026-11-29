@@ -79,18 +79,23 @@ impl Ctx<'_> {
     fn invest(&self, s: &mut State, nth: usize, ap_left: i64, ev: &mut Vec<SeasonEvent>) -> bool {
         let focus = &s.blocs[self.b].policy.sector_focus;
         let fixed_sector = (!focus.is_empty()).then(|| focus[nth % focus.len()]);
-        let best_sector = |i: usize| -> Sector {
+        // Without a focus, capital follows the region's own economy: the sector furthest
+        // below its share of the region's jobs. (Chasing the best quotient sent every
+        // unfocused bloc's money into whatever one big region happens to specialise in.)
+        let best_sector = |s: &State, i: usize| -> Sector {
             fixed_sector.unwrap_or_else(|| {
-                let lq = &self.map.regions[i].lq_sqrt;
+                let shares = &self.map.regions[i].sectors;
+                let k = &s.regions[i].capital;
+                let total: Fx = k.iter().copied().sum::<Fx>().max(Fx(1));
                 Sector::ALL[(0..SECTORS)
-                    .max_by_key(|&k| (lq[k], std::cmp::Reverse(k)))
+                    .max_by_key(|&j| (shares[j] - k[j] / total, std::cmp::Reverse(j)))
                     .unwrap_or(0)]
             })
         };
         let Some(i) = self.pick(s, |s, i| {
             let r = &s.regions[i];
             let k: Fx = r.capital.iter().copied().sum();
-            let lq = self.map.regions[i].lq_sqrt[best_sector(i) as usize];
+            let lq = self.map.regions[i].lq_sqrt[best_sector(s, i) as usize];
             Some(r.output * lq / (Fx::ONE + k / r.output.max(Fx(1))))
         }) else {
             return false;
@@ -100,7 +105,7 @@ impl Ctx<'_> {
         if !self.spend(s, amount) {
             return false;
         }
-        let sector = best_sector(i);
+        let sector = best_sector(s, i);
         s.regions[i].capital[sector as usize] += amount;
         ev.push(SeasonEvent::Invest {
             bloc: self.b as u8,

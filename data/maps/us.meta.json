@@ -41,8 +41,6 @@
   },
   "readiness": "gold",
   "notes": [],
-  "warnings": [
-    "DC: no hexes, dropped"
-  ],
+  "warnings": [],
   "hexes": {}
 }
