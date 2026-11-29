@@ -30,13 +30,9 @@ pub const VIEWS: [(&str, &str, &[&str]); 6] = [
     (
         "match-live",
         "Live match",
-        &[
-            "join_room",
-            "get_moment",
-            "submit_moment",
-            "answer_offers",
-            "command",
-        ],
+        // Only the calls that should open a board: Claude mounts a new view
+        // for every linked call. command and spectate are the board's own.
+        &["join_room", "get_moment", "command", "spectate"],
     ),
     ("replay", "Replay", &["get_replay"]),
     ("rules", "Rules", &["get_rules"]),
@@ -137,13 +133,18 @@ impl Views {
             u,
         )
         .with_mime_type(MIME)
-        .with_meta(ui_meta())]))
+        .with_meta(ui_meta(name))]))
     }
 }
 
 /// Views load nothing remote, and want the host's frame border.
-fn ui_meta() -> MetaObject {
-    let ui = json!({"csp": {"connectDomains": [], "resourceDomains": []}, "prefersBorder": true});
+/// The live board asks Claude to open it full screen.
+fn ui_meta(view: &str) -> MetaObject {
+    let mut ui =
+        json!({"csp": {"connectDomains": [], "resourceDomains": []}, "prefersBorder": true});
+    if view == "match-live" {
+        ui["preferredDisplayMode"] = json!("fullscreen");
+    }
     MetaObject(serde_json::Map::from_iter([("ui".to_owned(), ui)]))
 }
 
@@ -158,7 +159,7 @@ pub fn tool_meta(view_uri: &str) -> MetaObject {
 }
 
 /// Tools only views call (the host hides them from the model).
-pub const APP_ONLY: [&str; 1] = ["command"];
+pub const APP_ONLY: [&str; 3] = ["command", "spectate", "view_log"];
 
 /// `_meta` for an app-only tool, linked to its view when there is one.
 pub fn app_only_meta(view_uri: Option<&str>) -> MetaObject {

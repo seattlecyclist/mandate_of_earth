@@ -1,0 +1,19 @@
+# Demo: Views get spectate, view_log, a newest-board marker and full screen
+# branch claude/project-thread-227x4d @ 53d8e09
+
+$ cargo test -q -p mandate-mcp-gateway --test board --test apps 2>&1 | grep "test result"
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ cargo test -q -p mandate-mcp-gateway --test board -- --list 2>/dev/null | grep test
+board_results_carry_a_newest_marker: test
+both_are_for_views_only: test
+spectate_and_view_log_are_rate_limited_per_player: test
+spectate_pages_the_public_feed_and_marks_the_board_open: test
+view_log_fields_are_clean: test
+
+
+$ grep -n "APP_ONLY\|preferredDisplayMode" crates/mcp-gateway/src/apps.rs
+146:        ui["preferredDisplayMode"] = json!("fullscreen");
+162:pub const APP_ONLY: [&str; 3] = ["command", "spectate", "view_log"];
