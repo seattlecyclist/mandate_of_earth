@@ -45,7 +45,7 @@ deploy/scripts/moe-kamal deploy --skip-push --version <sha>   # the image is bui
   ```
   s=$(security find-generic-password -s moe-secrets -w | jq -c --arg a '<email>[,<email>]' '.admin_emails=$a') && security add-generic-password -U -a "$USER" -s moe-secrets -w "$s"; unset s
   ```
-  Refused attempts show as `info admin outcome=denied` in the logs.
+  Refused attempts show as `info admin outcome=denied` in the logs. The console shows AI spend against the caps and the kill switch state, sign-ups, games played per day, moments answered or missed, the victory path mix, recent matches with a replay view, connector (MCP) calls and errors, feedback and server health. Counters marked "since boot" reset when the game redeploys; everything else comes from Postgres.
 - **Checks**: `deploy/kamal/game/smoke.sh` rehearses the whole layout locally, and CI runs it on every image it builds. The nightly `e2e` job plays a full match through `/mcp` on Postgres, OpenBao and pii-vault (`crates/server/e2e/run.sh`).
 - Every deploy of a new service needs Mike's own go in the Kamal deploy thread.
 

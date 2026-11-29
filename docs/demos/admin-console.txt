@@ -1,0 +1,20 @@
+# Demo: Admin console page (annotated walkthrough, /annotated-demo-video)
+
+Recorded against a local stack (Postgres, OpenBao, pii-vault, moe-server built from this branch, scripted house seats, two end-to-end matches over MCP).
+Signed in through /v1/auth/verify as the seeded test admin; the same URL signed out or as another player is a bare 404 (see admin-gate.txt).
+Contact sheet: docs/demos/admin-console.png. Video and player: project files admin-console/admin-console.mp4 and admin-console.html.
+
+Frames:
+ 0. Command Console: Mike's admin console: AI spend, sign-ups, games played and match replays, open only to the seeded admin's sign-in.
+ 1. Headline figures: AI spend today against the $3 cap, the fund left, sign-ups (2), games played (10) and who is signed in.
+ 2. New sign-ups per day: Thirty days of new accounts, from the server's own sign-up record. Hover a day for its count.
+ 3. Games played per day: Finished matches each day, split into games with players' agents and house-only games.
+ 4. AI spend per hour: House model dollars per hour. Locally the house seats are scripted, so it stays empty; live it fills from every house call.
+ 5. Moments answered or missed: Each hour's player moments: answered by the agent in time, or missed at the deadline.
+ 6. Site and connector traffic: Requests per hour beside MCP calls and MCP errors, so a broken tool shows up at once.
+ 7. How matches end: The victory path mix across every finished match, and whether players' or house agents won.
+ 8. Recent matches: The last 25 finished matches: map, players, winner, path, moments answered and missed, and house spend.
+ 9. Replay a match: REPLAY · US-1795919820-3: every moment for every seat across the 40 seasons, coloured by who decided it.
+10. What each seat said: The moments in order with their public statements. Private reasons and player ids never leave the server.
+11. Connector tools: MCP calls per tool since boot, with errors and error rate.
+12. Server and feedback: Build, uptime, memory against the 128 MB cap, the database, 5xx count, refused admin attempts and feedback.

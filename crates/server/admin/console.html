@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Command Console</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/v1/admin/console.css">
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="seal" aria-hidden="true">✦</span><div><div class="kicker">Mandate of Earth</div><h1>Command Console</h1></div></div>
+  <div class="meta"><span id="build">build …</span><span id="uptime">up …</span><span id="fresh" class="fresh">loading</span><button id="refresh" type="button">Refresh</button></div>
+</header>
+<main>
+  <section class="tiles" id="tiles" aria-label="Headline figures"></section>
+
+  <section class="grid two">
+    <figure class="card"><figcaption><h2>New sign-ups</h2><span class="sub">per day, last 30 days</span></figcaption><div class="chart" id="c-signups"></div></figure>
+    <figure class="card"><figcaption><h2>Games played</h2><span class="sub">finished per day · <i class="key k-a"></i>with players <i class="key k-b"></i>house only</span></figcaption><div class="chart" id="c-matches"></div></figure>
+  </section>
+
+  <section class="grid two">
+    <figure class="card"><figcaption><h2>AI spend</h2><span class="sub">house model dollars per hour, since boot</span></figcaption><div class="chart" id="c-spend"></div></figure>
+    <figure class="card"><figcaption><h2>Player moments</h2><span class="sub">per hour · <i class="key k-a"></i>answered <i class="key k-miss"></i>missed</span></figcaption><div class="chart" id="c-moments"></div></figure>
+  </section>
+
+  <section class="grid two">
+    <figure class="card"><figcaption><h2>Traffic</h2><span class="sub">requests per hour · <i class="key k-a"></i>site and API <i class="key k-c"></i>MCP calls <i class="key k-miss"></i>MCP errors</span></figcaption><div class="chart" id="c-traffic"></div></figure>
+    <figure class="card"><figcaption><h2>How matches end</h2><span class="sub">victory path and who won, all finished matches</span></figcaption><div id="c-paths"></div><div id="c-winners" class="winners"></div></figure>
+  </section>
+
+  <section class="card">
+    <div class="head"><h2>Recent matches</h2><span class="sub">open one for its replay; ids are pseudonymous</span></div>
+    <div class="scroll"><table id="t-matches"><thead><tr><th>Match</th><th>Ended</th><th>Map</th><th class="n">Players</th><th>Winner</th><th>Path</th><th class="n">Seasons</th><th class="n">Answered</th><th class="n">Missed</th><th class="n">House $</th><th>Build</th><th></th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section class="card hidden" id="replay" aria-live="polite">
+    <div class="head"><h2 id="r-title">Replay</h2><span class="sub" id="r-sub"></span><a id="r-watch" class="btn" target="_blank" rel="noopener">Open on the board</a><button type="button" id="r-close" class="btn ghost">Close</button></div>
+    <div id="r-timeline" class="timeline"></div>
+    <div class="scroll tall"><table id="t-moments"><thead><tr><th class="n">Season</th><th>Seat</th><th>Round</th><th>Decided by</th><th class="n">Cost</th><th>Public statement</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section class="grid three">
+    <div class="card"><div class="head"><h2>Connector tools</h2><span class="sub">MCP calls since boot</span></div><table id="t-tools"><thead><tr><th>Tool</th><th class="n">Calls</th><th class="n">Errors</th><th class="n">Rate</th></tr></thead><tbody></tbody></table></div>
+    <div class="card"><div class="head"><h2>Busiest routes</h2><span class="sub">HTTP since boot</span></div><table id="t-routes"><thead><tr><th>Route</th><th class="n">Requests</th></tr></thead><tbody></tbody></table></div>
+    <div class="card"><div class="head"><h2>Players and rooms</h2><span class="sub">durable and live</span></div><dl id="d-people" class="facts"></dl><h3>Rooms open</h3><table id="t-rooms"><thead><tr><th>Room</th><th>Starts</th><th class="n">Players</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section class="grid two">
+    <div class="card"><div class="head"><h2>House fund</h2><span class="sub">ledger, persisted across restarts</span></div><dl id="d-fund" class="facts"></dl></div>
+    <div class="card"><div class="head"><h2>Server and feedback</h2><span class="sub">this process</span></div><dl id="d-server" class="facts"></dl></div>
+  </section>
+</main>
+<div id="tip" class="tip" role="tooltip" hidden></div>
+<script src="/v1/admin/console.js"></script>
+</body>
+</html>
