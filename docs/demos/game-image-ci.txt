@@ -1,0 +1,29 @@
+# Demo: Nightly e2e match and the image CI job
+# branch claude/project-thread-r76ze1 @ 25b0730
+
+$ python3 -c 'import yaml,sys; w=yaml.safe_load(open(".github/workflows/game-image.yml")); print("jobs:", list(w["jobs"])); [print(" -", s.get("name") or s.get("uses")) for s in w["jobs"]["build"]["steps"]]'
+jobs: ['build']
+ - actions/checkout@v4
+ - docker/setup-buildx-action@v3
+ - docker/login-action@v3
+ - docker/build-push-action@v6
+ - Smoke test the pushed image
+
+
+$ scripts/nightly/run.sh e2e 2>&1 | grep -v -e Container -e Network | tail -16
+2. /mcp names its authorization server: "http://127.0.0.1:58090"
+3. consent page shows: {"client_name":"E2E agent","redirect_host":"127.0.0.1:8123","scope":"play"}
+4. token issued: "Bearer" for 900s, scope "play"
+5. MCP connected: "mandate-of-earth" "2025-06-18"
+6. rooms: [{"country":"us","match_id":"us-1795912920","players":0,"seats":4,"starts_at":1795912920}]
+7. joined us-1795912920 as "red"
+8. match ended; our agent answered 5 moments and 7 offer rounds
+9. replay from get_replay: 21350 bytes
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+server log:
+moe-server: no house model key; house seats play scripted
+moe-server listening on 127.0.0.1:58090 (countries ["us"])
+Postgres: 1 signed match log(s), 1 session(s), 1 OAuth grant(s)
+pii-vault: 1 encrypted email record(s); plaintext email in moe: 0
