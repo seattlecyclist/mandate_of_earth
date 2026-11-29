@@ -1,5 +1,5 @@
 # Demo: Balance report: starting capital
-# branch claude/project-thread-bdt5ji @ 7009c0f
+# branch claude/project-thread-bdt5ji @ 81d67d1
 
 $ target/debug/moe balance --matches 200 --maps data/maps/us.json,data/maps/brazil.json --pool baseline
 # Balance report
