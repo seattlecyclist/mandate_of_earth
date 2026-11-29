@@ -1,0 +1,31 @@
+# Demo: Integration: moe-server request and MCP call logs
+# branch claude/project-thread-r76ze1 @ c7082be
+
+$ cargo test -q -p mandate-server --lib obs 2>&1 | tail -1
+
+
+
+$ grep "^info" /tmp/e2e-server.log | grep -vE "tool=(get_moment|submit_moment|answer_offers|get_replay)" | head -14   # moe-server log from crates/server/e2e/run.sh
+info http method=POST path=/mcp status=401 ms=0.0 bytes=stream
+info http method=POST path=/v1/auth/request status=202 ms=0.4 bytes=stream
+info http method=POST path=/v1/auth/verify status=200 ms=6.5 bytes=stream
+info http method=GET path=/.well-known/oauth-protected-resource status=200 ms=0.0 bytes=stream
+info http method=POST path=/oauth/register status=201 ms=0.1 bytes=stream
+info http method=GET path=/oauth/authorize status=302 ms=0.1 bytes=stream
+info http method=GET path=/v1/oauth/request status=200 ms=0.1 bytes=stream
+info http method=POST path=/v1/oauth/consent status=200 ms=0.1 bytes=stream
+info http method=POST path=/oauth/token status=200 ms=0.1 bytes=stream
+info mcp method=initialize tool=- match=- seat=- status=200 outcome=ok ms=0.3 bytes=2507
+info mcp method=notifications/initialized tool=- match=- seat=- status=202 outcome=ok ms=0.1 bytes=0
+info mcp method=tools/call tool=list_countries match=- seat=- status=200 outcome=ok ms=0.3 bytes=249
+info mcp method=tools/call tool=join_room match=- seat=- status=200 outcome=ok ms=0.5 bytes=220
+
+
+$ grep -E "tool=(get_moment|submit_moment|get_replay)" /tmp/e2e-server.log | tail -3
+info mcp method=tools/call tool=get_replay match=us-1795916160 seat=red status=200 outcome=tool_error ms=0.6 bytes=172
+info mcp method=tools/call tool=get_moment match=us-1795916160 seat=red status=200 outcome=ok ms=0.7 bytes=259
+info mcp method=tools/call tool=get_replay match=us-1795916160 seat=red status=200 outcome=ok ms=3.2 bytes=60978
+
+
+$ grep "^info" /tmp/e2e-server.log | grep -ciE "@|token=|127\.0\.0|[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+" | sed "s/^/info lines with an email, token or IP: /"
+info lines with an email, token or IP: 0
