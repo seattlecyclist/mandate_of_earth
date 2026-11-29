@@ -126,12 +126,18 @@ async fn empty_rooms_are_skipped_and_ended_matches_are_evicted() {
     assert_eq!((a.len(), b.len()), (1, 1));
     wait_end(&s, &a[0]).await;
     wait_end(&s, &b[0]).await;
-    s.tick(3_601);
+    // Saves run on blocking threads, which paused time does not wait for.
+    for _ in 0..2_000 {
+        s.tick(3_601);
+        if s.state(&a[0]).is_err() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    }
     assert!(
         s.state(&a[0]).is_err(),
-        "oldest ended match evicted from memory"
+        "oldest ended match evicted from memory once its log is stored"
     );
-    tokio::task::yield_now().await;
     assert!(
         s.replay(&a[0]).is_ok(),
         "its replay is served from the log store"

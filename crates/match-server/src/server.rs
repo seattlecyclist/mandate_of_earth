@@ -6,7 +6,7 @@
 //! ended matches stay in memory; every ended match's signed log is saved to
 //! the [`LogStore`], which serves replays after that.
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -61,7 +61,10 @@ struct Inner {
     signer: Arc<Signer>,
     lobby: Mutex<Lobby>,
     matches: Mutex<BTreeMap<MatchId, Handle>>,
+    /// Ended matches whose logs are stored, oldest first; only these are evicted.
     ended: Mutex<VecDeque<MatchId>>,
+    /// Ended matches with a save in flight.
+    saving: Mutex<BTreeSet<MatchId>>,
     store: Arc<dyn LogStore>,
 }
 
@@ -107,6 +110,7 @@ impl MatchServer {
             signer,
             matches: Mutex::new(BTreeMap::new()),
             ended: Mutex::new(VecDeque::new()),
+            saving: Mutex::new(BTreeSet::new()),
             store: Arc::new(MemoryStore::default()),
         }))
     }
@@ -155,21 +159,53 @@ impl MatchServer {
         out
     }
 
+    /// Save newly ended matches' logs off the runtime. A match joins `ended`,
+    /// and may be evicted, only once its log is stored, so a replay is always
+    /// served from memory or from the store. A failed save is retried next tick
+    /// (unless the store refuses the log outright); until then the match counts
+    /// as live, which holds back house-only rooms while the store is down.
     fn retire(&self) {
+        let s = &self.0;
+        let todo: Vec<(MatchId, String)> = {
+            let matches = lock(&s.matches);
+            let ended = lock(&s.ended);
+            let mut saving = lock(&s.saving);
+            let mut todo = Vec::new();
+            for (id, h) in matches.iter() {
+                if ended.contains(id) || saving.contains(id) {
+                    continue;
+                }
+                if let Some(log) = h.lock().log.clone() {
+                    saving.insert(id.clone());
+                    todo.push((id.clone(), log));
+                }
+            }
+            todo
+        };
+        for (id, log) in todo {
+            let me = self.clone();
+            tokio::task::spawn_blocking(move || {
+                let done = match me.0.store.save(&id, &log) {
+                    Ok(()) | Err(Error::Limit(_)) => true,
+                    Err(_) => false,
+                };
+                me.saved(id, done);
+            });
+        }
+    }
+
+    fn saved(&self, id: MatchId, done: bool) {
         let s = &self.0;
         let mut matches = lock(&s.matches);
         let mut ended = lock(&s.ended);
-        for (id, h) in matches.iter() {
-            let log = h.lock().log.clone();
-            if let Some(log) = log.filter(|_| !ended.contains(id)) {
-                ended.push_back(id.clone());
-                let (store, id) = (s.store.clone(), id.clone());
-                tokio::task::spawn_blocking(move || store.save(&id, &log));
-            }
+        lock(&s.saving).remove(&id);
+        if !done {
+            return;
         }
+        ended.push_back(id);
         while ended.len() > s.cfg.keep_ended {
-            if let Some(id) = ended.pop_front() {
-                matches.remove(&id);
+            if let Some(old) = ended.pop_front() {
+                matches.remove(&old);
             }
         }
     }
