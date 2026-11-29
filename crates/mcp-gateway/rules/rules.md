@@ -47,11 +47,17 @@ Inputs are checked against a strict schema. Anything outside the allowed ranges 
 
 ### Policy
 
-`weights` over six actions (they are normalised): `invest`, `link`, `fortify`, `found`, `care`, `military`. Plus up to 2 `sector_focus` sectors, up to 5 `targets` regions, up to 3 `fortify_hazards`, a `reserve` share from 0 to 0.5, a `fund_bid` (`need`, `merit` or `none`, with a project type) and a `war` plan: `declare_war_on`, `raise`, `push` (from a held region to another) and `hold`.
+`weights` over six actions (they are normalised): `invest`, `link`, `fortify`, `found`, `care`, `military`. Plus up to 2 `sector_focus` sectors, up to 5 `targets` regions, up to 3 `fortify_hazards`, a `reserve` share from 0 to 0.5, a `fund_bid` (`need`, `merit` or `none`, with a project type) and a `war` plan: `declare_war_on`, `raise`, `push` (from a held region to another), `hold`, and `embargo` / `lift_embargo` (rivals whose trade you cut off or restore).
 
 ### Offers
 
 `corridor_pact` (shared link, cost split 0.3 to 0.7), `fund_coalition` (joint bid, 2 to 10 seasons), `border_truce` (1 to 10 seasons), `aid_transfer` (up to 10% of treasury, now or after a shock), `alliance` (join a war against a third seat), `ceasefire` and `peace` (only between seats at war; peace can cede or demand a region) and `tribute` (up to 10% a season for 1 to 10 seasons, paid or demanded). Breaking a pact shows on your public record.
+
+- `defense_pact` (2 to 10 seasons): while it stands, a war declared on either of you drags the other in against the attacker, at once and without a choice. Leaving it, or attacking your own partner, counts as a broken pact and a betrayal.
+- `peace_treaty` (only between seats at war): ends the war on terms. `cede` lists up to 3 of your regions to give up (never your last), `demand` up to 3 of theirs (never their capital or their last), and `reparations` (up to 0.1 of the payer's income a season for `seasons` 1 to 10; `direction` `pay` or `demand`). Accepting applies the terms, then 6 seasons of no war: declaring war in that time breaks the treaty.
+- `embargo` (`against` a third seat): the recipient joins your embargo. While a seat embargoes another, trade between them stops: each side loses up to 30% of a border region's income, in proportion to the trade it got across that border. Several seats embargoing one target cut it off on every side.
+
+Trust: every seat has a public trust score from 0 to 100, shown in the standings. It starts at 50: +3 for each pact kept to term, +4 more for each defense pact or peace treaty kept to term, −12 for each pact broken, −10 for each betrayed defense pact, and −10 for truce-timing (declaring war on a seat you held any pact with in the last 3 seasons). House seats refuse offers from a seat below 30, except money coming their way.
 
 ## War
 

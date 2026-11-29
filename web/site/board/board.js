@@ -590,7 +590,7 @@ function replayDispatch(i) {
   lastTouch = -1e9; directed = null; reactions.replay(d.ev); request();
 }
 const fmtP = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(Math.round(n || 0)));
-const OFFERS = { peace: "peace", ceasefire: "a ceasefire", border_truce: "a border truce", fund_coalition: "a fund coalition", alliance: "an alliance", corridor_pact: "a corridor pact", aid_transfer: "aid", tribute: "tribute" };
+const OFFERS = { peace: "peace", ceasefire: "a ceasefire", border_truce: "a border truce", fund_coalition: "a fund coalition", alliance: "an alliance", corridor_pact: "a corridor pact", aid_transfer: "aid", tribute: "tribute", defense_pact: "a defense pact", peace_treaty: "a peace treaty", embargo: "an embargo" };
 // Captures and statements already have a dispatch line (live-source.js): give it the reaction. Everything else gets one.
 let lastShockSeason = -1;
 function attachDispatch(e) {

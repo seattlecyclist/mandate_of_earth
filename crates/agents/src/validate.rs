@@ -389,11 +389,41 @@ fn validate_war(w: &WarPlan, ctx: &MomentContext, issues: &mut Issues) -> WarPla
             _ => Ok(()),
         }
     });
+    let embargo = filter_list(
+        &w.embargo,
+        MAX_WAR_ENTRIES,
+        "policy.war.embargo",
+        issues,
+        |s| {
+            if !ctx.rivals.contains(s) {
+                Err("not a rival")
+            } else if ctx.embargoing.contains(s) {
+                Err("already embargoed")
+            } else {
+                Ok(())
+            }
+        },
+    );
+    let lift_embargo = filter_list(
+        &w.lift_embargo,
+        MAX_WAR_ENTRIES,
+        "policy.war.lift_embargo",
+        issues,
+        |s| {
+            if ctx.embargoing.contains(s) {
+                Ok(())
+            } else {
+                Err("not embargoed by you")
+            }
+        },
+    );
     WarPlan {
         declare_war_on,
         raise,
         push,
         hold,
+        embargo,
+        lift_embargo,
     }
 }
 
@@ -512,6 +542,70 @@ fn validate_offer(
                     direction: *direction,
                 },
                 None => return bad("tribute share must be above 0 and at most 0.1".into()),
+            }
+        }
+        OfferTerms::DefensePact { seasons } => {
+            if !seasons_ok(*seasons, 2) {
+                return bad("defense pact seasons must be 2 to 10".into());
+            }
+            ValidOffer::DefensePact { seasons: *seasons }
+        }
+        OfferTerms::PeaceTreaty {
+            cede,
+            demand,
+            reparations,
+            seasons,
+            direction,
+        } => {
+            if !at_war {
+                return bad("peace treaty needs a war with the recipient".into());
+            }
+            if cede.len() > 3 || demand.len() > 3 {
+                return bad("a treaty trades at most 3 regions each way".into());
+            }
+            if cede.iter().any(|r| !ctx.holds(r)) {
+                return bad("every `cede` region must be yours".into());
+            }
+            if demand.iter().any(|r| ctx.holder(r) != Some(&o.to)) {
+                return bad("every `demand` region must be the recipient's".into());
+            }
+            let mine = ctx.regions.values().filter(|h| h.as_ref() == Some(&ctx.me));
+            if cede.len() >= mine.count() {
+                return bad("you can't cede your last region".into());
+            }
+            let Some(reparations_permille) = permille(*reparations).filter(|p| *p <= 100) else {
+                return bad("reparations must be 0 to 0.1".into());
+            };
+            if reparations_permille > 0 && !seasons_ok(*seasons, 1) {
+                return bad("reparation seasons must be 1 to 10".into());
+            }
+            let dedup = |v: &[TerritoryId]| {
+                let mut out: Vec<TerritoryId> = vec![];
+                for r in v {
+                    if !out.contains(r) {
+                        out.push(r.clone());
+                    }
+                }
+                out
+            };
+            ValidOffer::PeaceTreaty {
+                cede: dedup(cede),
+                demand: dedup(demand),
+                reparations_permille,
+                seasons: if reparations_permille > 0 {
+                    *seasons
+                } else {
+                    0
+                },
+                direction: *direction,
+            }
+        }
+        OfferTerms::Embargo { against } => {
+            if against == &o.to || !ctx.rivals.contains(against) {
+                return bad("embargo `against` must be a third rival".into());
+            }
+            ValidOffer::Embargo {
+                against: against.clone(),
             }
         }
     };

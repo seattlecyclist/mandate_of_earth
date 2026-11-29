@@ -28,7 +28,7 @@ pub fn step(map: &Map, t: &Tuning, seed: u64, s: &mut State) -> Vec<SeasonEvent>
     }
     s.pending.clear();
     let migrants_before: Vec<Fx> = s.blocs.iter().map(|b| b.migrants_in).collect();
-    income(t, s);
+    income(map, t, s);
     diplomacy::tribute(s, t, &mut ev);
     military::upkeep(t, s);
     fund_round(map, s, &mut ev);
@@ -53,9 +53,10 @@ pub fn step(map: &Map, t: &Tuning, seed: u64, s: &mut State) -> Vec<SeasonEvent>
     ev
 }
 
-fn income(t: &Tuning, s: &mut State) {
-    for b in 0..s.blocs.len() {
-        let inc = t.tax * s.bloc_output(b);
+fn income(map: &Map, t: &Tuning, s: &mut State) {
+    let embargoed = diplomacy::embargo_losses(map, t, s);
+    for (b, lost) in embargoed.into_iter().enumerate() {
+        let inc = t.tax * s.bloc_output(b) - lost;
         let bloc = &mut s.blocs[b];
         bloc.treasury = (bloc.treasury + inc).min(inc * t.treasury_cap_seasons);
     }

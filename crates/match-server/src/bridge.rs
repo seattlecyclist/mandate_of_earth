@@ -100,6 +100,27 @@ fn describe(map: &Map, o: &Offer) -> ValidOffer {
                 TributeDirection::Demand
             },
         },
+        Offer::DefensePact { seasons } => ValidOffer::DefensePact { seasons: *seasons },
+        Offer::PeaceTreaty {
+            cede,
+            demand,
+            share,
+            seasons,
+            proposer_pays,
+        } => ValidOffer::PeaceTreaty {
+            cede: cede.iter().map(|&r| region(map, r)).collect(),
+            demand: demand.iter().map(|&r| region(map, r)).collect(),
+            reparations_permille: pm(*share),
+            seasons: *seasons,
+            direction: if *proposer_pays {
+                TributeDirection::Pay
+            } else {
+                TributeDirection::Demand
+            },
+        },
+        Offer::Embargo { against } => ValidOffer::Embargo {
+            against: seat(*against as usize),
+        },
     }
 }
 
@@ -135,6 +156,10 @@ pub fn context(m: &Match, b: usize, moment_id: &str) -> MomentContext {
                 from: seat(p.from as usize),
                 terms: describe(map, &p.offer),
             })
+            .collect(),
+        embargoing: (0..n)
+            .filter(|&x| s.embargo[b] & (1 << x) != 0)
+            .map(seat)
             .collect(),
     }
 }
@@ -204,6 +229,23 @@ fn offer_input(o: &ValidOffer, blocs: usize) -> Option<OfferInput> {
             share: f(*share_permille),
             seasons: *seasons,
         },
+        ValidOffer::DefensePact { seasons } => OfferInput::DefensePact { seasons: *seasons },
+        ValidOffer::PeaceTreaty {
+            cede,
+            demand,
+            reparations_permille,
+            seasons,
+            direction,
+        } => OfferInput::PeaceTreaty {
+            cede: cede.iter().map(|r| r.0.clone()).collect(),
+            demand: demand.iter().map(|r| r.0.clone()).collect(),
+            reparations: f(*reparations_permille),
+            seasons: *seasons,
+            proposer_pays: *direction == TributeDirection::Pay,
+        },
+        ValidOffer::Embargo { against } => OfferInput::Embargo {
+            against: bloc(against, blocs)? as u8,
+        },
     })
 }
 
@@ -232,6 +274,23 @@ pub fn apply_propose_ev(
                     target: target as u8,
                 },
             ) {
+                ev.extend(e);
+            }
+        }
+        let embargo = |list: &[mandate_types::SeatId], on: bool| {
+            list.iter()
+                .filter_map(|s| bloc(s, n))
+                .map(move |target| MomentInput::Embargo {
+                    target: target as u8,
+                    on,
+                })
+                .collect::<Vec<_>>()
+        };
+        let changes = embargo(&pol.war.lift_embargo, false)
+            .into_iter()
+            .chain(embargo(&pol.war.embargo, true));
+        for input in changes {
+            if let Ok(e) = m.apply(b, input) {
                 ev.extend(e);
             }
         }

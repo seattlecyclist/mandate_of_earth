@@ -48,8 +48,9 @@ Combat: attack = forces x supply x (1 + 0.1 x tech); defence = forces x terrain 
 An attack takes a region if it beats 1.2 x defence, with a little seeded luck. Capitals defend at double strength. \
 Conquered regions lose wellbeing and add unrest for 4 seasons.
 
-Offers are binding terms: corridor_pact, fund_coalition, border_truce, aid_transfer, alliance, ceasefire, peace, tribute. \
-Every pact kept or broken shows on your public record, which every rival reads.
+Offers are binding terms: corridor_pact, fund_coalition, border_truce, aid_transfer, alliance, ceasefire, peace, tribute, \
+defense_pact (a war on either drags the other in), peace_treaty (regions and reparations), embargo. \
+Every pact kept or broken shows on your public record and trust score (0 to 100), which every rival reads.
 
 Victory paths, any of which can end the match early: \
 Dominion, from season 15, hold every rival capital or a quarter of the regions you did not start with. \
@@ -103,8 +104,15 @@ pub struct Standing {
     pub kept: u32,
     /// Pacts broken this match.
     pub broken: u32,
+    /// Public trust score, 0 to 100 (50 at the start).
+    #[serde(default = "start_trust")]
+    pub trust: u8,
     /// Last public statement; untrusted.
     pub statement: String,
+}
+
+fn start_trust() -> u8 {
+    50
 }
 
 /// One region in the digest. Numbers are engine units, already rounded.
@@ -274,8 +282,8 @@ fn render_digest(ctx: &MomentContext, d: &Digest, lim: Limits) -> String {
     s.push_str("\nStandings (score is permille of the leader):\n");
     for st in &d.standings {
         s.push_str(&format!(
-            "#{} {} score={} regions={} pacts kept={} broken={}",
-            st.rank, st.seat.0, st.score_permille, st.regions, st.kept, st.broken
+            "#{} {} score={} regions={} pacts kept={} broken={} trust={}",
+            st.rank, st.seat.0, st.score_permille, st.regions, st.kept, st.broken, st.trust
         ));
         if st.seat != ctx.me && !st.statement.is_empty() {
             s.push_str(" said: ");
@@ -406,6 +414,42 @@ fn offer_line(o: &ValidOffer) -> String {
                 crate::moment::TributeDirection::Demand => "paid by you to them",
             }
         ),
+        ValidOffer::DefensePact { seasons } => {
+            format!("defense pact for {seasons} seasons: a war on either drags the other in")
+        }
+        ValidOffer::PeaceTreaty {
+            cede,
+            demand,
+            reparations_permille,
+            seasons,
+            direction,
+        } => {
+            let ids = |v: &[mandate_types::TerritoryId]| {
+                v.iter()
+                    .map(|r| r.0.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            };
+            let mut t = "peace treaty".to_string();
+            if !cede.is_empty() {
+                t.push_str(&format!("; they give you {}", ids(cede)));
+            }
+            if !demand.is_empty() {
+                t.push_str(&format!("; you give them {}", ids(demand)));
+            }
+            if *reparations_permille > 0 {
+                t.push_str(&format!(
+                    "; reparations of {} of income per season for {seasons} seasons, {}",
+                    pct(reparations_permille),
+                    match direction {
+                        crate::moment::TributeDirection::Pay => "paid by them to you",
+                        crate::moment::TributeDirection::Demand => "paid by you to them",
+                    }
+                ));
+            }
+            t
+        }
+        ValidOffer::Embargo { against } => format!("join their embargo on {}", against.0),
     }
 }
 
@@ -436,11 +480,12 @@ pub fn respond_prompt(brief: &Brief, ctx: &MomentContext, d: &Digest) -> Option<
             .filter(|st| ctx.offers_to_me.iter().any(|o| o.from == st.seat))
         {
             s.push_str(&format!(
-                "{} rank #{} kept={} broken={} said: {}\n",
+                "{} rank #{} kept={} broken={} trust={} said: {}\n",
                 st.seat.0,
                 st.rank,
                 st.kept,
                 st.broken,
+                st.trust,
                 fence(
                     &format!("rival:{}", st.seat.0),
                     &st.statement,

@@ -48,6 +48,15 @@ pub struct Record {
     pub kept: u16,
     /// Pacts broken.
     pub broken: u16,
+    /// Defense pacts and peace treaties kept to term (also counted in `kept`).
+    #[serde(default)]
+    pub honoured: u16,
+    /// Wars declared on a bloc it held a pact with in the last few seasons.
+    #[serde(default)]
+    pub truce_timing: u16,
+    /// Defense pacts broken (also counted in `broken`).
+    #[serde(default)]
+    pub betrayals: u16,
 }
 
 /// A bloc's changing values.
@@ -132,6 +141,8 @@ pub struct State {
     pub due: Vec<(u8, crate::moments::Due)>,
     /// For each pair of blocs (`a·n + b`), bit k set if they held a pact k seasons ago (bit 0 = the season just played).
     pub pact_seasons: Vec<u16>,
+    /// For each bloc, a bitmask of the blocs it embargoes.
+    pub embargo: Vec<u8>,
 }
 
 impl State {
@@ -208,6 +219,7 @@ impl State {
             outcome: None,
             due: Vec::new(),
             pact_seasons: vec![0; n * n],
+            embargo: vec![0; n],
         };
         let total: Fx = s.regions.iter().map(|r| r.output).sum();
         s.research_unit = total / Fx::int(n as i64);

@@ -41,6 +41,7 @@ pub fn gulf_context() -> MomentContext {
                 split_permille: 600,
             },
         }],
+        embargoing: Default::default(),
     }
 }
 
@@ -63,6 +64,7 @@ pub fn gulf_digest() -> crate::prompt::Digest {
         regions,
         kept: 1,
         broken,
+        trust: 50,
         statement: said.into(),
     };
     Digest {
