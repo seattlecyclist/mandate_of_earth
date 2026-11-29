@@ -19,6 +19,11 @@ const STRIKE_SEASON: u32 = 9;
 /// Season from which the Industrialist will seize a weakly held border region
 /// from a rival behind it in the standings.
 const SEIZE_SEASON: u32 = 19;
+/// A capital with fewer forces than this never launches a push; war is fought from elsewhere.
+const CAPITAL_GARRISON: u32 = 4;
+/// From this season, a seat holding at least `IDLE_FORCES` in one region with no war on puts them to use.
+const IDLE_SEASON: u32 = 10;
+const IDLE_FORCES: u32 = 6;
 /// Most fronts a persona opens at once.
 const FRONTS: usize = 2;
 /// From this season the houses may turn on a runaway leader: one whose nearest rival is at most
@@ -301,7 +306,10 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
                 ));
             }
             if offers.len() < MAX_OFFERS {
-                if let Some(w) = weakest.filter(|w| offers.iter().all(|o| &o.to != *w)) {
+                if let Some(w) = weakest
+                    .filter(|w| offers.iter().all(|o| &o.to != *w))
+                    .filter(|w| v.standing(w).is_none_or(|s| s.rank != 1))
+                {
                     offers.push(offer(
                         w,
                         OfferTerms::AidTransfer {
@@ -475,6 +483,35 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
             }
         }
     }
+    // Idle army: a big force with no war on seizes a weakly held border region from a trailing rival.
+    if matches!(persona, Persona::Steward | Persona::Connector)
+        && ctx.at_war_with.is_empty()
+        && d.season >= IDLE_SEASON
+        && v.my_forces() >= IDLE_FORCES
+    {
+        let me_rank = v.my_rank();
+        let prey = rivals
+            .iter()
+            .filter(|r| v.standing(r).is_some_and(|s| s.rank > me_rank))
+            .filter_map(|r| v.soft_border_of(r).first().map(|b| (*r, *b)))
+            .find(|(_, b)| b.forces * 3 <= v.my_forces());
+        if let (Some((t, region)), Some(c)) = (prey, &capital) {
+            policy.weights.military = policy.weights.military.max(0.3);
+            policy.war.declare_war_on.push(t.clone());
+            policy.war.raise.push(c.clone());
+            policy.war.push.push(Push {
+                from: c.clone(),
+                to: region.id.clone(),
+            });
+            offers.retain(|o| &o.to != t);
+            statement = format!(
+                "{} left {} undefended. Idle forces help no one.",
+                t.0, region.name
+            );
+            reason =
+                "Idle army: take an under-defended border region from a trailing rival.".into();
+        }
+    }
     // Gang up on a runaway leader: once someone is clearly ahead, the chasing houses go to war
     // with them together.
     if let Some(leader) = v.runaway(persona) {
@@ -507,6 +544,24 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
                     },
                 ),
             );
+        }
+    }
+    // Never march the capital's garrison away: launch from the strongest other region, or not at all.
+    if let Some(c) = capital.as_ref().filter(|_| !policy.war.push.is_empty()) {
+        let at = |id: &TerritoryId| d.mine.iter().find(|r| &r.id == id).map_or(0, |r| r.forces);
+        if at(c) < CAPITAL_GARRISON {
+            let alt = d
+                .mine
+                .iter()
+                .filter(|r| &r.id != c && ctx.holds(&r.id))
+                .max_by_key(|r| (r.forces, std::cmp::Reverse(r.id.clone())))
+                .filter(|r| r.forces >= CAPITAL_GARRISON)
+                .map(|r| r.id.clone());
+            if let Some(a) = alt {
+                for p in policy.war.push.iter_mut().filter(|p| &p.from == c) {
+                    p.from = a.clone();
+                }
+            }
         }
     }
     offers.truncate(MAX_OFFERS);
