@@ -1,0 +1,17 @@
+# Demo: get_moment shows the victory race and warns of a rival close to winning
+# branch claude/project-thread-227x4d @ 851006e
+
+$ cargo test -q -p mandate-mcp-gateway --test wait 2>&1 | tail -3
+........
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ grep -n -A7 "### Stopping a rival" crates/mcp-gateway/rules/rules.md
+69:### Stopping a rival
+70-
+71-`get_moment` carries `race`: each seat's best path, its `progress` (0 to 1) and `progress_by_path`. When a rival passes 0.8 on any path it also carries `threat`. Leading on score does not stop a path victory, so answer a threat at the moment you see it:
+72-
+73-- Dominion: fortify your home capital (capitals defend at double strength), retake lost regions, and make peace or pacts with the other rivals against the conqueror.
+74-- Ascendancy: there is no ratio or vote to break, so go to war on the researcher and take its most productive regions before it finishes the track.
+75-- Renown: it is measured against the next rival, so raise your own Renown (wonders, visitors, residents) and take the regions that give it most.
+76-- Prosperity: only its starting land counts, and its people must stay as well off, so war on that home land: conquered regions lose wellbeing.
