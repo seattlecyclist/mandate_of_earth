@@ -169,3 +169,32 @@ fn weights_always_sum_to_1000() {
         [334, 333, 333, 0, 0, 0]
     );
 }
+
+#[test]
+fn pushes_take_waypoints_and_the_old_form_still_parses() {
+    let text = r#"{"policy":{"weights":{"military":1},
+      "war":{"declare_war_on":["blue"],"push":[
+        {"from":"us-tx-houston","to":"us-la-lafayette",
+         "via":["us-la-batonrouge","us-ga-atlanta","nope","us-ms-jackson"]},
+        {"from":"us-tx-houston","to":"us-la-batonrouge"}]}},
+      "statement":"Blue's river towns are ours by spring."}"#;
+    let (v, issues) = validate_propose(text, &gulf_context());
+    let war = v.policy.unwrap().war;
+    // Gold's Atlanta (no war) and an unknown id are dropped; the push keeps the rest.
+    assert_eq!(issues.len(), 2, "{issues:?}");
+    assert_eq!(
+        war.push[0].via,
+        vec![t("us-la-batonrouge"), t("us-ms-jackson")]
+    );
+    assert_eq!(
+        war.push[0].chain(),
+        ["us-la-batonrouge", "us-ms-jackson", "us-la-lafayette"]
+    );
+    // The single-hop form is an order with no waypoints, and serialises as it always did.
+    assert!(war.push[1].via.is_empty());
+    assert_eq!(war.push[1].chain(), ["us-la-batonrouge"]);
+    assert_eq!(
+        serde_json::to_string(&war.push[1]).unwrap(),
+        r#"{"from":"us-tx-houston","to":"us-la-batonrouge"}"#
+    );
+}

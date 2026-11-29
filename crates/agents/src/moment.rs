@@ -135,15 +135,36 @@ pub struct FundBid {
     pub project: Option<String>,
 }
 
-/// One move along a front: push forces from a held region into another.
+/// One war order: push from a held region toward an objective, optionally
+/// through waypoints taken in turn (`from -> via[0] -> ... -> to`). The engine
+/// keeps the order going between moments: when a step falls it moves on to the
+/// next, and a step off the frontier is reached by the shortest road through
+/// enemy land. The old `{from, to}` form is the same order with no waypoints.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Push {
     /// Region the forces start from; must be held by this seat.
     pub from: TerritoryId,
-    /// Region to march on or assault.
+    /// The objective: the region to march on or assault last. Need not border your land.
     pub to: TerritoryId,
+    /// Regions to take on the way, in order (at most [`MAX_PUSH_VIA`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub via: Vec<TerritoryId>,
 }
+
+impl Push {
+    /// The regions to take, in order: the waypoints, then the objective.
+    pub fn chain(&self) -> Vec<String> {
+        self.via
+            .iter()
+            .chain([&self.to])
+            .map(|r| r.0.clone())
+            .collect()
+    }
+}
+
+/// Most waypoints in one push.
+pub const MAX_PUSH_VIA: usize = 4;
 
 /// What the executor does with the military weight between moments.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

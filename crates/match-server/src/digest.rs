@@ -4,14 +4,16 @@
 
 use std::collections::BTreeMap;
 
-use mandate_agents::prompt::{Digest, RegionLine, Standing};
-use mandate_engine::{executor, Due, Fx, Match, SeasonEvent};
+use mandate_agents::prompt::{Digest, FrontLine, OrderLine, RegionLine, Standing};
+use mandate_engine::{executor, military, Due, Fx, Match, SeasonEvent};
 use mandate_types::SeatId;
 
 use crate::bridge::seat;
 
 /// Regions listed per side of the digest.
 pub const MAX_REGIONS: usize = 8;
+/// Frontier edges listed.
+pub const MAX_FRONTS: usize = 12;
 /// Recent events listed.
 pub const MAX_EVENTS: usize = 10;
 
@@ -109,6 +111,7 @@ pub fn digest(
                 kept: rec(i).kept as u32,
                 broken: rec(i).broken as u32,
                 statement: statements.get(&seat(i)).cloned().unwrap_or_default(),
+                capital: Some(m.map().regions[s.blocs[i].capital as usize].id.clone()),
             }
         })
         .collect();
@@ -136,8 +139,68 @@ pub fn digest(
             .take(MAX_REGIONS)
             .map(|&r| line(m, r))
             .collect(),
+        fronts: fronts(m, b),
+        war_orders: war_orders(m, b),
         events: describe(m, recent),
         directive,
         current_policy: None,
     }
+}
+
+/// Bloc `b`'s frontier edges: enemy edges first, then by the neighbour's output
+/// (highest first), then by region index. At most [`MAX_FRONTS`].
+pub fn fronts(m: &Match, b: usize) -> Vec<FrontLine> {
+    let (map, s) = (m.map(), m.state());
+    let n = s.blocs.len();
+    let mut edges = military::frontier(map, s, b);
+    let enemy = |j: u16| s.at_war(b, s.regions[j as usize].owner as usize);
+    edges.sort_by_key(|&(i, j)| {
+        (
+            !enemy(j),
+            std::cmp::Reverse(s.regions[j as usize].output),
+            j,
+            i,
+        )
+    });
+    edges
+        .into_iter()
+        .take(MAX_FRONTS)
+        .map(|(i, j)| {
+            let owner = s.regions[j as usize].owner as usize;
+            FrontLine {
+                from: map.regions[i as usize].id.clone(),
+                to: map.regions[j as usize].id.clone(),
+                holder: (owner < n).then(|| seat(owner)),
+                enemy: enemy(j),
+                link: military::is_link(map, i as usize, j as usize),
+            }
+        })
+        .collect()
+}
+
+/// Where each of bloc `b`'s war orders stands, in priority order.
+pub fn war_orders(m: &Match, b: usize) -> Vec<OrderLine> {
+    let (map, s) = (m.map(), m.state());
+    let id = |r: u16| map.regions[r as usize].id.clone();
+    s.blocs[b]
+        .policy
+        .orders
+        .iter()
+        .zip(military::order_status(map, s, b))
+        .filter_map(|(chain, st)| {
+            Some(OrderLine {
+                to: id(*chain.last()?),
+                step: (st.step + 1).min(255) as u8,
+                steps: chain.len().min(255) as u8,
+                goal: st.goal.map(id),
+                striking: st.target.map(id),
+                state: match (st.goal, st.target) {
+                    (None, _) => "done",
+                    (Some(_), Some(_)) => "advancing",
+                    (Some(_), None) => "blocked",
+                }
+                .into(),
+            })
+        })
+        .collect()
 }

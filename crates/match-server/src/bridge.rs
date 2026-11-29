@@ -159,8 +159,10 @@ pub fn policy_input(p: &ValidPolicy) -> PolicyInput {
             Some(BidStyle::Merit) => mandate_engine::BidStyle::Return,
             _ => mandate_engine::BidStyle::Need,
         },
-        fronts: p.war.push.iter().map(|x| x.to.0.clone()).collect(),
+        // Every push is a war order: its waypoints, then its objective.
+        fronts: vec![],
         hold: p.war.hold.iter().map(|x| x.0.clone()).collect(),
+        orders: p.war.push.iter().map(|x| x.chain()).collect(),
     }
 }
 

@@ -142,10 +142,17 @@ pub fn policy_schema() -> Value {
                     "raise": region_list("Your regions to raise forces in.", MAX_WAR_ENTRIES),
                     "push": {
                         "type": "array", "maxItems": MAX_WAR_ENTRIES,
-                        "description": "Fronts: march from your region on a region that is unheld or held by an enemy.",
+                        "description": "War orders, first is top priority: push from your region toward an objective `to` that is unheld or held by an enemy, through optional `via` waypoints taken in turn. The code moves to the next step when one falls, and reaches a step off your border by the shortest road through enemy land.",
                         "items": {
                             "type": "object", "additionalProperties": false, "required": ["from", "to"],
-                            "properties": { "from": { "type": "string" }, "to": { "type": "string" } }
+                            "properties": {
+                                "from": { "type": "string" },
+                                "to": { "type": "string", "description": "The objective; need not border your land." },
+                                "via": {
+                                    "type": "array", "items": { "type": "string" }, "maxItems": MAX_PUSH_VIA,
+                                    "description": "Regions to take first, in order, such as [\"us-nj-newark\"] on the way from Philadelphia to New York."
+                                }
+                            }
                         }
                     },
                     "hold": region_list("Your regions to garrison.", MAX_WAR_ENTRIES)
