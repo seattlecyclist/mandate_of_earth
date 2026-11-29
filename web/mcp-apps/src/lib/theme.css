@@ -1,0 +1,34 @@
+/* War Room, dark: the approved Mandate of Earth look (landing L2, board B7). Fonts are inlined at build. */
+:root {
+  --bg: #17241c; --panel: #1c2c22; --well: #132019;
+  --ink: #dfe6d8; --head: #eef2ea; --body: #a9b8ac; --dim: #7f9687;
+  --rule: #2f4a39; --rule2: #3d6b4f;
+  --brass: #b98a2e; --brass2: #d9b25e; --alarm: #e5533f; --ok: #8fc79a;
+  --red: #f0503b; --blue: #5b93e6; --green: #b783e0; --gold: #f0a72e;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --sans: "IBM Plex Sans", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 var(--sans); }
+body { padding: 16px; }
+h1, h2, h3 { font-family: var(--display); text-transform: uppercase; color: var(--head); letter-spacing: .02em; margin: 0; font-weight: 700; line-height: 1.05; }
+h1 { font-size: 30px; } h2 { font-size: 20px; } h3 { font-size: 16px; }
+p { color: var(--body); margin: 6px 0; }
+.k { font: 500 11px/1.3 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+.k.brass { color: var(--brass2); }
+.rule { border: 0; border-top: 1px solid var(--rule); margin: 14px 0; }
+.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; padding: 14px; }
+button { font: 600 12px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; cursor: pointer; border-radius: 3px; padding: 10px 14px; border: 1px solid var(--rule2); background: transparent; color: var(--ink); }
+button.primary { background: var(--brass); border-color: var(--brass2); color: #17170f; }
+button.primary:hover:not(:disabled) { background: var(--brass2); }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--brass2); outline-offset: 2px; }
+textarea, input[type=text] { width: 100%; background: var(--well); color: var(--ink); border: 1px solid var(--rule2); border-radius: 3px; padding: 10px 12px; font: 14px/1.55 var(--sans); }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.grow { flex: 1; }
+.status { font: 500 12px/1.4 var(--mono); color: var(--dim); }
+.status.ok { color: var(--ok); } .status.bad { color: var(--alarm); }
+.seat { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 6px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

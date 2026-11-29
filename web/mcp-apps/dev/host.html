@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Views test host</title>
+<style>
+  :root { --bg: #f4f3ef; --ink: #1d1d1b; --dim: #6b6a64; --line: #dcdad2; color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; display: grid; grid-template-columns: minmax(0, 1fr) 340px; height: 100vh; }
+  header { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; padding: 10px 18px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--dim); }
+  header b { color: var(--ink); }
+  select { font: inherit; padding: 3px 6px; }
+  #chat { overflow: auto; padding: 20px 28px 60px; }
+  .turn { max-width: 820px; margin: 0 auto 16px; }
+  .user { background: #e8e6de; padding: 10px 14px; border-radius: 14px; width: fit-content; margin-left: auto; max-width: 70%; }
+  .agent { padding: 2px 2px; }
+  .tool { font: 12px ui-monospace, monospace; color: var(--dim); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; margin: 6px 0; }
+  iframe { width: 100%; border: 1px solid var(--line); border-radius: 12px; display: block; height: 200px; background: #fff; }
+  #log { border-left: 1px solid var(--line); overflow: auto; font: 11px/1.45 ui-monospace, monospace; padding: 10px; background: #fbfaf7; }
+  #log div { padding: 3px 0; border-bottom: 1px dashed var(--line); white-space: pre-wrap; word-break: break-word; }
+  #log .in { color: #22577a; } #log .out { color: #7a3e22; }
+  body.grid-1 { grid-template-columns: 1fr; }
+  body.demo { height: auto; } body.demo #chat { overflow: visible; } body.grid-1 #log { display: none; }
+</style>
+</head>
+<body>
+<header><b>Views test host</b> a stand-in for an MCP Apps host (sandboxed frame, strict CSP, JSON-RPC over postMessage)
+  <label>scenario <select id="pick"></select></label><span id="mode"></span>
+  <label><input type="checkbox" id="showlog" checked> protocol log</label>
+</header>
+<main id="chat"></main>
+<aside id="log" aria-label="Protocol log"></aside>
+<script type="module" src="host.js"></script>
+</body>
+</html>
