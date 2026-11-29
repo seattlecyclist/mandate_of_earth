@@ -77,6 +77,14 @@ export const SCENARIOS = {
     args: { match_id: "us-4471" },
     tools: redPhoneSim(MOMENTS, 13),
   },
+  "red phone: gateway without draft_at": {
+    view: "match-live",
+    ask: "How is our match going?",
+    agent: "Here's the live match. Your moment just opened.",
+    tool: "get_moment",
+    args: { match_id: "us-4471" },
+    tools: redPhoneSim(MOMENTS, 13, { legacy: true }),
+  },
   "live match: a moment": {
     view: "match-live",
     ask: "How is our match going?",
