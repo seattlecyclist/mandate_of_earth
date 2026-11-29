@@ -274,10 +274,12 @@ pub fn pick(a: &Args) -> Res<String> {
         let json = serde_json::to_string(&best.log).map_err(|e| e.to_string())?;
         std::fs::write(p, json).map_err(|e| format!("write {p}: {e}"))?;
     }
-    let mut out = String::from("rating map seed seats ending seasons lead_changes wars gap\n");
+    let mut out = String::from(
+        "rating map seed seats ending seasons lead_changes wars taken capital_hits gap\n",
+    );
     for p in &picks {
         out += &format!(
-            "{:.1} {} seed {} [{}] {} s{} lead-changes {} wars {} gap {:.1}\n",
+            "{:.1} {} seed {} [{}] {} s{} lead-changes {} wars {} taken {} capital-hits {} gap {:.1}\n",
             p.rating,
             names[p.map],
             p.seed,
@@ -286,6 +288,8 @@ pub fn pick(a: &Args) -> Res<String> {
             p.seasons,
             p.lead_changes,
             p.wars,
+            p.land.moved(),
+            p.land.capital_assaults,
             p.gap
         );
     }

@@ -8,6 +8,7 @@ pub mod balance;
 pub mod cmd;
 pub mod cuts;
 pub mod house;
+pub mod land;
 pub mod maps;
 pub mod persona;
 pub mod pick;

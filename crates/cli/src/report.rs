@@ -154,7 +154,7 @@ pub fn render(rows: &[Row], maps: &[String]) -> String {
     }
 
     // Are scores comparable between maps?
-    let _ = writeln!(o, "\n## Maps\n\n| Map | Matches | Mean score | Score spread | Mean length | Wars per match |\n|---|---|---|---|---|---|");
+    let _ = writeln!(o, "\n## Maps\n\n| Map | Matches | Mean score | Score spread | Mean length | Wars per match | Regions taken per match | Matches where nothing moves |\n|---|---|---|---|---|---|---|---|");
     for (i, name) in maps.iter().enumerate() {
         let rs: Vec<&Row> = rows.iter().filter(|r| r.map == i).collect();
         let sc: Vec<f64> = rs
@@ -166,9 +166,12 @@ pub fn render(rows: &[Row], maps: &[String]) -> String {
             (sc.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / sc.len().max(1) as f64).sqrt();
         let len = rs.iter().map(|r| r.seasons as f64).sum::<f64>() / rs.len().max(1) as f64;
         let wars = rs.iter().map(|r| r.wars as f64).sum::<f64>() / rs.len().max(1) as f64;
+        let taken = rs.iter().map(|r| r.land.moved() as f64).sum::<f64>() / rs.len().max(1) as f64;
+        let still = rs.iter().filter(|r| r.land.moved() == 0).count() as f64 * 100.0
+            / rs.len().max(1) as f64;
         let _ = writeln!(
             o,
-            "| {name} | {} | {mean:.1} | {sd:.1} | {len:.1} | {wars:.2} |",
+            "| {name} | {} | {mean:.1} | {sd:.1} | {len:.1} | {wars:.2} | {taken:.1} | {still:.0}% |",
             rs.len()
         );
     }

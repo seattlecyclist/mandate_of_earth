@@ -1,5 +1,6 @@
 //! Many scripted matches in a row: the raw material of a balance report.
 
+use crate::land::Land;
 use crate::seats::{self, Seat};
 use crate::{cmd, Res};
 use mandate_engine::{Map, Match, Tuning};
@@ -56,6 +57,8 @@ pub struct Row {
     pub offers: usize,
     /// Offers accepted.
     pub accepted: usize,
+    /// Land that changed hands.
+    pub land: Land,
     /// Blocs in bloc order.
     pub blocs: Vec<Seated>,
 }
@@ -87,7 +90,8 @@ fn one(o: &Opts, i: u64) -> Res<Row> {
                 .clone()
         })
         .collect();
-    seats::play(&mut m, &seats)?;
+    let mut land = Land::default();
+    seats::play_with(&mut m, &seats, |m, ev| land.add(m, ev))?;
     let (wars, offers, accepted) = cmd::activity(m.log());
     let st = m.standings();
     let blocs = (0..o.blocs)
@@ -117,6 +121,7 @@ fn one(o: &Opts, i: u64) -> Res<Row> {
         wars,
         offers,
         accepted,
+        land,
         blocs,
     })
 }
