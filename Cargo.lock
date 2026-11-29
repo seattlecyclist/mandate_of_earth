@@ -1230,6 +1230,7 @@ dependencies = [
  "hmac 0.12.1",
  "http",
  "mandate-agents",
+ "mandate-social-gateway",
  "mandate-types",
  "rmcp",
  "schemars",

@@ -16,6 +16,7 @@ path = "src/main.rs"
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "json"] }
 mandate-types.workspace = true
 mandate-agents = { path = "../agents" }
+mandate-social-gateway = { path = "../social-gateway" }
 serde.workspace = true
 serde_json.workspace = true
 # chrono stays out: RUSTSEC-2026-0543.
