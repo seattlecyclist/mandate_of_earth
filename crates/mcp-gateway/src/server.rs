@@ -40,12 +40,13 @@ pub struct MoeServer {
     pub(crate) webhooks: Arc<crate::webhook::Webhooks>,
     pub(crate) social: Option<Arc<mandate_social_gateway::SocialService>>,
     pub(crate) share_codec: Arc<rmcp::model::RequestStateCodec>,
-    views: Arc<crate::apps::Views>,
+    pub(crate) views: Arc<crate::apps::Views>,
     pub(crate) world: Option<Arc<dyn mandate_types::services::WorldStore + Send + Sync>>,
     pub(crate) watchers: Arc<crate::phone::Watchers>,
     pub(crate) limits: Arc<crate::board::Limits>,
     pub(crate) waits: Arc<crate::wait::Waits>,
     pub(crate) charters: Arc<crate::charters::Charters>,
+    pub(crate) since: Arc<crate::since::Since>,
 }
 
 impl Default for MoeServer {
@@ -109,6 +110,7 @@ impl MoeServer {
             limits: Arc::default(),
             waits: Arc::default(),
             charters: Arc::default(),
+            since: Arc::default(),
             share_codec: Arc::new(
                 rmcp::model::RequestStateCodec::try_new(key).expect("32-byte key"),
             ),

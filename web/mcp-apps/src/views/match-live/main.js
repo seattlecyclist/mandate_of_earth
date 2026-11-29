@@ -2,14 +2,14 @@
 // map with who holds each state, fronts and armies, the moment your agent is deciding and its answer.
 import { connect, resultData, resultError } from "../../lib/bridge.js";
 import { $, esc, seatChip, seatColor } from "../../lib/dom.js";
-import { board, neighbours, stateName, properNames } from "../../lib/board.js";
+import { board, neighbours, stateName, properNames, useCountry, current } from "../../lib/board.js";
 import { situationHtml, decisionHtml, strengthHtml, setRegionNames } from "../../lib/moment.js";
 import { redPhone, callLine } from "./phone.js";
 import { supersession } from "../../lib/supersede.js";
 import { regions } from "../../lib/board.js";
 import { overlay } from "../../lib/overlay.js";
 import { telestrator } from "../../lib/telestrator.js";
-import { spoils, watchParty } from "../../lib/endgame.js";
+import { spoils, watchParty, posterWorld } from "../../lib/endgame.js";
 import { roster, nameOf, identityHtml, cardsHtml, statusText } from "../../lib/whoami.js";
 import { warRoom } from "../../lib/asks.js";
 import { createReactions } from "../../../../site/board/js/reactions/reactions.js";
@@ -18,8 +18,7 @@ import { deriveReactions } from "../../../../site/board/js/reactions/derive.js";
 setRegionNames(stateName);
 
 const POLL_MS = 5000, RING_POLL_MS = 2000;
-const COUNTRY = { us: "United States", brazil: "Brazil" };
-const abbr = (id) => id.replace(/^us-/, "").toUpperCase();
+import { COUNTRY, countryOf, abbr } from "../../lib/countries.js";
 const ui = { matchId: null, me: null, first: null, moment: null, secs: 0, decision: null, owners: {}, preview: null, phone: null, cursor: 0, over: false, feed: {}, R: new Map(), fedSeason: null };
 const PATH = { dominion: "military conquest", ascendancy: "science", renown: "culture", prosperity: "the economy", concord: "diplomacy" };
 
@@ -101,7 +100,22 @@ function whoami(m) {
   if (m) { $("#vstatus").textContent = statusText(d.season ?? m.season, d.events, ui.R, ui.me, { regionAbbr, before: (a) => (a && ui.prev?.[a]) || null }); $("#vstatus").hidden = false; }
 }
 
+// The board shows the match's country: the US is built in, another is fetched once (board.js useCountry).
+// Until it arrives, moments and feed updates wait; a country whose map can't be had says so on the board.
+let shown = "us", switching = null;
+function inCountry(id, then) {
+  const slug = countryOf(id) || "us";
+  if (slug === shown) return true;
+  if (switching?.slug !== slug) switching = { slug, p: useCountry(slug, callWhenReady).then((ok) => {
+    shown = slug; ui.lastState = null; dropReactions();
+    if (ok) posterWorld(current().world); else map.missing(COUNTRY[slug] || slug);
+  }) };
+  switching.p.then(then);
+  return false;
+}
+
 function showMoment(m) {
+  if (!inCountry(m.match_id, () => showMoment(m))) return;
   const { context: c = {}, digest: d = {} } = m.situation || {};
   ui.matchId = m.match_id; ui.me = c.me; ui.moment = m; ui.secs = m.seconds_left;
   // A model-called get_moment may send only the regions that changed hands since the seat's last moment.
@@ -189,7 +203,8 @@ function ended(e) {
 /** Who holds what from the public spectate feed, for when no moment is open; it also says when the match ends. */
 // ---- Map Reactions (web/site/board/js/reactions, shared with the watch page): each spectate poll's changes play on
 // the map, the camera follows the biggest one, and a region being taken shows its old holder until the strike lands.
-let reactions = null;
+let reactions = null, dropLayer = null;
+function dropReactions() { reactions?.clear(); dropLayer?.(); reactions = dropLayer = null; }
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 function react(next, events) {
   if (!reactions) {
@@ -198,7 +213,7 @@ function react(next, events) {
       onCommit: () => (ui.moment ? drawMap() : setMap({ owners: ui.owners, me: ui.me, taken: [], ...spot() })), request: () => map.redraw() });
     reactions.setSeats?.(() => (ui.feed.blocs || []).filter((b) => b.alive !== false).map((b) => b.seat));
     let looked = null;
-    map.addLayer((ctx, now, info) => {
+    dropLayer = map.addLayer((ctx, now, info) => {
       reactions.draw(ctx, now, { ...info, matrix: info.matrix.map((v) => v / info.pixelRatio) });
       const [ox, oy] = reactions.shake(now); $("#map").style.transform = ox || oy ? `translate(${ox.toFixed(1)}px,${oy.toFixed(1)}px)` : "";
       // The director camera, except while the phone frames its options.
@@ -219,6 +234,7 @@ function setMap(m) {
 }
 
 async function spectate() {
+  if (!inCountry(ui.matchId, () => spectate().catch(() => {}))) return;
   ui.specAt = Date.now();
   const r = await app.call("spectate", { match_id: ui.matchId, cursor: ui.cursor });
   const d = resultData(r);
@@ -239,6 +255,8 @@ async function spectate() {
 }
 
 let app = null;
+// A result can arrive before connect() resolves; a tool call made then waits for the bridge.
+const callWhenReady = async (n, a) => { while (!app) await new Promise((r) => setTimeout(r, 50)); return app.call(n, a); };
 // Older boards in the chat freeze once a newer one appears; offscreen boards don't poll.
 let onScreen = true;
 if (window.IntersectionObserver) new IntersectionObserver((es) => { onScreen = es.some((e) => e.isIntersecting); }).observe(document.body);

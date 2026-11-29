@@ -36,6 +36,7 @@ use crate::durable::{seal, FrozenRound, Journal, Saved, SAVED_VERSION};
 use crate::house::{self, House};
 use crate::live::{Answer, Handle, Open};
 use crate::log::{CallRecord, MomentRecord, OptionRecord, Record, SeatRecord, Signer, BUILD};
+use crate::owner::{self, OwnerSeat};
 use crate::rooms::{Occupant, Started};
 
 /// How long things take.
@@ -413,6 +414,25 @@ fn start(
         l.state = snapshot(&actor.m, &st.id, st, setup.tuning.seasons);
         l.events = events;
         l.directives = directives;
+        for (b, o) in st.seats.iter().enumerate() {
+            let Occupant::Player(_, charter) = o else {
+                continue;
+            };
+            let mut os = OwnerSeat::new(charter.as_ref());
+            if let Some(bs) = actor.m.state().blocs.get(b) {
+                os.policy = owner::policy_view(&actor.m, &bs.policy);
+                os.pledges = owner::pledges(&actor.m, b);
+            }
+            if let Some(r) = ck
+                .moments
+                .iter()
+                .rev()
+                .find(|r| r.seat == seat(b) && !r.reason.is_empty())
+            {
+                os.reason = r.reason.clone();
+            }
+            l.owner.insert(seat(b), os);
+        }
     }
     Ok((h, actor))
 }
@@ -842,6 +862,14 @@ impl Actor {
         }
         let (id, season) = (self.h.id(), Season(self.m.state().season));
         let mut l = self.h.lock();
+        let l = &mut *l;
+        let owners: Vec<u8> = self.m.state().regions.iter().map(|r| r.owner).collect();
+        let blocs = self.m.state().blocs.len();
+        for (s, o) in l.owner.iter_mut() {
+            if let Some(b) = bridge::bloc(s, blocs) {
+                owner::season_alerts(o, b, season.0 + 1, &self.m, &l.state, &news, &owners);
+            }
+        }
         for n in news {
             l.push(Event::Happened(id.clone(), season, n));
         }
@@ -883,7 +911,7 @@ impl Actor {
             let snap = snapshot(&self.m, &id, &self.setup.started, self.setup.tuning.seasons);
             {
                 let mut l = self.h.lock();
-                for n in news {
+                for n in news.iter().cloned() {
                     l.push(Event::Happened(id.clone(), Season(season), n));
                 }
                 for (i, r) in self.m.state().regions.iter().enumerate() {
@@ -896,6 +924,16 @@ impl Actor {
                     }
                 }
                 l.state = snap;
+                let l = &mut *l;
+                let blocs = self.m.state().blocs.len();
+                for (s, o) in l.owner.iter_mut() {
+                    let Some(b) = bridge::bloc(s, blocs) else {
+                        continue;
+                    };
+                    owner::season_alerts(o, b, season, &self.m, &l.state, &news, &before);
+                    o.policy = owner::policy_view(&self.m, &self.m.state().blocs[b].policy);
+                    o.pledges = owner::pledges(&self.m, b);
+                }
             }
             *self.ck.lock().unwrap_or_else(|e| e.into_inner()) = self.checkpoint();
             self.save();
@@ -959,6 +997,13 @@ impl Actor {
                 reason: p.reason,
                 call,
             });
+            if let Some(r) = self.moments.last().map(|r| r.reason.clone()) {
+                if let Some(o) = self.h.lock().owner.get_mut(&seat(b)) {
+                    if !r.is_empty() {
+                        o.reason = r;
+                    }
+                }
+            }
         }
         let s = self.m.state();
         let offered: BTreeMap<usize, Due> = match &respond {

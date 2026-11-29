@@ -753,6 +753,14 @@ impl Lobby {
         self.rooms.get(room).map(|r| r.starts_at)
     }
 
+    /// An upcoming room's start time and the charter in seat `b`, when a
+    /// player holds that seat.
+    pub fn held_seat(&self, room: &MatchId, b: usize) -> Option<(u64, Option<Charter>)> {
+        let r = self.rooms.get(room)?;
+        let (_, c) = r.seats.get(b)?.as_ref()?;
+        Some((r.starts_at, c.clone()))
+    }
+
     /// The seat a player holds in an upcoming room.
     pub fn seat_of(&self, room: &MatchId, player: &PlayerId) -> Option<SeatId> {
         self.held_by(player)

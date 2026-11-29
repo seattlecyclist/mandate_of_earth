@@ -558,7 +558,35 @@ fn an_empty_war_room_points_to_play_now() {
         countries: vec![],
         civs: Default::default(),
         dominance: vec![],
+        house: vec![],
     };
     let v = mandate_mcp_gateway::war_room::war_room(&w, vec![], None, true);
     assert!(v["next"].as_str().unwrap().contains("play_now"), "{v}");
+}
+
+#[test]
+fn the_owner_link_keeps_its_token_in_the_fragment_and_reaches_the_player() {
+    use mandate_mcp_gateway::game::{owner_url, with_owner};
+    let token = format!("o{}", "ab12".repeat(12));
+    let url = owner_url("us-1", "blue", &token).unwrap();
+    assert_eq!(
+        url,
+        format!("https://mandateofearth.com/board/?match=us-1&seat=blue#owner={token}")
+    );
+    assert!(owner_url("us-1", "blue", "o12\"><script>").is_none());
+    assert!(owner_url("us-1", "blue", "x00").is_none());
+
+    let v = with_owner(
+        json!({"tell_player_now": "Watch here: W"}),
+        Some(url.clone()),
+    );
+    let tell = v["tell_player_now"].as_str().unwrap();
+    assert!(
+        tell.starts_with("Watch here: W\n\n") && tell.ends_with(&url),
+        "{tell}"
+    );
+    assert_eq!(v["owner_url"], url.as_str());
+    assert!(with_owner(json!({"tell_player_now": "x"}), None)
+        .get("owner_url")
+        .is_none());
 }

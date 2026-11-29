@@ -7,6 +7,7 @@
 pub mod apps;
 pub mod auth;
 pub mod board;
+pub mod board_data;
 pub mod charters;
 pub mod events;
 pub mod feedback;
@@ -18,6 +19,7 @@ pub mod race;
 pub mod replay;
 pub mod rooms;
 pub mod server;
+pub mod since;
 pub mod social;
 pub mod wait;
 pub mod war_room;

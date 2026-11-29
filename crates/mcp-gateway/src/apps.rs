@@ -54,7 +54,11 @@ pub fn versioned_uri(view: &str, html: &str) -> String {
 
 /// The views that were found, by name.
 #[derive(Debug, Clone, Default)]
-pub struct Views(BTreeMap<&'static str, String>);
+pub struct Views(
+    BTreeMap<&'static str, String>,
+    /// Map data the boards fetch with `get_board_data`.
+    pub crate::board_data::BoardData,
+);
 
 impl Views {
     /// Load `<dir>/<view>.html` for every known view that exists.
@@ -81,12 +85,28 @@ impl Views {
                 Err(e) => return Err(e),
             }
         }
-        Ok(Self(found))
+        Ok(Self(found, crate::board_data::BoardData::load(dir)?))
     }
 
     /// Views from memory, for tests.
     pub fn from_html(views: impl IntoIterator<Item = (&'static str, String)>) -> Self {
-        Self(views.into_iter().collect())
+        Self(views.into_iter().collect(), Default::default())
+    }
+
+    /// These views with this board data, for tests.
+    pub fn with_board_data(mut self, data: crate::board_data::BoardData) -> Self {
+        self.1 = data;
+        self
+    }
+
+    /// One country's board data.
+    pub fn board_data(&self, country: &str) -> Option<std::sync::Arc<serde_json::Value>> {
+        self.1.get(country)
+    }
+
+    /// Countries with board data.
+    pub fn board_countries(&self) -> Vec<&str> {
+        self.1.countries()
     }
 
     /// Whether no views were found.
@@ -174,7 +194,7 @@ pub fn entry_point_meta(view_uri: &str) -> MetaObject {
 }
 
 /// Tools only views call (the host hides them from the model).
-pub const APP_ONLY: [&str; 3] = ["command", "spectate", "view_log"];
+pub const APP_ONLY: [&str; 4] = ["command", "spectate", "view_log", "get_board_data"];
 
 /// `_meta` for an app-only tool, linked to its view when there is one.
 pub fn app_only_meta(view_uri: Option<&str>) -> MetaObject {

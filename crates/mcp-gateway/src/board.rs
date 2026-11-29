@@ -10,6 +10,8 @@ use mandate_types::{Event, PlayerId};
 
 /// `spectate` calls per player per minute (a poll every 2 s, plus slack).
 pub const SPECTATE_PER_MINUTE: u32 = 45;
+/// `get_board_data` calls per player per minute (signed-out callers share one budget).
+pub const BOARD_DATA_PER_MINUTE: u32 = 12;
 /// `view_log` calls per player per minute.
 pub const VIEW_LOG_PER_MINUTE: u32 = 20;
 /// Events returned per `spectate` call at most.
@@ -18,6 +20,14 @@ pub const MAX_EVENTS: usize = 200;
 pub const MESSAGE_MAX: usize = 200;
 /// Players tracked per limiter at most; a full table drops expired windows first.
 const MAX_TRACKED: usize = 8192;
+
+/// `spectate` arguments.
+#[derive(Debug, Clone, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct BoardDataArgs {
+    /// Country id, such as `us`.
+    pub country: String,
+}
 
 /// `spectate` arguments.
 #[derive(Debug, Clone, serde::Deserialize, schemars::JsonSchema)]
@@ -139,6 +149,8 @@ pub struct Limits {
     pub spectate: Limiter,
     /// For `view_log`.
     pub view_log: Limiter,
+    /// For `get_board_data`.
+    pub board_data: Limiter,
 }
 
 impl Default for Limits {
@@ -146,6 +158,7 @@ impl Default for Limits {
         Self {
             spectate: Limiter::new(SPECTATE_PER_MINUTE),
             view_log: Limiter::new(VIEW_LOG_PER_MINUTE),
+            board_data: Limiter::new(BOARD_DATA_PER_MINUTE),
         }
     }
 }

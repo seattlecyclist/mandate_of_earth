@@ -53,3 +53,10 @@ The header's GET STARTED button (`js/getstarted.js`, `#gs` in `index.html`) open
 ## Post-match timeline card
 
 When a live-kind match has ended, `board/summary.js` fetches `GET /v1/matches/{id}/summary` (`{turning_points, score, pledges, swings}`, built by the types crate) and adds a "How it was decided" card to the left panel: turning points on a season axis, final score bars, pledge audit and a Copy replay link button. If the route is missing or fails, nothing is drawn. `?summary=mock` shows example data.
+
+## Board by country
+
+The board reads `board/data/<slug>/{world,cities,regions,nation}.json` (resources optional) for the match's country.
+The slug comes from the spectate state's `country`, else `?country=`, else the match-id prefix (`brazil-12-4`), else `us`.
+Region keys are the engine region id with its map prefix removed and uppercased (`de-ni-bremen` → `NI-BREMEN`).
+A country with no data shows a short "board not ready" page instead of the wrong map. See `board/country.js`.

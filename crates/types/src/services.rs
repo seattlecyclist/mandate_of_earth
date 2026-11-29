@@ -87,6 +87,20 @@ pub trait MatchService {
         let _ = (id, player);
         Ok(None)
     }
+    /// The owner token for the seat `player` holds in match or room `id`, for
+    /// the private coaching link; `None` when they hold no seat there. The
+    /// same token every time for one match and seat. Seat holder only.
+    fn owner_token(&self, id: &MatchId, player: &PlayerId) -> Result<Option<String>> {
+        let _ = (id, player);
+        Ok(None)
+    }
+    /// The seat's pledges by key (`keep_every_pact`, `never_declare_war`,
+    /// `no_region_below_W<n>`) and whether each is kept so far; final once
+    /// the match has ended. Seat owner only: pledges are private.
+    fn pledges(&self, id: &MatchId, seat: &SeatId) -> Result<Vec<(String, bool)>> {
+        let _ = (id, seat);
+        Ok(vec![])
+    }
     /// The seat's open moment, if one is open now.
     fn moment(&self, id: &MatchId, seat: &SeatId) -> Result<Option<MomentView>> {
         let _ = (id, seat);
@@ -162,7 +176,8 @@ pub trait WorldStore {
     fn civ_of(&self, player: &PlayerId) -> Result<Option<String>>;
     /// The player holding a civilization name (matched by its key).
     fn owner_of(&self, name: &str) -> Result<Option<PlayerId>>;
-    /// Looks of the named civilizations that are stored.
+    /// Looks of the named civilizations that are stored, matched by name key
+    /// and keyed by the name asked for.
     fn looks(&self, names: &[String]) -> Result<std::collections::BTreeMap<String, CivLook>>;
 }
 

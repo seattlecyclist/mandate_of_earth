@@ -17,8 +17,8 @@ export function ownerToken(id) {
 let mockDirective = null;
 const mockOwner = (season) => ({
   seat: "red",
-  charter: { brief: "Take the coast, then the capital. Keep every pact until Dominion is in reach.", pledges: ["keep_every_pact"], risk: 4, victory: "dominion" },
-  policy: { weights: { expand: 0.62, build: 0.41, trade: 0.28, military: 0.74, diplomacy: 0.22 }, targets: ["Chicago bloc", "Houston bloc"], war_plan: "Push from Pittsburgh to Cleveland, then the lakes." },
+  charter: { brief: "Take the coast, then the capital. Keep every pact until Dominion is in reach.", pledges: ["keep_every_pact"], risk: 4, victory: { path: "dominion", pct: 34 } }, pledges: [{ pledge: "keep_every_pact", kept: true }], ended: false,
+  policy: { weights: { invest: 0.62, link: 0.41, fortify: 0.28, found: 0.2, care: 0.35, military: 0.74 }, targets: ["Chicago bloc", "Houston bloc"], war_plan: "Push from Pittsburgh to Cleveland, then the lakes." },
   reason: "Ohio is thin and Blue's fleet is in the Gulf. I am pressing the lakes now and keeping the pact with Green, so Blue cannot gang up on me before season 25.",
   moment: { season, open: season % 10 < 3, deadline_ms: Date.now() + 18000 },
   alerts: [{ kind: "capital_threatened", season: Math.max(1, season - 1), text: "Blue massed forces next to Washington." }, { kind: "war_declared", season: Math.max(1, season - 3), text: "Green declared war on Blue." }, { kind: "close_rival", season: Math.max(1, season - 5), text: "Gold is at 72% of Prosperity." }],
@@ -47,11 +47,12 @@ export function mountOwner({ id, host }) {
     const w = d.policy?.weights ?? {}, keep = document.activeElement?.id === "ow-dir";
     const bars = Object.entries(w).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="ow-w"><span>${esc(k)}</span><i><u style="width:${Math.round(Math.max(0, Math.min(1, v)) * 100)}%"></u></i><b>${Math.round(v * 100)}</b></div>`).join("");
     const alerts = (d.alerts ?? []).slice(0, 5).map((a) => `<li class="ow-a ${esc(a.kind)}"><b>${esc(ALERT[a.kind] ?? a.kind)}</b> <span>S${esc(a.season)}</span><br>${esc(a.text)}</li>`).join("") || '<li class="ow-n">Nothing urgent.</li>';
-    const m = d.moment, mom = m ? (m.open ? `Moment open now${m.deadline_ms ? `, about ${Math.max(0, Math.round((m.deadline_ms - Date.now()) / 1000))} s left` : ""}` : `Season ${esc(m.season)}. Waiting for the next moment`) : "";
+    const m = d.moment, mom = d.ended ? "The match is over. The link works for an hour more." : !m && d.starts_at ? `The match starts at ${new Date(d.starts_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : m ? (m.open ? `Moment open now${m.deadline_ms ? `, about ${Math.max(0, Math.round((m.deadline_ms - Date.now()) / 1000))} s left` : ""}` : `Season ${esc(m.season)}. Waiting for the next moment`) : "";
     const dir = d.directive ? `<p class="ow-n">Last directive (season ${esc(d.directive.season)}): “${esc(d.directive.text)}”, <b>${d.directive.state === "read" ? "your agent has read it" : "waiting for your agent's next moment"}</b>.</p>` : "";
-    const c = d.charter ?? {};
+    const c = d.charter ?? {}, v = c.victory && typeof c.victory === "object" ? c.victory : { path: c.victory },
+      pledged = (d.pledges ?? []).map((p) => `${esc(String(p.pledge).replace(/_/g, " "))}: ${p.kept ? "kept" : "broken"}`).join(", ") || ((c.pledges ?? []).map((p) => esc(String(p).replace(/_/g, " "))).join(", "));
     body.innerHTML = `${mom ? `<div class="ow-m">${mom}</div>` : ""}
-      <div class="ow-h">YOUR CHARTER</div><p class="ow-q">${esc(c.brief)}</p><p class="ow-n">Risk ${esc(c.risk)} of 5 · victory path ${esc(c.victory)}${(c.pledges ?? []).length ? " · " + c.pledges.map((p) => esc(String(p).replace(/_/g, " "))).join(", ") : ""}</p>
+      <div class="ow-h">YOUR CHARTER</div><p class="ow-q">${esc(c.brief)}</p><p class="ow-n">${c.risk != null ? `Risk ${esc(c.risk)} of 5 · ` : ""}closest victory path ${esc(v.path ?? "unknown")}${v.pct != null ? ` (${esc(Math.round(v.pct))}%)` : ""}${pledged ? " · pledges " + pledged : ""}</p>
       <div class="ow-h">WHAT YOUR AGENT IS DOING</div>${bars}${(d.policy?.targets ?? []).length ? `<p class="ow-n">Targets: ${d.policy.targets.map(esc).join(", ")}</p>` : ""}${d.policy?.war_plan ? `<p class="ow-n">War plan: ${esc(d.policy.war_plan)}</p>` : ""}
       <div class="ow-h">ITS PRIVATE REASON</div><p class="ow-q">${esc(d.reason || "It has not explained itself yet.")}</p>
       <div class="ow-h">ALERTS</div><ul class="ow-al">${alerts}</ul>

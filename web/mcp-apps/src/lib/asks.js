@@ -5,7 +5,7 @@
 
 export const MAX_MESSAGE = 8000, CONTEXT_TARGET = 600;
 const PATH = { dominion: "military conquest", ascendancy: "science", renown: "culture", prosperity: "the economy", concord: "diplomacy" };
-const COUNTRY = { us: "United States", brazil: "Brazil" };
+import { COUNTRY } from "./countries.js";
 const abbr = (id) => String(id).replace(/^[a-z]+-/, "").toUpperCase();
 const cap = (s) => String(s ?? "").replace(/^./, (c) => c.toUpperCase());
 const countryOf = (matchId) => COUNTRY[String(matchId).split("-")[0]] || "this country";

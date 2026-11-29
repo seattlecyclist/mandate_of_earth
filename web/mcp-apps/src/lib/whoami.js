@@ -9,7 +9,7 @@ import { esc, seatColor } from "./dom.js";
 const cap = (s) => (s ? String(s)[0].toUpperCase() + String(s).slice(1) : "");
 const KIND = { playermcp: "player", player: "player", house: "house", autopilot: "house", scripted: "house", model: "house" };
 const ORD = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
-const abbr = (id) => String(id).replace(/^us-/, "").toUpperCase();
+import { abbr } from "./countries.js";
 
 /** One record per seat: {seat, name, agent, civ, kind, persona, capital (abbr), capitalName, rank, score, regions}. */
 export function roster({ standings = [], seats = [], blocs = [] } = {}, regionName = (a) => a) {

@@ -371,3 +371,21 @@ fn houses_turn_on_a_runaway_leader() {
     let close = scripted::propose(Persona::Steward, &ctx, &d);
     assert!(!close.policy.war.declare_war_on.contains(&blue));
 }
+
+/// A war push never leaves from a thin capital when a stronger region can launch it.
+#[test]
+fn pushes_launch_from_a_strong_region_not_a_thin_capital() {
+    let (mut ctx, mut d) = (gulf_context(), gulf_digest());
+    let red = ctx.me.clone();
+    let austin = d.border[1].id.clone();
+    ctx.regions.insert(austin.clone(), Some(red.clone()));
+    ctx.at_war_with.insert(d.standings[0].seat.clone());
+    d.mine[0].forces = 2;
+    let mut extra = d.border[1].clone();
+    extra.holder = Some(red);
+    extra.forces = 9;
+    d.mine.push(extra);
+    let out = scripted::propose(Persona::Steward, &ctx, &d);
+    assert!(!out.policy.war.push.is_empty());
+    assert!(out.policy.war.push.iter().all(|p| p.from == austin));
+}

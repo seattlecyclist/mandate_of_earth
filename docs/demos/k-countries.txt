@@ -1,0 +1,40 @@
+# Demo: Live board: the match's own country
+# branch k-countries @ fc4db62
+
+$ git diff --stat origin/main...HEAD
+ .github/workflows/game-image.yml          |   2 +-
+ docs/demos/k-countries-nomap.png          | Bin 0 -> 160093 bytes
+ web/mcp-apps/build.mjs                    |  30 ++++++--
+ web/mcp-apps/dev/country-check.cjs        |  17 +++++
+ web/mcp-apps/dev/host.js                  |   8 ++-
+ web/mcp-apps/dev/scenarios.js             |  18 +++++
+ web/mcp-apps/src/lib/asks.js              |   2 +-
+ web/mcp-apps/src/lib/board.js             | 112 ++++++++++++++++++++++--------
+ web/mcp-apps/src/lib/countries.js         |  12 ++++
+ web/mcp-apps/src/lib/endgame.js           |  12 ++--
+ web/mcp-apps/src/lib/frames.js            |   2 +-
+ web/mcp-apps/src/lib/whoami.js            |   2 +-
+ web/mcp-apps/src/views/lobby/private.js   |   4 +-
+ web/mcp-apps/src/views/lobby/rooms.js     |   6 +-
+ web/mcp-apps/src/views/match-live/main.js |  30 ++++++--
+ web/mcp-apps/src/views/replay/main.js     |  15 ++--
+ web/mcp-apps/test/bridge.test.mjs         |   7 +-
+ web/mcp-apps/test/countries.test.mjs      |  18 +++++
+ 18 files changed, 235 insertions(+), 62 deletions(-)
+
+
+$ printf '%s\n' 'Dev host, node web/mcp-apps/dev/country-check.cjs:' 'live match: a map fetched by country (canada-0001; host serves the build output as get_board_data)  ->  get_board_data {country: canada} called once, title "Canada · Season 20 of 40", errors: none' 'live match: a country whose map is not here yet (peru-0001, unknown_country)  ->  board says MAP OF PERU, arrives with the next update; standings live; errors: none (docs/demos/k-countries-nomap.png)' 'live match: which bloc is mine (us-4471)  ->  US map as before, no tool call, errors: none'
+Dev host, node web/mcp-apps/dev/country-check.cjs:
+live match: a map fetched by country (canada-0001; host serves the build output as get_board_data)  ->  get_board_data {country: canada} called once, title "Canada · Season 20 of 40", errors: none
+live match: a country whose map is not here yet (peru-0001, unknown_country)  ->  board says MAP OF PERU, arrives with the next update; standings live; errors: none (docs/demos/k-countries-nomap.png)
+live match: which bloc is mine (us-4471)  ->  US map as before, no tool call, errors: none
+
+
+$ cd web/mcp-apps && node build.mjs | tail -2
+world.html 249 KB
+board-data/us.json 259 KB
+
+
+$ cd web/mcp-apps && npm test --silent 2>&1 | grep -E '^# (pass|fail)'
+# pass 49
+# fail 0

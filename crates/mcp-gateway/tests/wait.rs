@@ -75,6 +75,9 @@ impl MatchService for Game {
     fn answer(&self, _: &MatchId, _: &SeatId, _: &Moment, _: &str) -> Result<()> {
         Ok(())
     }
+    fn pledges(&self, _: &MatchId, seat: &SeatId) -> Result<Vec<(String, bool)>> {
+        Ok(vec![(format!("keep_every_pact for {}", seat.0), true)])
+    }
     fn events_since(&self, _: &MatchId, _: u64) -> Result<Vec<Event>> {
         Ok(vec![])
     }
@@ -244,7 +247,11 @@ async fn the_end_of_the_match_ends_the_wait() {
     let sum = &v["summary"];
     assert_eq!(sum["turning_points"][0]["kind"], "victory", "{v}");
     assert_eq!(sum["score"][0]["colour"], "red");
-    assert!(sum["pledges"].as_array().unwrap().is_empty());
+    assert_eq!(
+        sum["pledges"],
+        json!([{"colour": "red", "pledge": "keep_every_pact for red", "kept": true}]),
+        "only the caller's own seat's pledges"
+    );
 }
 
 #[tokio::test]

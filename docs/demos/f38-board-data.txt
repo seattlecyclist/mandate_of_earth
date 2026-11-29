@@ -1,0 +1,5 @@
+# Demo: get_board_data: country maps for the in-Claude board
+# branch claude/project-thread-227x4d @ 7d8aff7
+
+$ cargo test -q -p mandate-mcp-gateway --test board 2>&1 | grep "test result"
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>

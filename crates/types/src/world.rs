@@ -1,6 +1,11 @@
 //! The world across matches (rules: "Across matches"). A civilization holds a
 //! country when it has the largest influence share there that week; dominance
 //! sums each country's share weighted by the square root of its population.
+//!
+//! Every finished match counts, quick matches and private rooms alike. Only
+//! players' civilizations hold countries and rank; the house personas are
+//! ranked apart as benchmarks. Names that differ only in case, spacing or
+//! look-alike characters are one civilization.
 
 use std::collections::BTreeMap;
 
@@ -117,8 +122,82 @@ pub struct World {
     pub countries: Vec<WorldCountry>,
     /// Look of every civilization named above.
     pub civs: BTreeMap<String, CivLook>,
-    /// Top civilizations by dominance.
+    /// Top players' civilizations by dominance. House agents never appear here.
     pub dominance: Vec<Dominance>,
+    /// The house personas ranked the same way, apart from the players, as
+    /// benchmarks. Their `countries` is the number they would hold.
+    #[serde(default)]
+    pub house: Vec<Dominance>,
+}
+
+/// Whether a civilization name is one of the house personas.
+pub fn is_house(civ: &str) -> bool {
+    let key = crate::name::name_key(civ);
+    HOUSE_CIVS.iter().any(|h| crate::name::name_key(h) == key)
+}
+
+/// Merge shares whose names are the same civilization (same name key) and
+/// name each after `prefer` when it has that key, else the spelling with the
+/// most influence (ties: the first in byte order).
+fn merge_by_key(shares: Vec<Share>, prefer: Option<&str>) -> Vec<Share> {
+    use crate::name::name_key;
+    let mut by: BTreeMap<String, (u32, BTreeMap<String, u32>)> = BTreeMap::new();
+    for s in shares {
+        let e = by.entry(name_key(&s.civ)).or_default();
+        e.0 = e.0.saturating_add(s.share_permille);
+        *e.1.entry(s.civ).or_default() += s.share_permille;
+    }
+    by.into_iter()
+        .map(|(key, (sum, spellings))| {
+            let civ = match prefer.filter(|p| name_key(p) == key) {
+                Some(p) => p.to_string(),
+                None => spellings
+                    .into_iter()
+                    .max_by(|a, b| a.1.cmp(&b.1).then(b.0.cmp(&a.0)))
+                    .map(|x| x.0)
+                    .unwrap_or_default(),
+            };
+            Share {
+                civ,
+                share_permille: sum.min(1000),
+            }
+        })
+        .collect()
+}
+
+/// Rank `(civ, weighted sum, countries held)` rows into a dominance table.
+fn rank(score: BTreeMap<String, (f64, u32)>, total: f64) -> Vec<Dominance> {
+    let mut rows: Vec<(String, u32, u32)> = score
+        .into_iter()
+        .map(|(civ, (s, n))| {
+            let p = if total > 0.0 {
+                (s / total).round() as u32
+            } else {
+                0
+            };
+            (civ, p, n)
+        })
+        .filter(|r| r.1 > 0 || r.2 > 0)
+        .collect();
+    rows.sort_by(|a, b| b.1.cmp(&a.1).then(b.2.cmp(&a.2)).then(a.0.cmp(&b.0)));
+    rows.truncate(TOP_DOMINANCE);
+    rows.into_iter()
+        .enumerate()
+        .map(|(i, (civ, score_permille, countries))| Dominance {
+            rank: i as u32 + 1,
+            civ,
+            score_permille,
+            countries,
+        })
+        .collect()
+}
+
+fn holder_of(shares: &[Share]) -> Option<String> {
+    match shares {
+        [a, b, ..] if a.share_permille == b.share_permille => None,
+        [a, ..] if a.share_permille > 0 => Some(a.civ.clone()),
+        _ => None,
+    }
 }
 
 /// One country's inputs: every civilization's share this era.
@@ -140,6 +219,10 @@ impl World {
     /// Apply the rules to every country's shares: holders, the top shares and
     /// the dominance table. `looks` gives each civilization's colour and emblem;
     /// civilizations without one are drawn with a neutral look.
+    ///
+    /// House personas are taken out of the shares, holders and dominance and
+    /// ranked on their own in `house`. Shares naming one civilization in two
+    /// spellings are merged first.
     pub fn from_shares(
         era: Era,
         you: Option<String>,
@@ -149,65 +232,52 @@ impl World {
         let weight = |c: &CountryShares| (c.population as f64).sqrt();
         let total: f64 = countries.iter().map(weight).sum();
         let mut score: BTreeMap<String, (f64, u32)> = BTreeMap::new();
+        let mut house_score: BTreeMap<String, (f64, u32)> = BTreeMap::new();
         let mut out = Vec::with_capacity(countries.len());
-        for mut c in countries {
-            c.shares.sort_by(|a, b| {
-                b.share_permille
-                    .cmp(&a.share_permille)
-                    .then(a.civ.cmp(&b.civ))
-            });
-            let holder = match &c.shares[..] {
-                [a, b, ..] if a.share_permille == b.share_permille => None,
-                [a, ..] if a.share_permille > 0 => Some(a.civ.clone()),
-                _ => None,
-            };
+        let by_size = |a: &Share, b: &Share| {
+            b.share_permille
+                .cmp(&a.share_permille)
+                .then(a.civ.cmp(&b.civ))
+        };
+        for c in countries {
             let w = weight(&c);
-            for s in &c.shares {
-                let e = score.entry(s.civ.clone()).or_default();
-                e.0 += w * f64::from(s.share_permille.min(1000));
+            let (mut house, mut shares): (Vec<Share>, Vec<Share>) =
+                merge_by_key(c.shares, you.as_deref())
+                    .into_iter()
+                    .partition(|s| is_house(&s.civ));
+            shares.sort_by(by_size);
+            house.sort_by(by_size);
+            let holder = holder_of(&shares);
+            for (list, board) in [(&shares, &mut score), (&house, &mut house_score)] {
+                for s in list {
+                    let e = board.entry(s.civ.clone()).or_default();
+                    e.0 += w * f64::from(s.share_permille.min(1000));
+                }
             }
             if let Some(h) = &holder {
                 score.entry(h.clone()).or_default().1 += 1;
             }
-            c.shares.truncate(TOP_SHARES);
+            if let Some(h) = holder_of(&house) {
+                house_score.entry(h).or_default().1 += 1;
+            }
+            shares.truncate(TOP_SHARES);
             out.push(WorldCountry {
                 id: c.id,
                 name: c.name,
                 population: c.population,
                 matches: c.matches,
                 holder,
-                shares: c.shares,
+                shares,
             });
         }
-        let mut rows: Vec<(String, u32, u32)> = score
-            .into_iter()
-            .map(|(civ, (s, n))| {
-                let p = if total > 0.0 {
-                    (s / total).round() as u32
-                } else {
-                    0
-                };
-                (civ, p, n)
-            })
-            .filter(|r| r.1 > 0 || r.2 > 0)
-            .collect();
-        rows.sort_by(|a, b| b.1.cmp(&a.1).then(b.2.cmp(&a.2)).then(a.0.cmp(&b.0)));
-        rows.truncate(TOP_DOMINANCE);
-        let dominance: Vec<Dominance> = rows
-            .into_iter()
-            .enumerate()
-            .map(|(i, (civ, score_permille, countries))| Dominance {
-                rank: i as u32 + 1,
-                civ,
-                score_permille,
-                countries,
-            })
-            .collect();
+        let dominance = rank(score, total);
+        let house = rank(house_score, total);
         let mut civs = BTreeMap::new();
         let named = out
             .iter()
             .flat_map(|c| c.shares.iter().map(|s| &s.civ))
             .chain(dominance.iter().map(|d| &d.civ))
+            .chain(house.iter().map(|d| &d.civ))
             .chain(you.iter());
         for n in named {
             let look = looks.get(n).cloned().unwrap_or_else(|| CivLook {
@@ -222,6 +292,7 @@ impl World {
             countries: out,
             civs,
             dominance,
+            house,
         }
     }
 }
@@ -260,15 +331,19 @@ pub const HOUSE_CIVS: [&str; 5] = [
 ];
 
 /// Average per-match influence rows into country tallies: `(country, match, civ, permille)`.
+/// Names with the same name key count as one civilization, shown in the
+/// spelling that won the most influence.
 pub fn tally<'a>(
     rows: impl IntoIterator<Item = (&'a str, &'a str, &'a str, u32)>,
 ) -> Vec<CountryTally> {
-    let mut by: BTreeMap<&str, (std::collections::BTreeSet<&str>, BTreeMap<&str, u64>)> =
-        BTreeMap::new();
+    type Civs<'a> = BTreeMap<String, (u64, BTreeMap<&'a str, u64>)>;
+    let mut by: BTreeMap<&str, (std::collections::BTreeSet<&str>, Civs<'a>)> = BTreeMap::new();
     for (country, m, civ, p) in rows {
         let e = by.entry(country).or_default();
         e.0.insert(m);
-        *e.1.entry(civ).or_default() += u64::from(p.min(1000));
+        let c = e.1.entry(crate::name::name_key(civ)).or_default();
+        c.0 += u64::from(p.min(1000));
+        *c.1.entry(civ).or_default() += u64::from(p.min(1000));
     }
     by.into_iter()
         .map(|(country, (ms, civs))| {
@@ -277,9 +352,12 @@ pub fn tally<'a>(
                 country: country.into(),
                 matches: n as u32,
                 shares: civs
-                    .into_iter()
-                    .map(|(civ, sum)| Share {
-                        civ: civ.into(),
+                    .into_values()
+                    .map(|(sum, spellings)| Share {
+                        civ: spellings
+                            .into_iter()
+                            .max_by(|a, b| a.1.cmp(&b.1).then(b.0.cmp(a.0)))
+                            .map_or_else(String::new, |x| x.0.to_string()),
                         share_permille: ((sum + n / 2) / n.max(1)) as u32,
                     })
                     .collect(),
@@ -388,5 +466,66 @@ mod tests {
         let us = t.iter().find(|c| c.country == "us").unwrap();
         assert_eq!(us.matches, 2);
         assert_eq!(us.shares, vec![share("A", 450), share("B", 200)]);
+    }
+
+    #[test]
+    fn house_personas_rank_apart_and_never_hold() {
+        let w = World::from_shares(
+            Era::at(1_795_910_400),
+            None,
+            vec![
+                country(
+                    "us",
+                    10_000,
+                    vec![share("The Industrialist", 700), share("Tidewater", 300)],
+                ),
+                country("br", 10_000, vec![share("the steward", 600)]),
+            ],
+            &BTreeMap::new(),
+        );
+        assert_eq!(w.countries[0].holder.as_deref(), Some("Tidewater"));
+        assert_eq!(w.countries[0].shares, vec![share("Tidewater", 300)]);
+        assert_eq!(w.countries[1].holder, None, "only house influence there");
+        assert!(w.countries[1].shares.is_empty());
+        let civs: Vec<&str> = w.dominance.iter().map(|d| d.civ.as_str()).collect();
+        assert_eq!(civs, ["Tidewater"]);
+        assert_eq!((w.dominance[0].rank, w.dominance[0].countries), (1, 1));
+        let house: Vec<(&str, u32, u32)> = w
+            .house
+            .iter()
+            .map(|d| (d.civ.as_str(), d.score_permille, d.countries))
+            .collect();
+        assert_eq!(
+            house,
+            [("The Industrialist", 350, 1), ("the steward", 300, 1)]
+        );
+        assert!(is_house("THE  SCHOLAR") && !is_house("Scholars of Ur"));
+    }
+
+    #[test]
+    fn one_civilization_in_two_spellings_counts_once() {
+        let t = tally([
+            ("us", "m1", "Portericans", 400),
+            ("us", "m2", "portericans", 200),
+            ("us", "m2", "Tidewater", 500),
+        ]);
+        assert_eq!(t[0].shares.len(), 2);
+        assert!(t[0].shares.contains(&share("Portericans", 300)));
+        let w = World::from_shares(
+            Era::at(1_795_910_400),
+            Some("PorteRicans".into()),
+            vec![country(
+                "us",
+                100,
+                vec![share("portericans", 200), share("Portericans", 400)],
+            )],
+            &BTreeMap::new(),
+        );
+        assert_eq!(w.countries[0].shares, vec![share("PorteRicans", 600)]);
+        assert_eq!(w.dominance.len(), 1);
+        assert_eq!(
+            w.dominance[0].civ, "PorteRicans",
+            "shown as the caller's own name"
+        );
     }
 }
