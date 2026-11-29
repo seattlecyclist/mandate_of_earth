@@ -25,6 +25,7 @@ async function gateway(method, params) {
 }
 async function callTool(sc, name, args) {
   if (cfg.gateway) return gateway("tools/call", { name, arguments: args });
+  if (name === "view_log") { console.info("view_log", JSON.stringify(args)); return { content: [{ type: "text", text: '{"ok":true}' }] }; }
   const f = sc.tools?.[name];
   if (!f) return { isError: true, content: [{ type: "text", text: `no local answer for ${name}` }] };
   return f(args);

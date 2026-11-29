@@ -48,8 +48,8 @@ export function redPhone({ preview, call }) {
     const more = open() ? ` You can change it for ${Math.ceil(left(p.pick_until))} more seconds.` : "";
     if (p.pick != null) return ["Your call is in", `${esc(options()[p.pick]?.label || "")}. It plays when the season turns.${more}`];
     if (p.order) return ["Order sent", `<q>${esc(p.order.text)}</q> Your agent is rewriting its plan to follow it.${more}`];
-    if (!draft()) return ["The phone is ringing", "Your agent is reading the board…"];
-    if (!open()) return ["Line closed", "No answer: your agent's plan stands."];
+    if (!open()) return ["Line closed", draft() ? "No answer: your agent's plan stands." : "Your agent is answering this moment on its own."];
+    if (!draft()) return ["The phone is ringing", "Your agent is reading the board. Its plans will appear here, or send an order now."];
     return [`Incoming · ${Math.ceil(left(p.pick_until))} s to call`, esc(draft().brief || "Here are my plan and two alternatives. Your call, commander.")];
   }
 
@@ -72,10 +72,11 @@ export function redPhone({ preview, call }) {
     const [h, sub] = headline();
     $("#ph-h").textContent = h;
     $("#ph-sub").innerHTML = sub;
-    $("#ph-opts").innerHTML = draft() ? options().map(card).join("") : '<div class="opt ghost"></div><div class="opt ghost"></div><div class="opt ghost"></div>';
+    // Only real plans are shown as choices: no placeholder cards before the draft arrives.
+    $("#ph-opts").innerHTML = options().map((o, i) => (o && (o.label || o.policy) ? card(o, i) : "")).join("");
     const can = open() && !pending;
     for (const c of form.elements) c.disabled = !can;
-    if (!open()) form.order.value = "";
+    // Never clear what the player is typing; only a sent order empties the box.
     $("#ph-note").textContent = note;
   }
 
@@ -134,7 +135,6 @@ export function redPhone({ preview, call }) {
       // Keep an optimistic pick or order until the server confirms or refuses it.
       p = same && pending ? { ...next, pick: p.pick, order: p.order } : { ...next };
       if (!same) { note = ""; hover = null; }
-      if (!same) form.order.value = "";
       render(); draw();
     },
     ringing: () => !!p && (open() || !draft()),
