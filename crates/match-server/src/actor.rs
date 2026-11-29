@@ -23,7 +23,7 @@ use mandate_agents::prompt::Digest;
 use mandate_engine::{Charter, Due, Map, Match, MatchLog, Pledge, SeasonEvent, Tuning};
 use mandate_types::services::HouseModel;
 use mandate_types::{
-    Commander, Event, Happening, MatchState, Moment, MomentKind, PublicBloc, Result, Season,
+    Commander, Error, Event, Happening, MatchState, Moment, MomentKind, PublicBloc, Result, Season,
     SeatId, SeatKind,
 };
 use tokio::time::{sleep, sleep_until, timeout_at, Instant};
@@ -318,7 +318,58 @@ async fn supervise(setup: Setup, h: Handle, mut actor: Actor) {
 }
 
 fn snapshot(m: &Match, id: &mandate_types::MatchId, ctl: &[Ctl], seasons: u32) -> MatchState {
-    let n = ctl.len();
+    let kinds: Vec<SeatKind> = ctl
+        .iter()
+        .map(|c| {
+            if matches!(c, Ctl::Player) {
+                SeatKind::PlayerMcp
+            } else {
+                SeatKind::House
+            }
+        })
+        .collect();
+    snapshot_of(m, id, &kinds, seasons)
+}
+
+/// The public state of an ended match after each season (index 0 is after
+/// season 1), rebuilt from its signed record, for replays on the watch page.
+/// Each season's hash is checked against the log.
+pub fn season_states(r: &Record, map: Arc<Map>, tuning: Arc<Tuning>) -> Result<Vec<MatchState>> {
+    let log = &r.engine;
+    if log.map_id != map.id || r.seats.len() != log.blocs as usize {
+        return Err(Error::Invalid(
+            "log does not match this map or seats".into(),
+        ));
+    }
+    let tuning = r.tuning.clone().map(Arc::new).unwrap_or(tuning);
+    if log.hashes.len() > tuning.seasons as usize {
+        return Err(Error::Invalid("log has more seasons than its rules".into()));
+    }
+    let kinds: Vec<SeatKind> = r.seats.iter().map(|s| s.kind).collect();
+    let seasons = tuning.seasons;
+    let mut m = Match::new(map, tuning, log.seed, log.blocs as usize)?;
+    let mut inputs = log.inputs.iter().peekable();
+    let mut out = Vec::with_capacity(log.hashes.len());
+    for (season, &want) in log.hashes.iter().enumerate() {
+        while let Some(li) = inputs.next_if(|li| li.season as usize == season) {
+            m.apply(li.bloc as usize, li.input.clone())?;
+        }
+        m.step()?;
+        if m.state().hash() != want {
+            return Err(Error::Invalid(format!("season {} diverged", season + 1)));
+        }
+        out.push(snapshot_of(&m, &r.match_id, &kinds, seasons));
+    }
+    Ok(out)
+}
+
+fn snapshot_of(
+    m: &Match,
+    id: &mandate_types::MatchId,
+    kinds: &[SeatKind],
+    seasons: u32,
+) -> MatchState {
+    let n = kinds.len();
     let ended = m.is_over();
     let (winner, path) = match (ended, m.outcome()) {
         (false, _) => (None, None),
@@ -343,19 +394,10 @@ fn snapshot(m: &Match, id: &mandate_types::MatchId, ctl: &[Ctl], seasons: u32) -
         path,
         id: id.clone(),
         season: Season(m.state().season),
-        seats: ctl
+        seats: kinds
             .iter()
             .enumerate()
-            .map(|(b, c)| {
-                (
-                    seat(b),
-                    if matches!(c, Ctl::Player) {
-                        SeatKind::PlayerMcp
-                    } else {
-                        SeatKind::House
-                    },
-                )
-            })
+            .map(|(b, k)| (seat(b), *k))
             .collect(),
         owners: m
             .state()
