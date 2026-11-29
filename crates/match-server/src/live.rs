@@ -27,6 +27,9 @@ pub const MAX_ANSWER_BYTES: usize = 16 * 1024;
 pub const MAX_DIRECTIVE: usize = 140;
 /// Most answers and drafts one seat may submit in one window.
 pub const MAX_SUBMISSIONS: u8 = 8;
+/// Most picks and orders one player may send in one window, so calls can't
+/// flood the match's capped event list.
+pub const MAX_CALLS: u8 = 8;
 /// Most events kept per match. A match makes a few hundred; past the cap only
 /// the end of the match is still recorded, so a cursor always means the same event.
 pub const MAX_EVENTS: usize = 4_096;
@@ -64,6 +67,8 @@ pub struct Open {
     pub commander: Option<Commander>,
     /// Answers and drafts submitted so far.
     pub submissions: u8,
+    /// Picks and orders sent so far.
+    pub calls: u8,
     /// The agent answered again after the player's order.
     pub after_order: bool,
 }
@@ -88,6 +93,7 @@ impl Open {
             options: Vec::new(),
             commander: None,
             submissions: 0,
+            calls: 0,
             after_order: false,
         }
     }
@@ -349,6 +355,9 @@ impl Handle {
         if now >= o.pick_until() {
             return Err(Error::Invalid("too_late".into()));
         }
+        if o.calls >= MAX_CALLS {
+            return Err(Error::Limit("too_many_calls".into()));
+        }
         let at_secs = now.saturating_duration_since(o.opened).as_secs() as u32;
         let (call, cmd) = match c {
             Command::Pick(i) => {
@@ -383,6 +392,7 @@ impl Handle {
                 )
             }
         };
+        o.calls += 1;
         o.commander = Some(call);
         l.push(Event::CommanderPicked(mid, seat.clone(), cmd));
         drop(l);

@@ -1,0 +1,19 @@
+# Demo: E19: cap Red Phone picks and orders per window
+# branch claude/project-thread-xd46xf @ 7d177b1
+
+$ cargo test -p mandate-match-server --test live -- --nocapture
+
+running 7 tests
+test closed_windows_refuse_answers ... ok
+test an_order_waits_for_the_agents_new_answer ... ok
+test a_pick_plays_that_option_and_locks_the_agent_out ... ok
+test calls_stop_at_two_thirds_of_the_window ... ok
+test directives_are_capped_and_cleaned ... ok
+test only_the_seats_own_open_moment_takes_answers ... ok
+test event_cursor_is_stable_and_capped ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+   Compiling mandate-match-server v0.0.0 (/home/user/mandate_of_earth/crates/match-server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in <t>
+     Running tests/live.rs (target/debug/deps/live-c4a27ea082b518b6)
