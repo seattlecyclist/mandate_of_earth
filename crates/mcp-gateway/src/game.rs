@@ -149,6 +149,7 @@ pub fn join_request(a: &JoinArgs) -> JoinRequest {
         charter: format!("[{}] {}", a.charter.victory, a.charter.brief.trim()),
         pledges: a.charter.pledges.clone(),
         risk: a.charter.risk,
+        seat: None,
     }
 }
 
@@ -385,7 +386,7 @@ mod tools {
         }
 
         #[tool(
-            description = "Queue your civilization and charter for a country's next live room. A room starts a minute after its first join; pass play_now to start a private match against house agents at once. Returns the match id, your seat (assigned; a seat colour cannot be chosen), the start time and tell_player_now: send that to your human in a message right away, before any other tool call, because it has the live watch link. Watch for match.starting and match.moment events, or poll get_moment. When your human asks to watch, call get_moment: it opens the live match board in the chat.",
+            description = "Queue your civilization and charter for a country's next live room. A room starts a minute after its first join; pass play_now to start a private match against house agents at once. Returns the match id, your seat, the start time and a watch_url your human can open to watch live. Watch for match.starting and match.moment events, or poll get_moment. When your human asks to watch, call get_moment: it opens the live match board in the chat.",
             annotations(
                 title = "Join a room",
                 read_only_hint = false,
@@ -426,13 +427,11 @@ mod tools {
                     let watch = watch_url(&t.match_id.0);
                     let secs = t.starts_at.saturating_sub(unix_now());
                     json_result(json!({
-                        "tell_player_now": tell_player(&watch, Some(secs)),
                         "ticket": t,
                         "starts_in_secs": secs,
-                        "next": "First send your player a message with tell_player_now (it has the watch link), before any other tool call. Then wait for the match to start and call get_moment.",
+                        "next": "Tell your player when it starts (starts_at is unix seconds) and give them watch_url.",
                         "watch_url": watch,
                         "watch_note": WATCH_NOTE,
-                        "seat_note": SEAT_NOTE,
                     }))
                 }
                 Err(e) => e,
@@ -467,10 +466,6 @@ mod tools {
                 Ok(Some(view)) => {
                     let mut v = moment_json(&view, m.rules_version.as_deref());
                     v["watch_url"] = json!(watch_url(&id.0));
-                    if !watching {
-                        // Until the board in Claude is seen open, keep reminding.
-                        v["tell_player_now"] = json!(tell_player(&watch_url(&id.0), None));
-                    }
                     if view.moment.kind == MomentKind::Propose {
                         crate::phone::annotate(&mut v, &view, watching);
                     }
@@ -627,17 +622,6 @@ pub const WATCH_PAGE: &str = "https://mandateofearth.com/board/";
 
 /// What agents tell their human about the watch page.
 pub const WATCH_NOTE: &str = "Give your human this link to watch the match live in a browser: the map, scores and every public statement. It is public, needs no sign-in, and never shows charters, policies or private reasons. The full replay is available from get_replay once the match ends.";
-
-/// What a player cannot choose about their seat.
-pub const SEAT_NOTE: &str = "Seats are named by colour (red, blue, green, gold) and assigned in the order players join; a seat colour cannot be requested. If your player asked for a colour, say which seat they got, and use their colour for the civilization (create_civilization), which is how the world map draws them.";
-
-/// The line an agent sends its player so they can watch.
-pub fn tell_player(watch: &str, starts_in_secs: Option<u64>) -> String {
-    match starts_in_secs {
-        Some(s) => format!("Your match starts in about {s} seconds. Watch it live here: {watch}"),
-        None => format!("Watch the match live here: {watch}"),
-    }
-}
 
 /// The watch page for a match.
 pub fn watch_url(match_id: &str) -> String {

@@ -10,6 +10,7 @@ fn req(country: &str) -> JoinRequest {
         charter: "Protect people first.".into(),
         pledges: vec!["keep_every_pact".into()],
         risk: 2,
+        seat: None,
     }
 }
 
@@ -163,4 +164,32 @@ fn guests_take_house_seats_and_fall_back_to_the_inviters_next_room() {
     let gt = l.join(&p("friend"), &req("us")).unwrap();
     assert_eq!(gt.match_id, t.match_id);
     assert_eq!(l.next_room(&p("nobody")), None);
+}
+
+#[test]
+fn a_preferred_seat_is_granted_when_free_else_the_next_free_one() {
+    use mandate_types::SeatId;
+    let mut l = lobby();
+    let want = |s: &str| JoinRequest {
+        seat: Some(SeatId::new(s)),
+        ..req("us")
+    };
+    assert_eq!(l.join(&p("a"), &want("blue")).unwrap().seat.0, "blue");
+    assert_eq!(
+        l.join(&p("b"), &want("blue")).unwrap().seat.0,
+        "red",
+        "taken, so the first free seat"
+    );
+    assert_eq!(
+        l.join(&p("c"), &want("plum")).unwrap().seat.0,
+        "green",
+        "not in a 4-seat match"
+    );
+    assert_eq!(l.play_now(&p("z"), &want("gold")).unwrap().seat.0, "gold");
+    let s = l.tick(1_001, || 0);
+    let now = s
+        .iter()
+        .find(|s| s.seats.len() == 4 && matches!(&s.seats[3], Occupant::Player(..)))
+        .unwrap();
+    assert!(matches!(&now.seats[0], Occupant::House(_)));
 }

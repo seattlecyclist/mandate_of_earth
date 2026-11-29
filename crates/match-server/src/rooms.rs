@@ -15,7 +15,7 @@ use mandate_agents::clean;
 use mandate_agents::persona::Persona;
 use mandate_types::{Error, JoinRequest, MatchId, PlayerId, Result, RoomInfo, SeatId, Ticket};
 
-use crate::bridge::seat;
+use crate::bridge::{bloc, seat};
 
 /// Longest civilization name, in characters.
 pub const MAX_CIV: usize = 40;
@@ -218,7 +218,12 @@ impl Lobby {
         }
         let id = self.new_id(&req.country);
         let mut seats = vec![None; self.cfg.seats.max(1) as usize];
-        seats[0] = Some((player.clone(), Some(c)));
+        let i = req
+            .seat
+            .as_ref()
+            .and_then(|w| bloc(w, seats.len()))
+            .unwrap_or(0);
+        seats[i] = Some((player.clone(), Some(c)));
         self.rooms.insert(
             id.clone(),
             Room {
@@ -230,7 +235,7 @@ impl Lobby {
         );
         Ok(Ticket {
             match_id: id,
-            seat: seat(0),
+            seat: seat(i),
             starts_at: self.now,
         })
     }
@@ -273,7 +278,13 @@ impl Lobby {
             .collect()
     }
 
-    fn take(&mut self, room: &MatchId, player: &PlayerId, c: Option<Charter>) -> Result<SeatId> {
+    fn take(
+        &mut self,
+        room: &MatchId,
+        player: &PlayerId,
+        c: Option<Charter>,
+        want: Option<&SeatId>,
+    ) -> Result<SeatId> {
         if let Some((_, i)) = self.held_by(player).into_iter().find(|(id, _)| *id == room) {
             // Already seated: a guest sending their charter, or a player replacing theirs.
             let r = self.rooms.get_mut(room).expect("held");
@@ -291,10 +302,10 @@ impl Lobby {
             .get_mut(room)
             .filter(|r| !r.instant)
             .ok_or_else(|| Error::NotFound("room".into()))?;
-        let i = r
-            .seats
-            .iter()
-            .position(Option::is_none)
+        let i = want
+            .and_then(|w| bloc(w, r.seats.len()))
+            .filter(|&i| r.seats[i].is_none())
+            .or_else(|| r.seats.iter().position(Option::is_none))
             .ok_or_else(|| Error::Limit("room is full".into()))?;
         r.seats[i] = Some((player.clone(), c));
         // The first seat taken starts the countdown; later ones never delay it.
@@ -321,7 +332,7 @@ impl Lobby {
         ids.sort();
         let mut last = Error::NotFound("room".into());
         for (_, id) in ids {
-            match self.take(&id, player, Some(c.clone())) {
+            match self.take(&id, player, Some(c.clone()), req.seat.as_ref()) {
                 Ok(seat) => {
                     let starts_at = self.rooms[&id].starts_at;
                     return Ok(Ticket {
@@ -339,7 +350,7 @@ impl Lobby {
     /// Seat an invited guest in `room` where a house agent would sit.
     /// `None` if the room is full, started or unknown.
     pub fn seat_guest(&mut self, room: &str, guest: &PlayerId) -> Option<SeatId> {
-        self.take(&MatchId::new(room), guest, None).ok()
+        self.take(&MatchId::new(room), guest, None, None).ok()
     }
 
     /// The soonest upcoming room the inviter sits in.
