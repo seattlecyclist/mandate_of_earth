@@ -1,5 +1,5 @@
 # Demo: join_room asks for a seat colour; the result says when it was taken
-# branch claude/project-thread-227x4d @ 51062db
+# branch claude/project-thread-227x4d @ 16118ea
 
 $ cargo test -q -p mandate-mcp-gateway --test game 2>&1 | grep "test result"
 test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
