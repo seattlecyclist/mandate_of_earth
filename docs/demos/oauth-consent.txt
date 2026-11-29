@@ -1,5 +1,5 @@
 # Demo: Consent page
-# branch claude/project-thread-308pkv @ 9f18c2c
+# branch claude/project-thread-308pkv @ 29832df
 
 $ ls web/site/signin web/site/oauth/consent
 web/site/oauth/consent:
