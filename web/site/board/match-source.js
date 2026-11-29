@@ -27,9 +27,13 @@ export const DISPATCHES = [
 export async function loadMatch() {
   const q = new URLSearchParams(location.search), src = q.get("source");
   if (q.get("match")) { // a live server match: poll its public spectate feed (see live-source.js)
-    const { liveMatch } = await import("./live-source.js");
-    const feed = q.get("feed") === "mock" ? (await import("./mock-feed.js")).mockFeed : undefined;
-    const live = liveMatch({ id: q.get("match"), seat: (q.get("seat") || "").toLowerCase().replace(/[^a-z]/g, "") || null, feed, base: BLOCS, every: feed ? 1500 : 3000 });
+    const { liveMatch, replayFeed } = await import("./live-source.js");
+    const mock = q.get("feed") === "mock" ? (await import("./mock-feed.js")).mockFeed : undefined;
+    const replay = q.get("replay") === "1";
+    // The mock is already one season per poll; a finished server match is replayed from its whole record.
+    const feed = mock ?? (replay ? replayFeed() : undefined);
+    const live = liveMatch({ id: q.get("match"), seat: (q.get("seat") || "").toLowerCase().replace(/[^a-z]/g, "") || null, feed, base: BLOCS, every: mock || replay ? 4000 : 3000 });
+    live.META.replay = replay;
     await live.start();
     return live;
   }
