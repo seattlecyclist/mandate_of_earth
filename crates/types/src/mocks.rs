@@ -250,3 +250,83 @@ mod tests {
         assert!(m.submit(&p, r, c).is_ok());
     }
 }
+
+/// In-memory world store for tests and single-process runs.
+#[derive(Debug, Default)]
+pub struct MemoryWorld(std::sync::Mutex<WorldRows>);
+
+/// [`MemoryWorld`] contents.
+#[derive(Debug, Default)]
+pub struct WorldRows {
+    /// `(era, country, match, civ, permille)`.
+    pub influence: Vec<(String, String, String, String, u32)>,
+    /// Civilization name to `(player, look)`.
+    pub civs: std::collections::BTreeMap<String, (PlayerId, crate::CivLook)>,
+}
+
+impl MemoryWorld {
+    fn rows(&self) -> std::sync::MutexGuard<'_, WorldRows> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+}
+
+impl crate::services::WorldStore for MemoryWorld {
+    fn record_match(&self, m: &crate::MatchInfluence) -> Result<()> {
+        let mut r = self.rows();
+        if r.influence.iter().any(|x| x.2 == m.match_id.0) {
+            return Ok(());
+        }
+        for s in &m.influence {
+            let row = (
+                m.era.clone(),
+                m.country.clone(),
+                m.match_id.0.clone(),
+                s.civ.clone(),
+                s.share_permille,
+            );
+            r.influence.push(row);
+        }
+        Ok(())
+    }
+    fn tallies(&self, era: &str) -> Result<Vec<crate::CountryTally>> {
+        let r = self.rows();
+        Ok(crate::tally(
+            r.influence
+                .iter()
+                .filter(|x| x.0 == era)
+                .map(|x| (x.1.as_str(), x.2.as_str(), x.3.as_str(), x.4)),
+        ))
+    }
+    fn save_civ(&self, player: &PlayerId, name: &str, look: &crate::CivLook) -> Result<()> {
+        let mut r = self.rows();
+        let taken =
+            crate::HOUSE_CIVS.contains(&name) || r.civs.get(name).is_some_and(|(p, _)| p != player);
+        if taken {
+            return Err(Error::Invalid("that civilization name is taken".into()));
+        }
+        r.civs.retain(|_, (p, _)| p != player);
+        r.civs.insert(name.into(), (player.clone(), look.clone()));
+        Ok(())
+    }
+    fn civ_of(&self, player: &PlayerId) -> Result<Option<String>> {
+        Ok(self
+            .rows()
+            .civs
+            .iter()
+            .find(|(_, (p, _))| p == player)
+            .map(|(n, _)| n.clone()))
+    }
+    fn owner_of(&self, name: &str) -> Result<Option<PlayerId>> {
+        Ok(self.rows().civs.get(name).map(|(p, _)| p.clone()))
+    }
+    fn looks(
+        &self,
+        names: &[String],
+    ) -> Result<std::collections::BTreeMap<String, crate::CivLook>> {
+        let r = self.rows();
+        Ok(names
+            .iter()
+            .filter_map(|n| r.civs.get(n).map(|(_, l)| (n.clone(), l.clone())))
+            .collect())
+    }
+}

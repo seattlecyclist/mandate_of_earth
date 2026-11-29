@@ -14,5 +14,6 @@ pub mod onboarding;
 pub mod server;
 pub mod social;
 pub mod webhook;
+pub mod world;
 
 pub use server::MoeServer;
