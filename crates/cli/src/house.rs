@@ -1,5 +1,6 @@
 //! `moe house status|kill`: operator client for the house proxy's internal control routes.
-//! Run on the server over SSH. The bearer token comes from a file (mode 0600), never an argument.
+//! Run on the server over SSH. The bearer token comes from a file (mode 0600) or, where a file
+//! cannot be mounted (Kamal), the `MOE_OPERATOR_TOKEN` environment variable. Never an argument.
 
 use crate::Res;
 use std::time::Duration;
@@ -8,11 +9,17 @@ use std::time::Duration;
 pub struct Target {
     /// Base URL, such as `http://127.0.0.1:7390`.
     pub url: String,
-    /// Path of the operator token file.
-    pub token_file: String,
+    /// Path of the operator token file; when absent the token comes from `MOE_OPERATOR_TOKEN`.
+    pub token_file: Option<String>,
 }
 
-fn token(path: &str) -> Res<String> {
+fn token(file: Option<&str>) -> Res<String> {
+    let Some(path) = file else {
+        return match std::env::var("MOE_OPERATOR_TOKEN") {
+            Ok(t) if !t.trim().is_empty() => Ok(t.trim().to_string()),
+            _ => Err("no token: set MOE_OPERATOR_TOKEN or pass --token-file".into()),
+        };
+    };
     let t = std::fs::read_to_string(path).map_err(|e| format!("read token file {path}: {e}"))?;
     let t = t.trim();
     if t.is_empty() {
@@ -22,7 +29,7 @@ fn token(path: &str) -> Res<String> {
 }
 
 fn call(t: &Target, post: Option<&str>) -> Res<serde_json::Value> {
-    let tok = token(&t.token_file)?;
+    let tok = token(t.token_file.as_deref())?;
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(10)))
         .http_status_as_error(false)

@@ -66,6 +66,21 @@ fn status_and_kill_use_the_token_and_never_print_it() {
 }
 
 #[test]
+fn token_from_the_environment_when_no_file_is_given() {
+    let (url, h) = fake(2);
+    std::env::set_var("MOE_OPERATOR_TOKEN", "s3cret");
+    let ok = cmd::house(&args(&["status", "--url", &url])).unwrap();
+    assert!(ok.contains("99") && !ok.contains("s3cret"));
+    std::env::set_var("MOE_OPERATOR_TOKEN", "wrong");
+    assert!(cmd::house(&args(&["status", "--url", &url])).is_err());
+    std::env::remove_var("MOE_OPERATOR_TOKEN");
+    assert!(cmd::house(&args(&["status", "--url", &url]))
+        .unwrap_err()
+        .contains("no token"));
+    h.join().unwrap();
+}
+
+#[test]
 fn bad_usage_and_missing_token_are_messages() {
     assert!(cmd::house(&args(&["status", "--token-file", "/nonexistent"])).is_err());
     assert!(cmd::house(&args(&["explode", "--token-file", "/nonexistent"])).is_err());
