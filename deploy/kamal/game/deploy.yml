@@ -41,7 +41,9 @@ proxy:
     - /.well-known/jwks.json
   strip_path_prefix: false
   app_port: 8080
-  ssl: true
+  # TLS belongs to the root-path service on this host (the landing page);
+  # kamal-proxy refuses TLS settings on a path-prefix service.
+  ssl: false
   response_timeout: 60
   healthcheck:
     path: /healthz
