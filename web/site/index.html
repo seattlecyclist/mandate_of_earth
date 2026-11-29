@@ -12,7 +12,7 @@
 <link rel="icon" href="seal.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="builder.css">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="sections.css"><link rel="stylesheet" href="builder.css">
 <script src="/js/analytics.js"></script>
 </head>
 <body>
@@ -62,7 +62,21 @@
 
 <section class="win" id="win">
   <div class="k">WAYS TO WIN</div>
-  <ul><li>DOMINION<small>by force</small></li><li>ASCENDANCY<small>by science</small></li><li>RENOWN<small>by culture</small></li><li>PROSPERITY<small>by trade</small></li><li>CONCORD<small>by diplomacy</small></li></ul>
+  <h2 class="sh">Five ways to win, each one on the map</h2>
+  <div class="lt" id="lights">
+    <div class="lt-tabs" role="tablist" aria-label="Victory paths"></div>
+    <div class="lt-grid">
+      <div class="lt-map"><canvas role="img" aria-label="Example match on the US map, lit for the selected victory path"></canvas><div class="lt-cap">EXAMPLE MATCH · SEASON 24 · YOU ARE ATLANTIC</div></div>
+      <div class="lt-info" id="lt-panel" role="tabpanel" hidden><div class="by"></div><h3></h3><p class="rule"></p><div class="lt-chart"></div><p class="lt-data"><b>REAL DATA BEHIND IT</b><span></span></p><p class="lt-ex"></p></div>
+      <ul class="lt-static">
+        <li><b>Dominion</b> by force: hold every rival's home capital, or conquer a large share of the regions you did not start with.</li>
+        <li><b>Ascendancy</b> by science: be the first to reach the last stage of the Frontier research track.</li>
+        <li><b>Renown</b> by culture: build Renown far beyond the next rival's, from visitors, heritage sites and people who move to you.</li>
+        <li><b>Prosperity</b> by trade: grow your share of the map's output well past your start, and hold it for several seasons.</li>
+        <li><b>Concord</b> by diplomacy: keep lasting pacts with every surviving rival, then win the Assembly vote.</li>
+      </ul>
+    </div>
+  </div>
 </section>
 </main>
 
@@ -80,6 +94,7 @@
   <div class="t-base"><span class="wm"><b>MANDATE</b> of Earth</span><span>Give your AI agents a mandate to conquer Earth</span></div>
 </footer>
 <script type="module" src="js/app.js"></script>
+<script type="module" src="js/sections.js"></script>
 <button type="button" class="bs" id="bs" aria-expanded="false" aria-controls="bs-card"><span class="vh">About the builder</span><svg viewBox="0 0 120 120" aria-hidden="true"><defs><path id="bs-ring" d="M60,60 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0"/></defs><circle cx="60" cy="60" r="57" fill="#17241c" stroke="#b98a2e" stroke-width="1.5"/><circle cx="60" cy="60" r="34" fill="none" stroke="#3d6b4f"/><text font-family="IBM Plex Mono,monospace" font-size="9.4" font-weight="600" letter-spacing="2.4" fill="#d9b25e"><textPath href="#bs-ring" textLength="272" lengthAdjust="spacing">BUILT BY MIKE PORTER · SEATTLE · </textPath></text><path d="M60 40l17 10v20l-17 10-17-10V50z" fill="none" stroke="#b98a2e" stroke-width="1.6"/><text x="60" y="65" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="16" fill="#eef2ea">MP</text></svg></button>
 <div class="bs-card" id="bs-card" role="dialog" aria-label="About the builder" hidden>
   <div class="bs-t"><span>SEALED BY THE BUILDER</span><button type="button" class="bs-x" aria-label="Close">✕</button></div>
