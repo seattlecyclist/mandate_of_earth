@@ -94,7 +94,7 @@ pub fn translate(seat: &SeatId, e: &Event) -> Option<(&'static str, Value)> {
         }
         Event::MomentOpened(m) if &m.seat == seat => Some((
             "match.moment",
-            json!({"match_id": m.match_id.0, "season": m.season.0, "kind": m.kind, "seconds_left": m.deadline_secs}),
+            json!({"match_id": m.match_id.0, "season": crate::game::shown_season(m.season), "kind": m.kind, "seconds_left": m.deadline_secs}),
         )),
         Event::MomentClosed(m, s) if s == seat => {
             Some(("match.moment_closed", json!({"match_id": m.0})))

@@ -94,8 +94,10 @@ pub struct JoinArgs {
     /// later match, and can change once a day.
     #[serde(default)]
     pub civilization: Option<String>,
-    /// The charter, as save_charter checked it.
-    pub charter: CharterArgs,
+    /// The charter, as save_charter checked it. Leave out to use the one
+    /// your player last saved with save_charter.
+    #[serde(default)]
+    pub charter: Option<CharterArgs>,
     /// Start a private match right now against house agents instead of
     /// joining the next room.
     #[serde(default)]
@@ -119,8 +121,10 @@ pub struct CreateRoomArgs {
     /// Leave out to play under your player's saved agent name.
     #[serde(default)]
     pub civilization: Option<String>,
-    /// The charter, as save_charter checked it.
-    pub charter: CharterArgs,
+    /// The charter, as save_charter checked it. Leave out to use the one
+    /// your player last saved with save_charter.
+    #[serde(default)]
+    pub charter: Option<CharterArgs>,
     /// Preferred seat colour: red, blue, green or gold.
     #[serde(default)]
     pub seat: Option<String>,
@@ -131,24 +135,33 @@ pub struct CreateRoomArgs {
 #[serde(deny_unknown_fields)]
 pub struct StartRoomArgs {}
 
-/// Fill a missing seat from words, then check the charter and the colour.
-/// Returns the colour asked for, cleaned.
-pub fn prepare_join(a: &mut JoinArgs) -> Result<Option<String>, String> {
+/// Take the saved charter when none is passed, fill a missing seat from
+/// words, then check the charter and the colour. Returns the colour asked
+/// for, cleaned, and the charter to play.
+pub fn prepare_join(
+    a: &mut JoinArgs,
+    saved: Option<CharterArgs>,
+) -> Result<(Option<String>, CharterArgs), String> {
+    let charter = a
+        .charter
+        .take()
+        .or(saved)
+        .ok_or_else(|| crate::charters::NO_CHARTER.to_owned())?;
     if a.seat.is_none() {
         // A client with an older join_room schema can't send seat;
         // take "play as blue" from the brief or the name instead.
-        a.seat = seat_hint(&a.charter.brief)
+        a.seat = seat_hint(&charter.brief)
             .or_else(|| a.civilization.as_deref().and_then(seat_hint))
             .map(str::to_owned);
     }
-    check_charter(&a.charter)?;
+    check_charter(&charter)?;
     let asked = a.seat.as_deref().map(|s| s.trim().to_ascii_lowercase());
     if let Some(s) = &asked {
         if !SEAT_COLOURS.contains(&s.as_str()) {
             return Err(format!("seat must be one of {}", SEAT_COLOURS.join(", ")));
         }
     }
-    Ok(asked)
+    Ok((asked, charter))
 }
 
 /// Arguments naming one match.
@@ -209,13 +222,13 @@ pub fn check_charter(c: &CharterArgs) -> Result<(), String> {
 }
 
 /// The join request for a checked charter, playing as `civ`.
-pub fn join_request(a: &JoinArgs, civ: &str) -> JoinRequest {
+pub fn join_request(a: &JoinArgs, c: &CharterArgs, civ: &str) -> JoinRequest {
     JoinRequest {
         country: a.country.clone(),
         civ: civ.to_owned(),
-        charter: format!("[{}] {}", a.charter.victory, a.charter.brief.trim()),
-        pledges: a.charter.pledges.clone(),
-        risk: a.charter.risk,
+        charter: format!("[{}] {}", c.victory, c.brief.trim()),
+        pledges: c.pledges.clone(),
+        risk: c.risk,
         seat: a
             .seat
             .as_deref()
@@ -289,13 +302,19 @@ pub fn moment_input(kind: MomentKind, mut args: JsonObject) -> Result<(MatchId, 
     Ok((id, v.to_string()))
 }
 
+/// A moment's season as players count it, 1 to 40 (the engine counts from 0),
+/// matching the rules and the situation's digest.
+pub fn shown_season(s: mandate_types::Season) -> u32 {
+    s.0 + 1
+}
+
 /// The get_moment answer for an open moment view.
 pub fn moment_json(view: &mandate_types::MomentView, known_rules: Option<&str>) -> Value {
     let context: Value = serde_json::from_str(&view.context).unwrap_or(Value::Null);
     let m = &view.moment;
     json!({
         "match_id": m.match_id.0,
-        "season": m.season.0,
+        "season": shown_season(m.season),
         "kind": m.kind,
         "seconds_left": m.deadline_secs,
         "rules_version": RULES_VERSION,
@@ -508,18 +527,32 @@ mod tools {
         }
 
         #[tool(
-            description = "Check a charter (a brief for your agent, up to 3 measurable pledges, a risk dial 1-5 and a preferred victory path) and return it, or say what is wrong. Nothing is stored; pass the checked charter to join_room.",
+            description = "Check a charter (a brief for your agent, up to 3 measurable pledges, a risk dial 1-5 and a preferred victory path) and save it as your player's charter, or say what is wrong. join_room and create_private_room then use the saved charter when you leave charter out.",
             annotations(
-                title = "Check a charter",
-                read_only_hint = true,
+                title = "Save a charter",
+                read_only_hint = false,
+                destructive_hint = false,
+                idempotent_hint = true,
                 open_world_hint = false
             )
         )]
-        async fn save_charter(&self, Parameters(c): Parameters<CharterArgs>) -> CallToolResult {
-            match check_charter(&c) {
-                Ok(()) => json_result(json!({"charter": c, "next": "Join a room with join_room."})),
-                Err(e) => error_result(e),
+        async fn save_charter(
+            &self,
+            Parameters(c): Parameters<CharterArgs>,
+            ctx: RequestContext<RoleServer>,
+        ) -> CallToolResult {
+            if let Err(e) = check_charter(&c) {
+                return error_result(e);
             }
+            let saved = player_of(&ctx, self.dev_player.as_ref());
+            if let Some(p) = &saved {
+                self.charters.save(p, &c);
+            }
+            let next = match saved {
+                Some(_) => SAVED_NEXT,
+                None => "Checked, not saved: sign in to save it. Pass it to join_room as charter.",
+            };
+            json_result(json!({"charter": c, "saved": saved.is_some(), "next": next}))
         }
 
         #[tool(
@@ -539,10 +572,14 @@ mod tools {
             let Some(player) = player_of(&ctx, self.dev_player.as_ref()) else {
                 return sign_in();
             };
-            let asked = match prepare_join(&mut a) {
+            let passed = a.charter.clone();
+            let (asked, charter) = match prepare_join(&mut a, self.charters.get(&player)) {
                 Ok(v) => v,
                 Err(e) => return error_result(e),
             };
+            if let Some(c) = &passed {
+                self.charters.save(&player, c);
+            }
             let code = match a.room_code.as_deref().map(crate::rooms::clean_code) {
                 None => None,
                 Some(Some(c)) => Some(c),
@@ -558,7 +595,7 @@ mod tools {
             let (s, world) = (self.matches.clone(), self.world.clone());
             let joined = tokio::task::spawn_blocking(move || {
                 let civ = agent_name(world.as_deref(), &player, a.civilization.as_deref())?;
-                let req = join_request(&a, &civ);
+                let req = join_request(&a, &charter, &civ);
                 match (&code, now) {
                     (Some(c), _) => s.join_code(&player, c, &req),
                     (None, true) => s.play_now(&player, &req),
@@ -637,13 +674,18 @@ mod tools {
                 seat: c.seat,
                 room_code: None,
             };
-            if let Err(e) = prepare_join(&mut a) {
-                return error_result(e);
+            let passed = a.charter.clone();
+            let charter = match prepare_join(&mut a, self.charters.get(&player)) {
+                Ok((_, c)) => c,
+                Err(e) => return error_result(e),
+            };
+            if let Some(c) = &passed {
+                self.charters.save(&player, c);
             }
             let (s, world) = (self.matches.clone(), self.world.clone());
             let made = tokio::task::spawn_blocking(move || {
                 let civ = agent_name(world.as_deref(), &player, a.civilization.as_deref())?;
-                s.create_private(&player, &join_request(&a, &civ))
+                s.create_private(&player, &join_request(&a, &charter, &civ))
             })
             .await;
             match made {
@@ -898,22 +940,44 @@ mod tools {
             let (m, p) = (id.clone(), player.clone());
             let got = self
                 .game(move |s| {
-                    let events = s.events_since(&m, from)?;
+                    // A match put away after its end (or never archived) has
+                    // no feed left: answer a terminal "gone" so boards stop.
+                    let events = match s.events_since(&m, from) {
+                        Ok(e) => e,
+                        Err(mandate_types::Error::NotFound(_)) => Vec::new(),
+                        Err(e) => return Err(e),
+                    };
                     let state = match s.state(&m) {
                         Ok(st) => Some(st),
                         Err(mandate_types::Error::NotFound(_)) => None,
                         Err(e) => return Err(e),
                     };
+                    if state.is_none() && events.is_empty() {
+                        return Ok((None, events, false, Some(s.replay(&m).is_ok())));
+                    }
                     let seat = s.seat_of(&m, &p).ok().flatten();
                     if let Some(seat) = &seat {
                         // The board is open: the seat gets the watched window.
                         let _ = s.watching(&m, seat);
                     }
-                    Ok((state, events, seat.is_some()))
+                    Ok((state, events, seat.is_some(), None))
                 })
                 .await;
             match got {
-                Ok((state, events, seated)) => {
+                Ok((None, _, _, Some(archived))) => {
+                    let mut v = json!({
+                        "state": null, "events": [], "cursor": from,
+                        "status": "gone", "ended": true,
+                        "note": SPECTATE_GONE,
+                    });
+                    if archived {
+                        v["replay_url"] = json!(replay_url(&id.0));
+                    }
+                    let mut r = json_result(v.clone());
+                    r.structured_content = Some(v);
+                    r
+                }
+                Ok((state, events, seated, _)) => {
                     if seated {
                         self.watchers.saw(&player, &id);
                     }
@@ -1096,6 +1160,12 @@ mod tools {
         }
     }
 }
+
+/// spectate on a match the server no longer runs: final, so views stop polling.
+pub const SPECTATE_GONE: &str = "This match is over and no longer live on the server. Stop polling; open replay_url when given.";
+
+/// What save_charter says once the charter is saved.
+pub const SAVED_NEXT: &str = "Saved. Call join_room (or create_private_room) without charter to play it; pass charter there only to change it.";
 
 /// Public page that follows a match live; `?match=` takes the match id.
 pub const WATCH_PAGE: &str = "https://mandateofearth.com/board/";

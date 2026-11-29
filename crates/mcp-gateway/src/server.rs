@@ -45,6 +45,7 @@ pub struct MoeServer {
     pub(crate) watchers: Arc<crate::phone::Watchers>,
     pub(crate) limits: Arc<crate::board::Limits>,
     pub(crate) waits: Arc<crate::wait::Waits>,
+    pub(crate) charters: Arc<crate::charters::Charters>,
 }
 
 impl Default for MoeServer {
@@ -107,6 +108,7 @@ impl MoeServer {
             watchers: Arc::default(),
             limits: Arc::default(),
             waits: Arc::default(),
+            charters: Arc::default(),
             share_codec: Arc::new(
                 rmcp::model::RequestStateCodec::try_new(key).expect("32-byte key"),
             ),
