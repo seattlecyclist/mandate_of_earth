@@ -444,12 +444,17 @@ function drawTrack() {
   const N = Math.max(1, SERIES[0]?.length ?? 1);
   c.fillStyle = "rgba(127,150,135,.08)"; c.fillRect(sx(N), yt, x1 - sx(N), y0 - yt);
   c.strokeStyle = ink; c.globalAlpha = .5; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y0); c.stroke(); c.globalAlpha = 1;
-  c.font = '500 9px "IBM Plex Mono",monospace'; c.fillStyle = ink; [1, 10, 20, 30, 40].forEach((s) => c.fillText(String(s), sx(s) - 3, H - 2));
+  c.font = '500 9px "IBM Plex Mono",monospace'; c.fillStyle = ink;
+  // The NOW / END label stays inside the canvas. On phones the track is too short for it beside the lines: it sits in the axis row instead.
+  const lbl = META ? (META.over ? "END · S" : "S") + META.season : "NOW · S23", tw = c.measureText(lbl).width, narrow = matchMedia("(max-width:820px)").matches;
+  const lx = narrow ? Math.max(x0, Math.min(sx(N) - 2, W - tw - 1)) : Math.min(sx(N) + 5, W - tw - 2), ly = narrow ? H - 2 : yt + 30;
+  [1, 10, 20, 30, 40].forEach((s) => { const tx = sx(s) - 3; if (!narrow || tx + 12 < lx - 4 || tx > lx + tw + 4) c.fillText(String(s), tx, H - 2); });
   SERIES.forEach((d, i) => { c.strokeStyle = BLOCS[i].color; c.lineWidth = BLOCS[i].you ? 2.6 : 1.6; c.beginPath(); d.forEach((v, j) => c[j ? "lineTo" : "moveTo"](sx(j + 1), sy(v))); c.stroke(); c.fillStyle = BLOCS[i].color; c.beginPath(); c.arc(sx(N), sy(d[N - 1]), BLOCS[i].you ? 3.5 : 2.5, 0, 7); c.fill(); });
   if (!META) [1, 10, 20, 30].forEach((s, j) => { const x = sx(s), y = yt + 5; c.beginPath(); c.moveTo(x, y - 5); c.lineTo(x + 5, y); c.lineTo(x, y + 5); c.lineTo(x - 5, y); c.closePath(); if (j < 3) { c.fillStyle = "#e5533f"; c.fill(); } else { c.strokeStyle = "#e5533f"; c.stroke(); } });
   (META ? META.wars : [[14, 1], [22, 3]]).forEach(([s, b]) => { const x = sx(s), y = yt + 16; c.fillStyle = BLOCS[b].color; c.beginPath(); c.moveTo(x, y - 5); c.lineTo(x + 5, y + 4); c.lineTo(x - 5, y + 4); c.closePath(); c.fill(); });
   c.strokeStyle = ink; c.setLineDash([2, 2]); c.beginPath(); c.moveTo(sx(N), yt); c.lineTo(sx(N), y0); c.stroke(); c.setLineDash([]);
-  c.fillStyle = ink; c.fillText(META ? (META.over ? "END · S" : "S") + META.season : "NOW · S23", sx(N) + 5, yt + 30);
+  if (!narrow && lx < sx(N)) { c.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--panel").trim() || "#17241c"; c.fillRect(lx - 3, ly - 9, tw + 6, 12); }
+  c.fillStyle = ink; c.fillText(lbl, lx, ly);
 }
 
 // ---------------- recorded match: spectator panels ----------------
@@ -514,6 +519,12 @@ function livePanels() {
   raceBoard(); whoPanels();
   const chips = $("chips"); chips.innerHTML = (META.status === "live" || META.status === "ended" ? BLOCS : []).map((b) => `<span class="chip${b.you ? " you" : ""}"${b.you ? " title=\"The bloc you came to watch\"" : ""}><i style="background:${b.color}"></i>${b.short}${b.you ? ' <span class="yt">YOU</span>' : ""} <b>${b.score.toFixed(1)}</b></span>`).join("");
   document.documentElement.classList.add("ready");
+}
+// Sample story and replays: say what the map is, and on phones show who is winning (a compact Order of Battle, by score).
+if (!isLive()) {
+  document.querySelector(".sheet").textContent = `UNITED STATES · ${META ? `REPLAY · SEED ${META.seed}` : "EXAMPLE MATCH"}`;
+  const oob = $("oob"); oob.classList.add("mini"); oob.hidden = false;
+  oob.innerHTML = [...BLOCS].sort((a, b) => b.score - a.score).map((b, k) => `<div class="oc${b.you ? " me" : ""}"><i style="background:${b.color}"></i><div style="min-width:0"><div class="k">${ord(k + 1).toUpperCase()}${b.you ? "<em>YOU</em>" : ""}</div><div class="n">${esc(b.name)}</div></div><div class="r"><b>${b.score.toFixed(1)}</b></div></div>`).join("");
 }
 if (META && META.kind === "live") {
   document.querySelector(".left .h").textContent = "WATCHING";
