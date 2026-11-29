@@ -175,6 +175,7 @@ mod tests {
         ok("Therapist Bay");
         ok("Torpedo Run");
         ok("Essex");
+        ok("Playtest");
     }
 
     #[test]
