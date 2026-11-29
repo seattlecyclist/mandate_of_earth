@@ -1,0 +1,7 @@
+# Demo: M: /signin redirects stay on the public host
+# branch claude/site-redirect @ 5db816c
+
+$ docker build -q -f deploy/kamal/site/Dockerfile -t moe-site:demo . >/dev/null && c=$(docker run -d -p 18083:8080 moe-site:demo) && sleep 2 && curl -sI localhost:18083/signin | grep -i "^location"; curl -sI localhost:18083/oauth/consent | grep -i "^location"; curl -s -o /dev/null -w "/signin/ %{http_code}\n" localhost:18083/signin/; docker rm -f $c >/dev/null
+Location: /signin/
+Location: /oauth/consent/
+/signin/ 200
