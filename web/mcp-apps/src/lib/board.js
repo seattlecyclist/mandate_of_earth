@@ -1,45 +1,78 @@
 // The War Room map for views: EarthCiv's renderer (MIT, web/site/board/js, built on Karpathy's usaciv) drawing
-// the real United States, with our match layers on top: who holds each state, states taken, fronts and armies.
+// the match's real country (the US built in, others fetched), with our match layers on top: who holds each state, states taken, fronts and armies.
 // Same renderer and layer style as the website board (web/site/board/board.js), driven by real moment data.
 import { Camera } from "../../../site/board/js/camera.js";
 import { prepareWorld, applyLens } from "../../../site/board/js/world.js";
 import { drawStatic, drawOverlay, OCEAN_BG } from "../../../site/board/js/render/map.js";
 import { drawBanners } from "../../../site/board/js/render/banners.js";
-import { world, cities, nation, regions as regionInfo } from "moe-data:us";
+import * as usData from "moe-data:us";
+import { gunzip } from "./gz.js";
 import { geoFromBoard } from "../../../site/board/js/reactions/geo.js";
 import { seatColor } from "./dom.js";
 import { layerStack } from "./layers.js";
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const w = prepareWorld(world, cities, {});
-applyLens(w, null);
-const { grid } = w;
-const n = grid.size;
-const abbrs = world.states.map((s) => s.abbr);
-const bigCity = new Map(); // state abbr -> its largest city centred in it (a metro's first state)
-for (const c of cities) { const s = c.states?.[0]; if (s && (!bigCity.has(s) || bigCity.get(s).population < c.population)) bigCity.set(s, c); }
-/** Pairs of state abbreviations that share a border on the hex grid. */
-export const neighbours = new Map(abbrs.map((a) => [a, new Set()]));
-for (let i = 0; i < n; i++) {
-  const o = world.owner[i]; if (o < 0) continue;
-  for (let d = 0; d < 6; d++) { const j = grid.neighbour(i, d); const p = j >= 0 ? world.owner[j] : -1; if (p >= 0 && p !== o) neighbours.get(abbrs[o]).add(abbrs[p]); }
+// The map now on show. Only the US ships in the view; another country's board data arrives through the
+// app-only get_board_data tool (useCountry), and every board and export below follows the switch.
+let country = null, world, cities, nation, regionInfo, w, grid, n, abbrs, bigCity, stateBox, byLower, outlines;
+/** Pairs of state abbreviations that share a border on the hex grid (refilled in place on a country switch). */
+export const neighbours = new Map();
+/** Every region on this map, as the game names it ("us-oh-columbus"), with the board's abbreviation and its name. */
+export const regions = [];
+const boards = new Set(); // live boards, re-framed when the country changes
+function load(slug, d, prefix) {
+  country = slug; ({ world, cities, nation } = d); regionInfo = d.regions;
+  w = prepareWorld(world, cities, {}); applyLens(w, null);
+  ({ grid } = w); n = grid.size;
+  abbrs = world.states.map((s) => s.abbr);
+  bigCity = new Map(); // state abbr -> its largest city centred in it (a metro's first state)
+  for (const c of cities) { const s = c.states?.[0]; if (s && (!bigCity.has(s) || bigCity.get(s).population < c.population)) bigCity.set(s, c); }
+  neighbours.clear(); for (const a of abbrs) neighbours.set(a, new Set());
+  for (let i = 0; i < n; i++) {
+    const o = world.owner[i]; if (o < 0) continue;
+    for (let d = 0; d < 6; d++) { const j = grid.neighbour(i, d); const p = j >= 0 ? world.owner[j] : -1; if (p >= 0 && p !== o) neighbours.get(abbrs[o]).add(abbrs[p]); }
+  }
+  byLower = new Map(world.states.map((s) => [s.name.toLowerCase(), s.name]));
+  // Each state's extent in world units, for framing the map on the states a plan touches.
+  stateBox = new Map();
+  for (let i = 0; i < n; i++) {
+    const o = world.owner[i]; if (o < 0) continue;
+    const a = abbrs[o], x = grid.cx(i), y = grid.cy(i), b = stateBox.get(a);
+    if (!b) stateBox.set(a, [x, y, x, y]); else { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); }
+  }
+  // Region ids carry the map's short id ("de-ni-bremen"), which regions.json holds; fall back to the slug.
+  const pre = prefix || String(regionInfo?.[0]?.id || "").split("-")[0] || slug;
+  regions.length = 0; regions.push(...world.states.map((s) => ({ id: pre + "-" + s.abbr.toLowerCase(), abbr: s.abbr, name: s.name })));
+  outlines = new Map();
+  for (const b of boards) b.reload();
+}
+load("us", usData, "us");
+/** The country on show and its board data, for views that draw their own pictures of it (the war poster). */
+export const current = () => ({ country, world, cities, nation });
+
+const cache = new Map();
+/**
+ * Show `slug`'s map on every board. The US is built in; another country is fetched once with
+ * call("get_board_data", {country}). Resolves true when that country is on show, false when its map can't be
+ * had (an old server, an unknown country), leaving the map as it was.
+ */
+export async function useCountry(slug, call) {
+  slug = String(slug || "us").toLowerCase();
+  if (slug === country) return true;
+  if (slug === "us") { load("us", usData, "us"); return true; }
+  if (!call) return false;
+  if (!cache.has(slug)) cache.set(slug, (async () => {
+    const r = await call("get_board_data", { country: slug });
+    const sc = r?.structuredContent;
+    if (r?.isError || !sc?.world_gz) throw new Error("no board data");
+    return { world: await gunzip(sc.world_gz).json(), cities: await gunzip(sc.cities_gz).json(), nation: sc.nation || {}, regions: sc.regions || [] };
+  })());
+  try { const d = await cache.get(slug); load(slug, d); return true; } catch { cache.delete(slug); return false; }
 }
 export const stateName = (abbr) => world.states[abbrs.indexOf(abbr)]?.name || abbr;
-const byLower = new Map(world.states.map((s) => [s.name.toLowerCase(), s.name]));
 /** Engine text names places in lower case ("storm hit west virginia"); give them their proper names. */
 export const properNames = (t) => { const m = /^(.*? (?:hit|took) )(.+)$/.exec(t); const s = m && byLower.get(m[2].toLowerCase()); return (s ? m[1] + s : t).replace(/^./, (c) => c.toUpperCase()); };
 
-// Each state's extent in world units, for framing the map on the states a plan touches.
-const stateBox = new Map();
-for (let i = 0; i < n; i++) {
-  const o = world.owner[i]; if (o < 0) continue;
-  const a = abbrs[o], x = grid.cx(i), y = grid.cy(i), b = stateBox.get(a);
-  if (!b) stateBox.set(a, [x, y, x, y]); else { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); }
-}
-
-/** Every region on this map, as the game names it ("us-oh-columbus"), with the board's abbreviation and its name. */
-export const regions = world.states.map((s) => ({ id: "us-" + s.abbr.toLowerCase(), abbr: s.abbr, name: s.name }));
-const outlines = new Map(); // abbr -> Path2D of the state's outer border in world units, built on first use
 function outlineOf(a) {
   if (outlines.has(a)) return outlines.get(a);
   const k = abbrs.indexOf(a); if (k < 0) return null;
@@ -60,7 +93,7 @@ function outlineOf(a) {
  * match: { owners: {AB: seat}, me, taken: [AB], fronts: [{from, to, seat}], forces: {AB: n}, spot (light your land), capital (AB, for your pennant), meName }. */
 export function board(canvas, { onHover, onSelect } = {}) {
   const ctx = canvas.getContext("2d");
-  const cam = new Camera(world.width, world.height);
+  let cam = new Camera(world.width, world.height);
   const state = { cities, lens: null, band: null, hoverCell: -1, selectedCity: null, selectedState: null, showResources: false, highlight: null, resourceFilter: null };
   const layers = layerStack(() => request());
   let held = false, geo = null;
@@ -179,10 +212,22 @@ export function board(canvas, { onHover, onSelect } = {}) {
     ctx.fillStyle = "#d9b25e"; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); ctx.strokeStyle = "#1a1410"; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.restore();
   }
+  // No map for this country in this version: say so on the board instead of drawing another country.
+  let note = null;
+  function drawNote() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = OCEAN_BG; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "#d9b25e"; ctx.font = '700 22px "Barlow Condensed","Arial Narrow",sans-serif';
+    ctx.fillText(note.toUpperCase(), cam.w / 2, cam.h / 2 - 12);
+    ctx.fillStyle = "#a9b3a6"; ctx.font = '400 12px "IBM Plex Mono",monospace';
+    ctx.fillText("This map arrives with the next update. Standings below are live.", cam.w / 2, cam.h / 2 + 14);
+    ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
+  }
   let last = 0;
   function request() { if (!queued && !gone) { queued = true; requestAnimationFrame(frame); } }
   function frame(now) {
     queued = false; if (gone) return; // released while this frame was queued: its canvases are 0×0 now
+    if (note) { drawNote(); return; }
     let busy = false; const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60; last = now;
     const moving = cam.step(dt);
     if (cam.w > 1) {
@@ -215,7 +260,14 @@ export function board(canvas, { onHover, onSelect } = {}) {
   canvas.addEventListener("wheel", (e) => { e.preventDefault(); touched = true; const r = canvas.getBoundingClientRect(); cam.zoomBy(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0022)); request(); }, { passive: false });
   const ro = new ResizeObserver(resize); ro.observe(canvas);
   let gone = false;
-  return {
+  const self = {
+    /** A new country is on show (useCountry): new camera, new seat paths, no reactions geo until asked again. */
+    reload() {
+      note = null; cam = new Camera(world.width, world.height); state.cities = cities; geo = null; touched = held = false; focusBox = null;
+      match = { owners: {}, me: match.me, taken: [], fronts: [], forces: {} }; build(); cache.vp = null; resize();
+    },
+    /** Show `name` with no map (its board data couldn't be had); the next country switch clears it. */
+    missing(name) { note = `Map of ${name}`; request(); },
     set(m) { match = { owners: {}, taken: [], fronts: [], forces: {}, ...m }; build(); geo?.invalidate(); request(); },
     /** The Map Reactions geo adapter (web/site/board/js/reactions/geo.js) over this board's displayed owners. */
     geo(seatInfo) {
@@ -257,6 +309,8 @@ export function board(canvas, { onHover, onSelect } = {}) {
     },
     /** Free the canvases. A chat can hold many boards, and browsers cap total canvas memory: past it, new
      * canvases silently draw nothing (the land layer goes missing), so a board that's no longer needed lets go. */
-    release() { gone = true; ro.disconnect(); canvas.width = canvas.height = 0; cache.cv.width = cache.cv.height = 0; },
+    release() { gone = true; boards.delete(self); ro.disconnect(); canvas.width = canvas.height = 0; cache.cv.width = cache.cv.height = 0; },
   };
+  boards.add(self);
+  return self;
 }

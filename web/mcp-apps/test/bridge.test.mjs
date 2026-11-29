@@ -56,9 +56,14 @@ test("every view builds self-contained and under the gateway's 2 MB cap", () => 
   execFileSync("node", [new URL("../build.mjs", import.meta.url).pathname, out]);
   const files = readdirSync(out);
   assert.ok(files.includes("editor.html"));
-  for (const f of files) {
+  for (const f of files.filter((f) => f.endsWith(".html"))) {
     const html = readFileSync(join(out, f), "utf8");
     assert.ok(html.length < 2 * 1024 * 1024, f);
     assert.doesNotMatch(html, /(src|href)=["']?https?:/i, f);
   }
+  // Board data for get_board_data: one file per country, exactly its structuredContent.
+  const us = JSON.parse(readFileSync(join(out, "board-data", "us.json"), "utf8"));
+  assert.deepEqual(Object.keys(us).sort(), ["cities_gz", "country", "nation", "regions", "world_gz"]);
+  assert.equal(us.country, "us");
+  assert.ok(us.regions.length > 100 && /^[A-Za-z0-9+/=]+$/.test(us.world_gz));
 });

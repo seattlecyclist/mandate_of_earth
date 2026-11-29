@@ -4,11 +4,11 @@
 import { esc } from "../../lib/dom.js";
 
 export const MAX_CARDS = 8;
-export const COUNTRY = { us: "United States", brazil: "Brazil" };
 /** Game country ids to ISO 3166 numeric ids in the Natural Earth data (the world view's table). */
-export const ISO = { us: "840", brazil: "076", canada: "124", mexico: "484", india: "356", china: "156", nigeria: "566", germany: "276", france: "250", japan: "392", australia: "036" };
+export const ISO = { us: "840", brazil: "076", canada: "124", mexico: "484", india: "356", china: "156", nigeria: "566", germany: "276", france: "250", japan: "392", australia: "036", italy: "380", poland: "616", turkey: "792", thailand: "764", peru: "604" };
 
-export const countryName = (id) => COUNTRY[id] || String(id || "").replace(/^./, (c) => c.toUpperCase());
+export { COUNTRY, countryName } from "../../lib/countries.js";
+import { countryName } from "../../lib/countries.js";
 
 export function until(t, now = Date.now() / 1000) {
   const s = Math.max(0, Math.round(t - now));

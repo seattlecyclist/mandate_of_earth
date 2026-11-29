@@ -2,7 +2,7 @@
 // seats, and Start for the host. Pure HTML from the result; main.js wires the buttons.
 import { esc, seatColor } from "../../lib/dom.js";
 
-const COUNTRY = { us: "United States", brazil: "Brazil" };
+import { countryName } from "../../lib/countries.js";
 const seatLine = (s) => s.kind === "player" ? (s.agent_name || "A player") : s.kind === "house" ? "House agent" : "Open";
 
 /** True when this result is a private room rather than the list of public rooms. */
@@ -12,7 +12,7 @@ export function privateHtml(d) {
   const room = d.room || {}, seats = room.seats || [];
   const open = seats.filter((s) => s.kind === "open").length;
   return `<section class="priv">
-    <div class="k brass">Private room · ${esc(COUNTRY[room.country] || room.country || "")}</div>
+    <div class="k brass">Private room · ${esc(room.country ? countryName(room.country) : "")}</div>
     <div class="code" aria-label="Room code">${esc(d.code || "")}</div>
     <p class="line">Friends open the link, add the Mandate of Earth connector, and tell Claude <q>${esc(d.join_line || `Join Mandate of Earth private room ${d.code}`)}</q>.</p>
     <div class="url"><input readonly value="${esc(d.room_url || "")}" aria-label="Room link"><button type="button" data-act="copy-url">Copy link</button></div>

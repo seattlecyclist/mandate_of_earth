@@ -4,16 +4,16 @@
 // since the default view CSP blocks WebAssembly here). Without it the view shows the decisions only.
 import { connect, resultError } from "../../lib/bridge.js";
 import { $, esc, seatChip } from "../../lib/dom.js";
-import { board, stateName } from "../../lib/board.js";
+import { board, stateName, useCountry, current } from "../../lib/board.js";
 import { framesOf } from "../../lib/frames.js";
 import { regions } from "../../lib/board.js";
 import { overlay } from "../../lib/overlay.js";
 import { telestrator } from "../../lib/telestrator.js";
-import { spoils, fromReplay } from "../../lib/endgame.js";
+import { spoils, fromReplay, posterWorld } from "../../lib/endgame.js";
 import { warRoom } from "../../lib/asks.js";
 
 const PATH = { dominion: "military conquest", ascendancy: "science", renown: "culture", prosperity: "the economy", concord: "diplomacy" };
-const COUNTRY = { us: "United States" };
+import { countryOf, countryName } from "../../lib/countries.js";
 const SOURCE = { player: "player's agent", scripted: "house", model: "house", deadline: "missed the deadline", autopilot: "autopilot" };
 const room = warRoom({ after: $(".scrub"), view: "replay", names: { region: stateName } }); // Ask the War Room
 const map = board($("#map"), { onSelect: (ab) => room.look(ab, true), onHover: (ab, x, y) => {
@@ -63,14 +63,17 @@ function finals(rec) {
     return `<tr><td>#${st.place}</td><td>${seatChip(s.seat)}</td><td>${who(s)}</td><td class="num">${Math.round(((+st.score || 0) / top) * 100)}</td><td class="num">${held[s.seat] != null ? `${held[s.seat]} regions` : ""}</td><td>${won(st) ? `<span class="win">won by ${esc(PATH[won(st)] || won(st))}</span>` : ""}</td></tr>`; }).join("");
 }
 
-function load(text, sc) {
+async function load(text, sc) {
   const have = !!(sc?.season_changes?.start || sc?.seasons?.length);
   let signed, rec;
   try { signed = JSON.parse(text); rec = JSON.parse(signed.body); } catch { $("#title").textContent = "This replay could not be read"; return; }
   ui.rec = rec;
+  // The match's own country: the US is built in, another is fetched once; without it the board says so.
+  const slug = countryOf(rec.match_id) || countryOf(rec.country) || "us";
+  if (await useCountry(slug, callWhenReady)) posterWorld(current().world); else map.missing(countryName(slug));
   const o = rec.outcome, winner = o ? rec.seats[o.winner]?.seat : rec.seats[rec.standings[0]?.bloc]?.seat;
   $("#kicker").textContent = `Mandate of Earth · Replay · ${rec.match_id}`;
-  $("#title").textContent = `${COUNTRY[rec.country] || rec.country} · ${winner === player() ? "You" : winner} won${o ? ` by ${PATH[o.path] || o.path} at season ${o.season}` : " on score at season 40"}`;
+  $("#title").textContent = `${countryName(countryOf(rec.match_id) || rec.country)} · ${winner === player() ? "You" : winner} won${o ? ` by ${PATH[o.path] || o.path} at season ${o.season}` : " on score at season 40"}`;
   ui.frames = framesOf(rec, sc);
   finals(rec);
   $("#season").max = ui.frames.length;
@@ -90,6 +93,8 @@ $("#play").onclick = () => {
 };
 
 let app = null;
+// A result can arrive before connect() resolves; a tool call made then waits for the bridge.
+const callWhenReady = async (n, a) => { while (!app) await new Promise((r) => setTimeout(r, 50)); return app.call(n, a); };
 app = await connect({ name: "mandate-replay", version: "1" }, {
   tools,
   result: (r) => {

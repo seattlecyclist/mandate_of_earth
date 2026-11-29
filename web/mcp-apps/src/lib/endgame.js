@@ -3,7 +3,7 @@
 // host's ui/download-file (sandboxed views can't download any other way) and links through ui/open-link,
 // always to mandateofearth.com: our /share page hands off to X, LinkedIn, Bluesky and Threads, so the view
 // never opens a third-party site itself. Every control is feature-detected and hidden when the host lacks it.
-import { world } from "moe-data:us";
+import { world as usWorld } from "moe-data:us";
 import { makeGrid } from "../../../site/board/js/hex.js";
 import { esc, seatColor } from "./dom.js";
 
@@ -13,7 +13,7 @@ export const INTRO = "I'm playing Mandate of Earth. Take a seat in my next match
 export const PLATFORMS = [["x", "X"], ["linkedin", "LinkedIn"], ["bluesky", "Bluesky"], ["threads", "Threads"]];
 const PATH = { dominion: "military conquest", ascendancy: "science", renown: "culture", prosperity: "the economy", concord: "diplomacy" };
 const PLEDGE = { keep_every_pact: "Keep every pact", never_declare_war: "Never declare war" };
-const COUNTRY = { us: "United States", brazil: "Brazil" };
+import { COUNTRY } from "./countries.js";
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : "");
 
 /** Percent-encode like the gateway's share_page: everything but A-Z a-z 0-9 - _ . ~ */
@@ -75,9 +75,11 @@ export function summaryText(r) {
 }
 
 // ---- the war poster: 1200 x 630, the final map with the result ----
-const grid = makeGrid(world.grid);
-const abbrs = world.states.map((s) => s.abbr);
-let land = null;
+// The poster draws the match's country: the US unless the view hands over another (board.js current().world).
+let world, grid, abbrs, land = null;
+/** Draw posters on this board world from now on. */
+export function posterWorld(next) { world = next; grid = makeGrid(world.grid); abbrs = world.states.map((s) => s.abbr); land = null; }
+posterWorld(usWorld);
 function bounds() {
   if (land) return land;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;

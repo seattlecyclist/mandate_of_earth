@@ -27,9 +27,15 @@ async function gateway(method, params) {
 async function callTool(sc, name, args) {
   if (cfg.gateway) return gateway("tools/call", { name, arguments: args });
   if (name === "view_log") { console.info("view_log", JSON.stringify(args)); return { content: [{ type: "text", text: '{"ok":true}' }] }; }
-  const f = sc.tools?.[name];
+  const f = sc.tools?.[name] || (name === "get_board_data" ? boardData : null);
   if (!f) return { isError: true, content: [{ type: "text", text: `no local answer for ${name}` }] };
   return f(args);
+}
+/** get_board_data as the gateway answers it: the build's dist/board-data/<country>.json, verbatim. */
+async function boardData({ country }) {
+  const r = await fetch(`/dist/board-data/${encodeURIComponent(country)}.json`);
+  if (!r.ok) return { isError: true, content: [{ type: "text", text: `unknown_country: ${country}; known: us` }] };
+  return { content: [{ type: "text", text: `Board data for ${country}.` }], structuredContent: await r.json() };
 }
 async function viewHtml(view) {
   if (cfg.gateway) {
