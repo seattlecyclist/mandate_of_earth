@@ -10,6 +10,7 @@ mod passkey;
 pub mod persist;
 pub mod pg;
 pub mod ratelimit;
+mod social;
 mod sse;
 pub mod store;
 pub mod token;
@@ -110,6 +111,7 @@ pub struct AppState {
     codes: authz::Codes,
     grants: token::Grants,
     persister: Option<persist::Persister>,
+    social: Option<Arc<mandate_social_gateway::SocialService>>,
 }
 
 impl AppState {
@@ -148,6 +150,7 @@ impl AppState {
             codes: Default::default(),
             grants: Default::default(),
             persister: None,
+            social: None,
         }
     }
 
@@ -192,6 +195,12 @@ impl AppState {
     /// Attach the match service that feeds `/v1/matches/{id}/events`.
     pub fn with_matches(mut self, m: Arc<dyn MatchService + Send + Sync>) -> Self {
         self.matches = Some(m);
+        self
+    }
+
+    /// Turn on the share routes (`/v1/share/*`).
+    pub fn with_social(mut self, s: Arc<mandate_social_gateway::SocialService>) -> Self {
+        self.social = Some(s);
         self
     }
 
@@ -260,6 +269,10 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/v1/auth/passkey/begin", post(passkey::login_begin))
         .route("/v1/auth/passkey/finish", post(passkey::login_finish))
         .route("/v1/matches/{id}/events", get(sse::events))
+        .route("/v1/share/draft", post(social::draft))
+        .route("/v1/share/approve", post(social::approve))
+        .route("/v1/share/reject", post(social::reject))
+        .route("/v1/share/post", post(social::post))
         .layer(middleware::from_fn_with_state(state.clone(), guard))
         .layer(DefaultBodyLimit::max(4 * 1024))
         .layer(TimeoutLayer::with_status_code(

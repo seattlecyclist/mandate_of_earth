@@ -11,6 +11,7 @@ workspace = true
 [dependencies]
 mandate-types.workspace = true
 mandate-pii-vault = { path = "../pii-vault" }
+mandate-social-gateway = { path = "../social-gateway" }
 zeroize = "1"
 ureq = { version = "2", default-features = false, features = ["json", "tls"] }
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "json"] }
