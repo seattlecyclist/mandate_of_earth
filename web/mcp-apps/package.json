@@ -9,6 +9,8 @@
     "dev": "node build.mjs && node dev/serve.mjs"
   },
   "devDependencies": {
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "topojson-client": "3.1.0",
+    "world-atlas": "2.0.2"
   }
 }
