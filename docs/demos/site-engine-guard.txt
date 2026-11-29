@@ -1,5 +1,5 @@
 # Demo: Engine guard: passes, and catches an engine from before #225
-# branch claude/project-thread-308pkv @ 3034084
+# branch claude/project-thread-308pkv @ b077e7a
 
 $ BASE= web/site/tools/check-engine.sh
 committed engine is byte-identical to a fresh build
