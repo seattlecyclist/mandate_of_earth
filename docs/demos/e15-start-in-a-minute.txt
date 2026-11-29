@@ -1,0 +1,26 @@
+# Demo: E15: rooms start a minute after the first join, and play now starts a match at once
+# branch claude/project-thread-xd46xf @ 6bb5e70
+
+$ cargo test -p mandate-match-server --test rooms --test server -- --nocapture
+
+running 4 tests
+test a_room_starts_a_minute_after_its_first_join_with_house_fill ... ok
+test guests_take_house_seats_and_fall_back_to_the_inviters_next_room ... ok
+test a_full_room_starts_at_once_and_play_now_is_private ... ok
+test joining_is_limited_and_hostile_text_is_cleaned ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+running 4 tests
+test the_world_lists_every_country_with_nobody_holding_it_yet ... ok
+test play_now_starts_at_once_and_is_capped ... ok
+test a_player_joins_plays_through_the_service_and_gets_a_replay ... ok
+test empty_rooms_are_skipped_and_ended_matches_are_evicted ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+   Compiling mandate-match-server v0.0.0 (/home/user/mandate_of_earth/crates/match-server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in <t>
+     Running tests/rooms.rs (target/debug/deps/rooms-6fa5c3c49c07bbae)
+     Running tests/server.rs (target/debug/deps/server-afed30e3f11bdc16)
