@@ -1226,6 +1226,7 @@ dependencies = [
  "base64 0.22.1",
  "ed25519-dalek",
  "getrandom 0.3.4",
+ "hmac 0.12.1",
  "http",
  "mandate-agents",
  "mandate-types",
@@ -1233,8 +1234,10 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "tokio",
  "tower",
+ "ureq 3.5.2",
 ]
 
 [[package]]

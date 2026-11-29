@@ -301,3 +301,97 @@ async fn stream_sends_my_events_until_cancelled() {
     assert_eq!(next(&mut rx).await["type"], "match.moment");
     h.cancel(None).await.unwrap();
 }
+
+/// One captured POST: url, headers, body.
+type Post = (String, Vec<(String, String)>, String);
+
+/// Records every webhook POST instead of sending it.
+#[derive(Default)]
+struct Captured(std::sync::Mutex<Vec<Post>>);
+
+impl mandate_mcp_gateway::webhook::Sender for Captured {
+    fn post(
+        &self,
+        url: &str,
+        h: &[(&str, String)],
+        body: &str,
+    ) -> std::result::Result<u16, String> {
+        let h = h.iter().map(|(k, v)| (k.to_string(), v.clone())).collect();
+        self.0.lock().unwrap().push((url.into(), h, body.into()));
+        Ok(204)
+    }
+}
+
+#[tokio::test]
+async fn webhooks_are_signed_checked_and_capped() {
+    use mandate_mcp_gateway::webhook::sign;
+    let sent = Arc::new(Captured::default());
+    let svc = Arc::new(Growing(1.into()));
+    let (s, c) = tokio::io::duplex(64 * 1024);
+    let server = MoeServer::new()
+        .with_matches(svc.clone())
+        .with_webhook_sender(sent.clone())
+        .with_dev_player(PlayerId::new("p1"));
+    tokio::spawn(async move {
+        if let Ok(r) = server.serve(s).await {
+            let _ = r.waiting().await;
+        }
+    });
+    let c = ().serve(c).await.unwrap();
+    let sub = |url: &str| json!({"match_id": "us-1", "url": url});
+
+    // Only public https URLs.
+    for bad in [
+        "http://bot.example.com/h",
+        "https://169.254.169.254/",
+        "https://10.0.0.5/h",
+    ] {
+        assert!(
+            custom(&c, "events/subscribe", sub(bad)).await.is_err(),
+            "{bad}"
+        );
+    }
+    let r = custom(&c, "events/subscribe", sub("https://bot.example.com/h"))
+        .await
+        .unwrap();
+    let secret = r["secret"].as_str().unwrap().to_owned();
+    assert!(secret.starts_with("whsec_"));
+
+    let mut waited = 0;
+    while sent.0.lock().unwrap().is_empty() && waited < 50 {
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        waited += 1;
+    }
+    let (url, headers, body) = sent.0.lock().unwrap()[0].clone();
+    assert_eq!(url, "https://bot.example.com/h");
+    let get = |k: &str| headers.iter().find(|(n, _)| n == k).unwrap().1.clone();
+    let ts: u64 = get("webhook-timestamp").parse().unwrap();
+    assert_eq!(
+        get("webhook-signature"),
+        sign(&secret, &get("webhook-id"), ts, &body).unwrap(),
+        "a receiver can verify it with the secret"
+    );
+    assert_eq!(
+        serde_json::from_str::<Value>(&body).unwrap()["type"],
+        "match.moment"
+    );
+
+    // Two per player; removing one frees a place.
+    let second = custom(&c, "events/subscribe", sub("https://bot.example.com/b"))
+        .await
+        .unwrap();
+    assert!(
+        custom(&c, "events/subscribe", sub("https://bot.example.com/c"))
+            .await
+            .is_err()
+    );
+    let gone = custom(&c, "events/unsubscribe", json!({"id": second["id"]}))
+        .await
+        .unwrap();
+    assert_eq!(gone["removed"], true);
+    assert!(
+        custom(&c, "events/subscribe", sub("https://bot.example.com/c"))
+            .await
+            .is_ok()
+    );
+}
