@@ -1,5 +1,5 @@
 # Demo: The new container asks the old one to hand over and takes the matches
-# branch claude/project-thread-bx6z18 @ 0274222
+# branch claude/project-thread-bx6z18 @ c46fdb3
 
 $ cargo test -p mandate-server --test handover -- --nocapture 2>&1 | grep -E "^test |handover took|test result"
 handover took <t> end to end
@@ -16,4 +16,4 @@ test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 
 $ git diff --stat origin/main...HEAD | tail -1
- 6 files changed, 305 insertions(+), 6 deletions(-)
+ 8 files changed, 341 insertions(+), 6 deletions(-)
