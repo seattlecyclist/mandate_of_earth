@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One nightly job, run locally or in CI:  scripts/nightly/run.sh full|fuzz|mutation|coverage|e2e
+# One nightly job, run locally or in CI:  scripts/nightly/run.sh full|fuzz|mutation|coverage|e2e|evals
 # Exit 0 pass, 1 fail, 77 nothing to run yet (the folder/crate does not exist).
 source "$(dirname "$0")/../lib.sh"
 case ${1:?job} in
@@ -22,5 +22,7 @@ PY
             python3 -c "import sys; sys.exit(0 if float('${pct:-0}') >= float('$base') - 1.0 else 1)" ;;
   e2e)      [ -x scripts/nightly/e2e-match.sh ] || { echo "no e2e match script yet (owned by ws:cli)"; exit 77; }
             scripts/nightly/e2e-match.sh ;;
+  evals)    [ -x evals/run.sh ] || exit 77
+            evals/run.sh nightly ;;
   *) die "unknown job" ;;
 esac

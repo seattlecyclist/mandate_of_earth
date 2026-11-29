@@ -6,6 +6,7 @@
 //! Nothing here calls a model or edits the rules.
 
 pub mod case;
+pub mod climb;
 pub mod fun;
 pub mod knobs;
 pub mod regress;
