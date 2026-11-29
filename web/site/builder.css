@@ -38,4 +38,6 @@
   .bs{width:64px;height:64px;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px))}
   .bs-card{left:0;right:0;bottom:0;width:auto;border-width:3px 0 0;border-top-color:var(--brass);padding-bottom:env(safe-area-inset-bottom,0px)}
 }
+/* Phones: the fixed seal covered text, so it is hidden; the header MP file and the footer "Built by" link stay. */
+@media (max-width:600px){.bs,.bs-card{display:none}.bd-mono{font-size:12px}.bd-car{font-size:11px}}
 @media (prefers-reduced-motion:reduce){.bd-file,.bs-card{animation:none}.bs,.bd-car{transition:none}}
