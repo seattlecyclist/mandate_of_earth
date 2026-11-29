@@ -40,6 +40,11 @@ pub struct Views(BTreeMap<&'static str, String>);
 impl Views {
     /// Load `<dir>/<view>.html` for every known view that exists.
     pub fn load(dir: &Path) -> std::io::Result<Self> {
+        // A mistyped or unreadable directory stops startup instead of
+        // quietly serving no views.
+        std::fs::read_dir(dir).map_err(|e| {
+            std::io::Error::new(e.kind(), format!("MOE_MCP_VIEWS {}: {e}", dir.display()))
+        })?;
         let mut found = BTreeMap::new();
         for (name, _, _) in VIEWS {
             let path = dir.join(format!("{name}.html"));
@@ -53,7 +58,8 @@ impl Views {
                         path.display()
                     )))
                 }
-                Err(_) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => return Err(e),
             }
         }
         Ok(Self(found))
