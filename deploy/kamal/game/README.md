@@ -34,7 +34,6 @@ Routing: kamal-proxy sends only `/v1`, `/oauth`, `/mcp`, `/.well-known/oauth-aut
 
 ## Known gaps before the first deploy
 
-- pii-vault reads `DATABASE_URL` and `PII_VAULT_CALLERS` only from files today; Kamal passes secrets as variables. Asked of the pii-vault workstream.
 - The house fund's operator surface (`MOE_OPERATOR_TOKEN_FILE`) needs a 0600 file, which Kamal cannot mount into a role, so the kill switch is not reachable yet; the fund caps ($100 total, $3 a day) still apply.
 - Client IPs: kamal-proxy replaces any client `X-Forwarded-For` with the address it saw, so the gateway trusts that header. When the site goes behind Cloudflare, deploy with `MOE_BEHIND_CLOUDFLARE=1`: the gateway then takes `CF-Connecting-IP` only when that hop is a Cloudflare range (API gateway PR 193).
 - The site's sign-in, consent and share pages call `/v1/*` on the same origin, which this routing serves.
