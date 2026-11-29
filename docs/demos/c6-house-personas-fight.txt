@@ -1,0 +1,73 @@
+$ cargo test -p mandate-agents --test harness  # opportunist strikes at season 9, industrialist seizes weak regions, defenders counter-attack
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+== before (main): 200 scripted matches, US and Brazil maps
+$ war probe (scratch example over the cli persona player, not committed): wars and captured regions per match
+matches 200: wars/match 1.36, regions changed/match 1.8, no change 57%, >=25% of map changed 8%, outcomes {"Ascendancy": 59, "Concord": 28, "Dominion": 8, "Prosperity": 9, "Renown": 38}
+
+== after: house personas fight where it pays
+$ war probe (scratch example over the cli persona player, not committed): wars and captured regions per match
+matches 200: wars/match 3.88, regions changed/match 4.6, no change 22%, >=25% of map changed 20%, outcomes {"Ascendancy": 36, "Concord": 26, "Dominion": 33, "Prosperity": 21, "Renown": 37}
+
+== balance before (main)
+$ MAPS=data/maps/us.json,data/maps/brazil.json balance/run.sh 600
+## How matches end
+
+| Path | Share | Flag |
+|---|---|---|
+| Ascendancy | 27.2% |  |
+| Concord | 17.3% |  |
+| Dominion | 6.8% |  |
+| Prosperity | 4.2% |  |
+| Renown | 18.7% |  |
+| Score | 25.8% |  |
+
+## Seats
+
+Fair win rate with 4 blocs is 25%.
+
+| Seat | Matches | Wins | Mean place | Mean score | Flag |
+|---|---|---|---|---|---|
+| connector | 480 | 21.7% | 2.46 | 41.2 |  |
+| industrialist | 480 | 20.6% | 2.34 | 47.2 |  |
+| opportunist | 480 | 26.5% | 2.63 | 42.9 |  |
+| scholar | 480 | 25.8% | 2.58 | 34.9 |  |
+| steward | 480 | 30.4% | 2.49 | 31.0 |  |
+
+| Map | Matches | Mean score | Score spread | Mean length | Wars per match |
+|---|---|---|---|---|---|
+| data/maps/us.json | 300 | 38.6 | 17.4 | 28.7 | 1.15 |
+| data/maps/brazil.json | 300 | 40.3 | 26.6 | 36.7 | 1.50 |
+
+
+== balance after
+$ MAPS=data/maps/us.json,data/maps/brazil.json balance/run.sh 600
+## How matches end
+
+| Path | Share | Flag |
+|---|---|---|
+| Ascendancy | 21.3% |  |
+| Concord | 14.0% |  |
+| Dominion | 16.5% |  |
+| Prosperity | 7.7% |  |
+| Renown | 16.8% |  |
+| Score | 23.7% |  |
+
+## Seats
+
+Fair win rate with 4 blocs is 25%.
+
+| Seat | Matches | Wins | Mean place | Mean score | Flag |
+|---|---|---|---|---|---|
+| connector | 480 | 34.4% | 2.16 | 42.3 |  |
+| industrialist | 480 | 21.0% | 2.35 | 39.5 |  |
+| opportunist | 480 | 34.0% | 2.37 | 39.7 |  |
+| scholar | 480 | 18.3% | 2.68 | 32.7 |  |
+| steward | 480 | 17.3% | 2.94 | 24.7 |  |
+
+| Map | Matches | Mean score | Score spread | Mean length | Wars per match |
+|---|---|---|---|---|---|
+| data/maps/us.json | 300 | 35.9 | 21.9 | 28.8 | 3.71 |
+| data/maps/brazil.json | 300 | 35.6 | 26.5 | 32.5 | 4.50 |
+

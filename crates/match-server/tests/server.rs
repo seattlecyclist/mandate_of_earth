@@ -131,7 +131,14 @@ async fn empty_rooms_are_skipped_and_ended_matches_are_evicted() {
         s.state(&a[0]).is_err(),
         "oldest ended match evicted from memory"
     );
-    tokio::task::yield_now().await;
+    // The log store saves on a blocking thread; give it real time to land.
+    for _ in 0..200 {
+        if s.replay(&a[0]).is_ok() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+        tokio::task::yield_now().await;
+    }
     assert!(
         s.replay(&a[0]).is_ok(),
         "its replay is served from the log store"
