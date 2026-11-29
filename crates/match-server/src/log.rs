@@ -229,6 +229,31 @@ impl Signer {
         format!("k{}", hex(&self.key.sign(msg.as_bytes()).to_bytes()[..8]))
     }
 
+    /// Sign a running match's snapshot under its own domain, so a snapshot
+    /// signature never passes as a match log's.
+    pub fn sign_live(&self, body: String) -> SignedLog {
+        let sig = self.key.sign(format!("moe-live\0{body}").as_bytes());
+        SignedLog {
+            key_id: key_id(&self.verifying_key()),
+            body,
+            sig: hex(&sig.to_bytes()),
+        }
+    }
+
+    /// Check a snapshot signed by [`Signer::sign_live`] and return its body.
+    pub fn verify_live<'a>(&self, s: &'a SignedLog) -> Result<&'a str> {
+        let key = self.verifying_key();
+        if s.key_id != key_id(&key) {
+            return Err(Error::Invalid("snapshot signed with another key".into()));
+        }
+        let sig = unhex::<64>(&s.sig)
+            .map(|b| Signature::from_bytes(&b))
+            .ok_or_else(|| Error::Invalid("bad signature".into()))?;
+        key.verify_strict(format!("moe-live\0{}", s.body).as_bytes(), &sig)
+            .map_err(|_| Error::Invalid("snapshot signature does not match".into()))?;
+        Ok(&s.body)
+    }
+
     /// Serialize and sign a record.
     pub fn sign(&self, r: &Record) -> SignedLog {
         let body = serde_json::to_string(r).expect("record serialises");

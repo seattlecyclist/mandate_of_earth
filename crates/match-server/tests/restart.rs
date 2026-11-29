@@ -49,6 +49,7 @@ fn setup(crash: Vec<u32>) -> Setup {
         house: Arc::new(Flaky(AtomicU32::new(0), crash)),
         signer: Arc::new(Signer::from_seed([3; 32])),
         pace: Pace::LIVE,
+        journal: None,
     }
 }
 

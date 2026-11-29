@@ -44,6 +44,7 @@ fn setup() -> Setup {
         house: Arc::new(ScriptedHouse),
         signer: Arc::new(Signer::from_seed([1; 32])),
         pace: Pace::LIVE,
+        journal: None,
     }
 }
 
