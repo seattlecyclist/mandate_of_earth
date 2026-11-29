@@ -47,14 +47,12 @@ impl PgStore {
         })
     }
 
-    /// Connect using the URL in the file named by `DATABASE_URL_FILE`.
+    /// Connect using `DATABASE_URL_FILE` (a secret file) or else `DATABASE_URL`.
     pub fn from_env() -> Result<Self, VaultError> {
-        let path = std::env::var("DATABASE_URL_FILE")
-            .map_err(|_| VaultError::Store("DATABASE_URL_FILE unset".into()))?;
-        let url = zeroize::Zeroizing::new(
-            std::fs::read_to_string(path).map_err(|_| VaultError::Store("url file".into()))?,
-        );
-        Self::connect(url.trim())
+        let url = crate::secret::from_env("DATABASE_URL")
+            .map_err(VaultError::Store)?
+            .ok_or_else(|| VaultError::Store("DATABASE_URL_FILE and DATABASE_URL unset".into()))?;
+        Self::connect(&url)
     }
 
     fn with<T>(
