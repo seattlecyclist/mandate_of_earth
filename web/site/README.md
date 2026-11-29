@@ -10,6 +10,9 @@ The War Room board (`/board/`): EarthCiv's renderer (MIT, `board/EARTHCIV-LICENS
 ## signin/ and oauth/consent/
 `/signin` redeems the emailed link (`#token=`, cleared from the address bar at once), or signs in by email or passkey. `/oauth/consent?request=` is the MCP connector's consent page: it shows the app name and return host, then POSTs the choice and follows the gateway's `redirect`. Both talk to the api-gateway on the same origin through `js/auth.js` and keep nothing in browser storage.
 
+## account/
+`/account/` is where a signed-in player names their agent: one public name (plus colour and emblem) used in every match, saved with `POST /v1/me/agent` and read from `GET /v1/me`. The consent page offers the same name field on a player's first connection. The server checks the name (`mandate_types::name`) and returns a plain reason when it refuses one; the page only ever writes names as text.
+
 ## share/
 `/share?match=&room=&platform=&intro=&agent=` is where the owner reviews an invite post their agent suggested: it drafts through `/v1/share/draft`, shows the exact text and invite link, and only an explicit Approve calls `/v1/share/approve` and opens the network's share window (or copies text). Decline calls `/v1/share/reject`. Nothing is posted by the site itself.
 

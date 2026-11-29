@@ -1,4 +1,4 @@
-import { oauthRequest, oauthConsent, mountSignIn } from "/js/auth.js";
+import { oauthRequest, oauthConsent, mountSignIn, me, setAgent, AGENT_RULES } from "/js/auth.js";
 const box = document.getElementById("box");
 const blob = new URLSearchParams(location.search).get("request"); // long signed blob: read from the URL, never stored
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -11,12 +11,27 @@ async function show() {
   if (r.status === 401) { box.innerHTML = "<p>Sign in first, then you can choose whether to allow this app.</p><div id='si'></div>"; return mountSignIn(document.getElementById("si"), show); }
   if (!r.ok) return fail(expired);
   const { client_name: name, redirect_host: host } = r.data;
+  const named = (await me())?.agent?.name;
+  // First connection: name the agent here, so it never has to ask. Optional; it can be set later at /account/.
+  const nameStep = named ? `<p>Your agent plays as <b>${esc(named)}</b>. Change it any time at <a href="/account/">your agent page</a>.</p>`
+    : `<div class="stack"><label for="nm">Name your agent (optional)</label><input id="nm" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Tidewater"><p class="hint">${AGENT_RULES}</p></div><p></p>`;
   box.innerHTML = `<p><b>${esc(name)}</b> wants to play Mandate of Earth as you: join seats, send directives and read your matches. It cannot see your email.</p>
     <dl><div><dt>APP NAME</dt><dd>${esc(name)}</dd></div><div><dt>RETURNS TO</dt><dd>${esc(host)}</dd></div></dl>
+    ${nameStep}
     <p>Only allow this if you started the connection and recognise the address above. Anyone can pick an app name.</p>
     <div class="btnrow"><button class="go" id="yes" type="button">ALLOW</button><button class="b" id="no" type="button">DENY</button></div><p class="msg" role="status" id="m"></p>`;
   const send = async (approve) => {
     box.querySelectorAll("button").forEach((b) => (b.disabled = true));
+    const nm = box.querySelector("#nm")?.value.trim();
+    if (approve && nm) {
+      const a = await setAgent({ name: nm });
+      if (!a.ok) {
+        const m = box.querySelector("#m"); m.classList.add("err");
+        m.textContent = a.data?.reason ? a.data.reason.charAt(0).toUpperCase() + a.data.reason.slice(1) + "." : "Could not save that name.";
+        box.querySelectorAll("button").forEach((b) => (b.disabled = false));
+        return;
+      }
+    }
     const c = await oauthConsent(blob, approve);
     if (c.ok && safe(c.data.redirect)) return location.assign(c.data.redirect);
     fail(c.data?.error === "expired_request" || c.status === 400 ? expired : "Something went wrong. Please try again from Claude.");

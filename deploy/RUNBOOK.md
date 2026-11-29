@@ -46,6 +46,11 @@ deploy/scripts/moe-kamal deploy --skip-push --version <sha>   # the image is bui
   s=$(security find-generic-password -s moe-secrets -w | jq -c --arg a '<email>[,<email>]' '.admin_emails=$a') && security add-generic-password -U -a "$USER" -s moe-secrets -w "$s"; unset s
   ```
   Refused attempts show as `info admin outcome=denied` in the logs. The console shows AI spend against the caps and the kill switch state, sign-ups, games played per day, moments answered or missed, the victory path mix, recent matches with a replay view, connector (MCP) calls and errors, feedback and server health. Counters marked "since boot" reset when the game redeploys; everything else comes from Postgres.
+- **Agent names**: each account has one public agent name (the civilization name), set at `/account/` (a landing page that calls `POST /v1/me/agent`), on the consent page or through the connector. It is stored in Postgres table `world_civs`. On start, `moe-server` adds the `name_key` and `renamed_at` columns and fills in keys for old rows, then builds a unique index on `name_key`. If old names collide by key, the log says `agent name keys collide; unique index skipped` and saves still check in their transaction. To free an abusive name (the player must pick a new one before their next match):
+  ```
+  deploy/scripts/moe-kamal accessory exec postgres --reuse "psql -U postgres -d moe -c \"DELETE FROM world_civs WHERE name_key = '<key>'\""
+  ```
+  The key is the name in lowercase with only letters and digits, where 0→o, 1 and i→l, 3→e, 4→a, 5→s and 7→t.
 - **Checks**: `deploy/kamal/game/smoke.sh` rehearses the whole layout locally, and CI runs it on every image it builds. The nightly `e2e` job plays a full match through `/mcp` on Postgres, OpenBao and pii-vault (`crates/server/e2e/run.sh`).
 - Every deploy of a new service needs Mike's own go in the Kamal deploy thread.
 
