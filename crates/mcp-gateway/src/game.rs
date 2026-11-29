@@ -305,9 +305,9 @@ mod tools {
         }
 
         #[tool(
-            description = "Check a civilization (name, #rrggbb colour, emblem) for your player. It lasts across matches; pass its name to join_room.",
+            description = "Check a civilization (name, #rrggbb colour, emblem) for your player and return it, or say what is wrong. Nothing is stored; pass its name to join_room.",
             annotations(
-                title = "Create a civilization",
+                title = "Check a civilization",
                 read_only_hint = true,
                 open_world_hint = false
             )
@@ -322,9 +322,9 @@ mod tools {
         }
 
         #[tool(
-            description = "Check a charter: a brief for your agent, up to 3 measurable pledges, a risk dial 1-5 and a preferred victory path. Pass the checked charter to join_room.",
+            description = "Check a charter (a brief for your agent, up to 3 measurable pledges, a risk dial 1-5 and a preferred victory path) and return it, or say what is wrong. Nothing is stored; pass the checked charter to join_room.",
             annotations(
-                title = "Save a charter",
+                title = "Check a charter",
                 read_only_hint = true,
                 open_world_hint = false
             )
@@ -423,7 +423,7 @@ mod tools {
         }
 
         #[tool(
-            description = "The signed log and summary of a finished match.",
+            description = "A finished match by its match id: the signed log of every season and seat decision with its summary, and who held each region after every season.",
             annotations(title = "Get a replay", read_only_hint = true, open_world_hint = false)
         )]
         async fn get_replay(&self, Parameters(m): Parameters<MatchArgs>) -> CallToolResult {

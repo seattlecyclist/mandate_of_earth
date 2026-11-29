@@ -225,7 +225,13 @@ mod tools {
     impl MoeServer {
         #[tool(
             name = "share_invite",
-            description = "Draft a post inviting your player's friends to a match. Your player sees the exact text and must approve it; nothing is posted without that. At most one ask per match."
+            description = "Draft a post inviting your player's friends to a match. Your player sees the exact text and must approve it; nothing is posted without that. At most one ask per match.",
+            annotations(
+                title = "Draft an invite post",
+                read_only_hint = false,
+                destructive_hint = false,
+                open_world_hint = true
+            )
         )]
         async fn share_invite(
             &self,
