@@ -1,5 +1,5 @@
 /* Sign-in and consent pages, in the L2 War Room look (see style.css for tokens). */
-.auth{position:relative;z-index:1;max-width:520px;margin:64px auto;padding:0 16px}
+.auth{position:relative;z-index:1;max-width:520px;margin:64px auto 0;padding:0 16px 220px}
 .auth .box{border:1px solid var(--rule2);background:rgba(23,36,28,.92);padding:32px}
 .auth h1{font-size:2.6rem;margin:12px 0 18px}
 .auth p{font:400 15px/1.6 var(--sans);color:var(--body);margin:0 0 18px}
@@ -16,3 +16,4 @@
 .btnrow{display:flex;gap:10px;flex-wrap:wrap}
 .msg{min-height:1.4em;color:var(--brass2)!important}
 .err{color:var(--hot)!important}
+select{font:400 16px var(--mono);padding:12px;background:var(--bg);color:var(--ink);border:1px solid var(--out)}
