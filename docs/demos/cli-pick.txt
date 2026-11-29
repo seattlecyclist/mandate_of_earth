@@ -1,5 +1,5 @@
 # Demo: O6: moe pick and match length
-# branch claude/project-thread-bdt5ji @ bb3cd00
+# branch claude/project-thread-bdt5ji @ a578c58
 
 $ target/debug/moe pick --maps data/maps/us.json,data/maps/brazil.json --matches 300 --top 3
 rating map seed seats ending seasons lead_changes wars gap
