@@ -153,6 +153,9 @@ fn path_notes_say_what_blocks_each_path() {
     let m = new_match();
     let notes = mandate_match_server::digest::path_notes(&m, 0);
     assert_eq!(notes.len(), 5);
+    for n in &notes {
+        println!("{n}");
+    }
     for (n, p) in notes
         .iter()
         .zip(["dominion", "ascendancy", "renown", "prosperity", "concord"])
