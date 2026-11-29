@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use mandate_agents::sample::gulf_context;
 use mandate_match_server::live::{
-    Answer, Handle, Open, MAX_ANSWER_BYTES, MAX_EVENTS, MAX_SUBMISSIONS,
+    Answer, Handle, Open, MAX_ANSWER_BYTES, MAX_CALLS, MAX_EVENTS, MAX_SUBMISSIONS,
 };
 use mandate_types::{
     Command, Draft, DraftOption, Error, Event, MatchId, MatchState, Moment, MomentKind, PlayerId,
@@ -228,6 +228,16 @@ async fn calls_stop_at_two_thirds_of_the_window() {
         Err(Error::Invalid(e)) if e == "too_late"
     ));
     assert_eq!(played(&h), "plan 1", "the 19.9 s pick stands");
+    // Calls per window are capped, so a player can't flood the event list.
+    let (h, m) = handle();
+    h.draft(&red, &m, &draft(2)).unwrap();
+    for i in 0..MAX_CALLS {
+        h.command(&red, &Command::Pick(i % 2)).unwrap();
+    }
+    assert!(matches!(
+        h.command(&red, &Command::Pick(0)),
+        Err(Error::Limit(e)) if e == "too_many_calls"
+    ));
     assert!(matches!(
         h.command(&SeatId::new("blue"), &Command::Pick(0)),
         Err(Error::NotFound(_))
