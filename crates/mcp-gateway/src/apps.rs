@@ -209,6 +209,36 @@ pub fn log_client(ctx: &rmcp::service::RequestContext<rmcp::RoleServer>) {
     );
 }
 
+/// One `info tools_list` line per tools/list call: who fetched the tool schemas,
+/// on which protocol, and a hash of what they got, to see stale clients.
+pub fn log_tools_list(
+    ctx: &rmcp::service::RequestContext<rmcp::RoleServer>,
+    tools: &[rmcp::model::Tool],
+) {
+    use sha2::Digest;
+    let name = ctx
+        .client_info()
+        .as_ref()
+        .map_or("-".to_owned(), |i| format!("{}/{}", i.name, i.version));
+    let proto = ctx
+        .protocol_version()
+        .map_or("-".to_owned(), |v| v.to_string());
+    let json = serde_json::to_string(tools).unwrap_or_default();
+    let hash: String = sha2::Sha256::digest(json.as_bytes())[..4]
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    log_line(
+        "tools_list",
+        &[
+            ("client", &name),
+            ("protocol", &proto),
+            ("tools", &tools.len()),
+            ("schema", &hash),
+        ],
+    );
+}
+
 /// One `info <kind> key=value` line on stderr, the same shape as the game
 /// server's operations log, unless `MOE_LOG=off`. Values are cleaned.
 pub fn log_line(kind: &str, fields: &[(&str, &dyn std::fmt::Display)]) {

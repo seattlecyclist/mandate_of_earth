@@ -10,3 +10,6 @@
 .btn-line{border-color:var(--rule2);color:var(--ink)}
 footer p{font-size:13px;color:var(--muted)}
 @media (max-width:640px){.cols{columns:1}.nav{gap:10px;padding-left:12px;padding-right:12px}.nav .brand{font-size:12px;letter-spacing:.14em;gap:8px}.nav .btn{padding:8px 10px;font-size:11px;letter-spacing:.04em}}
+pre.cmd{margin:12px 0;padding:12px 14px;background:#111b15;border:1px solid var(--rule);overflow-x:auto;font-size:14px}
+pre.cmd code{word-break:normal;white-space:pre}
+.doc ol,.doc ul{line-height:1.55}

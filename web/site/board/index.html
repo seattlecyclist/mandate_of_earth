@@ -103,11 +103,15 @@ aside{min-height:0;overflow:auto;background:var(--panel);padding:16px;display:fl
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 /* embed mode (?embed=1): only the map, used by the landing page */
+/* a live match (?match=): never flash the sample story while the first poll loads */
+.live:not(.ready) .left>*,.live:not(.ready) .meta,.live:not(.ready) #chips,.live:not(.ready) #p-disp,.live:not(.ready) .track canvas{visibility:hidden}
+.live .chip.you{border-color:#f1ece0;box-shadow:0 0 0 1px #f1ece0,inset 0 -3px 0 var(--gold)}
+.chip .yt{font:700 9px var(--f-mono);letter-spacing:.14em;background:#f1ece0;color:#17241c;padding:1px 4px}
 html.embed,.embed body{height:100%}
 .embed .sheet,.embed header,.embed .left,.embed .right,.embed .track{display:none}
 .embed .app{height:100%;grid-template-columns:1fr;grid-template-rows:1fr;grid-template-areas:"map"}
 </style>
-<script>if(/[?&]embed=1/.test(location.search))document.documentElement.classList.add("embed")</script>
+<script>if(/[?&]embed=1/.test(location.search))document.documentElement.classList.add("embed");if(/[?&]match=/.test(location.search))document.documentElement.classList.add("live")</script>
 </head>
 <body>
 <div class="app">

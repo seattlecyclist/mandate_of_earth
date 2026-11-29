@@ -23,7 +23,8 @@ use mandate_agents::prompt::Digest;
 use mandate_engine::{Charter, Due, Map, Match, MatchLog, Pledge, SeasonEvent, Tuning};
 use mandate_types::services::HouseModel;
 use mandate_types::{
-    Commander, Event, MatchState, Moment, MomentKind, Result, Season, SeatId, SeatKind,
+    Commander, Event, Happening, MatchState, Moment, MomentKind, PublicBloc, Result, Season,
+    SeatId, SeatKind,
 };
 use tokio::time::{sleep, sleep_until, timeout_at, Instant};
 
@@ -278,6 +279,7 @@ pub fn spawn(setup: Setup) -> Result<Handle> {
             ended: false,
             winner: None,
             path: None,
+            blocs: vec![],
         },
         players,
     );
@@ -367,12 +369,199 @@ fn snapshot(m: &Match, id: &mandate_types::MatchId, ctl: &[Ctl], seasons: u32) -
                 )
             })
             .collect(),
+        blocs: public_blocs(m),
     }
+}
+
+fn permille(x: mandate_engine::Fx) -> u16 {
+    (x.to_f64().clamp(0.0, 1.0) * 1000.0).round() as u16
+}
+
+fn public_blocs(m: &Match) -> Vec<PublicBloc> {
+    let s = m.state();
+    let n = s.blocs.len();
+    let region = |i: u16| m.map().regions[i as usize].id.clone();
+    let standings = m.standings();
+    (0..n)
+        .map(|b| {
+            let st = standings.iter().find(|x| x.bloc as usize == b);
+            let bl = &s.blocs[b];
+            PublicBloc {
+                seat: seat(b),
+                name: m.bloc_name(b).to_owned(),
+                place: st.map_or(0, |x| x.place),
+                score: st.map_or(0, |x| x.score.to_f64().round() as i64),
+                capital: region(bl.capital),
+                home_capital: region(bl.home_capital),
+                progress: m.progress(b).map(permille),
+                stages: bl.stages,
+                prosperity_streak: bl.prosperity_streak,
+                renown: bl.renown.to_f64().round() as i64,
+                alive: bl.alive,
+                at_war: (0..n)
+                    .filter(|&o| bl.at_war & (1 << o) != 0)
+                    .map(seat)
+                    .collect(),
+            }
+        })
+        .collect()
+}
+
+/// Most hazards published per season.
+const MAX_SHOCKS: usize = 2;
+
+/// The public part of engine events, for the watch page. `pending` is the offer
+/// list before the events ran, so an answer can name its offer.
+pub(crate) fn happenings(
+    m: &Match,
+    ev: &[SeasonEvent],
+    pending: &[mandate_engine::diplomacy::Pending],
+    pacts: &[mandate_engine::diplomacy::Pact],
+) -> Vec<Happening> {
+    let n = m.state().blocs.len();
+    let region = |i: u16| m.map().regions.get(i as usize).map(|r| r.id.clone());
+    let who = |b: u8| ((b as usize) < n).then(|| seat(b as usize));
+    let name = |v: serde_json::Value| -> String {
+        match v {
+            serde_json::Value::String(s) => s,
+            serde_json::Value::Object(o) => o
+                .get("type")
+                .and_then(|t| t.as_str())
+                .unwrap_or_default()
+                .to_owned(),
+            _ => String::new(),
+        }
+    };
+    let kind =
+        |o: &mandate_engine::diplomacy::Offer| name(serde_json::to_value(o).unwrap_or_default());
+    // Hazards hit most seasons somewhere; watchers get the worst two.
+    let mut losses: Vec<i64> = ev
+        .iter()
+        .filter_map(|e| match e {
+            SeasonEvent::Shock { loss, .. } => Some(loss.0),
+            _ => None,
+        })
+        .collect();
+    losses.sort_unstable_by(|a, b| b.cmp(a));
+    let worst = losses.get(MAX_SHOCKS - 1).copied().unwrap_or(i64::MIN);
+    let mut shocks = 0;
+    let mut made: Vec<mandate_engine::diplomacy::Pending> = Vec::new();
+    ev.iter()
+        .filter_map(|e| {
+            Some(match e {
+                SeasonEvent::WarDeclared { bloc, target } => Happening::War {
+                    by: who(*bloc)?,
+                    on: who(*target)?,
+                },
+                SeasonEvent::OfferMade {
+                    id,
+                    from,
+                    to,
+                    offer,
+                } => {
+                    made.push(mandate_engine::diplomacy::Pending {
+                        id: *id,
+                        from: *from,
+                        to: *to,
+                        offer: offer.clone(),
+                    });
+                    Happening::Offer {
+                        id: *id,
+                        from: who(*from)?,
+                        to: who(*to)?,
+                        kind: kind(offer),
+                    }
+                }
+                SeasonEvent::OfferAnswered {
+                    id,
+                    accepted,
+                    applied,
+                } => {
+                    let p = pending.iter().chain(made.iter()).find(|p| p.id == *id)?;
+                    Happening::Answer {
+                        id: *id,
+                        from: who(p.from)?,
+                        to: who(p.to)?,
+                        kind: kind(&p.offer),
+                        accepted: *accepted && *applied,
+                    }
+                }
+                SeasonEvent::PactBroken { bloc, pact } => {
+                    let p = pacts.iter().find(|p| p.id == *pact)?;
+                    let other = if p.a == *bloc { p.b } else { p.a };
+                    Happening::PactBroken {
+                        by: who(*bloc)?,
+                        with: who(other)?,
+                        kind: name(serde_json::to_value(p.kind).unwrap_or_default()),
+                    }
+                }
+                SeasonEvent::Ceded {
+                    region: r,
+                    from,
+                    to,
+                } => Happening::Ceded {
+                    territory: region(*r)?,
+                    from: who(*from)?,
+                    to: who(*to)?,
+                },
+                SeasonEvent::Shock {
+                    region: r,
+                    hazard,
+                    loss,
+                    avoided,
+                } => {
+                    if loss.0 < worst || shocks >= MAX_SHOCKS {
+                        return None;
+                    }
+                    shocks += 1;
+                    let total = (loss.to_f64() + avoided.to_f64()).max(1e-9);
+                    Happening::Shock {
+                        territory: region(*r)?,
+                        hazard: name(serde_json::to_value(hazard).unwrap_or_default())
+                            .to_lowercase(),
+                        avoided_permille: ((avoided.to_f64() / total).clamp(0.0, 1.0) * 1000.0)
+                            .round() as u16,
+                    }
+                }
+                SeasonEvent::Assault {
+                    bloc,
+                    from,
+                    region: r,
+                    won,
+                    ..
+                } => Happening::Assault {
+                    by: who(*bloc)?,
+                    from: region(*from)?,
+                    to: region(*r)?,
+                    won: *won,
+                },
+                _ => return None,
+            })
+        })
+        .collect()
 }
 
 type Played = (usize, Option<Answer>, &'static str, u64);
 
 impl Actor {
+    /// Push the public part of moment events to watchers, dated to the coming season.
+    fn publish(
+        &self,
+        ev: &[SeasonEvent],
+        pending: &[mandate_engine::diplomacy::Pending],
+        pacts: &[mandate_engine::diplomacy::Pact],
+    ) {
+        let news = happenings(&self.m, ev, pending, pacts);
+        if news.is_empty() {
+            return;
+        }
+        let (id, season) = (self.h.id(), Season(self.m.state().season));
+        let mut l = self.h.lock();
+        for n in news {
+            l.push(Event::Happened(id.clone(), season, n));
+        }
+    }
+
     async fn run(mut self) {
         let id = self.h.id();
         while !self.m.is_over() {
@@ -386,13 +575,18 @@ impl Actor {
                 .lock()
                 .push(Event::SeasonStarted(id.clone(), Season(season)));
             let before: Vec<u8> = self.m.state().regions.iter().map(|r| r.owner).collect();
+            let (pending, pacts) = (self.m.state().pending.clone(), self.m.state().pacts.clone());
             let Ok(ev) = self.m.step() else { break };
+            let news = happenings(&self.m, &ev, &pending, &pacts);
             self.recent.extend(ev);
             let cut = self.recent.len().saturating_sub(256);
             self.recent.drain(..cut);
             let snap = snapshot(&self.m, &id, &self.ctl, self.setup.tuning.seasons);
             {
                 let mut l = self.h.lock();
+                for n in news {
+                    l.push(Event::Happened(id.clone(), Season(season), n));
+                }
                 for (i, r) in self.m.state().regions.iter().enumerate() {
                     if r.owner != before[i] {
                         l.push(Event::TerritoryChanged(
@@ -428,7 +622,10 @@ impl Actor {
                     reason: String::new(),
                 },
             };
-            bridge::apply_propose(&mut self.m, b, &p);
+            let (pending, pacts) = (self.m.state().pending.clone(), self.m.state().pacts.clone());
+            let mut ev = Vec::new();
+            bridge::apply_propose_ev(&mut self.m, b, &p, &mut ev);
+            self.publish(&ev, &pending, &pacts);
             if !p.statement.is_empty() {
                 self.statements.insert(seat(b), p.statement.clone());
                 let mid = self.h.id();
@@ -462,7 +659,11 @@ impl Actor {
         }
         for (b, a, source, cost) in self.round(MomentKind::Respond, &id, &offered).await {
             if let Some(Answer::Respond(r)) = &a {
-                bridge::apply_respond(&mut self.m, b, r);
+                let (pending, pacts) =
+                    (self.m.state().pending.clone(), self.m.state().pacts.clone());
+                let mut ev = Vec::new();
+                bridge::apply_respond_ev(&mut self.m, b, r, &mut ev);
+                self.publish(&ev, &pending, &pacts);
             }
             self.moments.push(MomentRecord {
                 season: self.m.state().season,

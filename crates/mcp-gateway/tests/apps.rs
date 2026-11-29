@@ -130,6 +130,13 @@ async fn new_clients_never_cache_a_view_build_and_hear_of_tool_changes() {
         (Some(0), Some(rmcp::model::CacheScope::Private))
     );
     assert!(list.resources.iter().any(|r| r.uri == live));
+    let tools = c.list_tools(None).await.unwrap();
+    assert_eq!(
+        (tools.ttl_ms, tools.cache_scope),
+        (Some(0), Some(rmcp::model::CacheScope::Private)),
+        "tool schemas change with builds too"
+    );
+    assert!(tools.tools.iter().any(|t| t.name == "join_room"));
 
     let mut f = rmcp::model::SubscriptionFilter::new();
     f.tools_list_changed = Some(true);

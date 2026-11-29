@@ -11,7 +11,7 @@ use mandate_match_server::house::ScriptedHouse;
 use mandate_match_server::live::Handle;
 use mandate_match_server::log::{verify_replay, Record, Signer};
 use mandate_match_server::rooms::{Charter, Occupant, Started};
-use mandate_types::{Event, MatchId, MomentKind, PlayerId, SeatId};
+use mandate_types::{Event, Happening, MatchId, MomentKind, PlayerId, SeatId};
 
 fn map() -> Arc<Map> {
     Arc::new(Map::load(&testmap::grid(8, 6, 1)).unwrap())
@@ -152,4 +152,47 @@ async fn answers_count_the_same_however_fast_they_arrive() {
         finals[0], finals[1],
         "arrival time never changes the outcome"
     );
+}
+
+#[tokio::test(start_paused = true)]
+async fn watchers_see_wars_attacks_and_standings() {
+    const WAR: &str = r#"{"policy":{"weights":{"military":1.0},"war":{"declare_war_on":["blue"]}},
+        "statement":"Red marches on Blue at dawn."}"#;
+    let h = spawn(setup(1)).unwrap();
+    agent(h.clone(), "red", WAR, Duration::ZERO);
+    ended(&h).await;
+    let news: Vec<_> = h
+        .events_since(0)
+        .into_iter()
+        .filter_map(|e| match e {
+            Event::Happened(_, _, n) => Some(n),
+            _ => None,
+        })
+        .collect();
+    assert!(
+        news.iter()
+            .any(|n| matches!(n, Happening::War { by, on } if by.0 == "red" && on.0 == "blue")),
+        "the declaration reaches watchers"
+    );
+    assert!(news.iter().any(|n| matches!(n, Happening::Assault { .. })));
+    let mut shocks = std::collections::BTreeMap::new();
+    for e in h.events_since(0) {
+        if let Event::Happened(_, s, Happening::Shock { .. }) = e {
+            *shocks.entry(s.0).or_insert(0) += 1;
+        }
+    }
+    assert!(
+        shocks.values().all(|n| *n <= 2),
+        "only the worst hazards: {shocks:?}"
+    );
+    let st = h.state();
+    assert_eq!(st.blocs.len(), 4);
+    assert!(st
+        .blocs
+        .iter()
+        .all(|b| b.place >= 1 && b.progress.iter().all(|p| *p <= 1000)));
+    assert_eq!(st.blocs.iter().filter(|b| b.place == 1).count(), 1);
+    // The public feed carries it as tagged JSON the board can read.
+    let json = serde_json::to_string(&news[0]).unwrap();
+    assert!(json.starts_with(r#"{"type":""#), "{json}");
 }

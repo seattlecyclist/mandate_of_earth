@@ -29,6 +29,7 @@ fn handle_with(pace: Pace, watched: bool) -> (Handle, Moment) {
         ended: false,
         winner: None,
         path: None,
+        blocs: vec![],
     };
     let h = Handle::new(
         state,

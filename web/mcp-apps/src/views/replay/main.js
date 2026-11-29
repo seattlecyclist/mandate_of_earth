@@ -32,7 +32,7 @@ function show(i) {
   $("#season").value = season;
   $("#label").textContent = `Season ${season} of ${ui.frames.length}`;
   const count = {}; for (const s of Object.values(f.owners)) if (s) count[s] = (count[s] || 0) + 1;
-  $("#held").innerHTML = rec.seats.map((s) => `<span class="chip">${seatChip(s.seat, s.seat === player() ? "you" : s.seat)}<b>${count[s.seat] || 0}</b> states</span>`).join("");
+  $("#held").innerHTML = rec.seats.map((s) => `<span class="chip">${seatChip(s.seat, s.seat === player() ? "you" : s.seat)}<b>${count[s.seat] || 0}</b> regions</span>`).join("");
   const changed = Object.keys(f.owners).filter((a) => prev[a] !== f.owners[a]).map((a) => `${f.owners[a] ? seatChip(f.owners[a], f.owners[a] === player() ? "you" : f.owners[a]) : "Nobody"} took ${esc(stateName(a))}`);
   const ms = rec.moments.filter((m) => m.season === i);
   $("#mh").textContent = ms.length ? `What the seats decided, season ${season}` : `Season ${season}`;
@@ -44,8 +44,13 @@ const player = () => ui.rec?.seats.find((s) => s.kind === "PlayerMcp" || s.kind 
 
 function finals(rec) {
   const who = (s) => s.kind === "House" ? `House · ${esc(s.persona || "")}` : s.seat === player() ? "You" : "Player";
+  // Scores are the engine's fixed-point totals: shown against the best score, like the in-match chips.
+  const top = Math.max(1, ...rec.standings.map((st) => +st.score || 0));
+  const last = ui.frames[ui.frames.length - 1]?.owners || {}, held = {};
+  for (const s of Object.values(last)) if (s) held[s] = (held[s] || 0) + 1;
+  const won = (st) => st.victory || (rec.outcome && rec.outcome.winner === st.bloc ? rec.outcome.path : null);
   $("#final").innerHTML = rec.standings.map((st) => { const s = rec.seats[st.bloc];
-    return `<tr><td>#${st.place}</td><td>${seatChip(s.seat)}</td><td>${who(s)}</td><td>${st.victory ? `<span class="win">won by ${esc(PATH[st.victory] || st.victory)}</span>` : ""}</td></tr>`; }).join("");
+    return `<tr><td>#${st.place}</td><td>${seatChip(s.seat)}</td><td>${who(s)}</td><td class="num">${Math.round(((+st.score || 0) / top) * 100)}</td><td class="num">${held[s.seat] != null ? `${held[s.seat]} regions` : ""}</td><td>${won(st) ? `<span class="win">won by ${esc(PATH[won(st)] || won(st))}</span>` : ""}</td></tr>`; }).join("");
 }
 
 function load(text, seasons) {
@@ -55,8 +60,8 @@ function load(text, seasons) {
   const o = rec.outcome, winner = o ? rec.seats[o.winner]?.seat : rec.seats[rec.standings[0]?.bloc]?.seat;
   $("#kicker").textContent = `Mandate of Earth · Replay · ${rec.match_id}`;
   $("#title").textContent = `${COUNTRY[rec.country] || rec.country} · ${winner === player() ? "You" : winner} won${o ? ` by ${PATH[o.path] || o.path} at season ${o.season}` : " on score at season 40"}`;
-  finals(rec);
   ui.frames = framesOf(rec, seasons);
+  finals(rec);
   $("#season").max = ui.frames.length;
   $("#verified").textContent = `Signed by the game server (key ${signed.key_id}).` + (seasons?.length ? "" : " The season-by-season map isn't available for this match yet.");
   $(".stage").hidden = !seasons?.length;

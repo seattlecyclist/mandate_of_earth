@@ -113,7 +113,7 @@ async fn a_moment_from_room_to_answer() {
     );
     assert_eq!(t["ticket"]["seat"], "red");
     let watch = format!(
-        "https://mandateofearth.com/board/?match={}",
+        "https://mandateofearth.com/board/?match={}&seat=red",
         t["ticket"]["match_id"].as_str().unwrap()
     );
     assert_eq!(
@@ -353,8 +353,16 @@ async fn play_now_starts_a_match_at_once_and_passes_limits_through() {
     assert_eq!(v["starts_in_secs"], 0);
     assert_eq!(
         v["watch_url"],
-        "https://mandateofearth.com/board/?match=us-now"
+        "https://mandateofearth.com/board/?match=us-now&seat=red"
     );
+    assert_eq!(
+        v["rejoined"], true,
+        "a ticket that started long ago is a rejoin"
+    );
+    assert!(v["seat_note"]
+        .as_str()
+        .unwrap()
+        .contains("Rejoining your running quick match"));
     let c = ended_as("busy").await;
     let r = call(&c, "join_room", join).await;
     assert_eq!(r.is_error, Some(true));
@@ -437,4 +445,21 @@ async fn the_world_fills_from_civilizations_and_recorded_matches() {
         json!({"color": "#c0392b", "emblem": "star"})
     );
     assert_eq!(w["civs"]["Lagos Rising"]["emblem"], "sun");
+}
+
+#[test]
+fn a_seat_asked_for_in_words_is_found() {
+    use mandate_mcp_gateway::game::seat_hint;
+    assert_eq!(
+        seat_hint("Play as blue and conquer the coast."),
+        Some("blue")
+    );
+    assert_eq!(seat_hint("Portericans (Gold)"), Some("gold"));
+    assert_eq!(seat_hint("Take the green seat"), Some("green"));
+    assert_eq!(
+        seat_hint("Crush blue before season 10."),
+        None,
+        "a rival named in passing"
+    );
+    assert_eq!(seat_hint("Grow the Gulf coast."), None);
 }

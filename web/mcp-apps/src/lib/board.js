@@ -83,7 +83,9 @@ export function board(canvas, { onHover } = {}) {
   function renderStatic() {
     const s = cam.scale, v = cam.view(), m = MARGIN / s;
     const vp = { x0: v.x0 - m, y0: v.y0 - m, x1: v.x1 + m, y1: v.y1 + m, s, dpr, cssW: cam.w + 2 * MARGIN, cssH: cam.h + 2 * MARGIN };
-    const W = Math.ceil(vp.cssW * dpr), H = Math.ceil(vp.cssH * dpr);
+    // Keep under Safari's 16.7M-pixel canvas cap: a bigger canvas silently draws nothing.
+    const k = Math.min(dpr, Math.sqrt(16e6 / (vp.cssW * vp.cssH))); vp.dpr = k;
+    const W = Math.ceil(vp.cssW * k), H = Math.ceil(vp.cssH * k);
     if (cache.cv.width !== W || cache.cv.height !== H) { cache.cv.width = W; cache.cv.height = H; }
     drawStatic(cctx, vp, w, { lens: null, showResources: false, resourceFilter: null, selectedCity: null, layers: [layer], hits: {} });
     cache.vp = vp; cache.key = keyNow();
@@ -125,7 +127,7 @@ export function board(canvas, { onHover } = {}) {
     ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
   }
   let last = 0;
-  function request() { if (!queued) { queued = true; requestAnimationFrame(frame); } }
+  function request() { if (!queued && !gone) { queued = true; requestAnimationFrame(frame); } }
   function frame(now) {
     queued = false; const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60; last = now;
     const moving = cam.step(dt);
@@ -154,7 +156,8 @@ export function board(canvas, { onHover } = {}) {
   canvas.addEventListener("pointerup", () => { drag = null; });
   canvas.addEventListener("pointerleave", () => onHover?.(null));
   canvas.addEventListener("wheel", (e) => { e.preventDefault(); touched = true; const r = canvas.getBoundingClientRect(); cam.zoomBy(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0022)); request(); }, { passive: false });
-  new ResizeObserver(resize).observe(canvas);
+  const ro = new ResizeObserver(resize); ro.observe(canvas);
+  let gone = false;
   return {
     set(m) { match = { owners: {}, taken: [], fronts: [], forces: {}, ...m }; build(); request(); },
     zoom(f) { touched = true; cam.zoomBy(cam.w / 2, cam.h / 2, f); request(); },
@@ -166,5 +169,8 @@ export function board(canvas, { onHover } = {}) {
       if (String(next) === String(focusBox)) return;
       focusBox = next; if (!touched) home(true);
     },
+    /** Free the canvases. A chat can hold many boards, and browsers cap total canvas memory: past it, new
+     * canvases silently draw nothing (the land layer goes missing), so a board that's no longer needed lets go. */
+    release() { gone = true; ro.disconnect(); canvas.width = canvas.height = 0; cache.cv.width = cache.cv.height = 0; },
   };
 }
