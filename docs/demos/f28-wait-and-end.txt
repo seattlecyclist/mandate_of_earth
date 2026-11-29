@@ -1,5 +1,5 @@
 # Demo: get_moment waits for the next moment and says when the match is over
-# branch claude/project-thread-227x4d @ b69103b
+# branch claude/project-thread-227x4d @ 36377c8
 
 $ cargo test -q -p mandate-mcp-gateway --test wait 2>&1 | tail -4
 running 6 tests
