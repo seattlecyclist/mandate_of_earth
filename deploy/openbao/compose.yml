@@ -18,7 +18,7 @@ services:
     volumes:
       - ./config.hcl:/openbao/config/config.hcl:ro
       - ./pii-vault.hcl:/openbao/policy/pii-vault.hcl:ro
-      - openbao-data:/openbao/data
+      - openbao-data:/openbao/file
     healthcheck:
       # 200 unsealed, 503 sealed: a sealed OpenBao shows unhealthy until a human unseals it.
       test: ["CMD", "bao", "status"]
