@@ -7,6 +7,7 @@ import { situationHtml, decisionHtml, strengthHtml, setRegionNames } from "../..
 import { redPhone, callLine } from "./phone.js";
 import { supersession } from "../../lib/supersede.js";
 import { roster, nameOf, identityHtml, cardsHtml, statusText } from "../../lib/whoami.js";
+import { warRoom } from "../../lib/asks.js";
 
 setRegionNames(stateName);
 
@@ -16,7 +17,10 @@ const abbr = (id) => id.replace(/^us-/, "").toUpperCase();
 const ui = { matchId: null, me: null, first: null, moment: null, secs: 0, decision: null, owners: {}, preview: null, phone: null, cursor: 0, over: false, feed: {}, R: new Map(), fedSeason: null };
 const PATH = { dominion: "military conquest", ascendancy: "science", renown: "culture", prosperity: "the economy", concord: "diplomacy" };
 
-const map = board($("#map"), { onHover: (ab, x, y) => {
+// Ask the War Room: buttons that hand the conversation to Claude, and live model context each moment.
+const room = warRoom({ after: $(".stage"), view: "match-live", superseded: () => elect.superseded(), names: { region: stateName, event: properNames } });
+const map = board($("#map"), { onSelect: (ab) => room.look(ab, true), onHover: (ab, x, y) => {
+  room.look(ab);
   const tip = $("#tip");
   if (!ab) { tip.hidden = true; return; }
   const s = ui.owners[ab];
@@ -120,6 +124,7 @@ function showMoment(m) {
   $("#situation").innerHTML = situationHtml(m, properNames);
   if (!decided) $("#decision").innerHTML = strengthHtml(d);
   ring();
+  room.live(m, ui.first);
 }
 
 function showDecision(args) {
@@ -163,6 +168,7 @@ function ended(e) {
   $("#decision").innerHTML = (rows ? `<h3>Final standings</h3><table class="states"><thead><tr><th></th><th>Seat</th><th>Score</th><th>Regions</th></tr></thead><tbody>${rows}</tbody></table>` : "")
     + `<p class="row"><button class="primary" id="see-replay">See the replay</button></p>`;
   $("#see-replay").onclick = (ev) => { ev.target.disabled = true; app?.message(`Show me the replay of match ${ui.matchId}.`).catch(() => { ev.target.disabled = false; }); };
+  room.ended({ ...e, match_id: ui.matchId, me: ui.me }, $("#see-replay").parentElement);
   if (e.watch_url || e.replay_url) $("#decision").insertAdjacentHTML("beforeend", `<p class="k">Replay on the web: <a href="#" id="open-replay">${esc((e.replay_url || e.watch_url).replace(/^https:\/\//, ""))}</a></p>`);
   $("#open-replay")?.addEventListener("click", (ev) => { ev.preventDefault(); app?.openLink(e.replay_url || e.watch_url).catch(() => {}); });
   $("#situation").innerHTML = `<h3>How it ended</h3><p>${winner ? `${you ? "You" : esc(winner[0].toUpperCase() + winner.slice(1))} took the mandate${e.path ? ` by ${esc(PATH[e.path] || e.path)}` : " on score"}${e.season ? ` in season ${esc(String(e.season))}` : ""}.` : "The match is over."} Every decision, statement and private reason is in the replay.</p>`;
@@ -233,6 +239,7 @@ app = await connect({ name: "mandate-match-live", version: "1" }, {
     else if (d?.accepted) { status("The game accepted your agent's answer.", "ok"); poll(); }
   },
 });
+room.connect(app);
 // Expand to full screen; Claude only allows it straight from a click.
 const big = $("#zbig");
 if (!(app.hostContext().availableDisplayModes || ["fullscreen"]).includes("fullscreen")) big.hidden = true;

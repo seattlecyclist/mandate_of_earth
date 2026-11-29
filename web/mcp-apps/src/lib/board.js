@@ -35,9 +35,9 @@ for (let i = 0; i < n; i++) {
   if (!b) stateBox.set(a, [x, y, x, y]); else { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); }
 }
 
-/** Draw the map into `canvas`. Returns { set(match), home() }. match: { owners: {AB: seat}, me, taken: [AB], fronts: [{from, to, seat}], forces: {AB: n},
- * spot (light your land), capital (AB, for your pennant), meName }. */
-export function board(canvas, { onHover } = {}) {
+/** Draw the map into `canvas`; `onHover(abbr, x, y)` as the pointer moves, `onSelect(abbr)` on a tap. Returns { set(match), home() }.
+ * match: { owners: {AB: seat}, me, taken: [AB], fronts: [{from, to, seat}], forces: {AB: n}, spot (light your land), capital (AB, for your pennant), meName }. */
+export function board(canvas, { onHover, onSelect } = {}) {
   const ctx = canvas.getContext("2d");
   const cam = new Camera(world.width, world.height);
   const state = { cities, lens: null, band: null, hoverCell: -1, selectedCity: null, selectedState: null, showResources: false, highlight: null, resourceFilter: null };
@@ -177,13 +177,15 @@ export function board(canvas, { onHover } = {}) {
   }
   // ---- input: drag to pan, wheel or buttons to zoom ----
   let drag = null;
-  canvas.addEventListener("pointerdown", (e) => { touched = true; canvas.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY }; });
+  let down = null; // where a press started, so a tap (not a drag) selects the state under it
+  const stateAt = (e) => { const r = canvas.getBoundingClientRect(), [wx, wy] = cam.toWorld(e.clientX - r.left, e.clientY - r.top), i = grid.cellAt(wx, wy); return i >= 0 && world.owner[i] >= 0 ? abbrs[world.owner[i]] : null; };
+  canvas.addEventListener("pointerdown", (e) => { touched = true; canvas.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY }; down = drag; });
   canvas.addEventListener("pointermove", (e) => {
     if (drag) { cam.panBy(e.clientX - drag.x, e.clientY - drag.y); drag = { x: e.clientX, y: e.clientY }; request(); return; }
-    const r = canvas.getBoundingClientRect(), [wx, wy] = cam.toWorld(e.clientX - r.left, e.clientY - r.top), i = grid.cellAt(wx, wy);
-    onHover?.(i >= 0 && world.owner[i] >= 0 ? abbrs[world.owner[i]] : null, e.clientX - r.left, e.clientY - r.top);
+    const r = canvas.getBoundingClientRect();
+    onHover?.(stateAt(e), e.clientX - r.left, e.clientY - r.top);
   });
-  canvas.addEventListener("pointerup", () => { drag = null; });
+  canvas.addEventListener("pointerup", (e) => { drag = null; if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6) { const a = stateAt(e); if (a) onSelect?.(a); } down = null; });
   canvas.addEventListener("pointerleave", () => onHover?.(null));
   canvas.addEventListener("wheel", (e) => { e.preventDefault(); touched = true; const r = canvas.getBoundingClientRect(); cam.zoomBy(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0022)); request(); }, { passive: false });
   const ro = new ResizeObserver(resize); ro.observe(canvas);

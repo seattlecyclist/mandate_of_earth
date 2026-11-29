@@ -1,0 +1,268 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Ask the War Room</title><style>:root{color-scheme:light dark;--bg:#faf9f5;--fg:#1f1e1d;--card:#fff;--line:#e8e6dc}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1918;--fg:#ece9e0;--card:#262523;--line:#3a3835}}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}main{max-width:900px;margin:auto}
+h1{font-size:22px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:14px 0}
+h2{font-size:15px;margin:0 0 8px}pre{margin:0;white-space:pre-wrap;font:12.5px/1.45 ui-monospace,monospace}img{max-width:100%;border:1px solid var(--line);border-radius:8px;margin-top:10px}</style>
+<main><h1>Ask the War Room</h1><pre># Demo: Ask the War Room (idea 02), on the dev host (cd web/mcp-apps &amp;&amp; npm run dev)
+# The dev host shows what Claude would put in the message box (ui/message) and the latest model context
+# (ui/update-model-context: text plus structuredContent; each update replaces the last).</pre>
+<section><h2>1. Live board: get_moment opens match us-4471 (the dev host&#x27;s poll walks it on to season 30)</h2><pre>region button before any tap: &quot;Tap a state on the map&quot; (disabled: true)
+model context on arrival:
+353 chars · update 2
+Mandate of Earth live board, match us-4471 (United States), season 30 of 40 (scheduled moment).
+Player&#x27;s bloc: red, rank 4 of 4, score 9, 11 regions.
+Standings (score, regions): #1 green 100 (10), #2 blue 96 (16), #3 gold 65 (11), #4 red 9 (11).
+At war with: blue.
+Recent: Red took Connecticut; Blue took Indiana; Storm hit Texas; Drought hit Tennessee.
+
+structuredContent {
+ &quot;view&quot;: &quot;match-live&quot;,
+ &quot;match_id&quot;: &quot;us-4471&quot;,
+ &quot;season&quot;: 30,
+ &quot;of&quot;: 40,
+ &quot;bloc&quot;: &quot;red&quot;,
+ &quot;rank&quot;: 4,
+ &quot;standings&quot;: [
+  {
+   &quot;seat&quot;: &quot;green&quot;,
+   &quot;rank&quot;: 1,
+   &quot;score&quot;: 100,
+   &quot;regions&quot;: 10
+  },
+  {
+   &quot;seat&quot;: &quot;blue&quot;,
+   &quot;rank&quot;: 2,
+   &quot;score&quot;: 96,
+   &quot;regions&quot;: 16
+  },
+  {
+   &quot;seat&quot;: &quot;gold&quot;,
+   &quot;rank&quot;: 3,
+   &quot;score&quot;: 65,
+   &quot;regions&quot;: 11
+  },
+  {
+   &quot;seat&quot;: &quot;red&quot;,
+   &quot;rank&quot;: 4,
+   &quot;score&quot;: 9,
+   &quot;regions&quot;: 11
+  }
+ ],
+ &quot;wars&quot;: [
+  &quot;blue&quot;
+ ],
+ &quot;events&quot;: [
+  &quot;Red took Connecticut&quot;,
+  &quot;Blue took Indiana&quot;,
+  &quot;Storm hit Texas&quot;,
+  &quot;Drought hit Tennessee&quot;
+ ],
+ &quot;looking&quot;: null
+}
+
+$ click &quot;Brief me&quot;
+button disabled while pending: true
+message box (ui/message, 176 chars):
+Brief me on match us-4471, season 30 of 40. I&#x27;m red, ranked #4 of 4.
+In a few lines: what happened this season, who is gaining, what you plan to do next, and one risk to watch.
+status line: Sent to Claude. It&#x27;s in your conversation.
+
+$ tap Dallas, TX on the map -&gt; region button reads &quot;Why did we lose Dallas, TX?&quot;
+
+$ click &quot;Why did we lose Dallas, TX?&quot;
+button disabled while pending: true
+message box (ui/message, 169 chars):
+Why did we lose Dallas, TX in match us-4471 (season 30)? We held it at the start; blue holds it now. Walk me through what happened there and whether we can take it back.
+status line: Sent to Claude. It&#x27;s in your conversation.
+
+model context after the tap (replaces the last one):
+419 chars · update 5
+Mandate of Earth live board, match us-4471 (United States), season 30 of 40 (scheduled moment).
+Player&#x27;s bloc: red, rank 4 of 4, score 9, 11 regions.
+Standings (score, regions): #1 green 100 (10), #2 blue 96 (16), #3 gold 65 (11), #4 red 9 (11).
+At war with: blue.
+Recent: Red took Connecticut; Blue took Indiana; Storm hit Texas; Drought hit Tennessee.
+Player is looking at Dallas, TX (held by blue; red at the start).
+
+structuredContent {
+ &quot;view&quot;: &quot;match-live&quot;,
+ &quot;match_id&quot;: &quot;us-4471&quot;,
+ &quot;season&quot;: 30,
+ &quot;of&quot;: 40,
+ &quot;bloc&quot;: &quot;red&quot;,
+ &quot;rank&quot;: 4,
+ &quot;standings&quot;: [
+  {
+   &quot;seat&quot;: &quot;green&quot;,
+   &quot;rank&quot;: 1,
+   &quot;score&quot;: 100,
+   &quot;regions&quot;: 10
+  },
+  {
+   &quot;seat&quot;: &quot;blue&quot;,
+   &quot;rank&quot;: 2,
+   &quot;score&quot;: 96,
+   &quot;regions&quot;: 16
+  },
+  {
+   &quot;seat&quot;: &quot;gold&quot;,
+   &quot;rank&quot;: 3,
+   &quot;score&quot;: 65,
+   &quot;regions&quot;: 11
+  },
+  {
+   &quot;seat&quot;: &quot;red&quot;,
+   &quot;rank&quot;: 4,
+   &quot;score&quot;: 9,
+   &quot;regions&quot;: 11
+  }
+ ],
+ &quot;wars&quot;: [
+  &quot;blue&quot;
+ ],
+ &quot;events&quot;: [
+  &quot;Red took Connecticut&quot;,
+  &quot;Blue took Indiana&quot;,
+  &quot;Storm hit Texas&quot;,
+  &quot;Drought hit Tennessee&quot;
+ ],
+ &quot;looking&quot;: {
+  &quot;id&quot;: &quot;TX-DALLAS&quot;,
+  &quot;name&quot;: &quot;Dallas, TX&quot;,
+  &quot;holder&quot;: &quot;blue&quot;,
+  &quot;start&quot;: &quot;red&quot;,
+  &quot;lost&quot;: true
+ }
+}</pre><img src="asks.png" alt="1. Live board: get_moment opens match us-4471 (the dev host&#x27;s poll walks it on to season 30)"></section>
+<section><h2>2. A newer board opens further down the chat (BroadcastChannel, lib/supersede.js)</h2><pre>asks bar visible on the old board: false
+context unchanged a poll later (a superseded board sends nothing): true</pre><img src="asks.superseded.png" alt="2. A newer board opens further down the chat (BroadcastChannel, lib/supersede.js)"></section>
+<section><h2>3. The match is over: the result screen gets &quot;Rematch charter&quot; next to &quot;See the replay&quot;</h2><pre>$ click &quot;Rematch charter&quot;
+button disabled while pending: true
+message box (ui/message, 339 chars):
+Write a rematch charter for United States that fixes what went wrong in match us-4471. Blue won by the economy at season 30.
+Use the replay (get_replay us-4471) to find the two or three decisions that cost us most, then draft the charter with save_charter: brief, victory path, risk and pledges. Tell me in one line what each change fixes.
+status line: Sent to Claude. It&#x27;s in your conversation.
+
+model context:
+212 chars · update 1
+Mandate of Earth live board, match us-4471 (United States), match over.
+Standings (score, regions): #1 green 100 (10), #2 blue 96 (16), #3 gold 65 (11), #4 red 9 (11).
+Final: blue won by the economy at season 30.
+
+structuredContent {
+ &quot;view&quot;: &quot;match-live&quot;,
+ &quot;match_id&quot;: &quot;us-4471&quot;,
+ &quot;season&quot;: 30,
+ &quot;of&quot;: 40,
+ &quot;bloc&quot;: null,
+ &quot;rank&quot;: null,
+ &quot;standings&quot;: [
+  {
+   &quot;seat&quot;: &quot;green&quot;,
+   &quot;rank&quot;: 1,
+   &quot;score&quot;: 100,
+   &quot;regions&quot;: 10
+  },
+  {
+   &quot;seat&quot;: &quot;blue&quot;,
+   &quot;rank&quot;: 2,
+   &quot;score&quot;: 96,
+   &quot;regions&quot;: 16
+  },
+  {
+   &quot;seat&quot;: &quot;gold&quot;,
+   &quot;rank&quot;: 3,
+   &quot;score&quot;: 65,
+   &quot;regions&quot;: 11
+  },
+  {
+   &quot;seat&quot;: &quot;red&quot;,
+   &quot;rank&quot;: 4,
+   &quot;score&quot;: 9,
+   &quot;regions&quot;: 11
+  }
+ ],
+ &quot;events&quot;: [],
+ &quot;looking&quot;: null,
+ &quot;outcome&quot;: {
+  &quot;winner&quot;: &quot;blue&quot;,
+  &quot;path&quot;: &quot;prosperity&quot;,
+  &quot;season&quot;: 30
+ },
+ &quot;place&quot;: null
+}</pre><img src="asks.ended.png" alt="3. The match is over: the result screen gets &quot;Rematch charter&quot; next to &quot;See the replay&quot;"></section>
+<section><h2>4. Replay of us-4471: scrub to season 20</h2><pre>model context for the season being viewed:
+403 chars · update 2
+Mandate of Earth replay, match us-4471 (United States). The player is viewing season 20 of 30.
+Player&#x27;s bloc: red, rank 3 of 4, 36 regions.
+Standings (regions held): #1 green (39), #2 blue (38), #3 red (36), #4 gold (29).
+This season: Blue took Killeen, TX; Blue took Longview, TX; Blue took College Station, TX; Blue took Amarillo, TX.
+Final: blue won by the economy at season 30; the player placed #4.
+
+structuredContent {
+ &quot;view&quot;: &quot;replay&quot;,
+ &quot;match_id&quot;: &quot;us-4471&quot;,
+ &quot;season&quot;: 20,
+ &quot;of&quot;: 30,
+ &quot;bloc&quot;: &quot;red&quot;,
+ &quot;rank&quot;: 3,
+ &quot;standings&quot;: [
+  {
+   &quot;seat&quot;: &quot;green&quot;,
+   &quot;regions&quot;: 39,
+   &quot;rank&quot;: 1
+  },
+  {
+   &quot;seat&quot;: &quot;blue&quot;,
+   &quot;regions&quot;: 38,
+   &quot;rank&quot;: 2
+  },
+  {
+   &quot;seat&quot;: &quot;red&quot;,
+   &quot;regions&quot;: 36,
+   &quot;rank&quot;: 3
+  },
+  {
+   &quot;seat&quot;: &quot;gold&quot;,
+   &quot;regions&quot;: 29,
+   &quot;rank&quot;: 4
+  }
+ ],
+ &quot;events&quot;: [
+  &quot;Blue took Killeen, TX&quot;,
+  &quot;Blue took Longview, TX&quot;,
+  &quot;Blue took College Station, TX&quot;,
+  &quot;Blue took Amarillo, TX&quot;
+ ],
+ &quot;looking&quot;: null,
+ &quot;outcome&quot;: {
+  &quot;winner&quot;: &quot;blue&quot;,
+  &quot;path&quot;: &quot;prosperity&quot;,
+  &quot;season&quot;: 30
+ },
+ &quot;place&quot;: 4
+}
+
+$ tap Indianapolis, IN on the map -&gt; region button reads &quot;Why did we lose Indianapolis, IN?&quot;
+
+$ click &quot;Brief me&quot;
+button disabled while pending: true
+message box (ui/message, 202 chars):
+Brief me on season 20 of the replay of match us-4471. I&#x27;m red, ranked #3 of 4.
+In a few lines: what happened this season, who is gaining, what my agent planned next at that point, and one risk to watch.
+status line: Sent to Claude. It&#x27;s in your conversation.
+
+$ click &quot;Why did we lose Indianapolis, IN?&quot;
+button disabled while pending: true
+message box (ui/message, 190 chars):
+Why did we lose Indianapolis, IN by season 20 of the replay of match us-4471? We held it at the start; blue holds it now. Walk me through what happened there and whether we can take it back.
+status line: Sent to Claude. It&#x27;s in your conversation.
+
+$ click &quot;Rematch charter&quot;
+button disabled while pending: true
+message box (ui/message, 362 chars):
+Write a rematch charter for United States that fixes what went wrong in match us-4471. Blue won by the economy at season 30; we finished #4 as red.
+Use the replay (get_replay us-4471) to find the two or three decisions that cost us most, then draft the charter with save_charter: brief, victory path, risk and pledges. Tell me in one line what each change fixes.
+status line: Sent to Claude. It&#x27;s in your conversation.</pre><img src="asks.replay.png" alt="4. Replay of us-4471: scrub to season 20"></section>
+</main>

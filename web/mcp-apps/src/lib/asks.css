@@ -1,0 +1,7 @@
+/* Ask the War Room: the bar of buttons that hand the conversation to Claude (lib/asks.js). */
+.asks { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.asks[hidden], .asks [hidden] { display: none; }
+.asks button, .asks-extra { min-height: 44px; }
+.asks .status { margin: 0; flex: 1 1 100%; }
+.asks .status:empty { display: none; }
+body.superseded .asks, body.superseded .asks-extra { display: none; }
