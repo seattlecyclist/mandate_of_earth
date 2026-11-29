@@ -123,9 +123,12 @@ impl MoeServer {
     pub fn with_views(mut self, views: crate::apps::Views) -> Self {
         for (tool, view) in views.links() {
             if let Some(route) = self.tool_router.map.get_mut(tool) {
-                route.attr.meta = Some(match crate::apps::APP_ONLY.contains(&tool) {
-                    true => crate::apps::app_only_meta(Some(&view)),
-                    false => crate::apps::tool_meta(&view),
+                route.attr.meta = Some(if crate::apps::APP_ONLY.contains(&tool) {
+                    crate::apps::app_only_meta(Some(&view))
+                } else if crate::apps::ENTRY_POINTS.contains(&tool) {
+                    crate::apps::entry_point_meta(&view)
+                } else {
+                    crate::apps::tool_meta(&view)
                 });
             }
         }
