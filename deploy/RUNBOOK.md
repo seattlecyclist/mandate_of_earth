@@ -37,14 +37,14 @@ deploy/scripts/moe-kamal deploy --skip-push --version <sha>   # the image is bui
 
 ## Starting cuts on the real maps
 
-Each country map stores five vetted, even-strength cuts for 4-bloc matches (`cuts` in `data/maps/<map>.json`; Mike's choice, 2026-11-29). A match picks one of them by its seed. For other bloc counts the engine cuts the map itself. **Regenerate the cuts after any balance rule change, and after the adapter rebuilds a map.** A changed cut changes the map hash, so it also needs a site republish and the board replay re-recorded:
+Each country map stores five vetted, even-strength cuts for 4-bloc matches (`cuts` in `data/maps/<map>.json`; Mike's choice, 2026-11-29). A match picks one of them by its seed. For other bloc counts the engine cuts the map itself. **Regenerate the cuts after any balance rule change, and after the adapter rebuilds a map.** A changed cut changes the map hash, so it also needs a site republish and a new board replay:
 
 ```
 cargo build --release -p mandate-cli
 for m in us brazil; do target/release/moe cuts --map data/maps/$m.json --candidates 800 --matches 150 --keep 5 --write 1; done
 target/release/moe balance --matches 1000 --seed 5000000 --maps data/maps/us.json    # check on fresh seeds: "Starting capital"
 web/site/tools/publish.sh all
-target/release/moe run --map data/maps/us.json --seed 473 --seats connector,opportunist,scholar,industrialist --log web/site/replays/us-seed473.json
+target/release/moe pick --map data/maps/us.json    # pick a lively seed for the board replay, then record it and point web/site/board/match-source.js at it (see "The site engine")
 ```
 
 `moe cuts` tries the engine's own cuts plus cuts grown around random populous centres. It scores each cut by scripted house-persona matches and plays the closest ones again for longer. It keeps the cuts with the smallest gap between the best and worst bloc's win rate. It takes about a minute per map.
@@ -77,6 +77,12 @@ Everything below is run by a human (or Claude with server access) once the serve
 
 ## Deploying a release
 `moe deploy <tag>` pulls `ghcr.io/seattlecyclist/moe-<service>:<tag>` (or `moe build` builds on the box), restarts, waits for health and rolls back automatically on failure. `moe rollback` returns to the last good tag.
+
+## The site engine (CI guard `site-engine`)
+The website runs the game engine in the browser from `web/site/engine/` (built wasm) and replays recorded matches from `web/site/replays/`. The required CI job `site-engine` (`web/site/tools/check-engine.sh`) fails a PR that changes `crates/engine` or `crates/engine-wasm` when the committed wasm plays differently from a fresh build or a recording no longer verifies. It skips PRs that touch none of those paths. To fix a failure:
+1. `web/site/tools/publish.sh engine` and commit `web/site/engine/`. Commit it from the same tree you push: the bytes can shift when other workspace crates change, and the check compares behaviour, not bytes.
+2. `node web/site/tools/verify-replays.mjs`. If a recording fails, re-record one: `moe pick` lists good seeds, then `moe run --map data/maps/us.json --seed N --seats a,b,c,d --log web/site/replays/us-seedN.json`, and point `web/site/board/match-source.js` at it. The landing page keeps the approved sample story until the replay is made the default.
+3. Merging does not deploy. The landing page is redeployed from Mike's Mac with `deploy/scripts/moe-kamal`, on request to the deploy thread, so ask for a redeploy after a site or engine change lands.
 
 ## Shared 443
 If another proxy already owns 80/443, set `MOE_HTTPS_BIND=127.0.0.1:8443` in `/etc/moe/moe.env` and have the existing proxy pass `mandateofearth.com` through to it at the TCP/SNI level (not as an HTTP vhost), because Cloudflare's client certificate check must terminate at our caddy. Then set `MOE_FW_PORTS` to the ports Cloudflare actually reaches (the existing proxy's), or leave the firewall step out.

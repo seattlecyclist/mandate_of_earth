@@ -18,7 +18,11 @@ The War Room board (`/board/`): EarthCiv's renderer (MIT, `board/EARTHCIV-LICENS
 Both are generated and committed by `tools/publish.sh [maps|engine|all]`: rerun it when `data/maps` or the engine changes.
 
 ## Recorded real matches (`?source=replay`)
-`board/?source=replay` replays `replays/us-seed473.json` (a `moe run --log` recording: scripted house agents, 8 wars, Ascendancy win in season 32)
+`board/?source=replay` replays `replays/us-seed174.json` (a `moe run --log` recording: scripted house agents, 5 wars, 6 lead changes, Ascendancy win in season 30)
 through the wasm engine, applying each logged input at its season; blocs are named after their capital regions. The log's hashes match the replay.
-Regenerate with `moe run --map data/maps/us.json --seed 473 --seats connector,opportunist,scholar,industrialist --log web/site/replays/us-seed473.json`.
+Regenerate with `moe run --map data/maps/us.json --seed 174 --seats opportunist,scholar,industrialist,steward --log web/site/replays/us-seed174.json`.
 The header, mandate card and timeline still show the sample story; only the map, scores and dispatches come from the replay.
+
+## Keeping the engine in step
+`web/site/tools/check-engine.sh` (CI job `site-engine`, a required gate) fails a PR that changes `crates/engine` or `crates/engine-wasm` without republishing (a fresh build must play the same matches, hash for hash; bytes may differ across machines)
+`web/site/engine` (`web/site/tools/publish.sh engine`), or that leaves a recording in `replays/` that no longer verifies. Re-record with `moe run`.

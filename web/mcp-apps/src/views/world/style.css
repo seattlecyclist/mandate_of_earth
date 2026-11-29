@@ -1,0 +1,23 @@
+#era { margin: 4px 0 12px; }
+.stage { position: relative; overflow: hidden; background: #0f1a14; border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; }
+#map { display: block; overflow: hidden; width: 100%; height: auto; }
+#map path { fill: #22342a; stroke: #17241c; stroke-width: .5; }
+#map path.play { fill: #2f4a39; stroke: var(--brass); stroke-width: .8; cursor: pointer; }
+#map path.held { stroke: #eef2ea; stroke-width: .8; }
+#map path.play:hover, #map path.on { stroke: var(--brass2); stroke-width: 1.6; }
+.tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--rule2); border-radius: 3px; padding: 6px 9px; font-size: 13px; max-width: 240px; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; margin-top: 10px; }
+.board { width: 100%; border-collapse: collapse; font-size: 14px; }
+.board td { padding: 6px 4px; border-bottom: 1px solid var(--rule); }
+.board td.n { font-family: var(--mono); text-align: right; color: var(--head); }
+.board tr.you td { background: rgba(185,138,46,.12); }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.country { padding: 10px 0; border-bottom: 1px solid var(--rule); display: grid; gap: 6px; }
+.country:last-child { border-bottom: 0; }
+.country h4 { margin: 0; font: 700 18px/1 var(--display); text-transform: uppercase; letter-spacing: .02em; color: var(--head); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.country h4 small { font: 500 11px/1 var(--mono); letter-spacing: .08em; color: var(--dim); }
+.bar { display: flex; height: 8px; border-radius: 2px; overflow: hidden; background: var(--well); }
+.bar i { display: block; height: 100%; }
+.shares { font-size: 13px; color: var(--body); }
+.country button { justify-self: start; }
+.empty { color: var(--dim); font-size: 14px; }

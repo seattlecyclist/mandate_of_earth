@@ -30,6 +30,33 @@ const REPLAY = await fetch("/dev/fixtures/us-4471-replay.json").then((r) => r.te
 // Who held each state each season, as the server would add it (replayed on the engine from that log).
 const SEASONS = await fetch("/dev/fixtures/us-4471-replay-seasons.json").then((r) => r.json());
 
+// The shape asked of get_world (mocked until the game serves it): holders, influence shares, dominance, era.
+const WORLD = () => {
+  const t = Math.floor(Date.now() / 1000);
+  return {
+    era: { id: "2026-W48", starts_at: t - 4 * 86400, ends_at: t + 3 * 86400 + 5 * 3600 },
+    you: "Iron Prairie",
+    countries: [
+      { id: "us", name: "United States", population: 335000000, matches: 14, holder: "Iron Prairie",
+        shares: [{ civ: "Iron Prairie", share_permille: 412 }, { civ: "Lagos Rising", share_permille: 296 }, { civ: "Cascadia Compact", share_permille: 171 }] },
+      { id: "brazil", name: "Brazil", population: 216000000, matches: 9, holder: "Lagos Rising",
+        shares: [{ civ: "Lagos Rising", share_permille: 520 }, { civ: "Southern Cross", share_permille: 248 }, { civ: "Iron Prairie", share_permille: 104 }] },
+    ],
+    civs: {
+      "Iron Prairie": { color: "#c8553d", emblem: "★" },
+      "Lagos Rising": { color: "#3f88c5", emblem: "☀" },
+      "Cascadia Compact": { color: "#7bb661", emblem: "▲" },
+      "Southern Cross": { color: "#b783e0", emblem: "✦" },
+    },
+    dominance: [
+      { rank: 1, civ: "Lagos Rising", score_permille: 412, countries: 1 },
+      { rank: 2, civ: "Iron Prairie", score_permille: 389, countries: 1 },
+      { rank: 3, civ: "Southern Cross", score_permille: 104, countries: 0 },
+      { rank: 4, civ: "Cascadia Compact", score_permille: 86, countries: 0 },
+    ],
+  };
+};
+
 export const SCENARIOS = {
   replay: {
     view: "replay",
@@ -69,6 +96,22 @@ export const SCENARIOS = {
     agent: "Here are the current rules.",
     tool: "get_rules",
     args: {},
+  },
+  world: {
+    view: "world",
+    ask: "Who's winning the world right now?",
+    agent: "Here's the world map for this era.",
+    tool: "get_world",
+    args: {},
+    tools: { get_world: () => ok(WORLD()) },
+  },
+  "world: before the first era": {
+    view: "world",
+    ask: "Show me the world map.",
+    agent: "No one holds a country yet. Here's the world map.",
+    tool: "get_world",
+    args: {},
+    tools: { get_world: () => ok({ ...WORLD(), you: null, civs: {}, dominance: [], countries: WORLD().countries.map((c) => ({ ...c, holder: null, shares: [], matches: 0 })) }) },
   },
   lobby: {
     view: "lobby",

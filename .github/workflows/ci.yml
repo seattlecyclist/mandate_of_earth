@@ -67,3 +67,17 @@ jobs:
       - name: web/mcp-apps tests (only when it changed)
         env: { BASE: "origin/${{ github.base_ref }}" }
         run: scripts/web-test.sh web/mcp-apps
+  # The browser engine committed under web/site/engine must match a fresh build, and recorded replays must still verify on it.
+  # Always reports (so the required `gate` never waits on it); the script skips when no engine file changed.
+  site-engine:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: dtolnay/rust-toolchain@master
+        with: { toolchain: "1.97.0", targets: "wasm32-unknown-unknown" }
+      - uses: Swatinem/rust-cache@v2
+      - name: committed engine equals a fresh build (only when engine files changed)
+        env: { BASE: "origin/${{ github.base_ref }}" }
+        run: web/site/tools/check-engine.sh
