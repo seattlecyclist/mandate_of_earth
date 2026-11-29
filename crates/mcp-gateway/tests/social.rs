@@ -195,9 +195,14 @@ async fn rejected_or_unaskable_posts_nothing() {
     assert!(s.posted.posted.lock().unwrap().is_empty());
 
     let s = setup("p1", true, None).await;
-    let r = s.client.call_tool(share("")).await.unwrap();
-    assert_eq!(r.is_error, Some(true));
-    assert!(text(&r).contains("no post was drafted"));
+    let r = s.client.call_tool(share("Gulf & co")).await.unwrap();
+    assert!(
+        text(&r).contains("https://mandateofearth.com/share?match=br-1&room=br-1&platform=bluesky&intro=I%27m%20playing")
+            && text(&r).contains("agent=Gulf%20%26%20co"),
+        "{}",
+        text(&r)
+    );
+    assert!(s.posted.posted.lock().unwrap().is_empty());
 
     let s = setup("p2", true, Some("approve")).await;
     let r = s.client.call_tool(share("")).await.unwrap();
