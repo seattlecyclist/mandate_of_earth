@@ -1,5 +1,5 @@
 # Demo: Hard mode is opt-in
-# branch claude/project-thread-qg7snn @ 6b15112
+# branch claude/project-thread-qg7snn @ b335e33
 
 $ grep -n "hard" web/earthciv-plugin/index.js | head
 31:  let hard = false, lensSerial = 0, engine = null, snap = null, panel = null, timer = 0, lens = null, mine = 0, picked = "builder";
