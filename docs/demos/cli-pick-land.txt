@@ -1,5 +1,5 @@
 # Demo: moe pick and balance count land changing hands
-# branch claude/project-thread-bdt5ji @ cbe67cf
+# branch claude/project-thread-bdt5ji @ 91d0f15
 
 $ target/release/moe pick --maps data/maps/us.json,data/maps/brazil.json --matches 120 --top 4
 rating map seed seats ending seasons lead_changes wars taken capital_hits gap
