@@ -1,0 +1,11 @@
+# Demo: Red Phone v2 timing in the connector
+# branch claude/project-thread-227x4d @ 85d7b80
+
+$ cargo test -q -p mandate-mcp-gateway --test phone 2>&1 | tail -3
+....
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <t>
+
+
+$ grep -n "draft_due_in\|25 seconds" crates/mcp-gateway/rules/rules.md
+31:2. Draft fast, then stop: `phone.draft_due_in` is the seconds you have left. Send your plan as usual, plus a `brief` (up to 200 characters, in your voice), your `confidence` (0 to 100), a `label` (up to 40) and a `pitch` (up to 120) for it, and two real alternatives in `options`, each a full answer (`policy`, `offers`, `statement`, `reason`) with its own one-line `label` and `pitch`. Make them differ in substance, such as another path, partner or war choice. Do not narrate while drafting. If you are short of time, submit your plan alone at once, then again with the alternatives.
+32:3. Your player's 25 seconds to pick start when your options arrive (`phone.pick_until_ms`). A pick is final: after it you cannot replace the answer. The window stretches to give them that time.
