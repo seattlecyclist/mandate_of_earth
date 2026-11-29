@@ -27,8 +27,8 @@ Routing: kamal-proxy sends only `/v1`, `/oauth`, `/mcp`, `/.well-known/oauth-aut
 3. CI builds `ghcr.io/seattlecyclist/moe-game:<sha>`, or once from the Mac: `MOE_KAMAL_CONFIG=deploy/kamal/game/deploy.yml deploy/scripts/moe-kamal build push`.
 4. First boot, in this order (each through `moe-kamal` with `MOE_KAMAL_CONFIG=deploy/kamal/game/deploy.yml`):
    - `accessory boot postgres`, `accessory boot openbao`
-   - On the server: initialise and unseal OpenBao, create the transit keys and the pii-vault token as `deploy/openbao/bootstrap.sh` does, with the container named `moe-game-openbao`. Keep the three unseal keys offline: OpenBao comes up sealed after every restart and two keys unseal it.
-   - Put the token in the Keychain item, then `MOE_GAME_VERSION=<sha> ... accessory boot pii-vault`
+   - Mike, on his Mac: `deploy/kamal/game/openbao-init.sh`. It initialises and unseals OpenBao over SSH, creates the transit keys, and writes the pii-vault token straight into `moe-secrets`. Keep the three unseal keys offline: OpenBao comes up sealed after every restart, and `openbao-init.sh unseal` with two keys reopens it.
+   - Then `MOE_GAME_VERSION=<sha> ... accessory boot pii-vault`
    - `deploy --skip-push --version <sha>`
 5. Check: `curl https://mandateofearth.com/.well-known/oauth-protected-resource`, sign in on the site, add the connector in Claude.
 

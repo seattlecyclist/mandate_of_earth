@@ -115,7 +115,7 @@ accessories:
       - deploy/openbao/config.hcl:/openbao/config/config.hcl
       - deploy/openbao/pii-vault.hcl:/openbao/policy/pii-vault.hcl
     directories:
-      - moe-game-bao:/openbao/data
+      - moe-game-bao:/openbao/file
     options:
       memory: 128m
       memory-swap: 128m
