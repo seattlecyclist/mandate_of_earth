@@ -6,6 +6,9 @@ use mandate_api_gateway::persist::Persister;
 use mandate_api_gateway::pg::PgBackend;
 use mandate_api_gateway::{router, serve, AppState, Config};
 use mandate_pii_vault::HttpVault;
+use mandate_social_gateway::{
+    AllowAll, Approvals, Clock, Gateway, Invites, MemoryGrants, SocialService, SystemClock,
+};
 use std::sync::Arc;
 
 fn var(name: &str) -> Result<String, String> {
@@ -45,6 +48,29 @@ fn run() -> Result<(), String> {
             .map_or(0, |d| d.as_secs());
         let snapshot = db.load(now)?;
         state = state.with_persistence(Persister::spawn(db), snapshot);
+    }
+    // Share routes are on only when an invite signing key is provided. No platform clients are registered yet,
+    // so approving yields a share link; posting for a connected account needs a client per platform.
+    if std::env::var("SOCIAL_INVITE_KEY_FILE").is_ok() {
+        let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+        let approvals = Arc::new(Approvals::new(
+            Arc::new(MemoryGrants::default()),
+            clock.clone(),
+        ));
+        let vault = Arc::new(HttpVault::from_env().map_err(|e| e.to_string())?);
+        let invites = Invites::new(
+            secret_file("SOCIAL_INVITE_KEY_FILE")?.as_bytes(),
+            &site,
+            clock.clone(),
+        )
+        .map_err(|e| e.to_string())?;
+        state = state.with_social(Arc::new(SocialService::new(
+            Gateway::new(approvals.clone(), vault),
+            approvals,
+            invites,
+            Arc::new(AllowAll),
+            clock,
+        )));
     }
     // The OAuth server for the MCP connector is on only when a signing key is provided.
     if std::env::var("OAUTH_SIGNING_KEY_FILE").is_ok() {

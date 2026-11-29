@@ -9,6 +9,7 @@ Public HTTP edge (axum). Treats every request as hostile.
 | `POST /v1/auth/logout` | Revoke the session. |
 | `GET /v1/me` | Current player. |
 | `GET /v1/matches/{id}/events` | SSE stream of match events; resume with `Last-Event-ID`. Signed-in only, 3 open streams per player. |
+| `POST /v1/share/draft`, `/approve`, `/reject`, `/post` | Invite-friends posts (signed-in owner only; approval token is bound to the player and the exact text). Enabled by `SOCIAL_INVITE_KEY_FILE` (32+ bytes). No platform clients are registered yet, so `approve` returns a share link and `post` answers 400 until they are. |
 | `POST /v1/passkeys/register/begin` and `/finish` | Add a passkey (signed-in). ES256, no attestation, user verification required. |
 | `POST /v1/auth/passkey/begin` and `/finish` | Sign in with a passkey (discoverable, no email). Signature counter enforced. |
 
