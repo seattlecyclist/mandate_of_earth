@@ -321,7 +321,7 @@ mod tests {
     /// and be internally consistent: what `moe balance --maps` relies on.
     #[test]
     fn committed_maps_are_valid_map_data() {
-        for (name, regions) in [("us", 48), ("brazil", 27)] {
+        for (name, regions) in [("us", 142), ("brazil", 27)] {
             let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/maps");
             let m: mandate_types::MapData =
                 serde_json::from_slice(&std::fs::read(dir.join(format!("{name}.json"))).unwrap())

@@ -32,6 +32,8 @@ pub struct Seated {
     pub place: u8,
     /// Final score.
     pub score: f64,
+    /// Score parts: growth, wellbeing, resilience, pledges (before weighting).
+    pub parts: [f64; 4],
     /// Rank of its starting output among the blocs (1 = richest).
     pub start_rank: u8,
     /// Its share of the map's output at the start.
@@ -104,6 +106,7 @@ fn one(o: &Opts, i: u64) -> Res<Row> {
                 seat: seats[b].name(),
                 place: s.place,
                 score: s.score.to_f64(),
+                parts: [s.growth, s.wellbeing, s.resilience, s.pledges].map(|x| x.to_f64()),
                 start_rank: rank(b) as u8,
                 start_share: out[b] / total,
                 capital: pos[b].clone(),

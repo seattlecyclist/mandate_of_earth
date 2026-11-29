@@ -119,6 +119,22 @@ pub fn weighted_wellbeing(s: &State, b: usize) -> Fx {
     sum / pop.max(Fx(1))
 }
 
+/// Gap between the best and worst wellbeing among a bloc's regions.
+pub fn wellbeing_spread(s: &State, b: usize) -> Fx {
+    let ws = s
+        .regions
+        .iter()
+        .filter(|r| r.owner as usize == b)
+        .map(|r| r.wellbeing);
+    let (lo, hi) = ws.fold((None::<Fx>, None::<Fx>), |(lo, hi), w| {
+        (
+            Some(lo.map_or(w, |l| l.min(w))),
+            Some(hi.map_or(w, |h| h.max(w))),
+        )
+    });
+    hi.unwrap_or_default() - lo.unwrap_or_default()
+}
+
 /// Score every bloc and rank them. `baseline[b]` is bloc b's output in the do-nothing run at this season.
 pub fn standings(s: &State, baseline: &[Fx], outcome: Option<Outcome>) -> Vec<Standing> {
     let hundred = Fx::int(100);
@@ -129,14 +145,9 @@ pub fn standings(s: &State, baseline: &[Fx], outcome: Option<Outcome>) -> Vec<St
             let g = ((y / baseline[b].max(Fx(1)) - Fx::ONE) * hundred).clamp(-hundred, hundred);
             let growth =
                 g * (Fx::ratio(8, 10) + Fx::ratio(1, 10) * Fx::int(bloc.charter.risk as i64));
-            let ws: Vec<Fx> = s
-                .regions
-                .iter()
-                .filter(|r| r.owner as usize == b)
-                .map(|r| r.wellbeing)
-                .collect();
-            let spread = ws.iter().max().copied().unwrap_or_default()
-                - ws.iter().min().copied().unwrap_or_default();
+            // Measured from the start, so a bloc whose land was uneven to begin with (which a
+            // map of many small regions makes common) isn't marked down for it.
+            let spread = wellbeing_spread(s, b) - bloc.wb_spread0;
             let wellbeing = weighted_wellbeing(s, b) - bloc.wellbeing0 - spread / Fx::int(10);
             let resilience = if bloc.losses_undefended.is_pos() {
                 (bloc.losses_undefended - bloc.losses_taken) / bloc.losses_undefended * hundred

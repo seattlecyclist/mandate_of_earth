@@ -47,7 +47,11 @@ web/site/tools/publish.sh all
 target/release/moe pick --map data/maps/us.json    # pick a lively seed for the board replay, then record it and point web/site/board/match-source.js at it (see "The site engine")
 ```
 
-`moe cuts` tries the engine's own cuts plus cuts grown around random populous centres. It scores each cut by scripted house-persona matches and plays the closest ones again for longer. It keeps the cuts with the smallest gap between the best and worst bloc's win rate. It takes about a minute per map.
+`moe cuts` tries the engine's own cuts plus cuts grown around random populous centres. It scores each cut by scripted house-persona matches and plays the closest ones again for longer. It then refines each finalist (`--refine 20`): it hands one border region at a time from the bloc that wins most to its weakest neighbour and keeps the move when the gap shrinks. It keeps the cuts with the smallest gap between the best and worst bloc's win rate. It takes about three minutes for the US.
+
+## Rebuilding the real maps
+
+`crates/adapter/tools/build_maps.sh` rebuilds `data/maps/{us,brazil}.json` from pinned upstream commits. The US map is not split by state: `crates/adapter/tools/subdivide_us.py` groups whole counties into about 140 regions inside each state (Mike's choice, 2026-11-29), each named after its main city ("Seattle, WA"; a state with one region keeps the state's name). It downloads public county tables (ACS 5-year 2023, BEA county GDP, the Census Gazetteer) and scales every state's totals to the earthciv state row, so the country's totals stay the same. It also writes the site board's `web/site/board/data/us/world.json`, whose hexes then carry the regions. After a rebuild, run the steps in "Starting cuts on the real maps" above. Region ids change when the split changes, so live matches on the server should finish before the new map is deployed.
 
 ## Legacy: Docker Compose (not used)
 

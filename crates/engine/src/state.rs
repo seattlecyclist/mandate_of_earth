@@ -87,6 +87,8 @@ pub struct BlocState {
     pub fell_below: bool,
     /// Population-weighted wellbeing at the start.
     pub wellbeing0: Fx,
+    /// Gap between its best and worst region's wellbeing at the start.
+    pub wb_spread0: Fx,
     /// Regions held at the start; Dominion counts only regions taken beyond these.
     pub regions0: u16,
     /// Multiplier on research earned, set at the start to even out starting potential.
@@ -180,6 +182,7 @@ impl State {
                     declared_war: false,
                     fell_below: false,
                     wellbeing0: Fx::ZERO,
+                    wb_spread0: Fx::ZERO,
                     output_share0: Fx::ZERO,
                     research_scale: Fx::ONE,
                     renown_scale: Fx::ONE,
@@ -207,6 +210,7 @@ impl State {
         s.research_unit = total / Fx::int(n as i64);
         for b in 0..n {
             s.blocs[b].wellbeing0 = crate::score::weighted_wellbeing(&s, b);
+            s.blocs[b].wb_spread0 = crate::score::wellbeing_spread(&s, b);
             s.blocs[b].output_share0 = s.bloc_output(b) / total.max(Fx(1));
         }
         // Standing forces: two units in each capital, one at each real base.
@@ -343,6 +347,7 @@ impl State {
                     | (b.extra_moments as u64) << 16,
             );
             h.fx(b.wellbeing0);
+            h.fx(b.wb_spread0);
             h.u64(b.regions0 as u64);
             h.fx(b.output_share0);
             h.fx(b.research_scale);
