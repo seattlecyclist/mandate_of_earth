@@ -15,6 +15,7 @@ pub mod onboarding;
 pub mod phone;
 pub mod server;
 pub mod social;
+pub mod wait;
 pub mod webhook;
 pub mod world;
 
