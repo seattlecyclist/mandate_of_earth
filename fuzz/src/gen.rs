@@ -95,5 +95,6 @@ pub fn match_state(u: &mut Unstructured<'_>) -> Result<MatchState> {
         ended: u.arbitrary()?,
         winner: if u.arbitrary()? { Some(seat(u)?) } else { None },
         path: if u.arbitrary()? { Some(text(u)?) } else { None },
+        blocs: vec![],
     })
 }

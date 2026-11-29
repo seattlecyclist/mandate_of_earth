@@ -25,6 +25,8 @@ mandate-feedback = { path = "../feedback" }
 mandate-pii-vault = { path = "../pii-vault" }
 mandate-social-gateway = { path = "../social-gateway" }
 serde_json.workspace = true
+serde.workspace = true
+postgres = "0.19"
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "json"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "signal"] }
 http-body = "1"

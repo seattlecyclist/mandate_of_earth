@@ -30,6 +30,7 @@ pub fn init() {
 /// Write one line: `info <kind> key=value ...`. Values are cleaned, so a
 /// caller-chosen string cannot add fields or lines.
 pub fn line(kind: &str, fields: &[(&str, &dyn std::fmt::Display)]) {
+    crate::stats::observe(kind, fields);
     if OFF.load(Ordering::Relaxed) {
         return;
     }

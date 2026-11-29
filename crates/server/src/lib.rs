@@ -8,9 +8,11 @@
 //! variables and secret files only (see `README.md`).
 
 pub mod admin;
+pub mod insights;
 pub mod mail;
 pub mod obs;
 pub mod settings;
+pub mod stats;
 pub mod watch;
 
 use std::collections::BTreeMap;
@@ -76,18 +78,20 @@ pub fn load_maps(dir: &str, countries: &[String]) -> Result<BTreeMap<String, Arc
     Ok(maps)
 }
 
-fn house(s: &Settings) -> Result<(Arc<dyn House>, Option<OperatorServer>), String> {
+type HouseParts = (Arc<dyn House>, Option<OperatorServer>, Option<HouseProxy>);
+
+fn house(s: &Settings) -> Result<HouseParts, String> {
     let Some(ledger) = &s.house_ledger else {
         eprintln!("moe-server: no house model key; house seats play scripted");
-        return Ok((Arc::new(ScriptedHouse), None));
+        return Ok((Arc::new(ScriptedHouse), None, None));
     };
     let proxy = house_proxy(ledger).map_err(|e| format!("house proxy: {e}"))?;
     let op = match OperatorConfig::from_env()? {
         Some(cfg) => Some(operator::serve(proxy.clone(), cfg).map_err(|e| e.to_string())?),
         None => None,
     };
-    let logged = watch::LoggedHouse(Arc::new(ProxyHouse(proxy)));
-    Ok((Arc::new(logged), op))
+    let logged = watch::LoggedHouse(Arc::new(ProxyHouse(proxy.clone())));
+    Ok((Arc::new(logged), op, Some(proxy)))
 }
 
 /// [`HouseProxy::from_env`] with a metered backend, so `house` lines carry token counts.
@@ -105,7 +109,7 @@ fn house_proxy(ledger: &std::path::Path) -> Result<HouseProxy, String> {
 /// Build the game from settings. Blocking: call before starting the runtime.
 pub fn build(s: &Settings, mailer: Arc<dyn Mailer>) -> Result<Game, String> {
     let maps = load_maps(&s.maps_dir, &s.countries)?;
-    let (house, operator) = house(s)?;
+    let (house, operator, fund) = house(s)?;
     let mut cfg = Config {
         pace: s.pace,
         run_empty: s.run_empty,
@@ -121,9 +125,24 @@ pub fn build(s: &Settings, mailer: Arc<dyn Mailer>) -> Result<Game, String> {
 
     let vault: Arc<dyn PiiVault + Send + Sync> = Arc::new(s.vault()?);
     let admins = Arc::new(admin::Admins::new(s.admin_emails.clone(), vault.clone()));
-    let seen = admins.clone();
-    let mut api = AppState::new(s.gateway.clone(), vault.clone(), mailer)
-        .with_signup_hook(Arc::new(move |_| seen.refresh_soon()));
+    let insights = match (&s.database_url, admins.enabled()) {
+        (Some(url), true) => Some(Arc::new(insights::Insights::connect(
+            url,
+            s.gateway.session_ttl,
+        )?)),
+        _ => None,
+    };
+    // The gateway calls this hook inside its blocking vault task (spawn_blocking),
+    // so the synchronous Postgres insert never runs on an async worker.
+    let (seen, log) = (admins.clone(), insights.clone());
+    let mut api = AppState::new(s.gateway.clone(), vault.clone(), mailer).with_signup_hook(
+        Arc::new(move |p| {
+            seen.refresh_soon();
+            if let Some(i) = &log {
+                i.signed_up(&p.0, mandate_match_server::server::now());
+            }
+        }),
+    );
     let mut feedback: Option<Arc<dyn FeedbackStore + Send + Sync>> = None;
     let mut world: Arc<dyn mandate_types::services::WorldStore + Send + Sync> =
         Arc::new(mandate_types::mocks::MemoryWorld::default());
@@ -166,9 +185,13 @@ pub fn build(s: &Settings, mailer: Arc<dyn Mailer>) -> Result<Game, String> {
         mcp = mcp.with_social(social);
     }
     let api = Arc::new(api);
+    let mut console = admin::Console::new(api.clone(), admins);
+    console.insights = insights;
+    console.house = fund;
+    console.matches = Some(Arc::new(matches.clone()));
     Ok(Game {
         matches,
-        admin: Arc::new(admin::Console::new(api.clone(), admins)),
+        admin: Arc::new(console),
         api,
         mcp,
         auth,

@@ -92,6 +92,12 @@ pub struct Console {
     pub api: Arc<AppState>,
     /// Who may enter.
     pub admins: Arc<Admins>,
+    /// Durable figures from Postgres, when the server has a database.
+    pub insights: Option<Arc<crate::insights::Insights>>,
+    /// The house fund, when house seats run on the model.
+    pub house: Option<mandate_house_proxy::HouseProxy>,
+    /// Live rooms.
+    pub matches: Option<Arc<dyn mandate_types::services::MatchService + Send + Sync>>,
     limiter: RateLimiter,
     started: u64,
 }
@@ -102,6 +108,9 @@ impl Console {
         Self {
             api,
             admins,
+            insights: None,
+            house: None,
+            matches: None,
             limiter: RateLimiter::new(1 << 12),
             started: unix_now(),
         }
@@ -173,23 +182,112 @@ fn harden(h: &mut axum::http::HeaderMap) {
 /// `GET /v1/admin/api/metrics`: everything the console draws.
 async fn metrics(State(c): State<Arc<Console>>) -> Json<Value> {
     let now = unix_now();
-    Json(json!({
-        "generated_at": now,
-        "server": {
-            "build": mandate_match_server::log::BUILD,
-            "started_at": c.started,
-            "uptime_s": now.saturating_sub(c.started),
-        },
-    }))
+    let c2 = c.clone();
+    let (durable, rooms) = tokio::task::spawn_blocking(move || {
+        let durable = c2.insights.as_ref().map(|i| i.read(now));
+        let rooms = c2.matches.as_ref().and_then(|m| m.rooms().ok());
+        (durable, rooms)
+    })
+    .await
+    .unwrap_or((None, None));
+    let mut out = durable.unwrap_or_else(|| json!({}));
+    out["generated_at"] = json!(now);
+    out["server"] = json!({
+        "build": mandate_match_server::log::BUILD,
+        "started_at": c.started,
+        "uptime_s": now.saturating_sub(c.started),
+        "rss_mb": rss_mb(),
+        "database": c.insights.is_some(),
+    });
+    out["spend"] = spend(c.house.as_ref());
+    out["rooms"] = json!(rooms
+        .unwrap_or_default()
+        .iter()
+        .map(|r| json!({
+            "match_id": r.match_id.0, "country": r.country, "starts_at": r.starts_at,
+            "seats": r.seats, "players": r.players,
+        }))
+        .collect::<Vec<_>>());
+    out["live"] = crate::stats::snapshot();
+    Json(out)
 }
 
-/// `GET /v1/admin/`: the console page.
+/// The house fund against its caps, in micro-dollars.
+fn spend(house: Option<&mandate_house_proxy::HouseProxy>) -> Value {
+    let cfg = mandate_house_proxy::Config::default();
+    let Some(h) = house else {
+        return json!({ "model": false, "total_cap": cfg.total_cap, "daily_cap": cfg.daily_cap });
+    };
+    let l = h.ledger();
+    let r = l.report();
+    json!({
+        "model": true,
+        "kill_switch": l.kill_switch(),
+        "total_cap": cfg.total_cap,
+        "daily_cap": cfg.daily_cap,
+        "per_match_cap": cfg.per_match_cap,
+        "total_spent": r.total_spent,
+        "fund_remaining": r.fund_remaining,
+        "day_spent": r.day_spent,
+        "calls": r.calls,
+        "cache_hit_percent": r.cache_hit_percent,
+        "fallbacks": r.fallbacks,
+    })
+}
+
+/// Resident memory of this process, from `/proc` (Linux only).
+fn rss_mb() -> Value {
+    std::fs::read_to_string("/proc/self/status")
+        .ok()
+        .and_then(|s| {
+            s.lines()
+                .find_map(|l| l.strip_prefix("VmRSS:"))
+                .and_then(|v| v.trim().trim_end_matches("kB").trim().parse::<f64>().ok())
+        })
+        .map_or(Value::Null, |kb| json!((kb / 102.4).round() / 10.0))
+}
+
+/// `GET /v1/admin/api/matches/{id}`: one finished match for the replay view.
+async fn match_record(
+    State(c): State<Arc<Console>>,
+    axum::extract::Path(id): axum::extract::Path<String>,
+) -> Response {
+    let Some(i) = c.insights.clone() else {
+        return not_found();
+    };
+    if !mandate_api_gateway::validate::match_id(&id) {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
+    match tokio::task::spawn_blocking(move || i.match_record(&id)).await {
+        Ok(Some(v)) => Json(v).into_response(),
+        _ => not_found(),
+    }
+}
+
+fn asset(kind: &'static str, body: &'static str) -> Response {
+    ([(header::CONTENT_TYPE, kind)], body).into_response()
+}
+
+/// `GET /v1/admin/`: the console page; its script and styles beside it.
 async fn page() -> Response {
-    (
-        [(header::CONTENT_TYPE, "text/html; charset=utf-8")],
-        "<!doctype html><title>Mandate of Earth · Admin</title><p>Admin console</p>",
+    asset(
+        "text/html; charset=utf-8",
+        include_str!("../admin/console.html"),
     )
-        .into_response()
+}
+
+async fn script() -> Response {
+    asset(
+        "text/javascript; charset=utf-8",
+        include_str!("../admin/console.js"),
+    )
+}
+
+async fn styles() -> Response {
+    asset(
+        "text/css; charset=utf-8",
+        include_str!("../admin/console.css"),
+    )
 }
 
 /// The admin routes, every one behind [`gate`]. With no admin configured the
@@ -201,7 +299,10 @@ pub fn router(c: Arc<Console>) -> Router {
     Router::new()
         .route("/v1/admin", get(page))
         .route("/v1/admin/", get(page))
+        .route("/v1/admin/console.js", get(script))
+        .route("/v1/admin/console.css", get(styles))
         .route("/v1/admin/api/metrics", get(metrics))
+        .route("/v1/admin/api/matches/{id}", get(match_record))
         .route_layer(axum::middleware::from_fn_with_state(c.clone(), gate))
         .with_state(c)
 }

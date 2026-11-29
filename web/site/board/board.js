@@ -96,6 +96,7 @@ const blocLayer = {
     ctx.stroke(); ctx.restore();
     ctx.lineJoin = "round"; ctx.lineCap = "round";
     ctx.strokeStyle = "rgba(8,10,8,.75)"; ctx.lineWidth = Math.max(3.2 / s, grid.R * 0.13); ctx.stroke(allEdges);
+    BLOCS.forEach((b, k) => { if (!b.you || !insetPaths[k]) return; ctx.strokeStyle = "#f1ece0"; ctx.globalAlpha = 0.9; ctx.lineWidth = Math.max(5 / s, grid.R * 0.2); ctx.stroke(insetPaths[k]); }); // the bloc you came to watch
     BLOCS.forEach((b, k) => { ctx.strokeStyle = b.color; ctx.globalAlpha = 0.95; ctx.lineWidth = Math.max(2.4 / s, grid.R * 0.09); ctx.stroke(insetPaths[k]); });
     ctx.restore();
   },
@@ -138,7 +139,7 @@ function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.max(1, Math.round(r.width * dpr)); canvas.height = Math.max(1, Math.round(r.height * dpr));
   cam.resize(r.width, r.height);
-  if (!touched && r.width > 200 && r.height > 200) opening(introDone ? 0 : -1);
+  if (!touched && r.width > 200 && r.height > 200) opening(introDone && !(META && META.kind === "live") ? 0 : -1);
   request();
 }
 function home(animate = true) {
@@ -400,8 +401,9 @@ function livePanels() {
   document.querySelector(".meta").textContent = `${META.status === "live" ? "LIVE" : META.status === "ended" ? "ENDED" : "MATCH"} · ${esc(META.id)} · UNITED STATES${META.season ? ` · SEASON ${META.season}/${seasons}` : ""}`;
   document.querySelector(".sheet").textContent = `UNITED STATES · ${META.status === "live" ? "LIVE MATCH" : META.status === "ended" ? "MATCH ENDED" : "WAITING"}`;
   const when = META.startsAt ? new Date(META.startsAt * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
-  document.querySelector(".mandate").innerHTML = `<div class="t">${title}</div><p>${META.missing ? "The server does not know this match id." : META.status === "waiting" ? `The match starts${when ? " at " + when : " soon"}. This page follows it as soon as it begins.` : META.status === "ended" ? "The match is over. A replay will be available." : `${esc(lead?.name ?? "")} holds the most land. The map updates every season.`}</p>${mine ? `<p><b>You are watching ${esc(mine.name)}</b> (${esc(mine.seat)}), outlined in the header.</p>` : ""}`;
-  const chips = $("chips"); chips.innerHTML = (META.status === "live" || META.status === "ended" ? BLOCS : []).map((b) => `<span class="chip${b.you ? " you" : ""}"${b.you ? " title=\"The bloc you came to watch\"" : ""}><i style="background:${b.color}"></i>${b.short} <b>${b.score.toFixed(1)}</b></span>`).join("");
+  document.querySelector(".mandate").innerHTML = `<div class="t">${title}</div><p>${META.missing ? "The server does not know this match id." : META.status === "waiting" ? `The match starts${when ? " at " + when : " soon"}. This page follows it as soon as it begins.` : META.status === "ended" ? "The match is over. A replay will be available." : (META.blocs ? `${esc(lead?.name ?? "")} leads on score${META.landLead !== META.lead && BLOCS[META.landLead] ? `; ${esc(BLOCS[META.landLead].name)} holds the most land` : " and holds the most land"}. The map updates every season.` : `${esc(lead?.name ?? "")} holds the most land. The map updates every season.`)}</p>${mine ? `<p><b>You are watching ${esc(mine.name)}</b> (${esc(mine.seat)}), outlined in the header.</p>` : ""}`;
+  const chips = $("chips"); chips.innerHTML = (META.status === "live" || META.status === "ended" ? BLOCS : []).map((b) => `<span class="chip${b.you ? " you" : ""}"${b.you ? " title=\"The bloc you came to watch\"" : ""}><i style="background:${b.color}"></i>${b.short}${b.you ? ' <span class="yt">YOU</span>' : ""} <b>${b.score.toFixed(1)}</b></span>`).join("");
+  document.documentElement.classList.add("ready");
 }
 if (META && META.kind === "live") {
   document.querySelector(".left .h").textContent = "WATCHING";
@@ -425,7 +427,7 @@ $("loading").remove();
 resize(); drawTrack();
 // open on the Atlantic theatre: your fronts
 function startIntro() {
-  if (document.documentElement.classList.contains("embed")) return; // landing page keeps the whole-country view
+  if (document.documentElement.classList.contains("embed") || (META && META.kind === "live")) return; // landing page and live matches keep the whole-country view
   if (introTimer || introDone || touched || cam.w <= 200) return;
   introTimer = setTimeout(() => { introDone = true; if (!touched) opening(1400); }, 900);
 }
