@@ -1,0 +1,23 @@
+/* Owner coaching panel (board/owner.js), in the War Room look of the board. */
+#owner{border:1px solid var(--gold);background:rgba(217,178,94,.06);padding:12px;display:grid;gap:8px;margin-bottom:14px}
+.ow-k{font:600 10.5px var(--f-mono);letter-spacing:.16em;color:var(--gold)}
+.ow-h{font:600 10.5px var(--f-mono);letter-spacing:.16em;color:var(--dim);margin-top:6px}
+.ow-q{margin:0;font:400 14px/1.5 var(--f-body);color:var(--ink);overflow-wrap:anywhere}
+.ow-n{margin:0;font:400 12px/1.5 var(--f-mono);color:var(--dim);overflow-wrap:anywhere}
+.ow-m{font:600 12px var(--f-mono);color:var(--gold);border-left:3px solid var(--gold);padding-left:8px}
+.ow-w{display:grid;grid-template-columns:78px 1fr 28px;gap:8px;align-items:center;font:500 11.5px var(--f-mono);color:var(--dim);text-transform:uppercase}
+.ow-w i{display:block;height:7px;background:rgba(255,255,255,.08)}.ow-w u{display:block;height:100%;background:var(--gold)}
+.ow-w b{color:var(--ink);text-align:right;font-weight:500}
+.ow-al{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ow-a{font:400 12.5px/1.45 var(--f-body);color:var(--ink);border-left:3px solid var(--dim);padding-left:8px}
+.ow-a b{font:600 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase}.ow-a span{font:11px var(--f-mono);color:var(--dim)}
+.ow-a.capital_threatened,.ow-a.region_lost{border-color:#e5533f}.ow-a.war_declared{border-color:#e08a3c}.ow-a.close_rival{border-color:var(--gold)}
+.ow-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ow-chips button{font:600 11px var(--f-mono);letter-spacing:.04em;padding:9px 10px;min-height:36px;background:none;color:var(--gold);border:1px solid var(--gold);cursor:pointer}
+.ow-chips button:hover{background:rgba(217,178,94,.14)}
+#ow-dir{width:100%;min-height:64px;resize:vertical;background:#0f1913;color:var(--ink);border:1px solid var(--line);font:14px/1.4 var(--f-body);padding:8px}
+.ow-c{display:flex;justify-content:space-between;align-items:center;font:500 10.5px var(--f-mono);color:var(--dim)}
+#ow-send{background:var(--gold);color:#1a1407;border:0;padding:10px 12px;min-height:38px;font:700 11px var(--f-mono);letter-spacing:.08em;cursor:pointer}
+#ow-send:disabled{opacity:.5}
+#owner button:focus-visible,#ow-dir:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.embed #owner{display:none}
