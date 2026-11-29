@@ -95,6 +95,8 @@ pub struct Tuning {
     pub prosperity_seasons: u8,
     /// Dominion: share of the regions a bloc did not start with that it must take.
     pub dominion_share: Fx,
+    /// Dominion can't win before this season, so a war is a story and not a rout.
+    pub dominion_from: u32,
     /// Season whose end holds the Assembly vote.
     pub assembly_season: u32,
 }
@@ -140,16 +142,17 @@ impl Default for Tuning {
             research_rate: Fx::ratio(2, 100),
             research_capital: Fx::ratio(15, 100),
             campus_research: Fx::ratio(5, 100),
-            stage_cost: Fx::ratio(40, 100),
+            stage_cost: Fx::ratio(32, 100),
             renown_visitors: Fx::ratio(5, 100),
             renown_capital: Fx::ratio(15, 100),
             renown_site: Fx::ratio(2, 100),
             renown_residents: Fx::ratio(1, 10),
-            renown_ratio: Fx::int(3),
-            renown_from: 10,
-            prosperity_gain: Fx::ratio(10, 100),
+            renown_ratio: Fx::int(4),
+            renown_from: 20,
+            prosperity_gain: Fx::ratio(13, 100),
             prosperity_seasons: 3,
-            dominion_share: Fx::ratio(15, 100),
+            dominion_share: Fx::ratio(25, 100),
+            dominion_from: 15,
             assembly_season: 30,
         }
     }

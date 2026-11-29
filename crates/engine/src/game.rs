@@ -115,6 +115,7 @@ impl Match {
         }
         let owners = blocs::partition(&map, seed, blocs);
         let mut state = State::new(&map, &owners, blocs);
+        crate::victory::init(&map, &tuning, &mut state);
         // The do-nothing baseline every bloc's growth is measured against.
         let mut idle = state.clone();
         for b in &mut idle.blocs {
