@@ -557,13 +557,10 @@ pub fn propose(persona: Persona, ctx: &MomentContext, d: &Digest) -> ProposeOutp
                 .max_by_key(|r| (r.forces, std::cmp::Reverse(r.id.clone())))
                 .filter(|r| r.forces >= CAPITAL_GARRISON)
                 .map(|r| r.id.clone());
-            match alt {
-                Some(a) => policy.war.push.iter_mut().for_each(|p| {
-                    if &p.from == c {
-                        p.from = a.clone();
-                    }
-                }),
-                None => {}
+            if let Some(a) = alt {
+                for p in policy.war.push.iter_mut().filter(|p| &p.from == c) {
+                    p.from = a.clone();
+                }
             }
         }
     }
