@@ -38,6 +38,8 @@ pub struct MoeServer {
     pub(crate) dev_player: Option<PlayerId>,
     pub(crate) streams: Arc<crate::events::StreamSlots>,
     pub(crate) webhooks: Arc<crate::webhook::Webhooks>,
+    pub(crate) social: Option<Arc<mandate_social_gateway::SocialService>>,
+    pub(crate) share_codec: Arc<rmcp::model::RequestStateCodec>,
 }
 
 impl Default for MoeServer {
@@ -67,21 +69,32 @@ impl MoeServer {
     /// A server with every tool and prompt, an in-memory feedback store and a
     /// per-process state key. Unauthenticated calls to player tools are refused.
     pub fn new() -> Self {
+        let key = random_key();
         Self {
-            tool_router: Self::tool_router() + Self::game_router(),
+            tool_router: Self::tool_router() + Self::game_router() + Self::social_router(),
             prompt_router: Self::prompt_router(),
             feedback: Arc::new(MockFeedback::default()),
             matches: Arc::new(MockMatch),
-            consent: Arc::new(Consent::new(&random_key()).expect("32-byte key")),
+            consent: Arc::new(Consent::new(&key).expect("32-byte key")),
             dev_player: None,
             streams: Arc::default(),
             webhooks: Arc::default(),
+            social: None,
+            share_codec: Arc::new(
+                rmcp::model::RequestStateCodec::try_new(key).expect("32-byte key"),
+            ),
         }
     }
 
     /// Deliver webhooks through this sender (tests use a fake one).
     pub fn with_webhook_sender(mut self, sender: Arc<dyn crate::webhook::Sender>) -> Self {
         self.webhooks = Arc::new(crate::webhook::Webhooks::new(sender));
+        self
+    }
+
+    /// Let agents draft invite posts through this service.
+    pub fn with_social(mut self, social: Arc<mandate_social_gateway::SocialService>) -> Self {
+        self.social = Some(social);
         self
     }
 
@@ -100,6 +113,9 @@ impl MoeServer {
     /// Seal consent state with this key (32+ bytes, the same on every instance).
     pub fn with_state_key(mut self, key: &[u8]) -> Result<Self, String> {
         self.consent = Arc::new(Consent::new(key)?);
+        self.share_codec = Arc::new(
+            rmcp::model::RequestStateCodec::try_new(key.to_vec()).map_err(|e| e.to_string())?,
+        );
         Ok(self)
     }
 

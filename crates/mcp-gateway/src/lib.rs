@@ -11,6 +11,7 @@ pub mod game;
 pub mod identity;
 pub mod onboarding;
 pub mod server;
+pub mod social;
 pub mod webhook;
 
 pub use server::MoeServer;
