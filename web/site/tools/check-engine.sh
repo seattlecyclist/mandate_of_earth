@@ -10,7 +10,11 @@ fi
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 crates/engine-wasm/build.sh "$tmp" >/dev/null
 for f in mandate_engine.wasm mandate-engine.js; do
-  cmp -s "$tmp/$f" "web/site/engine/$f" || { echo "web/site/engine/$f is stale: run web/site/tools/publish.sh engine and commit it" >&2; exit 1; }
+  cmp -s "$tmp/$f" "web/site/engine/$f" || {
+    echo "web/site/engine/$f is stale: run web/site/tools/publish.sh engine and commit it" >&2
+    echo "fresh $(sha256sum < "$tmp/$f" | cut -c1-16) $(wc -c < "$tmp/$f") bytes; committed $(sha256sum < "web/site/engine/$f" | cut -c1-16) $(wc -c < "web/site/engine/$f") bytes" >&2
+    diff <(strings -a "$tmp/$f") <(strings -a "web/site/engine/$f") | head -20 >&2 || true
+    exit 1; }
 done
 echo "committed engine matches a fresh build"
 node web/site/tools/verify-replays.mjs
