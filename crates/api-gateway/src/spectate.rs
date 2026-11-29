@@ -8,7 +8,7 @@ use crate::{blocking, limited, validate, ApiError, AppState, ClientIp, BAD_REQUE
 use axum::extract::{Path, State};
 use axum::http::{StatusCode, Uri};
 use axum::{Extension, Json};
-use mandate_types::{Error, MatchId};
+use mandate_types::{Error, Event, MatchId};
 use serde_json::{json, Value};
 use std::sync::Arc;
 
@@ -59,6 +59,11 @@ pub async fn spectate(
     })?;
     let events: Vec<_> = events.into_iter().take(MAX_EVENTS).collect();
     let cursor = from + events.len() as u64;
+    // Red Phone drafts and calls belong to the seat owner only.
+    let events: Vec<_> = events
+        .into_iter()
+        .filter(|e| !matches!(e, Event::DraftReady(..) | Event::CommanderPicked(..)))
+        .collect();
     Ok(Json(
         json!({ "state": state, "events": events, "cursor": cursor }),
     ))
