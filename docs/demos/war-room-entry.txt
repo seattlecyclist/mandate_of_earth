@@ -1,5 +1,5 @@
 # Demo: War Room entry point: open_war_room in tools/list, and the view on {} args
-# branch claude/project-thread-6j4jxq-entrypoint @ 96377ae
+# branch claude/project-thread-6j4jxq-entrypoint @ 9a008ce
 
 $ curl -s -X POST http://127.0.0.1:8795/mcp -d '{"method":"tools/list","params":{}}' | jq '.tools[] | select(.name=="open_war_room") | {name, title, annotations, _meta}'
 {
