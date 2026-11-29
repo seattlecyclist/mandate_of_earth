@@ -291,6 +291,7 @@ mod tests {
         );
         let state = MatchState {
             id: MatchId::new("us-1"),
+            country: String::new(),
             season: Season(2),
             seats: vec![
                 (SeatId::new("red"), SeatKind::PlayerMcp, None),

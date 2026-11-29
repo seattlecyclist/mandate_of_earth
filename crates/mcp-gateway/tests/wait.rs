@@ -43,6 +43,7 @@ impl MatchService for Game {
     fn state(&self, id: &MatchId) -> Result<MatchState> {
         Ok(MatchState {
             id: id.clone(),
+            country: String::new(),
             season: Season(3),
             seats: vec![
                 (SeatId::new("red"), mandate_types::SeatKind::PlayerMcp, None),

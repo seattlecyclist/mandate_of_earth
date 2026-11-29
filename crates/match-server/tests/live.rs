@@ -22,6 +22,7 @@ fn handle_with(pace: Pace, watched: bool) -> (Handle, Moment) {
     let id = MatchId::new("us-1");
     let state = MatchState {
         id: id.clone(),
+        country: String::new(),
         season: Season(0),
         seats: vec![],
         owners: vec![],

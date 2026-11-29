@@ -396,6 +396,7 @@ fn start(
     let blank = Handle::new(
         MatchState {
             id: st.id.clone(),
+            country: st.country.clone(),
             season: Season(0),
             seats: vec![],
             owners: vec![],
@@ -504,7 +505,10 @@ fn metas(st: &Started) -> Vec<SeatMeta> {
 }
 
 fn snapshot(m: &Match, id: &mandate_types::MatchId, st: &Started, seasons: u32) -> MatchState {
-    snapshot_of(m, id, &metas(st), seasons)
+    MatchState {
+        country: st.country.clone(),
+        ..snapshot_of(m, id, &metas(st), seasons)
+    }
 }
 
 /// The public state of an ended match after each season (index 0 is after
@@ -545,7 +549,10 @@ pub fn season_states(r: &Record, map: Arc<Map>, tuning: Arc<Tuning>) -> Result<V
         if m.state().hash() != want {
             return Err(Error::Invalid(format!("season {} diverged", season + 1)));
         }
-        out.push(snapshot_of(&m, &r.match_id, &kinds, seasons));
+        out.push(MatchState {
+            country: r.country.clone(),
+            ..snapshot_of(&m, &r.match_id, &kinds, seasons)
+        });
     }
     Ok(out)
 }
@@ -580,6 +587,7 @@ fn snapshot_of(
         winner,
         path,
         id: id.clone(),
+        country: String::new(),
         season: Season(m.state().season),
         seats: kinds
             .iter()

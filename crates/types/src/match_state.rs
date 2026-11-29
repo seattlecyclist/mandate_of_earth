@@ -62,6 +62,10 @@ mod seat_rows {
 pub struct MatchState {
     /// Match id.
     pub id: MatchId,
+    /// Country map slug, such as `us` or `brazil`. Empty in snapshots saved
+    /// before it was added.
+    #[serde(default)]
+    pub country: String,
     /// Current season.
     pub season: Season,
     /// Seats and who controls them, with each seat's public civilization
