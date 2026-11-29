@@ -21,13 +21,13 @@ use std::time::{Duration, Instant};
 
 use mandate_agents::budget::SeatBudget;
 use mandate_engine::{Due, MatchLog};
-use mandate_types::{Error, Event, MatchId, MomentKind, Result, SeatId};
+use mandate_types::{Error, Event, MatchId, MomentKind, PlayerId, Result, SeatId, Ticket};
 use postgres::{Client, NoTls};
 use serde::{Deserialize, Serialize};
 
 use crate::live::{Answer, Frozen};
 use crate::log::{MomentRecord, SignedLog, Signer};
-use crate::rooms::Started;
+use crate::rooms::{SavedLobby, Started};
 
 /// Snapshot format version. A process refuses snapshots from another version.
 pub const SAVED_VERSION: u32 = 1;
@@ -180,8 +180,31 @@ impl LiveStore for PgLive {
     }
 }
 
+/// The row holding the lobby. Match ids never start with `~`.
+pub const LOBBY_ROW: &str = "~lobby";
+
+/// The lobby as saved: upcoming rooms and the running play-now matches.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct SavedRooms {
+    /// [`SAVED_VERSION`].
+    pub v: u32,
+    /// Upcoming rooms.
+    pub lobby: SavedLobby,
+    /// Play-now matches still running: (match, player, ticket).
+    pub instant: Vec<(MatchId, PlayerId, Ticket)>,
+}
+
 /// Seal a snapshot: JSON, signed under the "moe-live" domain.
 pub fn seal(signer: &Signer, s: &Saved) -> Result<String> {
+    seal_any(signer, s)
+}
+
+/// Seal the lobby row like a snapshot.
+pub fn seal_rooms(signer: &Signer, s: &SavedRooms) -> Result<String> {
+    seal_any(signer, s)
+}
+
+fn seal_any(signer: &Signer, s: &impl Serialize) -> Result<String> {
     let body = serde_json::to_string(s).map_err(|e| Error::Internal(e.to_string()))?;
     let sealed = serde_json::to_string(&signer.sign_live(body))
         .map_err(|e| Error::Internal(e.to_string()))?;
@@ -321,12 +344,39 @@ impl Journal {
         let mut ok = Vec::new();
         let mut bad = 0;
         for (id, sealed) in self.0.store.all()? {
+            if id.0.starts_with('~') {
+                continue;
+            }
             match unseal(signer, &sealed) {
                 Ok(s) if s.started.id == id => ok.push(s),
                 _ => bad += 1,
             }
         }
         Ok((ok, bad))
+    }
+
+    /// The saved lobby, if there is one and it unseals.
+    pub fn load_rooms(&self, signer: &Signer) -> Result<Option<SavedRooms>> {
+        let Some((_, sealed)) = self
+            .0
+            .store
+            .all()?
+            .into_iter()
+            .find(|(id, _)| id.0 == LOBBY_ROW)
+        else {
+            return Ok(None);
+        };
+        if sealed.len() > MAX_SAVED_BYTES {
+            return Err(Error::Limit("lobby too large".into()));
+        }
+        let signed: SignedLog =
+            serde_json::from_str(&sealed).map_err(|e| Error::Invalid(format!("lobby: {e}")))?;
+        let r: SavedRooms = serde_json::from_str(signer.verify_live(&signed)?)
+            .map_err(|e| Error::Invalid(format!("lobby: {e}")))?;
+        if r.v != SAVED_VERSION {
+            return Err(Error::Invalid(format!("lobby version {}", r.v)));
+        }
+        Ok(Some(r))
     }
 }
 
